@@ -434,6 +434,8 @@ export class Match {
     const g = this.sc(base).onOverbeaten
     if (g) yield* g(this, p, line, wasDown, uid)
   }
+  /** The cards a player last turned down a free play of, and in which turn. The bots use it to avoid paying for them right after. */
+  declinedFree: { stamp: number; uids: number[] } | null = null;
   /** Let a player put a Horobeat from their hand into play for free, if they want to. */
   *offerFreePlay(p: Side, text: string, uids: number[]): Gen<boolean> {
     const opts: Opt[] = []
@@ -441,7 +443,7 @@ export class Match {
     if (!opts.length) return false
     opts.push({ t: 'no', label: "Don't", w: 0 })
     const o = yield* this.ask(p, 'pick', text, opts)
-    if (o.t !== 'play') return false
+    if (o.t !== 'play') { this.declinedFree = { stamp: this.turnStamp(), uids }; return false }
     const P = this.P(p)
     P.hand.splice(P.hand.indexOf(o.uid!), 1)
     yield* this.enter(p, o.uid!, o.via!, o.line!)
@@ -678,8 +680,11 @@ export class Match {
         const f = t != null ? this.sc(t).onSummonEnd : undefined
         if (f) yield* f(this, p, line)
       }
+      if (this.onSummonDone) this.onSummonDone(this, p)
     }
   }
+  /** Called as each player's Summon Phase finishes. Only the bot lab uses it, to look at how the phase ended. */
+  onSummonDone?: (m: Match, p: Side) => void
 
   private *battlePhase(): Gen {
     const s = this.s

@@ -18,6 +18,7 @@ Run everything from the repo root.
 | `npm run bot:league -- horobeat hard 8 --out=results/hb.json` | Every test deck against every other. |
 | `npm run bot:report -- results/hb.json > results/hb.md` | Ranking, first/second split and matchup table from league results. |
 | `npm run bot:swaps -- horobeat hard:sims=12 400 base.json idea.json` | Is this deck change better than the original? |
+| `npx tsx tools/bot-lab/hunt.ts hard 60` | HORO-BEAT only: finds Summon Phases where the same board was reachable for less Ena or fewer cards. |
 | `npx tsx tools/bot-lab/card-stats.ts ...` | HORO-BEAT only: win rate per card when it is in the opening hand. |
 | `npx tsx tools/bot-lab/timing.ts horobeat hard 6` | How long one decision takes. |
 | `npx tsx tools/bot-lab/tune.ts haikyu --minutes=35 --games=6000` | Tunes the numbers behind the Normal habits by self-play. |
@@ -71,6 +72,7 @@ When someone reports "the bot does X and it is a waste":
 | 2026-11-22 | HORO-BEAT | Passing with an empty board is a last resort, chosen only when clearly better (saving Ena for the Ena Draw can be right) | Hard passed 28 times in 60 games, mostly wrongly; now about 5 in 123 chances, 3 of them confirmed better |
 | 2026-11-22 | HORO-BEAT | No Boost or power-only Waza on a line that stays lost even with everything affordable | Hard: 0 of 161 chances after the fix |
 | 2026-11-23 | HORO-BEAT | Always play a Horobeat on turn 1 when one is affordable (a firm rule, asked for by Jeff: it sets up better) | Hard skipped 12 of 217 chances; blanket skipping scored 48.8 to 49.7% at Normal over 8,000 games, so the rule costs nothing measurable. In 27% of turn 1s there is simply nothing affordable |
+| 2026-11-29 | HORO-BEAT | Play Gather, Brethren! Leo & Jin first and take the level 2 free, instead of paying for the level 2 (a default, not a ban); never pay for a card just turned down for free; never turn down a free card (Waza back from the Graveyard, reveal to draw, Waza from the top 5) unless the deck is nearly empty | Found by the new `hunt.ts`: Hard 4 wasteful turns in 120 games, Normal 3 in 60. After: Normal 0 in 60, Hard 0 in 60 on the first batch |
 | 2026-11-22 | Haikyu | Block when the block is certain and the hand cannot finish a rally | +3.4 points |
 | 2026-11-22 | Haikyu | Block when one blocker is enough | +3.4 points; new beats old 58% over 1,600 Normal games |
 

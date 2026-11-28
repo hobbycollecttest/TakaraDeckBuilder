@@ -224,6 +224,54 @@ function hopelessPower(m: Match, x: Opt) {
   return m.power(p, line) + total < m.power(o, line)
 }
 
+/** Cards whose entry plays another card from the hand for free, and which cards they can play. */
+const FREE_PLAYERS: Record<string, (m: Match, uid: number) => boolean> = {
+  'Gather, Brethren! Leo & Jin': (m, u) => { const d = m.def(u); return d.type === 'Horobeat' && d.color === 'Red' && d.cost <= 2 },
+}
+/**
+ * A play of a card that costs Ena, when another affordable card in hand would put it into play for free
+ * on entering (and there would still be room for it). Playing that card first gets both for less.
+ * Returns the option to play instead, or -1.
+ */
+function freePlayFirst(m: Match, x: Opt, budget = m.unused(m.req!.p)): number {
+  const req = m.req!
+  if (req.kind !== 'main' || x.t !== 'play' || x.uid == null) return -1
+  const p = req.p
+  const empties = m.P(p).lines.filter((st) => !st).length
+  return req.opts.findIndex((y) => {
+    if (y.t !== 'play' || y.uid == null || y.uid === x.uid) return false
+    const can = FREE_PLAYERS[m.def(y.uid).name]
+    if (!can || !can(m, x.uid!)) return false
+    const cost = y.via === 'new' ? m.def(y.uid).cost : Math.max(0, m.def(y.uid).cost - m.costInLine(m.top(p, y.line!)!))
+    if (cost > budget) return false
+    // Room for the free one afterwards: an empty line left, or the line it was going to cover.
+    if (x.via === 'new') return empties >= (y.via === 'new' ? 2 : 1)
+    return !(y.via === 'over' && y.line === x.line)
+  })
+}
+const paysForFreePlay = (m: Match, x: Opt) => freePlayFirst(m, x) >= 0
+/** Paying for a Horobeat that was offered for free earlier this same turn and turned down. */
+function paysAfterDeclining(m: Match, x: Opt) {
+  const req = m.req!
+  const d = m.declinedFree
+  return req.kind === 'main' && x.t === 'play' && x.uid != null && !!d && d.stamp === m.turnStamp() && d.uids.includes(x.uid)
+}
+
+/** Turning down a free play from the hand (Gather, Brethren! Leo & Jin) when there is room to take it. */
+function declinesFreePlay(m: Match, x: Opt) {
+  const req = m.req!
+  return req.kind === 'pick' && x.t === 'no' && /from your hand for free\?$/.test(req.text) && req.opts.some((y) => y.t === 'play')
+}
+
+/** Turning down a free card: a Waza back from the Graveyard, a draw, or a card taken from the deck. */
+const FREE_CARD = /from your Graveyard to your hand\?|to draw 1\?|into your hand\?/
+function declinesFreeCard(m: Match, x: Opt) {
+  const req = m.req!
+  if (req.kind !== 'pick' || x.t !== 'no' || !FREE_CARD.test(req.text)) return false
+  // Drawing from a nearly empty deck can lose the match, so that is left to judgement.
+  return /Graveyard/.test(req.text) || m.P(req.p).deck.length > 6
+}
+
 /**
  * What the computer has been taught. Each entry is a mistake a player spotted, written as a test on
  * one choice. Normal avoids them by habit. Hard and Expert never consider a `forbid` one (it can never
@@ -236,6 +284,10 @@ export const MISTAKES: { id: string; taught: string; what: string; forbid: boole
   { id: 'needless-power', taught: '2026-11-22', what: 'Uses a Boost or a power-only Waza on a line it is already winning, or with no one across', forbid: true, is: needless },
   { id: 'pass-with-empty-board', taught: '2026-11-22', what: 'Ends its Summon Phase with no Horobeat on the board when it could have played one', forbid: false, is: passesWithEmptyBoard },
   { id: 'hopeless-power', taught: '2026-11-22', what: 'Uses a Boost or a power-only Waza on a line that stays lost even with everything it can afford', forbid: true, is: hopelessPower },
+  { id: 'pay-for-free-play', taught: '2026-11-29', what: 'Pays for a Horobeat that another card in hand would have played for free (Gather, Brethren! Leo & Jin, then the level 2)', forbid: false, is: paysForFreePlay },
+  { id: 'decline-free-play', taught: '2026-11-29', what: 'Turns down a free play from the hand (and often pays for the same card a moment later)', forbid: false, is: declinesFreePlay },
+  { id: 'pay-after-declining', taught: '2026-11-29', what: 'Pays for a Horobeat it turned down playing for free earlier the same turn', forbid: true, is: paysAfterDeclining },
+  { id: 'decline-free-card', taught: '2026-11-29', what: 'Turns down a free card: a Waza back from the Graveyard, a draw from revealing, or a Waza from the top 5', forbid: true, is: declinesFreeCard },
   { id: 'skip-turn-one', taught: '2026-11-23', what: 'Ends its first Summon Phase without playing a Horobeat when it could have', forbid: true, is: skipsTurnOne },
 ]
 
@@ -509,6 +561,11 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
       const v = value / (paid + 1) + (level === 'easy' ? rnd() * 0.8 : 0) + (go ? 1 : 0)
       if (v > top) { top = v; pick = i }
     })
+    if (careful && pick >= 0 && opts[pick].t === 'play') {
+      // About to pay for a Horobeat another card in hand would play for free? Play that card first.
+      const first = freePlayFirst(m, opts[pick], free - reserve)
+      if (first >= 0) return first
+    }
     if (careful && pick >= 0 && opts[pick].t === 'play' && opts[pick].via === 'new') {
       // About to play a small Horobeat when the only thing left to do afterwards would be to cover it
       // with a bigger one? Play the bigger one on its own instead: same Ena, same line, one more card kept.
