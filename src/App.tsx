@@ -3,6 +3,7 @@ import { authReady, currentAccount, signInWithGoogle, signOut, type Account } fr
 import { renderDeckImage } from './deckImage'
 import { ApiError, deleteDeck, likeDeck, listDecks, listLiked, listPublicDecks, saveDeck as saveCloudDeck, saveUsername, type CloudDeck, type PublicDeck } from './cloud'
 import { GAMES, store, type Card, type Deck, type Game, type View } from './game'
+import { deckKeyOf, deckStats, MIN_GAMES, weekStats, winRate, type DeckStats, type WeekStats } from './stats'
 
 type Saved = { id: string; name: string; deck: Deck; at: number }
 type Picked = Record<string, Set<string>>
@@ -68,7 +69,11 @@ export default function App({ game }: { game: Game }) {
   const [pq, setPq] = useState('')
   const [pColors, setPColors] = useState(new Set<string>())
   const [pSort, setPSort] = useState('newest')
-  const [mode, setMode] = useState<'build' | 'browse'>('build')
+  const [mode, setMode] = useState<'build' | 'browse' | 'week'>('build')
+  // Win/loss records from online and Expert games, by deck key.
+  const [results, setResults] = useState<Record<string, DeckStats>>({})
+  const [week, setWeek] = useState<WeekStats | null>(null)
+  const [weekError, setWeekError] = useState('')
   const [publicDecks, setPublicDecks] = useState<PublicDeck[] | null>(null)
   const [publicError, setPublicError] = useState('')
   const [liked, setLiked] = useState<Record<string, number>>({})
@@ -90,11 +95,21 @@ export default function App({ game }: { game: Game }) {
     }
   }, [])
   useEffect(() => {
-    if (mode !== 'browse') return
+    if (mode === 'build') return
     setPublicError('')
     listPublicDecks(game.key)
       .then(setPublicDecks)
       .catch((e: Error) => setPublicError(e.message))
+  }, [mode])
+  // Numbers for every public deck once the list is in.
+  useEffect(() => {
+    if (!publicDecks?.length) return
+    deckStats(game.key, publicDecks.map((d) => deckKeyOf(d.cards))).then((r) => setResults((all) => ({ ...all, ...r }))).catch(() => {})
+  }, [publicDecks])
+  useEffect(() => {
+    if (mode !== 'week') return
+    setWeekError('')
+    weekStats(game.key).then(setWeek).catch((e: Error) => setWeekError(e.message))
   }, [mode])
   useEffect(() => {
     if (!account) return setLiked({})
@@ -147,6 +162,13 @@ export default function App({ game }: { game: Game }) {
     return m
   }, [deck])
   const total = useMemo(() => Object.values(deck).reduce((a, b) => a + b, 0), [deck])
+  // The deck being built: its key, and its numbers once it is complete. Waits a moment so editing stays quick.
+  const deckId = useMemo(() => (total === game.deckSize ? deckKeyOf(deck) : ''), [deck, total])
+  useEffect(() => {
+    if (!deckId || results[deckId]) return
+    const t = setTimeout(() => { deckStats(game.key, [deckId]).then((r) => setResults((all) => ({ ...all, ...r }))).catch(() => {}) }, 700)
+    return () => clearTimeout(t)
+  }, [deckId])
   const copies = (c: Card) => byName.get(game.copyKey(c)) || 0
   const typeFull = (c: Card) => game.typeLimits[c.type] != null && (byType.get(c.type) || 0) >= game.typeLimits[c.type]
   const canAdd = (c: Card) => copies(c) < MAX_COPIES && !typeFull(c)
@@ -333,7 +355,7 @@ export default function App({ game }: { game: Game }) {
         const cards = Object.entries(d.cards)
           .map(([id, n]) => ({ card: BY_ID.get(id), n }))
           .filter((e): e is { card: Card; n: number } => Boolean(e.card))
-        return { d, cards, colors: game.tags.filter((t) => cards.reduce((a, e) => a + (game.tagsOf(e.card).includes(t) ? e.n : 0), 0) >= game.tagMin) }
+        return { d, cards, key: deckKeyOf(d.cards), colors: game.tags.filter((t) => cards.reduce((a, e) => a + (game.tagsOf(e.card).includes(t) ? e.n : 0), 0) >= game.tagMin) }
       })
       .filter(
         (r) =>
@@ -343,8 +365,13 @@ export default function App({ game }: { game: Game }) {
     if (pSort === 'name') rows.sort((a, b) => a.d.name.localeCompare(b.d.name))
     if (pSort === 'author') rows.sort((a, b) => a.d.author.localeCompare(b.d.author) || a.d.name.localeCompare(b.d.name))
     if (pSort === 'likes') rows.sort((a, b) => b.d.likes - a.d.likes)
+    if (pSort === 'wins') {
+      // Decks with enough games first, best win rate on top; the rest by how many games they have.
+      const rate = (k: string) => { const r = results[k]; return r && r.g >= MIN_GAMES ? r.w / r.g : -1 }
+      rows.sort((a, b) => rate(b.key) - rate(a.key) || (results[b.key]?.g ?? 0) - (results[a.key]?.g ?? 0))
+    }
     return rows
-  }, [publicDecks, pq, pColors, pSort, liked, cloud])
+  }, [publicDecks, pq, pColors, pSort, liked, cloud, results])
 
   async function toggleLike(d: PublicDeck) {
     if (!account) return setNote('Sign in to like decks')
@@ -456,10 +483,11 @@ export default function App({ game }: { game: Game }) {
       <nav className="tabs" aria-label="Sections">
         <button className={mode === 'build' ? 'on' : ''} onClick={() => setMode('build')}>Deck builder</button>
         <button className={mode === 'browse' ? 'on' : ''} onClick={() => setMode('browse')}>Public decks</button>
+        <button className={mode === 'week' ? 'on' : ''} onClick={() => setMode('week')}>This week</button>
         {game.links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
       </nav>
 
-      <div className={`layout ${mode === 'browse' ? 'browse' : ''}`}>
+      <div className={`layout ${mode !== 'build' ? 'browse' : ''}`}>
         <aside className={`filters ${filtersOpen ? 'show' : ''}`}>
           <div className="filters-head">
             <h2>Filters</h2>
@@ -542,7 +570,9 @@ export default function App({ game }: { game: Game }) {
         </main>
 
         <main className="pool pubview">
-          {publicError ? (
+          {mode === 'week' ? (
+            <WeekView game={game} week={week} error={weekError} decks={publicDecks} onOpen={openPublic} />
+          ) : publicError ? (
             <p className="empty">{publicError}</p>
           ) : !publicDecks ? (
             <p className="empty">Loading public decks</p>
@@ -571,6 +601,7 @@ export default function App({ game }: { game: Game }) {
                   <select value={pSort} onChange={(e) => setPSort(e.target.value)}>
                     <option value="newest">Newest</option>
                     <option value="likes">Most liked</option>
+                    <option value="wins">Best win rate</option>
                     <option value="name">Deck name</option>
                     <option value="author">Player</option>
                   </select>
@@ -582,7 +613,7 @@ export default function App({ game }: { game: Game }) {
               </div>
               {publicShown.length === 0 ? <p className="empty">No public decks match. Try a different search or remove a filter.</p> : null}
               <ul className="pubs">
-                {publicShown.map(({ d, cards, colors: colorsIn }) => {
+                {publicShown.map(({ d, cards, key: dk, colors: colorsIn }) => {
                   const top = [...cards].sort((a, b) => b.n - a.n || game.deckSort(b.card, a.card)).slice(0, 7)
                   const own = cloud.find((c) => c.id === d.id)
                   const on = d.id in liked
@@ -594,6 +625,7 @@ export default function App({ game }: { game: Game }) {
                           <small>
                             by {d.author}, {new Date(d.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                           </small>
+                          <PubStat r={results[dk]} />
                         </span>
                         <span className="pub-colors">
                           {colorsIn.map((c) => <i key={c} className="dot" style={hue(game.tagHex[c])} title={c} />)}
@@ -705,6 +737,7 @@ export default function App({ game }: { game: Game }) {
                   ))}
                 </dl>
               </div>
+              {deckId ? <DeckResults r={results[deckId]} game={game} /> : null}
             </>
           )}
 
@@ -851,6 +884,102 @@ function Detail(p: { game: Game; showCopies: boolean; card: Card; view: View; se
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+const pct = (s: { g: number; w: number }) => `${Math.round((s.w / s.g) * 100)}%`
+const games = (n: number) => `${n} game${n === 1 ? '' : 's'}`
+
+/** One line on a public deck: its win rate, or how many games it has so far. */
+function PubStat({ r }: { r?: DeckStats }) {
+  if (!r) return null
+  const rate = winRate(r)
+  return <small className={`pub-stat ${rate ? 'has' : ''}`}>{rate ? `${rate} wins in ${games(r.g)}` : `${games(r.g)} played, needs ${MIN_GAMES} for a win rate`}</small>
+}
+
+/** The deck being built: how it has done in real games. */
+function DeckResults({ r, game }: { r?: DeckStats; game: Game }) {
+  return (
+    <div className="stats results">
+      <h3>From real games</h3>
+      {!r ? (
+        <p className="fine">No games yet. Wins and losses with this exact list, online or against the Expert computer, show up here.</p>
+      ) : (
+        <>
+          <p className="results-main">{winRate(r) ? <><b>{winRate(r)}</b> wins in {games(r.g)}</> : <>{games(r.g)} played. A win rate shows after {MIN_GAMES}.</>}</p>
+          <dl>
+            <div><dt>{game.key === 'haikyu' ? 'Serving first' : 'Going first'}</dt><dd>{r.first.g ? `${pct(r.first)} of ${r.first.g}` : 'None yet'}</dd></div>
+            <div><dt>{game.key === 'haikyu' ? 'Receiving first' : 'Going second'}</dt><dd>{r.second.g ? `${pct(r.second)} of ${r.second.g}` : 'None yet'}</dd></div>
+            {Object.entries(r.vs).sort((a, b) => b[1].g - a[1].g).map(([t, v]) => (
+              <div key={t}><dt>{game.tagHex[t] ? <i className="dot" style={hue(game.tagHex[t])} /> : null}Against {t}</dt><dd>{pct(v)} of {v.g}</dd></div>
+            ))}
+          </dl>
+          <p className="fine">{r.online} online, {r.g - r.online} against the Expert computer. Change a card and the count starts again.</p>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** The week in numbers: most played decks and how each color or school does against the others. */
+function WeekView({ game, week, error, decks, onOpen }: { game: Game; week: WeekStats | null; error: string; decks: PublicDeck[] | null; onOpen: (d: PublicDeck) => void }) {
+  const named = useMemo(() => {
+    const out = new Map<string, PublicDeck>()
+    for (const d of decks || []) out.set(deckKeyOf(d.cards), d)
+    return out
+  }, [decks])
+  if (error) return <p className="empty">{error}</p>
+  if (!week) return <p className="empty">Loading this week</p>
+  const tags = [...new Set(week.tags.flatMap((t) => [t.tag, t.opp]))].sort()
+  const cell = (a: string, b: string) => week.tags.find((t) => t.tag === a && t.opp === b)
+  const label = game.key === 'haikyu' ? 'school' : 'color'
+  return (
+    <div className="week">
+      <h2>The last 7 days</h2>
+      <p className="fine">{games(week.total)} played online and against the Expert computer. Win rates show once a deck has {MIN_GAMES} games.</p>
+      {!week.total ? <p className="empty">No games yet this week. Play online or against Expert and the numbers start here.</p> : (
+        <>
+          <h3>Most played decks</h3>
+          <ol className="week-decks">
+            {week.decks.slice(0, 15).map((d) => {
+              const pub = named.get(d.key)
+              return (
+                <li key={d.key}>
+                  <i className="dot" style={hue(game.tagHex[d.tag] || 'transparent')} title={d.tag} />
+                  {pub ? <button className="row-name" onClick={() => onOpen(pub)}>{pub.name}<small>by {pub.author}</small></button>
+                    : <span className="row-name">Unlisted {d.tag} deck<small>Not a public deck</small></span>}
+                  <span className="week-n">{games(d.g)}</span>
+                  <span className="week-rate">{winRate(d) || ''}</span>
+                </li>
+              )
+            })}
+          </ol>
+          {tags.length > 1 ? (
+            <>
+              <h3>Each {label} against the others</h3>
+              <p className="fine">Read across: how the {label} on the left does against the one on top. Shown once a pairing has 5 games.</p>
+              <div className="matrix-wrap">
+                <table className="matrix">
+                  <thead><tr><th /> {tags.map((t) => <th key={t} scope="col">{t}</th>)}</tr></thead>
+                  <tbody>
+                    {tags.map((a) => (
+                      <tr key={a}>
+                        <th scope="row">{game.tagHex[a] ? <i className="dot" style={hue(game.tagHex[a])} /> : null}{a}</th>
+                        {tags.map((b) => {
+                          const c = cell(a, b)
+                          const rate = c && c.g >= 5 ? c.w / c.g : null
+                          return <td key={b} className={rate == null ? 'none' : rate >= 0.55 ? 'good' : rate <= 0.45 ? 'bad' : ''} title={c ? `${c.w} wins in ${games(c.g)}` : 'No games'}>{rate == null ? (c ? games(c.g) : '') : `${Math.round(rate * 100)}%`}</td>
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : null}
+        </>
+      )}
     </div>
   )
 }

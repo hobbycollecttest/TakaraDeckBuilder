@@ -1,0 +1,81 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { gameOf, sql } from '../lib/server.js'
+import { addResult, playBack, withResults, type Setup } from '../lib/stats.js'
+import type { DeckStats, WeekStats } from '../src/deckKey.js'
+
+const one = (v: unknown) => (Array.isArray(v) ? v[0] : v)
+const isKey = (v: string) => /^[0-9a-f]{16}$/.test(v)
+const isIds = (v: unknown): v is string[] => Array.isArray(v) && v.length >= 30 && v.length <= 60 && v.every((x) => typeof x === 'string' && /^[a-z0-9-]{3,24}$/.test(x))
+
+// Deck stats. Reading is open to everyone. A finished match against the Expert computer is reported by the
+// player's browser; the server plays it back from its choices to check it really finished and who won.
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (!sql) return res.status(503).json({ error: 'Stats are not set up yet.' })
+  try {
+    if (req.method === 'POST') {
+      res.setHeader('Cache-Control', 'no-store')
+      const body = (req.body || {}) as Record<string, unknown>
+      const game = gameOf(body.game)
+      const s = body.setup as Setup | undefined
+      const answers = body.answers
+      if (!game || body.level !== 'expert' || !s || typeof s.seed !== 'number' || !Array.isArray(s.decks) || !isIds(s.decks[0]) || !isIds(s.decks[1])) return res.status(400).json({ error: 'Not a match that counts.' })
+      if (!Array.isArray(answers) || answers.length < 12 || answers.length > 6000 || !answers.every((a) => Number.isInteger(a))) return res.status(400).json({ error: 'Not a match that counts.' })
+      const setup: Setup = { seed: s.seed, decks: [s.decks[0], s.decks[1]], names: ['You', 'CPU'], manualPay: game === 'horobeat' ? [!!s.manualPay?.[0], false] : undefined }
+      let played
+      try { played = playBack(game, setup, answers as number[]) } catch { return res.status(400).json({ error: 'That match could not be played back.' }) }
+      if (!played.over || played.winner == null || played.first == null) return res.status(400).json({ error: 'That match is not finished.' })
+      // The same match sent twice (a reload on the result screen) counts once.
+      const key = `x:${game}:${s.seed}:${answers.length}:${(answers as number[]).reduce((h, a) => (Math.imul(h, 31) + a + 7) >>> 0, 0)}`
+      await addResult({ key, game, mode: 'expert', mine: setup.decks[0], theirs: setup.decks[1], won: played.winner === 0, first: played.first === 0 })
+      return res.status(200).json({ ok: true })
+    }
+    if (req.method !== 'GET') {
+      res.setHeader('Allow', 'GET, POST')
+      return res.status(405).json({ error: 'Method not allowed' })
+    }
+    const game = gameOf(one(req.query.game)) || 'horobeat'
+
+    // This week: the most played decks, and how each main color or school does against the others.
+    if (one(req.query.week)) {
+      const decks = await withResults(() => sql!`
+        SELECT deck AS key, max(tag) AS tag, count(*)::int AS g, sum(won::int)::int AS w FROM takaradecks_results
+        WHERE game = ${game} AND created_at > now() - interval '7 days' GROUP BY deck ORDER BY g DESC, w DESC LIMIT 30`)
+      const tags = await sql!`
+        SELECT tag, opp_tag AS opp, count(*)::int AS g, sum(won::int)::int AS w FROM takaradecks_results
+        WHERE game = ${game} AND created_at > now() - interval '7 days' AND tag <> '' AND opp_tag <> '' GROUP BY tag, opp_tag`
+      const total = await sql!`SELECT count(*)::int AS n FROM takaradecks_results WHERE game = ${game} AND created_at > now() - interval '7 days'`
+      const out: WeekStats = { decks: decks as WeekStats['decks'], tags: tags as WeekStats['tags'], total: total[0].n }
+      res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600')
+      return res.status(200).json(out)
+    }
+
+    // All-time numbers for a list of decks, by key.
+    const keys = String(one(req.query.keys) || '').split(',').filter(isKey).slice(0, 200)
+    const stats: Record<string, DeckStats> = {}
+    if (keys.length) {
+      const rows = await withResults(() => sql!`
+        SELECT deck, went_first, opp_tag, mode, count(*)::int AS g, sum(won::int)::int AS w FROM takaradecks_results
+        WHERE game = ${game} AND deck = ANY(${keys}) GROUP BY deck, went_first, opp_tag, mode`)
+      for (const r of rows) {
+        const d = (stats[r.deck] ??= { g: 0, w: 0, first: { g: 0, w: 0 }, second: { g: 0, w: 0 }, vs: {}, online: 0 })
+        d.g += r.g
+        d.w += r.w
+        const order = r.went_first ? d.first : d.second
+        order.g += r.g
+        order.w += r.w
+        if (r.opp_tag) {
+          const v = (d.vs[r.opp_tag] ??= { g: 0, w: 0 })
+          v.g += r.g
+          v.w += r.w
+        }
+        if (r.mode === 'online') d.online += r.g
+      }
+    }
+    res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=3600')
+    return res.status(200).json({ stats })
+  } catch (err) {
+    console.error('stats api failed', err instanceof Error ? err.message : err)
+    res.setHeader('Cache-Control', 'no-store')
+    return res.status(500).json({ error: 'Stats could not be loaded. Please try again.' })
+  }
+}

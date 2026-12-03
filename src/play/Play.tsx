@@ -3,6 +3,7 @@ import { DEFS, Match, type Def, type Ev, type Opt, type Req, type Setup, type Si
 import { play, setSound, unlockSound } from './sound'
 import { PowerNum, useGlide } from './motion'
 import { EMOTES, RemoteMatch, claimTimeout, createRoom, findMatch, joinRoom, leaveRoom, sendChoice, sendEmote, setRoomPay, watchRoom, type Payload } from './online'
+import { reportExpert } from '../stats'
 import { keepReplay, readReplayLink, recentReplays, replayLink, type Replay } from './replay'
 import { authReady, currentAccount } from '../auth'
 import { listDecks, type CloudDeck } from '../cloud'
@@ -449,7 +450,11 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch }: { save: Sa
     m.answer(i)
     keep()
     // A finished match (not a tutorial) is kept for watching back.
-    if (m.s.phase === 'over' && !save.tutorial) keepReplay({ setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, vs: `CPU (${save.level})` })
+    if (m.s.phase === 'over' && !save.tutorial) {
+      keepReplay({ setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, vs: `CPU (${save.level})` })
+      // Matches against the Expert computer count toward deck stats.
+      if (save.level === 'expert') reportExpert('horobeat', save.setup, [...m.answers])
+    }
   }
   const [manual, setManual] = useState(m.manualPay[0])
   const pay = (on: boolean) => {
