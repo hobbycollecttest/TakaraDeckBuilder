@@ -204,6 +204,10 @@ function powerPlays(m: Match, p: Side, line: number, opts: Opt[]) {
  * Adding power to a line that stays lost: even everything affordable would not catch up. Waza that do
  * something besides add power are left to judgement.
  */
+/** Waza whose only effect on use is drawing 1 card. */
+const DRAW_ONLY_WAZA = new Set(['Telepathy'])
+/** Horobeat that destroy the one they beat when their power is at least double. */
+const DESTROYS_AT_DOUBLE = new Set(['Blaze Overbeat Shinazuisho'])
 function hopelessPower(m: Match, x: Opt) {
   const req = m.req!
   if (req.kind !== 'battle' || (x.t !== 'waza' && x.t !== 'boost') || x.uid == null) return false
@@ -211,12 +215,18 @@ function hopelessPower(m: Match, x: Opt) {
   const o = (1 - p) as Side
   const line = m.s.line
   if (m.top(o, line) == null || m.power(p, line) >= m.power(o, line)) return false
+  // Against a Horobeat that destroys what it beats by double, more power can still save ours.
+  const theirs = m.top(o, line)!
+  if (DESTROYS_AT_DOUBLE.has(m.def(theirs).name) && m.power(p, line) * 2 <= m.power(o, line)) return false
   const top = m.top(p, line)
   if (x.t === 'boost') {
     if (top != null && m.sc(top).onBoostUsed) return false
   } else {
     const sc = m.rawScript(x.uid)
-    if (sc.wazaOnUse || sc.wazaOnWin || (top != null && m.sc(top).onWazaUsed)) return false
+    // An effect on winning never happens on a lost line. A Waza that only draws 1 when used is no better
+    // than keeping the Ena: unused Ena draws at the End Phase anyway, and the Waza itself is kept.
+    const onUse = sc.wazaOnUse && !DRAW_ONLY_WAZA.has(m.def(x.uid).name)
+    if (onUse || (top != null && m.sc(top).onWazaUsed)) return false
   }
   let budget = m.unused(p)
   let total = 0
@@ -283,7 +293,7 @@ export const MISTAKES: { id: string; taught: string; what: string; forbid: boole
   { id: 'cover-on-free-play', taught: '2026-11-22', what: 'On a trigger or free play, covers a standing Horobeat when an empty line was open and the line was not being lost', forbid: false, is: coversOnFreePlay },
   { id: 'needless-power', taught: '2026-11-22', what: 'Uses a Boost or a power-only Waza on a line it is already winning, or with no one across', forbid: true, is: needless },
   { id: 'pass-with-empty-board', taught: '2026-11-22', what: 'Ends its Summon Phase with no Horobeat on the board when it could have played one', forbid: false, is: passesWithEmptyBoard },
-  { id: 'hopeless-power', taught: '2026-11-22', what: 'Uses a Boost or a power-only Waza on a line that stays lost even with everything it can afford', forbid: true, is: hopelessPower },
+  { id: 'hopeless-power', taught: '2026-11-22', what: 'Uses a Boost or a power-only Waza (or one that only draws 1, like Telepathy) on a line that stays lost even with everything it can afford', forbid: true, is: hopelessPower },
   { id: 'pay-for-free-play', taught: '2026-11-29', what: 'Pays for a Horobeat that another card in hand would have played for free (Gather, Brethren! Leo & Jin, then the level 2)', forbid: false, is: paysForFreePlay },
   { id: 'decline-free-play', taught: '2026-11-29', what: 'Turns down a free play from the hand (and often pays for the same card a moment later)', forbid: false, is: declinesFreePlay },
   { id: 'pay-after-declining', taught: '2026-11-29', what: 'Pays for a Horobeat it turned down playing for free earlier the same turn', forbid: true, is: paysAfterDeclining },
