@@ -25,6 +25,15 @@ export class HQRemote {
   side: Side = 0
   status: Payload['status'] = 'waiting'
   names: [string, string] = ['', '']
+  turn: Side | null = null
+  /** A room for a random match, rather than one made for a friend. */
+  open = false
+  clock: Payload['clock'] | null = null
+  /** How far this device's clock is from the server's. */
+  skew = 0
+  emote: Payload['emote'] | null = null
+  eseq = -1
+  replay: Payload['replay'] | null = null
   private view: View = EMPTY
 
   constructor(first: Payload) { this.apply(first) }
@@ -36,11 +45,16 @@ export class HQRemote {
     this.side = p.side
     this.names = p.names
     this.status = p.status
+    this.open = !!p.open
     if (p.status === 'waiting' || !p.view) return true
     this.rev = p.rev
     if (p.events?.length) this.events.push(...p.events)
     this.view = p.view
     this.req = p.req ?? null
+    this.turn = p.turn ?? null
+    if (p.clock) { this.clock = p.clock; this.skew = p.clock.now - Date.now() }
+    if (p.emote) { this.emote = p.emote; this.eseq = p.emote.seq }
+    if (p.replay) this.replay = p.replay
     this.log = p.log || []
     Object.assign(this.s.cards, p.cards)
     this.s.phase = p.phase || 'setup'

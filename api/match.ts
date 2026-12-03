@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { cleanLabel, sql } from '../lib/server.js'
+import { addOnline } from '../lib/stats.js'
 import { DEFS, Match, type View } from '../src/sim/engine.js'
 import { DEFS as HQ_DEFS, HQ, type View as HQView } from '../src/sim/hq/engine.js'
 
@@ -245,6 +246,13 @@ function stateFor(row: Row, side: Side, clientRev: number) {
   }
 }
 
+/** A match that just ended goes into the deck stats. */
+const record = async (row: Row | undefined) => {
+  if (!row || row.status !== 'over' || !row.deck1) return
+  await addOnline({ code: row.code, game: row.game, seed: row.seed, deck0: row.deck0, deck1: row.deck1, names: [row.name0, row.name1 || 'Opponent'],
+    answers: row.answers, manual: [!!row.manual0, !!row.manual1], quit: row.quit })
+}
+
 const sideOf = (row: Row, seat: string): Side | null => (row.seat0 === seat ? 0 : row.seat1 === seat ? 1 : null)
 const load = async (code: string) => (await withTable(() => sql!`SELECT * FROM takaradecks_matches WHERE code = ${code}`))[0] as Row | undefined
 
@@ -388,7 +396,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       if (row.status === 'playing' && row.quit == null) {
         const rows = await sql!`UPDATE takaradecks_matches SET quit = ${side}, status = 'over', updated_at = now() WHERE code = ${code} AND quit IS NULL RETURNING *`
-        if (rows.length) return res.status(200).json(stateFor(rows[0] as Row, side, clientRev))
+        if (rows.length) {
+          await record(rows[0] as Row)
+          return res.status(200).json(stateFor(rows[0] as Row, side, clientRev))
+        }
       }
       return res.status(200).json(stateFor((await load(code))!, side, clientRev))
     }
@@ -426,6 +437,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           : await sql!`UPDATE takaradecks_matches SET answers = answers || ${JSON.stringify([i])}::jsonb, rev = rev + 1, status = ${status}, strikes1 = strikes1 + 1, moved_at = now(), updated_at = now()
               WHERE code = ${code} AND rev = ${row.rev} AND status = 'playing' RETURNING *`
       }
+      await record(rows[0] as Row | undefined)
       return res.status(200).json(stateFor((rows[0] as Row) || (await load(code))!, side, clientRev))
     }
 
@@ -453,6 +465,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         UPDATE takaradecks_matches SET answers = answers || ${JSON.stringify([i])}::jsonb, rev = rev + 1, status = ${status}, moved_at = now(), updated_at = now()
         WHERE code = ${code} AND rev = ${row.rev} AND status = 'playing' RETURNING *`
       if (!rows.length) return res.status(200).json(stateFor((await load(code))!, side, clientRev))
+      await record(rows[0] as Row)
       return res.status(200).json(stateFor(rows[0] as Row, side, clientRev))
     }
     return res.status(400).json({ error: 'Unknown request.' })

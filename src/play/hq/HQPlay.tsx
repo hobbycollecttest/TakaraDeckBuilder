@@ -8,10 +8,15 @@ import { useGlide } from '../motion'
 import { authReady, currentAccount } from '../../auth'
 import { listDecks, type CloudDeck } from '../../cloud'
 import { store, type View } from '../../game'
-import { createRoom, joinRoom, leaveRoom, sendChoice, watchRoom } from '../online'
+import { EMOTES, claimTimeout, createRoom, findMatch, joinRoom, leaveRoom, sendChoice, sendEmote, watchRoom } from '../online'
+import { keepReplay, readReplayLink, recentReplays, replayLink, type Replay } from '../replay'
+import { reportExpert } from '../../stats'
 import { HQRemote, type Payload } from './online'
 import { steadyRandom } from '../tutor'
 import { HQ_TUTORIAL_SEED, hqLessonFor, hqTipFor, hqTutorialDecks, type HQTutor, type Team } from './tutor'
+
+/** "CPU wins", but "You win" when the replay is of your own match. */
+const winsText = (name: string) => (name === 'You' ? 'You win' : `${name} wins`)
 
 type Save = { v: number; setup: Setup; answers: number[]; level: Level; tutorial?: { team: Team; seen: string[] } }
 const SAVE_VERSION = 1
@@ -57,6 +62,20 @@ export default function HQPlay() {
   const [view, setView] = useState<View>(() => store.get<View>('haikyu.view', 'en'))
   const [matchId, setMatchId] = useState(0)
   const [room, setRoom] = useState<Payload | null>(null)
+  // A replay opened from a shared link, or from the list of recent matches.
+  const [watch, setWatch] = useState<Pick<Replay, 'setup' | 'answers'> | null>(null)
+  const [watchId, setWatchId] = useState(0)
+  const openReplay = (r: Pick<Replay, 'setup' | 'answers'>) => { setWatch(r); setWatchId((n) => n + 1) }
+  useEffect(() => {
+    const check = () => { if (location.hash.includes('replay=')) void readReplayLink(location.hash).then((r) => r && openReplay(r)) }
+    check()
+    window.addEventListener('hashchange', check)
+    return () => window.removeEventListener('hashchange', check)
+  }, [])
+  const closeReplay = () => {
+    setWatch(null)
+    if (location.hash.includes('replay=')) history.replaceState(null, '', location.pathname)
+  }
   useEffect(() => store.set('haikyu.view', view), [view])
 
   const start = (ids: string[], cpuIds: string[], level: Level) => begin({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [ids, cpuIds], names: ['You', 'CPU'] }, answers: [], level })
@@ -76,7 +95,7 @@ export default function HQPlay() {
     setPlaying(false)
   }
   return (
-    <div className={`app play hq ${(playing && save) || (room && room.status !== 'waiting') ? 'in-match' : ''}`} onPointerDown={unlockSound}>
+    <div className={`app play hq ${(playing && save) || watch || (room && room.status !== 'waiting') ? 'in-match' : ''}`} onPointerDown={unlockSound}>
       <header className="top">
         <a className="brand" href="/haikyu">
           <span className="brand-game">Haikyu!! VOBACA!! BREAK</span>
@@ -86,21 +105,24 @@ export default function HQPlay() {
           <button className={view === 'en' ? 'on' : ''} onClick={() => setView('en')}>English</button>
           <button className={view === 'jp' ? 'on' : ''} onClick={() => setView('jp')}>日本語</button>
         </div>
-        {playing ? <button className="signin" onClick={() => setPlaying(false)}>Menu</button> : room ? null : <a className="signin" href="/haikyu">Deck builder</a>}
+        {watch ? <button className="signin" onClick={closeReplay}>Close replay</button> : playing ? <button className="signin" onClick={() => setPlaying(false)}>Menu</button> : room ? null : <a className="signin" href="/haikyu">Deck builder</a>}
       </header>
-      {room ? (
-        <Room key={room.code} first={room} view={view} onExit={() => { store.set('haikyu.room', ''); setRoom(null) }} />
+      {watch ? (
+        <ReplayTable key={watchId} replay={watch} view={view} onExit={closeReplay} />
+      ) : room ? (
+        <Room key={room.code} first={room} view={view} onWatch={openReplay} onExit={() => { store.set('haikyu.room', ''); setRoom(null) }} />
       ) : playing && save ? (
         <LocalTable key={matchId} save={save} view={view} onAgain={() => start(save.setup.decks[0], save.setup.decks[1], save.level)}
-          onSwap={save.tutorial ? () => tutorial(save.tutorial!.team === 'Karasuno' ? 'Nekoma' : 'Karasuno') : undefined} onMenu={drop} />
+          onSwap={save.tutorial ? () => tutorial(save.tutorial!.team === 'Karasuno' ? 'Nekoma' : 'Karasuno') : undefined} onMenu={drop} onWatch={openReplay} />
       ) : (
-        <Lobby save={save} view={view} onResume={() => setPlaying(true)} onStart={start} onTutorial={tutorial} onRoom={(p) => { store.set('haikyu.room', p.code); setRoom(p) }} />
+        <Lobby save={save} view={view} onResume={() => setPlaying(true)} onStart={start} onTutorial={tutorial} onWatch={openReplay} onRoom={(p) => { store.set('haikyu.room', p.code); setRoom(p) }} />
       )}
     </div>
   )
 }
 
-function Lobby({ save, view, onResume, onStart, onTutorial, onRoom }: { save: Save | null; view: View; onResume: () => void; onStart: (ids: string[], cpuIds: string[], level: Level) => void; onTutorial: (team: Team) => void; onRoom: (p: Payload) => void }) {
+function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch }: { save: Save | null; view: View; onResume: () => void; onStart: (ids: string[], cpuIds: string[], level: Level) => void; onTutorial: (team: Team) => void; onRoom: (p: Payload) => void; onWatch: (r: Replay) => void }) {
+  const recent = useMemo(() => recentReplays('haikyu'), [])
   const [account, setAccount] = useState<CloudDeck[]>([])
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
   useEffect(() => {
@@ -125,13 +147,13 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom }: { save: Sa
   const [busy, setBusy] = useState('')
   const [problem, setProblem] = useState('')
   const lastRoom = store.get('haikyu.room', '')
-  const online = async (what: 'create' | 'join' | 'rejoin') => {
+  const online = async (what: 'create' | 'join' | 'rejoin' | 'find') => {
     setProblem('')
     setBusy(what)
     store.set('haikyu.pname', name.trim())
     try {
       const who = name.trim() || 'Player'
-      const p = what === 'create' ? await createRoom(who, picked.ids, 'haikyu') : what === 'join' ? await joinRoom(code, who, picked.ids, 'haikyu') : await joinRoom(lastRoom, who, undefined, 'haikyu')
+      const p = what === 'find' ? await findMatch(who, picked.ids, 'haikyu') : what === 'create' ? await createRoom(who, picked.ids, 'haikyu') : what === 'join' ? await joinRoom(code, who, picked.ids, 'haikyu') : await joinRoom(lastRoom, who, undefined, 'haikyu')
       onRoom(p as unknown as Payload)
     } catch (e) {
       setProblem(e instanceof Error ? e.message : 'Something went wrong. Please try again.')
@@ -221,10 +243,14 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom }: { save: Sa
           <button className="btn start" onClick={go} disabled={!!picked.error}>Start match</button>
           <p className="fine">The CPU follows the same rules you do. It never sees your hand or the order of either deck. On Hard and Expert it thinks ahead by imagining the cards you might be holding and playing each choice out, so it takes a moment longer.</p>
           <p className="fine">New to the game? The <a href="/haikyu/rules">rules page</a> explains a rally in a few minutes.</p>
-          <h2 className="friend-title">Play a friend</h2>
+          <h2 className="friend-title">Play online</h2>
           <div className="field-row">
             <label htmlFor="pname">Your name</label>
             <input id="pname" className="text" value={name} maxLength={16} placeholder="Player" onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="friend-actions">
+            <button className="btn" onClick={() => online('find')} disabled={!!picked.error || !!busy}>{busy === 'find' ? 'Starting…' : 'Find a match'}</button>
+            <span className="fine">Play whoever else is looking right now.</span>
           </div>
           <div className="friend-actions">
             <button className="btn" onClick={() => online('create')} disabled={!!picked.error || !!busy}>{busy === 'create' ? 'Making room…' : 'Create a room'}</button>
@@ -234,15 +260,30 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom }: { save: Sa
           </div>
           {lastRoom ? <p className="fine">You were in room {lastRoom}. <button className="linkish" onClick={() => online('rejoin')} disabled={!!busy}>Go back to it</button></p> : null}
           {problem ? <p className="fine problem">{problem}</p> : null}
-          <p className="fine">Create a room and send the code to your friend. They pick a deck, type the code and join. Both of you use the deck selected on the left.</p>
+          <p className="fine">Or create a room and send the code to a friend. They pick a deck, type the code and join. You play with the deck selected on the left. Each choice has a 90 second clock.</p>
         </section>
       </div>
+      {recent.length ? (
+        <section className="recent">
+          <h2>Recent matches</h2>
+          <ul>
+            {recent.map((r, i) => (
+              <li key={i}>
+                <span className={`recent-result ${r.winner === 0 ? 'won' : r.winner === 1 ? 'lost' : ''}`}>{r.winner === 0 ? 'Won' : r.winner === 1 ? 'Lost' : 'Ended'}</span>
+                <span className="recent-vs">vs {r.vs}</span>
+                <span className="recent-when">{new Date(r.when).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+                <button className="ghost" onClick={() => onWatch(r)}>Watch</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </main>
   )
 }
 
 /** A match against a friend, kept on the server and joined with a room code. */
-function Room({ first, view, onExit }: { first: Payload; view: View; onExit: () => void }) {
+function Room({ first, view, onExit, onWatch }: { first: Payload; view: View; onExit: () => void; onWatch: (r: Replay) => void }) {
   const ref = useRef<HQRemote | null>(null)
   if (!ref.current) ref.current = new HQRemote(first)
   const m = ref.current
@@ -259,6 +300,40 @@ function Room({ first, view, onExit }: { first: Payload; view: View; onExit: () 
     return w.stop
   }, [])
 
+  // The turn clock: whoever has to move has 90 seconds. When the other player runs out, this player's
+  // screen asks the server to move for them (it checks the time itself).
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [])
+  const claimed = useRef(0)
+  const deadline = m.clock && m.status === 'playing' && m.turn != null ? m.clock.moveAt + m.clock.limit - m.skew : 0
+  useEffect(() => {
+    if (!deadline || m.turn === m.side || now < deadline + 2500 || claimed.current === deadline) return
+    claimed.current = deadline
+    void claimTimeout(m.code, m.rev).then((p) => { m.apply(p as unknown as Payload); setVersion((n) => n + 1) }).catch(() => { claimed.current = 0 })
+  }, [now, deadline])
+  // Quick messages. A new one from the other player shows for a few seconds.
+  const lastSeq = useRef(m.eseq)
+  const [bubble, setBubble] = useState<{ side: Side; text: string; key: number } | null>(null)
+  useEffect(() => {
+    const e = m.emote
+    if (!e || e.seq === lastSeq.current) return
+    lastSeq.current = e.seq
+    if (e.by != null && e.by !== m.side && e.text) setBubble({ side: e.by as Side, text: e.text, key: e.seq })
+  }, [version])
+  const emote = (text: string) => {
+    setBubble({ side: m.side, text, key: Date.now() })
+    void sendEmote(m.code, text).then((r) => { if (r.ok) { lastSeq.current = r.seq; m.eseq = r.seq } }).catch(() => {})
+  }
+  // A finished match is kept for watching back.
+  useEffect(() => {
+    const r = m.replay
+    if (!r) return
+    keepReplay({ setup: { seed: r.seed, decks: r.decks, names: r.names }, answers: r.answers, when: Date.now(), winner: m.s.winner == null ? null : m.s.winner === m.side ? 0 : 1, vs: m.nm((1 - m.side) as Side) || 'Opponent' }, 'haikyu')
+  }, [!!m.replay])
+
   const act = async (i: number) => {
     m.apply((await sendChoice(m.code, m.rev, i)) as unknown as Payload)
     setVersion((n) => n + 1)
@@ -273,6 +348,19 @@ function Room({ first, view, onExit }: { first: Payload; view: View; onExit: () 
   }
   const link = `${location.origin}/haikyu/play#room=${m.code}`
 
+  if (m.status === 'waiting' && m.open) {
+    return (
+      <main className="lobby waiting">
+        <h1>Finding a match</h1>
+        <p className="searching" aria-hidden="true"><i /><i /><i /></p>
+        <p className="lede">Looking for someone else who wants to play right now. Keep this page open.</p>
+        <div className="friend-actions">
+          <button className="ghost" onClick={leave}>Stop looking</button>
+        </div>
+        <p className="fine">{paused ? 'Paused to save power. Tap anywhere to keep looking.' : 'You will be matched with the next player who taps Find a match.'}</p>
+      </main>
+    )
+  }
   if (m.status === 'waiting') {
     return (
       <main className="lobby waiting">
@@ -290,13 +378,17 @@ function Room({ first, view, onExit }: { first: Payload; view: View; onExit: () 
   const foe = (1 - m.side) as Side
   return (
     <Table m={m} me={m.side} view={view} version={version} onAct={act} waitText={paused ? 'Paused. Tap anywhere to check again.' : `Waiting for ${m.nm(foe)}…`}
+      clock={deadline ? { left: Math.max(0, Math.ceil((deadline - now) / 1000)), mine: m.turn === m.side, strikes: m.clock!.strikes[m.side], max: m.clock!.max } : undefined}
+      emotes={m.status === 'playing' ? { send: emote, bubble } : undefined}
+      replay={m.replay ? { setup: { seed: m.replay.seed, decks: m.replay.decks, names: m.replay.names }, answers: m.replay.answers } : undefined}
+      onWatch={onWatch}
       after={<button className="btn" onClick={onExit}>Back to menu</button>}
       extra={m.status === 'over' ? null : <button className="ctl" onClick={() => (sure ? leave() : setSure(true))} onBlur={() => setSure(false)}>{sure ? 'Leave and lose?' : `Room ${m.code}`}</button>} />
   )
 }
 
 /** A match against the computer. It lives entirely in this browser. */
-function LocalTable({ save, view, onAgain, onSwap, onMenu }: { save: Save; view: View; onAgain: () => void; onSwap?: () => void; onMenu: () => void }) {
+function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch }: { save: Save; view: View; onAgain: () => void; onSwap?: () => void; onMenu: () => void; onWatch: (r: Replay) => void }) {
   const ref = useRef<HQ | null>(null)
   if (!ref.current) {
     ref.current = HQ.replay(save.setup, save.answers)
@@ -309,6 +401,11 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu }: { save: Save; view:
   const send = (i: number) => {
     m.answer(i)
     keep()
+    // A finished match (not a tutorial) is kept for watching back, and Expert matches count toward deck stats.
+    if (m.s.phase === 'over' && !save.tutorial) {
+      keepReplay({ setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, vs: `CPU (${save.level})` }, 'haikyu')
+      if (save.level === 'expert') reportExpert('haikyu', save.setup, [...m.answers])
+    }
   }
   const tutor: HQTutor | undefined = save.tutorial && {
     seen,
@@ -324,9 +421,43 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu }: { save: Save; view:
   }
   return (
     <Table m={m} me={0} view={view} onAct={send} cpu={save.level} waitText="The computer is thinking…" tutor={tutor}
+      replay={save.tutorial ? undefined : { setup: save.setup, answers: m.answers }} onWatch={onWatch}
       after={onSwap
         ? <><button className="btn" onClick={onSwap}>Try {save.tutorial!.team === 'Karasuno' ? 'Nekoma' : 'Karasuno'}</button><button className="ghost" onClick={onMenu}>Back to menu</button></>
         : <><button className="btn" onClick={onAgain}>Play again</button><button className="ghost" onClick={onMenu}>Change decks</button></>} />
+  )
+}
+
+/** Watching a finished match back. The match is played again from its setup, one recorded choice at a time. */
+function ReplayTable({ replay, view, onExit }: { replay: Pick<Replay, 'setup' | 'answers'>; view: View; onExit: () => void }) {
+  const ref = useRef<HQ | null>(null)
+  if (!ref.current) {
+    ref.current = new HQ(replay.setup)
+    ref.current.record = true
+  }
+  const m = ref.current
+  const next = useRef(0)
+  const [paused, setPaused] = useState(false)
+  const [nudge, setNudge] = useState(0)
+  const pick = () => (paused || next.current >= replay.answers.length ? null : replay.answers[next.current++])
+  const [copied, setCopied] = useState('')
+  const share = async () => {
+    try {
+      await navigator.clipboard.writeText(await replayLink(replay, 'haikyu'))
+      setCopied('Link copied')
+    } catch {
+      setCopied('Could not copy')
+    }
+  }
+  return (
+    <Table m={m} me={0} view={view} version={nudge} spectate autoPick={pick}
+      onAct={(i) => { m.answer(i) }}
+      waitText={paused ? 'Replay paused.' : next.current >= replay.answers.length ? 'End of the recording.' : 'Replay'}
+      extra={<>
+        <button className="ctl" onClick={() => { setPaused(!paused); setNudge((n) => n + 1) }}>{paused ? 'Play' : 'Pause'}</button>
+        <button className="ctl" onClick={share}>{copied || 'Share replay'}</button>
+      </>}
+      after={<><button className="btn" onClick={onExit}>Close replay</button><button className="ghost" onClick={share}>{copied || 'Copy replay link'}</button></>} />
   )
 }
 
@@ -396,8 +527,16 @@ type TableMatch = {
   snapshot(): HView
 }
 
-function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, tutor }: {
+function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, tutor, spectate, autoPick, clock, emotes, replay, onWatch }: {
   m: TableMatch; me: Side; view: View; version?: number; onAct: (i: number) => void | Promise<void>; cpu?: Level; waitText: string; after: React.ReactNode; extra?: React.ReactNode; tutor?: HQTutor
+  /** Watching only: no choices are offered, and `autoPick` supplies every move. */
+  spectate?: boolean; autoPick?: () => number | null
+  /** Online: seconds left for whoever has to move. */
+  clock?: { left: number; mine: boolean; strikes: number; max: number }
+  /** Online: quick messages, and the one showing now. */
+  emotes?: { send: (text: string) => void; bubble: { side: Side; text: string; key: number } | null }
+  /** A finished match that can be watched back or shared. */
+  replay?: Pick<Replay, 'setup' | 'answers'>; onWatch?: (r: Replay) => void
 }) {
   const foe = (1 - me) as Side
   const [busy, setBusy] = useState(false)
@@ -422,13 +561,36 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
   const [dragging, setDragging] = useState<number | null>(null)
   const [intro, setIntro] = useState(() => m.log.length <= 6 && m.s.phase !== 'over')
   const [resultOpen, setResultOpen] = useState(true)
+  const [emoteOpen, setEmoteOpen] = useState(false)
+  const [copied, setCopied] = useState('')
+  const shareReplay = async () => {
+    if (!replay) return
+    try {
+      await navigator.clipboard.writeText(await replayLink(replay, 'haikyu'))
+      setCopied('Link copied')
+    } catch {
+      setCopied('Could not copy')
+    }
+  }
+  // Full screen on phones that are not already running the page as an installed app.
+  const canFull = typeof document !== 'undefined' && !!document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches
+  const [isFull, setIsFull] = useState(false)
+  useEffect(() => {
+    const on = () => setIsFull(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', on)
+    return () => document.removeEventListener('fullscreenchange', on)
+  }, [])
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+    else void document.documentElement.requestFullscreen().catch(() => {})
+  }
 
   const spd = speed * CALM
   const ev: Ev | null = cursor < m.events.length ? m.events[cursor] : null
   const playing = !!ev
   const v = useMemo(() => (ev ? ev.view : m.snapshot()), [ev, tick, version])
   const req = m.req
-  const mine = !playing && req && req.p === me ? req : null
+  const mine = !spectate && !playing && req && req.p === me ? req : null
   const over = !playing && m.s.phase === 'over'
   // The tutorial's lesson for this moment, and the move it suggests.
   const hint = useMemo(() => (tutor && mine && !busy ? tutor.suggest() : null), [mine, busy, tick, version, cursor])
@@ -493,6 +655,17 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
     const t = setTimeout(() => setCursor((c) => c + 1), calm ? Math.min(base, 260) : base / spd)
     return () => clearTimeout(t)
   }, [cursor, ev, speed, intro, lesson?.key])
+  // Watching back: once the table has caught up, the next recorded choice is played.
+  useEffect(() => {
+    if (playing || intro || !autoPick || !m.req) return
+    const t = setTimeout(() => {
+      const i = autoPick()
+      if (i == null) return
+      void onAct(i)
+      setTick((n) => n + 1)
+    }, 380 / spd)
+    return () => clearTimeout(t)
+  }, [tick, playing, speed, intro, version])
   // Once the table has caught up, the computer makes its next choice.
   useEffect(() => {
     if (playing || intro || !cpu || !m.req || m.req.p !== foe) return
@@ -676,6 +849,21 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
     )
   }
 
+  // The biggest Offense Point each side declared, read from the log, for the result screen.
+  const best = useMemo(() => {
+    const out = { mine: 0, theirs: 0 }
+    if (!over) return out
+    for (const l of m.log) {
+      // "CPU's Attack Offense Point: 6." and, for the person at the table, "Your Attack Offense Point: 5."
+      const hit = /^(Your|.+?'s) [A-Za-z]+ Offense Point: (\d+)\./.exec(l.text)
+      if (!hit) continue
+      const n = Number(hit[2])
+      const who = hit[1] === 'Your' ? 'You' : hit[1].slice(0, -2)
+      if (who === nm(me)) out.mine = Math.max(out.mine, n)
+      else out.theirs = Math.max(out.theirs, n)
+    }
+    return out
+  }, [over])
   const offOf = (side: Side) => v.off[side]
   // The log only shows what has already been played back on the table.
   const shown = m.log.length - (m.events.length - cursor)
@@ -693,8 +881,8 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
     : ev.t === 'phase' ? { big: PHASE_LABEL[v.phase], small: v.turn === me ? 'Your turn' : `${nm(foe)}'s turn` }
     : ev.t === 'keyword' ? { big: ev.text.replace(/[!:.].*$/, ''), small: ev.text.replace(/^[^!:.]*[!:.]\s*/, '').replace(/\.$/, '') }
     : ev.t === 'lost' ? { big: 'Lost', small: ev.text.replace(/^.*?declares Lost\.\s*/, '').replace(/\.$/, '') }
-    : ev.t === 'interval' ? { big: ev.p === me ? 'You take the set' : `${nm(ev.p!)} takes the set`, small: `Sets ${v.sets[me]} – ${v.sets[foe]}` }
-    : ev.t === 'victory' ? { big: ev.p === me ? 'You win' : 'You lose', small: 'Match point' }
+    : ev.t === 'interval' ? { big: ev.p === me && !spectate ? 'You take the set' : `${nm(ev.p!)} ${nm(ev.p!) === 'You' ? 'take' : 'takes'} the set`, small: `Sets ${v.sets[me]} – ${v.sets[foe]}` }
+    : ev.t === 'victory' ? { big: spectate ? winsText(nm(ev.p!)) : ev.p === me ? 'You win' : 'You lose', small: 'Match point' }
     : ev.t === 'blocked' ? { big: 'Blocked!', small: ev.p === me ? 'Shut down' : `${nm(ev.p!)} shuts it down` }
     : { big: ev.text.replace(/\.$/, ''), small: '' }
     : null
@@ -725,6 +913,18 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
             {[1, 2, 3].map((n) => <button key={n} className={speed === n ? 'on' : ''} onClick={() => setSpeed(n)}>{n}×</button>)}
           </div>
           <button className="ctl" onClick={() => { unlockSound(); setSoundOn(!sound) }} aria-pressed={sound}>Sound {sound ? 'on' : 'off'}</button>
+          {canFull ? <button className="ctl" onClick={toggleFull}>{isFull ? 'Exit full screen' : 'Full screen'}</button> : null}
+          {clock ? <span className={`clock ${clock.mine ? 'mine' : ''} ${clock.left <= 15 ? 'low' : ''}`} role="timer" aria-label={clock.mine ? 'Your time to choose' : 'Their time to choose'}>{clock.mine ? 'Your move' : 'Their move'} <b>{Math.floor(clock.left / 60)}:{String(clock.left % 60).padStart(2, '0')}</b></span> : null}
+          {emotes ? (
+            <div className="emote-menu">
+              <button className="ctl" aria-expanded={emoteOpen} onClick={() => setEmoteOpen(!emoteOpen)}>Say</button>
+              {emoteOpen ? (
+                <div className="emote-list" role="menu">
+                  {EMOTES.map((t) => <button key={t} role="menuitem" onClick={() => { emotes.send(t); setEmoteOpen(false) }}>{t}</button>)}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           {extra}
         </div>
       </div>
@@ -744,11 +944,14 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
             <div className="net-off mine">
               <small>{v.offKind[me]}</small>
               {offOf(me) != null ? <Num value={offOf(me)!} spd={spd} className="off-num" /> : <b className="off-num dim">–</b>}
-              <span>You</span>
+              <span>{spectate ? nm(me) : 'You'}</span>
             </div>
           </div>
           {sheet(me)}
           {ball ? <img key={cursor} className={`ball ${ball}`} src="/sim/hq-ball.svg" alt="" /> : null}
+          {emotes?.bubble ? (
+            <div key={emotes.bubble.key} className={`emote-bubble ${emotes.bubble.side === me ? 'mine' : 'theirs'}`} role="status">{emotes.bubble.text}</div>
+          ) : null}
           {banner ? (
             <div key={cursor} className={`banner banner-${ev!.t} ${(ev!.t === 'victory' || ev!.t === 'interval') && ev!.p !== me ? 'lost' : ''} ${ev!.t === 'lost' && ev!.p === me ? 'lost' : ''}`}>
               <div>
@@ -816,13 +1019,13 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
 
       <div className="prompt" aria-live="polite">
         <div className="who mine">
-          <span className="who-name">You</span>
+          <span className="who-name">{spectate ? nm(me) : 'You'}</span>
           {v.serveRight === me && v.phase !== 'over' && v.phase !== 'setup' ? <em>Serve right</em> : null}
           <span className="who-stat">Hand <b>{P0.hand.length}</b></span>
         </div>
         {over ? (
           <>
-            <p className="result">{m.s.winner === me ? 'You win.' : 'You lose.'} <span>{m.s.reason}</span></p>
+            <p className="result">{spectate ? `${winsText(m.s.winner != null ? nm(m.s.winner as Side) : 'Nobody')}.` : m.s.winner === me ? 'You win.' : 'You lose.'} <span>{m.s.reason}</span></p>
             <div className="choices">{after}</div>
           </>
         ) : playing ? (
@@ -949,18 +1152,22 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
         </div>
       ) : null}
       {over && resultOpen ? (
-        <div className={`shade result-shade ${m.s.winner === me ? 'won' : 'lost'}`} onClick={() => setResultOpen(false)}>
+        <div className={`shade result-shade ${spectate || m.s.winner === me ? 'won' : 'lost'}`} onClick={() => setResultOpen(false)}>
           <div className="result-pop" onClick={(e) => e.stopPropagation()}>
             <i className="rays" />
-            <h2>{m.s.winner === me ? 'Victory' : 'Defeat'}</h2>
+            <h2>{spectate ? (m.s.winner != null ? winsText(nm(m.s.winner as Side)) : 'Match over') : m.s.winner === me ? 'Victory' : 'Defeat'}</h2>
             <p>{m.s.reason}</p>
             {tutor ? <p className="result-note">That is the whole game. Try the other school, build your own deck in the deck builder, or play a friend with a room code.</p> : null}
             <dl>
               <div><dt>Sets</dt><dd>{v.sets[me]} – {v.sets[foe]}</dd></div>
               <div><dt>Turns</dt><dd>{v.turnNo}</dd></div>
+              <div><dt>{!spectate || nm(me) === 'You' ? 'Your' : `${nm(me)}'s`} best attack</dt><dd>{best.mine || '–'}</dd></div>
+              <div><dt>{spectate ? `${nm(foe)}'s` : 'Their'} best attack</dt><dd>{best.theirs || '–'}</dd></div>
             </dl>
             <div className="opening-actions">
               {after}
+              {replay && onWatch && !spectate ? <button className="ghost" onClick={() => onWatch({ ...replay, answers: [...replay.answers], when: Date.now(), winner: null, vs: '' })}>Watch replay</button> : null}
+              {replay && !spectate ? <button className="ghost" onClick={shareReplay}>{copied || 'Copy replay link'}</button> : null}
               <button className="ghost" onClick={() => setResultOpen(false)}>View the court</button>
             </div>
           </div>

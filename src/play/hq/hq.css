@@ -363,3 +363,12 @@
 }
 .hq-table .sp-note { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-2, #5b5650); }
 button.guts:hover, button.guts:focus-visible { background: #fff; color: #17140f; }
+
+/* Online extras on the light table: turn clock, quick messages. */
+.hq .clock { border-color: var(--edge); background: #fff; }
+.hq .clock.mine { border-color: var(--hq); color: var(--hq); }
+.hq .emote-list { background: #fff; border-color: var(--edge); box-shadow: 0 12px 30px rgba(27, 23, 23, 0.18); }
+.hq .emote-list button { color: var(--ink-h); }
+.hq .emote-list button:hover, .hq .emote-list button:focus-visible { background: rgba(223, 96, 14, 0.1); }
+.hq .emote-bubble { background: #fff; color: var(--ink-h); border: 2px solid var(--hq); }
+.hq .result-pop dd { white-space: nowrap; }
