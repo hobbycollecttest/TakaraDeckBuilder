@@ -11,6 +11,9 @@ import { PRACTICE, expandDeck } from '../sim/decks'
 import { store, type Deck, type View } from '../game'
 import { TUTORIAL_SEED, lessonFor, steadyRandom, tipFor, tutorialDecks, type Tutor } from './tutor'
 
+/** "CPU wins", but "You win" when the replay is of your own match. */
+const winsText = (name: string) => (name === 'You' ? 'You win' : `${name} wins`)
+
 // The match in progress is kept in the browser as its setup plus the list of choices
 // made so far. Nothing is sent to a server.
 type Save = { v: number; setup: Setup; answers: number[]; level: Level; tutorial?: { color: Tutor['color']; seen: string[] } }
@@ -887,7 +890,8 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
     const out = { dealt: 0, taken: 0, biggest: 0 }
     if (!over) return out
     for (const l of m.log) {
-      const hit = /^(.+) takes (\d+) damage\./.exec(l.text)
+      // "You take 1 damage." as well as "CPU takes 1 damage."
+      const hit = /^(.+?) takes? (\d+) damage\./.exec(l.text)
       if (!hit) continue
       const n = Number(hit[2])
       if (hit[1] === nm(foe)) out.dealt += n
@@ -907,7 +911,7 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
     ? ev.t === 'round' ? { big: `Round ${v.round}`, small: `${nm(v.first)} ${nm(v.first) === 'You' ? 'go' : 'goes'} first` }
     : ev.t === 'phase' ? { big: step.replace(/ · .*/, ''), small: '' }
     : ev.t === 'line' ? { big: `Line ${ev.line! + 1}`, small: 'Battle' }
-    : ev.t === 'victory' ? { big: spectate ? `${nm(ev.p!)} wins` : ev.p === me ? 'You win' : 'You lose', small: 'Finishing Blow' }
+    : ev.t === 'victory' ? { big: spectate ? winsText(nm(ev.p!)) : ev.p === me ? 'You win' : 'You lose', small: 'Finishing Blow' }
     : ev.t === 'trigger' ? { big: DEFS.get(m.s.cards[ev.uid!])!.trigger, small: m.name(ev.uid!) }
     : { big: ev.text.replace(/\.$/, ''), small: '' }
     : null
@@ -1049,7 +1053,7 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
         <div className="prompt" aria-live="polite">
           {over ? (
             <>
-              <p className="result">{spectate ? `${m.s.winner != null ? nm(m.s.winner as Side) : 'Nobody'} wins.` : m.s.winner === me ? 'You win.' : 'You lose.'} <span>{m.s.reason}</span></p>
+              <p className="result">{spectate ? `${winsText(m.s.winner != null ? nm(m.s.winner as Side) : 'Nobody')}.` : m.s.winner === me ? 'You win.' : 'You lose.'} <span>{m.s.reason}</span></p>
               <div className="choices">
                 {after}
               </div>
@@ -1159,7 +1163,7 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
         <div className={`shade result-shade ${spectate || m.s.winner === me ? 'won' : 'lost'}`} onClick={() => setResultOpen(false)}>
           <div className="result-pop" onClick={(e) => e.stopPropagation()}>
             <i className="rays" />
-            <h2>{spectate ? (m.s.winner != null ? `${nm(m.s.winner as Side)} wins` : 'Match over') : m.s.winner === me ? 'Victory' : 'Defeat'}</h2>
+            <h2>{spectate ? (m.s.winner != null ? winsText(nm(m.s.winner as Side)) : 'Match over') : m.s.winner === me ? 'Victory' : 'Defeat'}</h2>
             <p>{m.s.reason}</p>
             {tutor ? <p className="result-note">That is the whole game. Try the other Start Deck, build your own deck in the deck builder, or play a friend with a room code.</p> : null}
             <dl>
