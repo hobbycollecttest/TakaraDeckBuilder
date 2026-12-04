@@ -40,6 +40,14 @@ export const SCRIPTS: Record<string, Script> = {
       yield* g.offerFreePlay(p, 'Play 1 red Horobeat with cost 2 or less from your hand for free?', picks)
     },
   },
+  'Crimson Overbeat Leojin': {
+    // +2000 while another Family Horobeat of yours is in a line; on a win, a Family Horobeat with cost 2 or less may come out of the hand for free.
+    power: (g, p, line) => ([0, 1, 2, 3, 4].some((l) => l !== line && g.hasTribe(p, l, 'Family')) ? 2000 : 0),
+    onWin: function* (g, p) {
+      const picks = g.P(p).hand.filter((u) => { const d = g.def(u); return d.type === 'Horobeat' && d.tribe.includes('Family') && d.cost <= 2 })
+      yield* g.offerFreePlay(p, 'Play 1 Family Horobeat with cost 2 or less from your hand for free?', picks)
+    },
+  },
   'Gale Kamaichi': { power: (_g, _p, line) => (line >= 1 ? 2500 : 0) },
   'Lively Student Akana': { onPlay: function* (g, p, uid) { const l = g.where(p, uid); if (l >= 0 && g.under(p, l) === 0) g.draw(p, 1) } },
   'Welcome Home: Nanao and Hinata': { noDamageOnLose: true },
