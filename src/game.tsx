@@ -87,3 +87,22 @@ export function GamesBar({ current }: { current: string }) {
     </nav>
   )
 }
+
+/** The menu under the header. The deck builder shows it as buttons for its own sections; other pages link to them. */
+export const MENUS: Record<string, { label: string; href: string }[]> = {
+  horobeat: [
+    { label: 'Deck builder', href: '/horobeat' }, { label: 'Public decks', href: '/horobeat?show=decks' }, { label: 'This week', href: '/horobeat?show=week' },
+    { label: 'Play', href: '/play' }, { label: 'How to play', href: '/how-to-play' }, { label: 'Rules', href: '/rules' }, { label: 'FAQ', href: '/faq' },
+  ],
+  haikyu: [
+    { label: 'Deck builder', href: '/haikyu' }, { label: 'Public decks', href: '/haikyu?show=decks' }, { label: 'This week', href: '/haikyu?show=week' },
+    { label: 'Play', href: '/haikyu/play' }, { label: 'Rules', href: '/haikyu/rules' }, { label: 'FAQ', href: '/haikyu/faq' },
+  ],
+}
+export function SiteMenu({ game, current }: { game: string; current: string }) {
+  return (
+    <nav className="tabs" aria-label="Sections">
+      {(MENUS[game] || []).map((m) => <a key={m.href} href={m.href} className={m.href === current ? 'on' : ''} aria-current={m.href === current ? 'page' : undefined}>{m.label}</a>)}
+    </nav>
+  )
+}

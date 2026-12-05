@@ -42,6 +42,9 @@ def build(key):
             'mainEntity': [{'@type': 'Question', 'name': strip(q), 'acceptedAnswer': {'@type': 'Answer', 'text': re.sub(r'\s+', ' ', strip(a))}} for q, a in qa],
         }, ensure_ascii=False) + '</script>'
     nav = ''.join(f'<a href="/{k}"{" aria-current=page" if k == key else ""}>{p["nav"]}</a>' for k, p in PAGES.items() if k.startswith('haikyu/') == hv)
+    MENU = ([('Deck builder', '/haikyu'), ('Public decks', '/haikyu?show=decks'), ('This week', '/haikyu?show=week'), ('Play', '/haikyu/play'), ('Rules', '/haikyu/rules'), ('FAQ', '/haikyu/faq')] if hv else
+            [('Deck builder', '/horobeat'), ('Public decks', '/horobeat?show=decks'), ('This week', '/horobeat?show=week'), ('Play', '/play'), ('How to play', '/how-to-play'), ('Rules', '/rules'), ('FAQ', '/faq')])
+    menu = ''.join(f'<a href="{h}"{' class="on" aria-current="page"' if h == '/' + key else ''}>{l}</a>' for l, h in MENU)
     contents = ''.join(f'<li><a href="#{i}">{html.escape(t)}</a></li>' for i, t in toc)
     out = f'''<!doctype html>
 <html lang="en" data-game="{'haikyu' if hv else 'horobeat'}">
@@ -73,8 +76,9 @@ def build(key):
     <nav class="games" aria-label="Choose a game"><a class="home" href="/" data-noi18n>TCGsimu</a><a href="/cookierun"><img src="/logos/cookierun.webp" alt="CookieRun: Braverse" /></a><a href="/horobeat"{'' if hv else ' class="on"'}><img src="/logos/horobeat.svg" alt="HORO-BEAT" /></a><a href="/haikyu"{' class="on"' if hv else ''}><img src="/logos/haikyu.svg" alt="Haikyu!! VOBACA!! BREAK" /></a></nav>
     <header class="top">
       <a class="brand" href="{'/haikyu' if hv else '/horobeat'}"><span class="brand-game">{'HAIKYU!!' if hv else 'HORO-BEAT'}</span><span class="brand-tool">Deck Builder</span></a>
-      <nav class="links">{nav}<a class="build" href="{'/haikyu' if hv else '/horobeat'}">Build a deck</a><span data-i18n-picker></span></nav>
+      <nav class="links"><span data-i18n-picker></span></nav>
     </header>
+    <nav class="tabs" aria-label="Sections">{menu}</nav>
     <div class="wrap">
       <aside class="toc"><h2>On this page</h2><ol>{contents}</ol></aside>
       <main class="doc" data-i18n-html>

@@ -70,7 +70,7 @@ export default function App({ game }: { game: Game }) {
   const [pq, setPq] = useState('')
   const [pColors, setPColors] = useState(new Set<string>())
   const [pSort, setPSort] = useState('newest')
-  const [mode, setMode] = useState<'build' | 'browse' | 'week'>('build')
+  const [mode, setMode] = useState<'build' | 'browse' | 'week'>(() => { const s = new URLSearchParams(location.search).get('show'); return s === 'decks' ? 'browse' : s === 'week' && !game.noSim ? 'week' : 'build' })
   // Win/loss records from online and Expert games, by deck key.
   const [results, setResults] = useState<Record<string, DeckStats>>({})
   const [week, setWeek] = useState<WeekStats | null>(null)

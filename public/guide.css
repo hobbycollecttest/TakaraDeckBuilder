@@ -94,3 +94,21 @@ body { background: var(--page); }
 .doc a { color: var(--hi); }
 .doc img { border: 0; border-radius: 14px; }
 .toc h2 { font: 800 14px/1 var(--disp); letter-spacing: -0.01em; text-transform: none; color: var(--ink); }
+
+/* Full color look: the game color fills the page and the guide sits on white rounded sheets */
+body { background: var(--c); }
+body::before { content: ''; position: fixed; z-index: 0; right: -8vw; top: -30vh; width: 58vw; height: 170vh; background: var(--deep); transform: rotate(12deg); pointer-events: none; }
+.games, .top, .tabs, .wrap { position: relative; z-index: 1; }
+.games, .top { background: none; border: 0; }
+.top { position: relative; }
+.top .lang-pick { background: #17171a; color: #fff; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 20px 8px; }
+.tabs a { padding: 10px 18px; border-radius: 999px; background: var(--soft); color: var(--on); font: 600 15px/1.2 var(--disp); text-decoration: none; white-space: nowrap; }
+.tabs a.on { background: var(--on); color: var(--c); font-weight: 800; }
+:root[data-game='haikyu'] .tabs a.on { color: #fff; }
+.wrap { grid-template-columns: 250px minmax(0, 820px); gap: 18px; max-width: 1130px; padding: 14px 20px 80px; align-items: start; }
+.toc, .doc { background: #fff; border-radius: 26px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22); }
+:root[data-game='haikyu'] .toc, :root[data-game='haikyu'] .doc { box-shadow: 0 0 0 2px #111, 0 16px 40px rgba(0, 0, 0, 0.18); }
+.toc { top: 16px; max-height: calc(100vh - 32px); padding: 22px 20px; }
+.doc { padding: 34px clamp(20px, 4vw, 44px) 44px; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 10px 12px 60px; } .toc { position: static; max-height: none; margin: 0; border: 0; } .tabs { flex-wrap: nowrap; overflow-x: auto; padding: 4px 12px 8px; } }

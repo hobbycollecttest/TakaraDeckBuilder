@@ -10,7 +10,7 @@ import { authReady, currentAccount } from '../auth'
 import { listDecks, type CloudDeck } from '../cloud'
 import { cpuChoice, LEVELS, tutorChoice, type Level } from '../sim/ai'
 import { PRACTICE, expandDeck } from '../sim/decks'
-import { GamesBar, store, type Deck, type View } from '../game'
+import { GamesBar, SiteMenu, store, type Deck, type View } from '../game'
 import { TUTORIAL_SEED, lessonFor, steadyRandom, tipFor, tutorialDecks, type Tutor } from './tutor'
 
 /** "CPU wins", but "You win" when the replay is of your own match. */
@@ -116,6 +116,7 @@ export default function Play() {
         <LangPicker />
         {watch ? <button className="signin" onClick={closeReplay}>Close replay</button> : room ? null : playing ? <button className="signin" onClick={leave}>Menu</button> : <a className="signin" href="/">Deck builder</a>}
       </header>
+      {(playing && save) || watch || room ? null : <SiteMenu game="horobeat" current="/play" />}
       {watch ? (
         <ReplayTable key={watchId} replay={watch} view={view} onExit={closeReplay} />
       ) : room ? (
@@ -154,9 +155,6 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch }: {
   const [problem, setProblem] = useState('')
   const lastRoom = store.get('hb.room', '')
   const recent = useMemo(() => recentReplays(), [])
-  // Preview only: three lobby layouts to choose from.
-  const [lob, setLobState] = useState(() => { try { return new URLSearchParams(location.search).get('lob') || localStorage.getItem('td.lob') || '1' } catch { return '1' } })
-  const setLob = (v: string) => { setLobState(v); try { localStorage.setItem('td.lob', v) } catch { /* private window */ } }
   const [tab, setTab] = useState<'cpu' | 'online' | 'learn' | 'recent'>('cpu')
   const phoneTip = useMemo(() => matchMedia('(pointer: coarse)').matches && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches, [])
   const online = async (what: 'create' | 'join' | 'rejoin' | 'find') => {
@@ -196,11 +194,7 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch }: {
   }
 
   return (
-    <main className="lobby" data-lob={lob} data-tab={tab}>
-      <div className="lob-pick" data-noi18n>
-        <span>Lobby layout</span>
-        {[['1', '1 Columns'], ['2', '2 Pick a mode'], ['3', '3 Deck select']].map(([v, label]) => <button key={v} className={lob === v ? 'on' : ''} onClick={() => setLob(v)}>{label}</button>)}
-      </div>
+    <main className="lobby" data-lob="2" data-tab={tab}>
       <h1>Play HORO-BEAT</h1>
       <p className="lede">A full match with the official rules, right in your browser. Practice against the computer, find a match online, or play a friend with a room code.</p>
       {phoneTip ? <p className="fine app-tip">On your phone? Add this page to your home screen to play full screen like an app: on iPhone tap Share, then Add to Home Screen. On Android tap the menu, then Install app.</p> : null}
