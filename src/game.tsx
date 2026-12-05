@@ -69,7 +69,7 @@ export const store = {
 }
 
 export const GAMES = [
-  { key: 'horobeat', title: 'HORO-BEAT', path: '/', logo: '/logos/horobeat.svg' },
+  { key: 'horobeat', title: 'HORO-BEAT', path: '/horobeat', logo: '/logos/horobeat.svg' },
   { key: 'haikyu', title: 'Haikyu!! VOBACA!! BREAK', path: '/haikyu', logo: '/logos/haikyu.svg' },
   { key: 'cookierun', title: 'CookieRun: Braverse', path: '/cookierun', logo: '/logos/cookierun.webp' },
 ]

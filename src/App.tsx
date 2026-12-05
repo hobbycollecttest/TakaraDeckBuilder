@@ -453,6 +453,7 @@ export default function App({ game }: { game: Game }) {
   return (
     <div className="app">
       <nav className="games" aria-label="Choose a game">
+        <a className="home" href="/" data-noi18n>TCGsimu</a>
         {GAMES.map((g) => (
           <a key={g.key} href={g.path} className={g.key === game.key ? 'on' : ''} aria-current={g.key === game.key ? 'page' : undefined}>
             <img src={g.logo} alt={g.title} />

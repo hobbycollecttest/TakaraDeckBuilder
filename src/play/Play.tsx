@@ -104,7 +104,7 @@ export default function Play() {
   return (
     <div className={`app play ${(playing && save) || watch || (room && room.status !== 'waiting') ? 'in-match' : ''}`} onPointerDown={unlockSound}>
       <header className="top">
-        <a className="brand" href="/">
+        <a className="brand" href="/horobeat">
           <span className="brand-game">HORO-BEAT</span>
           <span className="brand-tool">Play</span>
         </a>
@@ -232,8 +232,8 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch }: {
           </ul>
           <p className="fine">
             {signedIn === false && authReady
-              ? <>Your saved decks appear here once you <a href="/">sign in on the deck builder</a>. Decks need exactly 50 cards to be played.</>
-              : <>Decks from your account and from the <a href="/">deck builder</a> show up here once they have 50 cards.</>}
+              ? <>Your saved decks appear here once you <a href="/horobeat">sign in on the deck builder</a>. Decks need exactly 50 cards to be played.</>
+              : <>Decks from your account and from the <a href="/horobeat">deck builder</a> show up here once they have 50 cards.</>}
           </p>
         </section>
         <section>
