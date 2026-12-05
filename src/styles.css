@@ -385,3 +385,55 @@ select, .toolbar input, .namebox input { border-radius: 12px; padding: 9px 12px;
 :root .app.play .lobby .lede { font-size: 17px; }
 .seg { flex: none; }
 @media (max-width: 760px) { .seg button { padding: 8px 9px; font-size: 12px; } .top .lang-pick { max-width: 82px; } .top { gap: 8px; } }
+
+/* ================= Preview: style switcher and the two alternative looks ================= */
+.style-pick { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 80; display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 16px; border-radius: 999px; background: #111; color: #fff; font: 600 13px var(--disp); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); white-space: nowrap; }
+.style-pick button { height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: #2a2a30; color: #fff; font: 600 13px var(--disp); }
+.style-pick button.on { background: #fff; color: #111; }
+
+/* ----- Style 2, Dark: a black table where the cards glow and the game color is the accent */
+:root[data-ui='2'] { --c: #0b0d12; --on: #fff; --soft: rgba(255, 255, 255, 0.1); --page: #0e1016; --panel: #171a23; --ink: #eef0f5; --ink-2: #b0b6c4; --ink-3: #7d8494; --line: #2a2f3c; --line-2: #212532; color-scheme: dark; }
+:root[data-ui='2'][data-game='cookierun'] { --hi: #ff8a1a; }
+:root[data-ui='2'][data-game='horobeat'] { --hi: #ff4338; }
+:root[data-ui='2'][data-game='haikyu'] { --hi: #ff8a1a; --c: #0b0d12; --on: #fff; --soft: rgba(255, 255, 255, 0.1); }
+:root[data-ui='2'] .games a, :root[data-ui='2'] .games a:hover, :root[data-ui='2'] .games a.on { background: #1b1f2a; }
+:root[data-ui='2'] .games a.home, :root[data-ui='2'] .games a.home:hover { background: none; }
+:root[data-ui='2'] .top { border-bottom: 3px solid var(--hi); }
+:root[data-ui='2'] .brand-game { color: var(--hi); }
+:root[data-ui='2'] .signin, :root[data-ui='2'] .seg button.on { background: var(--hi); color: #111; }
+:root[data-ui='2'] .tabs { background: var(--page); }
+:root[data-ui='2'] .pool { background: var(--page); }
+:root[data-ui='2'] .art img { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6); background: #1b1f2a; }
+:root[data-ui='2'] .btn, :root[data-ui='2'] .qty, :root[data-ui='2'] .pager button.on, :root[data-ui='2'] .costs button.on { color: #111; }
+:root[data-ui='2'] .stepper button:not(:disabled):hover, :root[data-ui='2'] .actions button:not(:disabled):hover, :root[data-ui='2'] .row-step button:not(:disabled):hover, :root[data-ui='2'] .new:hover { color: #111; }
+:root[data-ui='2'] .deck h3 { border-color: var(--hi); }
+:root[data-ui='2'] .meter-num { color: var(--hi); }
+:root[data-ui='2'] .new { background: none; border-color: var(--line); color: var(--ink); }
+:root[data-ui='2'] .pub:hover { background: var(--panel); }
+:root[data-ui='2'] .seg.small button.on { background: var(--hi); color: #111; }
+:root[data-ui='2'] .modal { background: rgba(0, 0, 0, 0.8); }
+
+/* ----- Style 3, Full color: the game color fills the page and the work sits on white rounded sheets */
+:root[data-ui='3'] body { background: var(--c); }
+:root[data-ui='3'] body::before { content: ''; position: fixed; z-index: 0; right: -8vw; top: -30vh; width: 58vw; height: 170vh; background: var(--deep); transform: rotate(12deg); pointer-events: none; }
+:root[data-ui='3'] .app { position: relative; z-index: 1; }
+:root[data-ui='3'] .top { background: none; position: static; border: 0; }
+:root[data-ui='3'] .games { background: none; }
+:root[data-ui='3'] .tabs { max-width: 1640px; background: none; border: 0; gap: 8px; padding: 6px 20px 14px; }
+:root[data-ui='3'] .tabs button, :root[data-ui='3'] .tabs a { padding: 10px 18px; border: 0; border-radius: 999px; background: var(--soft); color: var(--on); }
+:root[data-ui='3'] .tabs button.on { background: var(--on); color: var(--c); }
+:root[data-ui='3'][data-game='haikyu'] .tabs button.on { color: #fff; }
+:root[data-ui='3'] .layout { gap: 16px; padding: 0 16px 16px; }
+:root[data-ui='3'] .filters, :root[data-ui='3'] .pool, :root[data-ui='3'] .deck { background: #fff; border: 0; border-radius: 26px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22); }
+:root[data-ui='3'] .filters, :root[data-ui='3'] .deck { top: 16px; max-height: calc(100vh - 32px); padding: 22px 20px 30px; }
+:root[data-ui='3'] .pool { padding: 22px 22px 50px; min-height: 0; }
+:root[data-ui='3'] .foot { border: 0; color: var(--on); opacity: 0.8; }
+:root[data-ui='3'][data-game='haikyu'] .filters, :root[data-ui='3'][data-game='haikyu'] .pool, :root[data-ui='3'][data-game='haikyu'] .deck { box-shadow: 0 0 0 2px #111, 0 16px 40px rgba(0, 0, 0, 0.18); }
+:root[data-ui='3'] .btn { box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25); }
+@media (max-width: 1180px) { :root[data-ui='3'] .deck { top: 0; border-radius: 26px 0 0 26px; max-height: none; } }
+@media (max-width: 760px) { :root[data-ui='3'] .layout { padding: 0 8px 8px; } :root[data-ui='3'] .pool { padding: 14px 12px 40px; border-radius: 20px; } :root[data-ui='3'] .filters { border-radius: 0; top: 0; } :root[data-ui='3'] .tabs { padding: 6px 12px 12px; } .style-pick { font-size: 12px; } .style-pick span { display: none; } .style-pick button { padding: 0 10px; } }
+:root[data-ui='3'] .top .seg, :root[data-ui='3'] .top .lang-pick, :root[data-ui='3'] .top .who button, :root[data-ui='3'] .top .deck-toggle { background: #17171a; color: #fff; }
+:root[data-ui='3'] .top .seg button { color: #fff; }
+:root[data-ui='3'] .top .seg button.on { background: #fff; color: #111; }
+:root[data-ui='3'] .top .signin { background: #fff; color: #111; box-shadow: 0 0 0 2px #17171a; }
+:root[data-ui='3'] .top .who { color: #fff; }

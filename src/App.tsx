@@ -453,6 +453,7 @@ export default function App({ game }: { game: Game }) {
   return (
     <div className="app">
       <GamesBar current={game.key} />
+      <StylePick />
       <header className="top">
         <a className="brand" href={game.path}>
           <span className="brand-game">{game.title}</span>
@@ -984,6 +985,18 @@ function WeekView({ game, week, error, decks, onOpen }: { game: Game; week: Week
           ) : null}
         </>
       )}
+    </div>
+  )
+}
+
+/** Preview only: switches between the three looks being considered. */
+function StylePick() {
+  const [ui, setUi] = useState(() => document.documentElement.dataset.ui || '1')
+  const pick = (v: string) => { document.documentElement.dataset.ui = v; setUi(v); try { localStorage.setItem('td.ui', v) } catch { /* private window */ } }
+  return (
+    <div className="style-pick" data-noi18n>
+      <span>Style</span>
+      {[['1', 'Bright'], ['2', 'Dark'], ['3', 'Full color']].map(([v, name]) => <button key={v} className={ui === v ? 'on' : ''} onClick={() => pick(v)}>{v} {name}</button>)}
     </div>
   )
 }
