@@ -1,0 +1,37 @@
+h001	Cara Bermain HORO-BEAT
+h002	Baru kenal HORO-BEAT? Dua belas langkah ini mencakup semua yang kamu butuhkan untuk game pertamamu. Gambarnya berasal dari seri How to Play milik Horo-Beat Card Game SEA.
+h003	Kalau ingin detail lengkapnya, baca <a href="/rules">aturan lengkap</a> dan <a href="/faq">FAQ</a>.
+h004	1. Apa itu HORO-BEAT?
+h005	HORO-BEAT Card Game adalah TCG pertarungan supernatural. Kamu bertarung bersama Horobito-mu dan memakai Waza dalam pertarungan.
+h006	2. Deck-mu
+h007	Satu deck berisi 50 kartu. Kamu boleh memakai sampai 4 salinan tiap kartu, dihitung dari nama kartunya. <a href="/">Deck builder</a> memeriksanya untukmu.
+h008	3. Arena pertarungan
+h009	Sisi mejamu punya Heart Zone, Battle Line dengan lima jalur (ke-1 sampai ke-5), Waza Zone, Ena Zone, deck, Kuburan, dan tanganmu.
+h010	4. Persiapan
+h011	Kocok deck-mu dan taruh di posisi deck.
+h012	Main suit untuk menentukan siapa yang jalan pertama dan kedua di ronde pertama.
+h013	Tarik 6 kartu. Ini tanganmu.
+h014	Lihat tanganmu dan putuskan apakah mau menarik ulang. Jika ya, kembalikan keenam kartu ke deck, kocok lagi, lalu tarik 6 kartu baru.
+h015	Taruh 5 kartu teratas deck-mu tertutup di Heart Zone.
+h016	Taruh kartu teratas deck-mu terbuka di Ena Zone.
+h017	5. Jalannya satu ronde
+h018	<strong>Fase Summon:</strong> pemain pertama, lalu pemain kedua. Taruh satu kartu dari tangan ke Ena, lalu taruh Horobito di jalur. Kamu boleh menaruh beberapa Horobito dalam satu ronde selama Ena-mu cukup.
+h019	<strong>Fase Battle:</strong> mulai dari jalur ke-1, para Horobito bertarung satu lawan satu.
+h020	<strong>Fase End:</strong> tarik satu kartu untuk tiap Ena yang tidak terpakai. Ini disebut Ena Draw. Pulihkan Ena yang sudah dipakai lalu lanjut ke ronde berikutnya. Pemain yang menang di jalur ke-1 jalan duluan di ronde berikutnya.
+h021	<strong>Cara menang:</strong> hancurkan semua Heart lawan, lalu berikan damage terakhir.
+h022	6. Cost dan Ena
+h023	Untuk memakai kartu, kamu membayar cost-nya dengan Ena. Kamu memulai game dengan 1 Ena, dan sekali tiap ronde kamu bisa menaruh satu kartu dari tangan ke Ena Zone. Makin banyak Ena yang kamu kumpulkan, makin kuat Horobito dan Waza yang bisa kamu pakai.
+h024	Setelah memakai Ena, miringkan kartunya untuk menandai sudah terpakai. Ena yang terpakai berdiri lagi di akhir tiap ronde, jadi pakai saja.
+h025	7. Ena Draw
+h026	Mengakhiri ronde dengan Ena yang belum terpakai tidak sia-sia. Untuk tiap Ena yang belum terpakai di akhir ronde, kamu menarik satu kartu dari deck.
+h027	8. Battle Line
+h028	Di sinilah para Horobito beradu. Pertarungan terjadi sesuai urutan Battle Line. Dua Horobito yang berhadapan membandingkan Power. Jika tidak ada Horobito di depan Horobito-mu, Horobito-mu menang tanpa bertanding.
+h029	9. Damage
+h030	Saat kalah bertarung, Horobito-mu dan satu Heart menerima damage. Kartu yang terkena damage ditaruh dalam posisi downed (miring). Kartu yang terkena damage saat sudah downed akan hancur. Horobito yang hancur masuk ke Kuburan.
+h031	10. Heart dan Trigger
+h032	Saat sebuah Heart hancur, masukkan ke tanganmu. Saat itu, Trigger kartu tersebut aktif. Ada berbagai jenis Trigger tergantung kartunya, jadi pakai sesuai tulisannya. Ini kesempatanmu membalikkan permainan.
+h033	11. Waza dan Boost
+h034	Saat dua Horobito bertarung, kamu bisa memakai Waza dan Boost untuk menaikkan Power. Keduanya butuh Ena. Pada contoh, Horobito yang hampir kalah mendapat +2000 dari Boost dan +5000 dari Waza, lalu memenangkan pertarungan.
+h035	12. Overbeat
+h036	Saat kamu menaruh Horobito di Battle Line di atas Horobito yang sudah ada di sana, cost-nya berkurang sebesar cost Horobito di bawahnya. Inilah Overbeat. Misalnya, Horobito cost 7 yang ditaruh di atas Horobito cost 2 hanya membayar 5.
+h037	Horobito yang ditaruh dengan Overbeat masuk tanpa damage, walaupun yang di bawahnya sudah terkena damage.

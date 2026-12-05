@@ -1,0 +1,534 @@
+u0001	 kartu, masuk, lalu simpan untuk jadi yang pertama.
+u0002	, {1} termasuk cetakan lain
+u0004	· Cost
+u0005	· Level
+u0006	· Jalur
+u0007	· bayar
+u0008	· Power
+u0009	: serangan
+u0010	Lebih {1} kartu
+u0011	Kurang {1} kartu
+u0012	Deck {1}
+u0013	{1} game
+u0014	{1} jalan duluan.
+u0015	{1} mendapat serve pertama.
+u0016	{1} lagi untuk mencapai {2}
+u0017	{1} dari {2}
+u0018	{1} dari {2} kartu
+u0019	{1} melebihi batas {2} kartu
+u0020	{1} dimainkan, butuh {2} untuk rasio menang
+u0021	{1} menghentikannya
+u0022	Fase Summon {1}
+u0023	{1} sampai {2} dari {3} kartu
+u0024	Giliran {1}: block atau receive
+u0025	{1} menang
+u0026	{1} menang dalam {2}
+u0029	{1}: Kuburan
+u0030	Tangan {1}: {2} kartu
+u0031	Giliran {1}
+u0032	{1}/{2} kartu
+u0033	{1}/40 kartu
+u0034	{1}/50 kartu
+u0035	Kelas 1
+u0036	Kelas 2
+u0037	3 sampai 20 karakter
+u0038	Kelas 3
+u0039	Bola yang dikembalikan oleh block
+u0040	Gambar kartu gagal dimuat
+u0041	Cost kartu adalah jumlah Ena belum terpakai yang dibutuhkan, dan salah satunya harus sewarna dengan kartu itu.
+u0042	Deck berisi tepat 40 kartu, dengan paling banyak 8 kartu Event. Kamu boleh memakai kartu yang sama sebanyak apa pun.
+u0043	Deck berisi tepat 50 kartu, dengan paling banyak 4 kartu bernama sama.
+u0044	Heart yang hancur bisa membalikkan permainan. Draw Trigger menarik 3 kartu. Entry dan Over Trigger langsung memainkan Horobeat secara gratis.
+u0045	Heart yang hancur masuk ke tangan pemiliknya, dan bisa membalas dengan Trigger.
+u0046	Pertandingan penuh dengan aturan resmi, langsung di browser: serve, block atau receive, set, attack, dan rebut setiap set sampai salah satu kehabisan kartu Score.
+u0047	Pertandingan penuh dengan aturan resmi, langsung di browser. Berlatih melawan komputer, cari lawan online, atau main dengan teman lewat kode room.
+u0048	Last Over Trigger menarik 1 kartu, dan saat Heart terakhirmu bisa Overbeat gratis.
+u0049	Horobeat baru selalu masuk ke jalur kosong paling kiri. Angka di bawahnya adalah Power-nya.
+u0050	Serve
+u0051	Serve, atau bola yang dikembalikan oleh block, tidak bisa di-block. Bola itu harus di-receive.
+u0052	Kartu Waza menambah Power sebesar nilainya dan dibayar sesuai cost-nya. Horobeat di tanganmu yang punya nilai Boost bisa dipakai hanya dengan 1 Ena.
+u0053	Tambah {1}
+u0054	Tambah {1} sebagai Side Blocker.
+u0055	Tambah kartu dengan tombol +.
+u0056	Tambah satu
+u0057	Masukkan kartu ke tanganmu.
+u0058	Setelah tiap langkah kamu bisa memainkan kartu Event dari tangan. Kata dalam kurung di kartu, seperti [Receive] atau [Attack], menunjukkan fase pemakaiannya.
+u0059	Melawan
+u0060	melawan komputer Expert. Ganti satu kartu dan hitungan mulai lagi.
+u0061	melawan yang lain
+u0062	dan tarik kartu
+u0063	Kecepatan animasi
+u0064	Semua
+u0065	Semua sekolah
+u0066	Siapa pun bisa melihatnya di Deck publik setelah kamu simpan.
+u0068	Otomatis
+u0069	Otomatis membayar Ena untukmu. Manual membuatmu memilih sendiri Ena yang dipakai.
+u0070	Kembali ke menu
+u0072	Battle
+u0073	Fase Battle
+u0074	Fase Battle · Jalur {1}
+u0075	Sebelum pertarungan di sebuah jalur diputuskan, kedua pemain bisa menambah Power, bergantian sampai keduanya pass.
+u0076	Rasio menang terbaik
+u0077	Pukulan terbesar
+u0079	Block atau receive
+u0080	Block yang ini.
+u0081	Block: taruh sampai 3 karakter di Block Area. Jika jumlah Block Point mereka sama atau lebih dari Offense Point, bola berhenti.
+u0082	Ter-block!
+u0083	Mem-block
+u0084	Biru
+u0086	Boost dengan {1}.
+u0087	Hancurkan kelima Heart lawan, lalu pukul sekali lagi untuk menang.
+u0088	tidak bisa di-block. Receive bola ini.
+u0089	Batal
+u0090	Gambar dan teks kartu © H. Furudate / Shueisha, "Haikyu!!" Project, MBS © TOMY.
+u0091	Gambar dan teks kartu © Shogakukan / TOMY. Teks kartu bahasa Inggris adalah terjemahan rujukan, bukan rilis resmi.
+u0092	Bahasa kartu
+u0093	Nomor kartu
+u0094	Kartu ditampilkan dalam
+u0096	Ganti deck
+u0097	Ganti username
+u0098	Karakter
+u0099	Skill karakter
+u0100	Charge kartu yang belum akan kamu butuhkan, misalnya yang terlalu mahal untuk dimainkan segera. Klik kartu di tangan, lalu klik Ena Zone.
+u0101	Pilih
+u0102	Pilih {1} Guts untuk dibayar ({2} dipilih).
+u0103	Pilih {1} lagi
+u0104	Pilih {1}.
+u0105	Pilih game
+u0106	Pilih username dulu. Nama ini ditampilkan di deck publikmu.
+u0107	Hapus
+u0108	Hapus filter
+u0109	Klik kartu untuk membacanya di sini.
+u0110	Klik kartu bergaris emas, lalu klik Serve Area, atau seret kartu ke sana.
+u0111	Tutup
+u0112	Tutup replay
+u0113	Warna
+u0114	Lanjut
+u0115	Salin link undangan
+u0116	Salin daftar
+u0117	Salin link replay
+u0118	Penyalinan diblokir oleh browser
+u0120	Kurva cost
+u0121	Gagal menyalin
+u0123	Deck CPU
+u0124	Buat room
+u0126	Deck builder
+u0128	Warna deck
+u0129	Gambar deck
+u0130	Deck di builder
+u0131	Deck sah
+u0132	Daftar deck disalin
+u0133	Nama deck
+u0134	Deck dari akunmu dan dari
+u0135	Nyatakan Lost
+u0136	Kalah
+u0137	Pertahanan
+u0138	Hapus
+u0139	Detail {1}
+u0140	Tingkat kesulitan
+u0141	Lakukan untukku
+u0142	Selesai
+u0144	Downed
+u0145	Heart yang downed
+u0146	Unduh gambar
+u0147	Seret kartu ke lembar, atau ketuk kartunya.
+u0148	Tarik
+u0149	Tarik 1, Receive Point
+u0153	Tiap pemain punya 5 Heart. Damage memiringkan Heart teratas. Jika Heart yang miring terkena lagi, Heart itu hancur.
+u0154	Tiap pemain mulai dengan 2 kartu Score. Nyatakan Lost saat tidak ada yang tersisa, dan pertandingan selesai.
+u0156	Ena adalah energimu. Kamu mulai dengan 1, dan sekali tiap ronde kamu bisa menaruh satu kartu dari tangan ke Ena Zone.
+u0157	Bayar Ena:
+u0158	Ena membayar kartumu
+u0160	Selesai
+u0161	Akhir rekaman.
+u0162	Akhir ronde
+u0163	Fase End
+u0164	Akhiri Fase Summon
+u0165	Berakhir
+u0166	Inggris
+u0168	Sama atau lebih tinggi, bola berhenti. Lebih rendah, pihak itu kehilangan set.
+u0170	Kartu Event
+u0171	Event dan skill
+u0172	Tiap karakter punya lima angka: Serve, Block, Receive, Set, dan Attack.
+u0173	Setiap Ena yang tidak kamu pakai memberimu 1 kartu. Ini disebut Ena Draw, jadi menyimpan Ena tidak pernah sia-sia.
+u0174	Tiap giliran adalah bagian dari rally. Bola datang dengan Offense Point, dan kamu harus menghentikannya dengan block atau receive yang sama kuatnya. Jika tidak bisa, kamu kehilangan set.
+u0175	Keluar dari layar penuh
+u0176	menjelaskan rally dalam beberapa menit.
+u0177	Filter
+u0178	Cari lawan
+u0179	Mencari lawan
+u0181	Pemain Pertama
+u0182	dulu. Hanya sekitar lima menit.
+u0183	Mulai sekarang, tiap Fase Summon diawali dengan menarik 1 kartu. Lalu kamu bisa charge satu Ena lagi.
+u0184	Dari pertandingan nyata
+u0185	Layar penuh
+u0186	Bersiap
+u0187	Kembali ke sana
+u0188	Jalan duluan
+u0189	Jalan kedua
+u0190	Game yang bagus!
+u0191	Semoga beruntung!
+u0192	Mengerti
+u0193	Kuburan
+u0194	Hijau
+u0196	Guts di bawah {1} ({2}{3})
+u0198	Tangan
+u0201	Ini tangan awalmu. Di pertandingan biasa kamu bisa menarik ulang keenam kartu satu kali. Tangan ini punya Horobeat murah yang bisa langsung dimainkan, jadi pertahankan.
+u0202	Ini tangan awalmu. Di pertandingan biasa kamu bisa menukar kartu satu kali. Tangan ini bagus, jadi pertahankan.
+u0203	Hai!
+u0204	Kartu tersembunyi
+u0206	Horobeat adalah petarungmu. Kartu yang bisa dimainkan bergaris emas. Klik kartunya, lalu klik sebuah jalur, atau seret ke jalur itu.
+u0207	Cara bermain
+u0208	Jika tidak ada lawan di depan Horobeat-mu, ia menang di jalur itu secara gratis.
+u0209	Jika kamu sudah unggul, pass menyimpan kartumu untuk nanti.
+u0210	Jika kamu memainkan karakter di atas karakter yang sudah ada di sebuah Area, kartu lama tetap di bawahnya sebagai Guts. Beberapa skill dibayar dengan Guts.
+u0211	Ilustrator
+u0212	Gambar
+u0213	di deck
+u0214	Namanya tidak boleh sama dengan karakter yang baru saja me-receive.
+u0215	Ia masuk dalam keadaan segar, walaupun yang di bawahnya downed. Jadi ini cara bagus menyelamatkan jalur yang hampir hancur.
+u0216	Seri. Seri membuat kedua Horobeat downed.
+u0217	Deck akan tampil di Deck publik setelah berisi {1} kartu. Sampai saat itu deck disimpan sebagai pribadi.
+u0218	Jepang
+u0219	Gabung
+u0220	Bergabung…
+u0222	Karasuno Starter Deck melawan Nekoma Starter Deck. Komputer memainkan sekolah yang satunya.
+u0223	Pertahankan tangan
+u0224	Pertahankan 6 kartu ini, atau tarik ulang semuanya satu kali.
+u0225	Pertahankan 6 kartu ini, atau ketuk kartu yang ingin dikembalikan lalu tarik penggantinya. Ini hanya bisa sekali.
+u0226	Pertahankan tangan ini.
+u0227	Keyword
+u0229	Belajar sambil bermain
+u0230	Keluar dan kalah?
+u0231	Deck sah
+u0232	Biarkan komputer serve duluan.
+u0233	Sukai deck ini
+u0234	Jalur
+u0235	Jalur {1}
+u0236	Jalur bertarung satu per satu, mulai dari Jalur 1. Horobeat dengan Power lebih besar menang.
+u0237	Link disalin
+u0238	"{1}" dimuat
+u0239	Memuat deck publik
+u0240	Memuat minggu ini
+u0241	Mencari pemain lain yang ingin bermain sekarang. Biarkan halaman ini terbuka.
+u0242	Kehilangan set
+u0243	Kalah
+u0244	Membuat room…
+u0245	Manual
+u0246	Banyak skill bersifat opsional dan meminta bayaran, seperti membayar Guts atau membuang kartu. Kamu yang memutuskan apakah sepadan.
+u0247	Log pertandingan
+u0248	Pertandingan selesai
+u0249	Match point
+u0250	Menu
+u0251	Makin banyak Ena, makin besar Horobeat-nya. Andalan deck-mu adalah {1}. Overbeat ke Horobeat murah supaya keluar lebih cepat.
+u0252	Paling disukai
+u0253	Deck paling sering dimainkan
+u0254	Nama
+u0256	Deck baru
+u0257	Baru kenal HORO-BEAT? Mainkan pertandingan terpandu dengan dua Start Deck. Tips singkat menjelaskan tiap bagian permainan saat pertama muncul, dan langkah bagus berikutnya ditunjukkan untukmu.
+u0258	Baru kenal game ini? Baca
+u0259	Baru kenal game ini?
+u0260	Baru kenal VOBACA!! BREAK? Mainkan pertandingan terpandu dengan dua Starter Deck. Tips singkat menjelaskan tiap bagian rally saat pertama muncul, dan langkah bagus berikutnya ditunjukkan untukmu.
+u0261	Terbaru
+u0262	Berikutnya
+u0263	Main bagus!
+u0264	Tidak ada kartu yang cocok. Coba hapus satu filter.
+u0265	Belum ada game
+u0266	Belum ada game minggu ini. Main online atau lawan Expert, dan angkanya mulai dari sini.
+u0267	Belum ada game. Menang dan kalah dengan daftar yang persis ini, online atau melawan komputer Expert, tampil di sini.
+u0268	Heart habis
+u0269	Tidak ada deck publik yang cocok. Coba pencarian lain atau hapus satu filter.
+u0270	Belum ada deck publik. Buat deck lengkap berisi
+u0271	Belum ada deck tersimpan. Buat satu lalu tekan Simpan.
+u0272	Tidak, lewati.
+u0273	Tidak ada
+u0274	Belum ada
+u0275	Deck tidak sah
+u0276	Bukan deck publik
+u0277	Sekarang siapkan seranganmu. Mainkan karakter ke Set Area. Set Point-nya akan ditambahkan ke seranganmu.
+u0278	Nomor
+u0279	Serangan
+u0280	di kiri melawan yang di atas. Tampil setelah satu pasangan punya 5 game.
+u0281	Pakai HP? Tambahkan halaman ini ke layar utama untuk main layar penuh seperti aplikasi: di iPhone ketuk Bagikan, lalu Tambah ke Layar Utama. Di Android ketuk menu, lalu Instal aplikasi.
+u0282	Ups!
+u0283	Buka
+u0284	Salinan "{1}" dibuka
+u0285	Lawan
+u0286	Atau buat room dan kirim kodenya ke teman. Mereka memilih deck, mengetik kode, lalu bergabung. Kamu bermain dengan deck yang dipilih di kiri. Tiap pilihan punya waktu 90 detik.
+u0287	atau lebih, lalu set dan attack
+u0288	Atau cukup masukkan kartu ke tanganmu.
+u0289	Lainnya
+u0292	Overbeat dengan {1} di Jalur {2}.
+u0293	Halaman
+u0294	Pass
+u0295	Jeda
+u0296	Dijeda untuk menghemat daya. Ketuk di mana saja untuk lanjut mencari.
+u0297	Dijeda untuk menghemat daya. Ketuk di mana saja untuk lanjut menunggu.
+u0298	Dijeda. Ketuk di mana saja untuk memeriksa lagi.
+u0299	Bayar {1} Guts ini
+u0300	Fase
+u0301	Gambar {1}
+u0302	Main
+u0303	Mainkan {1} sebagai Center Blocker.
+u0304	Mainkan {1} ke {2}.
+u0305	Mainkan {1} ke Jalur {2}.
+u0306	Mainkan karakter ke Receive Area. Receive Point-nya harus minimal sebesar Offense Point yang tampil di net.
+u0307	Main lagi
+u0308	Main sebagai Hijau
+u0309	Main sebagai Karasuno
+u0310	Mainkan sebanyak yang Ena-mu sanggup, lalu tekan Akhiri Fase Summon.
+u0311	Main sebagai Nekoma
+u0312	Main sebagai Merah
+u0313	Main Haikyu!! VOBACA!! BREAK
+u0314	Main HORO-BEAT
+u0315	Main online
+u0316	Lawan komputer
+u0317	Mainkan Event {1}.
+u0318	Lawan CPU
+u0319	Main dengan siapa pun yang sedang mencari sekarang.
+u0320	Mainkan attacker-mu. Attack Point-nya ditambah Set Point setter-mu menjadi Offense Point barumu.
+u0321	Mainkan Horobeat-mu
+u0322	dimainkan online dan melawan komputer Expert. Rasio menang tampil setelah sebuah deck punya
+u0323	dimainkan. Rasio menang tampil setelah
+u0324	Pemain
+u0325	Silakan masuk lagi
+u0326	Poin hilang
+u0327	Posisi
+u0328	Posisi
+u0330	Deck latihan
+u0331	Sebelumnya
+u0332	Pribadi. Hanya kamu yang bisa melihat deck ini.
+u0333	Produk
+u0334	Deck publik
+u0335	Deck publik
+u0336	Deck publik gagal dimuat. Silakan coba lagi.
+u0337	Taruh {1} ke Ena Zone.
+u0338	Kembalikan
+u0341	Deck latihan acak
+u0342	Sekolah acak
+u0343	Rarity
+u0344	Baca
+u0345	Baca {1}
+u0346	Baca mendatar: bagaimana
+u0348	Receive yang ini.
+u0349	Receive: tarik 1 kartu, lalu mainkan karakter yang Receive Point-nya minimal sebesar Offense Point. Setelah receive yang bagus kamu melakukan set dan attack, jadi begini cara membangun seranganmu sendiri.
+u0350	Ter-receive!
+u0351	Receive duluan
+u0352	Pertandingan terakhir
+u0353	Merah
+u0354	Red Start Deck: Leojin melawan Green Start Deck: Shinazui. Komputer memainkan deck yang satunya.
+u0355	Tarik ulang
+u0356	Tarik ulang tanganmu.
+u0357	Hapus
+u0358	Hapus {1}
+u0359	Kurangi satu
+u0360	Batalkan suka
+u0361	"{1}" dihapus dari deck publik
+u0362	Replay
+u0363	Replay dijeda.
+u0365	Lanjutkan pertandingan
+u0366	Buka
+u0367	Peran
+u0368	Room {1}
+u0369	Kode room
+u0370	Ronde
+u0371	Ronde {1}
+u0372	Ronde 2
+u0373	Ronde
+u0374	Aturan
+u0375	Simpan
+u0376	Simpan username
+u0377	"{1}" disimpan sebagai deck publik
+u0378	"{1}" disimpan di perangkat ini
+u0379	"{1}" disimpan ke akunmu
+u0380	Tersimpan di perangkat ini
+u0381	Menyimpan
+u0382	Sapa
+u0383	Sekolah
+u0384	Skor
+u0385	Kartu Score
+u0386	Cari nama deck, pemain, atau kartu di dalam deck
+u0387	Cari nama, nomor, atau teks kartu
+u0389	Bagian
+u0390	Lihat kartu di bawahnya
+u0391	Lihat Guts: kartu di bawah karakter, dipakai sebagai bayaran
+u0392	Kirim kode ini ke temanmu. Pertandingan dimulai begitu mereka bergabung.
+u0394	Hak serve
+u0395	Serve duluan
+u0397	Set {1}
+u0398	Atur username
+u0399	Set
+u0400	Set {1} – {2}
+u0401	Persiapan
+u0402	Bagikan
+u0403	Link berbagi
+u0404	Link berbagi disalin
+u0405	Bagikan replay
+u0406	Deck yang dibagikan
+u0407	tampil di sini setelah berisi 40 kartu.
+u0408	tampil di sini setelah berisi 50 kartu.
+u0409	Dihentikan
+u0411	masuk di deck builder
+u0412	Masuk untuk menyukai deck
+u0413	Masuk dengan Google
+u0414	Masuk dengan Google untuk menyimpan deck di akunmu dan membukanya di perangkat mana pun.
+u0415	Keluar
+u0416	Gagal memulai proses masuk. Periksa koneksimu dan coba lagi.
+u0417	Fitur masuk belum diaktifkan untuk alamat web ini.
+u0418	Skill
+u0419	Lewati animasi
+u0420	Lewati Ena Charge
+u0421	Lewati Ena Charge ronde ini.
+u0422	Beberapa karakter punya skill yang aktif saat masuk ke sebuah Area, seperti [Enter][Attack Area].
+u0423	Terjadi kesalahan. Silakan coba lagi.
+u0424	Urutkan
+u0425	Suara
+u0426	Mulai pertandingan
+u0427	Deck baru dimulai
+u0428	Memulai…
+u0429	Statistik gagal dimuat.
+u0430	Berhenti mencari
+u0431	Menghentikan bola
+u0435	Summon
+u0436	Ambil serve pertama.
+u0437	Ketuk kartu untuk menandainya agar dikembalikan.
+u0438	Ketuk kartu untuk membacanya.
+u0439	Ketuk kartu yang disorot di lembar.
+u0440	Ketuk lagi untuk menyatakan Lost
+u0441	Ketuk untuk lewati
+u0442	Tim
+u0443	Terima kasih!
+u0444	Tidak berhasil. Silakan coba lagi.
+u0445	Itulah seluruh permainannya. Coba sekolah yang satunya, buat deck sendiri di deck builder, atau main dengan teman lewat kode room.
+u0446	Itulah seluruh permainannya. Coba Start Deck yang satunya, buat deck sendiri di deck builder, atau main dengan teman lewat kode room.
+u0447	Bola datang ke arahmu. Pilih cara menghentikannya.
+u0448	Fase Battle
+u0449	Komputer sedang berpikir…
+u0450	CPU mengikuti aturan yang sama denganmu. Ia tidak pernah melihat tanganmu atau urutan kedua deck. Di Hard dan Expert ia berpikir ke depan dengan membayangkan kartu yang mungkin kamu pegang dan mencoba tiap pilihan, jadi butuh waktu sedikit lebih lama.
+u0451	Serve pertama
+u0452	Makin tinggi nilainya, makin sulit dihentikan lawan.
+u0453	7 hari terakhir
+u0454	Yang kalah menjadi downed (dimiringkan) dan pemainnya menerima 1 damage. Horobeat downed yang kalah lagi akan hancur. Seri membuat keduanya downed.
+u0455	Yang kalah mengambil satu kartu Score-nya ke tangan, kedua pemain menarik kartu sampai 6, dan pemenang set melakukan serve berikutnya.
+u0456	Gambar gagal dibuat
+u0457	Server tidak bisa dihubungi. Silakan coba lagi.
+u0458	Block Point mereka dijumlahkan. Side Blocker masuk ke Drop Area setelah block, jadi tambahkan seperlunya saja.
+u0459	Giliran lawan
+u0460	Waktu lawan untuk memilih
+u0461	Lalu semua Ena berdiri lagi, dan jalur bergeser ke kiri mengisi celah.
+u0462	Berpikir…
+u0463	Browser ini tidak bisa membuat gambar
+u0464	Ini nama yang dilihat pemain lain di deck publikmu. Nama dan email Google-mu tidak pernah ditampilkan.
+u0465	Minggu ini
+u0466	Minggu ini gagal dimuat. Silakan coba lagi.
+u0467	Untuk serve, mainkan karakter dari tangan ke Serve Area. Serve Point-nya menjadi Offense Point-mu, dan lawan harus menghentikannya.
+u0468	Terlalu banyak kartu {1}: {2} dari {3} yang diizinkan
+u0469	Tribe
+u0472	Giliran
+u0473	Tutorial
+u0474	Tipe
+u0477	Di bawah {1} ({2}, Jalur {3})
+u0478	Tidak terdaftar
+u0479	Deck tanpa nama
+u0480	Sampai 3 karakter, total Block Point
+u0481	Pakai {1} sebagai Waza.
+u0482	Gunakan 3 sampai 20 huruf, angka, titik, tanda hubung, atau garis bawah.
+u0483	Pakai Boost
+u0484	Pakai skill {1}.
+u0485	Pakai Waza
+u0486	Username
+u0487	Menang
+u0488	Lihat kartu
+u0489	Lihat lapangan
+u0490	Lihat meja
+u0491	Menunggu {1}…
+u0492	Menunggu pemain lain…
+u0493	Tonton
+u0494	Tonton replay
+u0496	Waza dan Boost
+u0497	Selamat datang di HORO‑BEAT
+u0498	Selamat datang di VOBACA!! BREAK
+u0499	Saat block atau receive gagal, atau pemain tidak punya karakter untuk dimainkan, pemain itu menyatakan Lost dan set berakhir.
+u0500	Setelah selesai, tekan Lanjut.
+u0501	Pemenang Jalur 1 jalan duluan di ronde berikutnya.
+u0502	menang dalam
+u0503	Tanpa Heart tersisa, damage berikutnya membuatmu kalah. Pukulan terakhir itu adalah Finishing Blow.
+u0504	Menang
+u0505	Kelas
+u0506	Ya, pakai skill-nya.
+u0507	Kamu
+u0508	Kamu unggul {1}.
+u0509	Kamu tertinggal {1}.
+u0510	Kamu selesai di sini. Akhiri Fase Summon-mu.
+u0511	Kamu bisa memainkan Horobeat di atas Horobeat yang sudah kamu punya. Biayanya lebih murah: kurangi dengan cost kartu di bawahnya.
+u0512	Kamu jalan duluan.
+u0513	Kamu punya pertandingan yang belum selesai.
+u0514	Kamu punya tutorial yang belum selesai.
+u0515	Kamu memakai {1} Start Deck. Komputer memakai {2} Start Deck.
+u0516	Kamu memakai {1} Starter Deck. Komputer memakai {2} Starter Deck.
+u0517	Kamu mendapat serve pertama.
+u0518	Kamu kalah
+u0519	Kamu kalah.
+u0520	Kamu merebut set
+u0521	Kamu tadi di room
+u0522	Kamu terpilih untuk menentukan siapa yang serve duluan. Serve membuatmu memulai rally sesuai keinginanmu, jadi ambil.
+u0523	Kamu akan dipasangkan dengan pemain berikutnya yang mengetuk Cari lawan.
+u0524	Kamu menang
+u0525	Kamu menang.
+u0526	Milikmu:
+u0527	Aksi battle-mu
+u0528	deck-mu
+u0529	Deck-mu
+u0530	Deck-mu
+u0531	Pertahananmu dibandingkan dengan Offense Point lawan. Block memakai jumlah Block Point semua blocker-mu. Receive memakai Receive Point receiver-mu.
+u0532	Blocker pertamamu adalah Center Blocker. Kamu bisa menambah sampai 2 Side Blocker, masing-masing dengan nama berbeda.
+u0533	Tanganmu kosong.
+u0534	Giliranmu
+u0535	Namamu
+u0536	Tangan awalmu
+u0537	Deck tersimpanmu tampil di sini setelah kamu
+u0538	Waktumu untuk memilih
+u0539	Giliranmu
+u0540	Username-mu adalah {1}
+u0541	Pemula
+u0542	Mudah
+u0543	Normal
+u0544	Sulit
+u0545	Expert
+u0547	Buat deck
+u0548	Di halaman ini
+u0549	Bahasa
+u0550	. Deck harus berisi tepat 40 kartu dengan paling banyak 8 Event.
+u0551	. Deck harus berisi tepat 50 kartu agar bisa dimainkan.
+u0552	. Ganti bahasa kartu untuk mengubahnya.
+u0553	battle
+u0554	serangan terbaik
+u0555	oleh
+u0556	kartu
+u0557	memberi damage
+u0558	deck
+u0559	deck builder
+u0560	Tiap
+u0561	game.
+u0565	dari
+u0566	online,
+u0567	atau
+u0568	atau lebih
+u0569	deck publik
+u0570	halaman aturan
+u0571	Saran:
+u0572	Lawan:
+u0573	Mereka
+u0574	Coba
+u0575	Coba
+u0576	di bawah
+u0580	rarity
+u0581	sekolah
+u0583	tribe
+u0584	warna
+u0585	Kelas 1
+u0586	Kelas 2
+u0587	Kelas 3
+u0588	Deck latihan Merah
+u0589	Deck latihan Hijau
+u0590	Deck latihan Biru

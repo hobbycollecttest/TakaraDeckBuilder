@@ -1,0 +1,23 @@
+# Text the scan cannot see: static page text, difficulty names, quick messages.
+Beginner
+Easy
+Normal
+Hard
+Expert
+Rules
+FAQ
+Build a deck
+On this page
+Language
+on
+rarity
+school
+set
+tribe
+color
+1st
+2nd
+3rd
+Red practice deck
+Green practice deck
+Blue practice deck

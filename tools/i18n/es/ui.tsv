@@ -1,0 +1,538 @@
+u0001	 cartas, inicia sesión y guárdalo para ser el primero.
+u0002	, {1} con otras impresiones
+u0004	· Coste
+u0005	· Nivel
+u0006	· Línea
+u0007	· paga
+u0008	· Power
+u0009	: ataque
+u0010	Sobran {1} cartas
+u0011	Faltan {1} cartas
+u0012	Mazo {1}
+u0013	{1} partidas
+u0014	{1} empieza.
+u0015	{1} tiene el primer saque.
+u0016	{1} más para llegar a {2}
+u0017	{1} de {2}
+u0018	{1} de {2} cartas
+u0019	{1} por encima del límite de {2} cartas
+u0020	{1} jugadas, necesita {2} para mostrar el porcentaje de victorias
+u0021	{1} lo detiene
+u0022	Fase de Summon de {1}
+u0023	{1} a {2} de {3} cartas
+u0024	Turno de {1}: bloquear o recibir
+u0025	{1} gana
+u0026	{1} de victorias en {2}
+u0029	{1}: Cementerio
+u0030	Mano de {1}: {2} cartas
+u0031	Turno de {1}
+u0032	{1}/{2} cartas
+u0033	{1}/40 cartas
+u0034	{1}/50 cartas
+u0035	1.er año
+u0036	2.º año
+u0037	De 3 a 20 caracteres
+u0038	3.er año
+u0039	Un balón devuelto por un bloqueo
+u0040	No se pudo cargar la imagen de una carta
+u0041	El coste de una carta es cuántos Ena sin usar necesita, y uno de ellos debe ser del color de la carta.
+u0042	Un mazo tiene exactamente 40 cartas, con un máximo de 8 cartas de Event. Puedes usar cualquier número de copias de la misma carta.
+u0043	Un mazo tiene exactamente 50 cartas, con hasta 4 copias de cartas con el mismo nombre.
+u0044	Un Heart destruido puede darle la vuelta a la partida. Los Draw Trigger roban 3 cartas. Los Entry y Over Trigger ponen el Horobeat en juego gratis.
+u0045	Un Heart destruido va a la mano de su dueño, y puede contraatacar con un Trigger.
+u0046	Una partida completa con las reglas oficiales, en tu navegador: saca, bloquea o recibe, coloca, ataca y pelea cada set hasta que alguien se quede sin cartas de Score.
+u0047	Una partida completa con las reglas oficiales, en tu navegador. Practica contra la computadora, busca una partida en línea o juega con un amigo con un código de sala.
+u0048	Un Last Over Trigger roba una carta, y con tu último Heart puede hacer Overbeat gratis.
+u0049	Un Horobeat nuevo siempre va a tu línea vacía más a la izquierda. El número de abajo es su Power.
+u0050	Un saque
+u0051	Un saque, o un balón devuelto por un bloqueo, no se puede bloquear. Siempre hay que recibirlo.
+u0052	Una carta de Waza suma su Power y cuesta su coste. Un Horobeat de tu mano con valor de Boost se puede usar por solo 1 Ena.
+u0053	Añadir {1}
+u0054	Añade a {1} como Side Blocker.
+u0055	Añade cartas con el botón +.
+u0056	Añadir una
+u0057	Añade la carta a tu mano.
+u0058	Después de cada paso puedes jugar cartas de Event de tu mano. La palabra entre corchetes en la carta, como [Receive] o [Attack], indica en qué fase funciona.
+u0059	Contra
+u0060	contra la computadora Expert. Cambia una carta y el conteo empieza de nuevo.
+u0061	contra los demás
+u0062	y roba
+u0063	Velocidad de animación
+u0064	Todos
+u0065	Cualquier escuela
+u0066	Cualquiera podrá verlo en Mazos públicos después de guardar.
+u0068	Auto
+u0069	Auto paga el Ena por ti. Manual te deja tocar el Ena que quieres usar.
+u0070	Volver al menú
+u0072	Batalla
+u0073	Fase de Batalla
+u0074	Fase de Batalla · Línea {1}
+u0075	Antes de decidir la batalla de una línea, ambos jugadores pueden sumar Power, por turnos, hasta que los dos pasen.
+u0076	Mejor porcentaje de victorias
+u0077	Mayor golpe
+u0079	Bloquear o recibir
+u0080	Bloquea este.
+u0081	Bloqueo: pon hasta 3 personajes en tu Block Area. Si sus Block Point suman el Offense Point o más, el balón se detiene.
+u0082	¡Bloqueado!
+u0083	Bloqueando
+u0084	Azul
+u0086	Boost con {1}.
+u0087	Rompe los 5 Hearts de tu rival y golpéalo una vez más para ganar.
+u0088	no se puede bloquear. Recíbelo.
+u0089	Cancelar
+u0090	Imágenes y texto de las cartas © H. Furudate / Shueisha, "Haikyu!!" Project, MBS © TOMY.
+u0091	Imágenes y texto de las cartas © Shogakukan / TOMY. El texto en inglés es una traducción de referencia, no una edición oficial.
+u0092	Idioma de las cartas
+u0093	Número de carta
+u0094	Las cartas se muestran en
+u0096	Cambiar mazos
+u0097	Cambiar tu nombre de usuario
+u0098	Personaje
+u0099	Habilidades de personaje
+u0100	Carga una carta que no vayas a necesitar pronto, como una demasiado cara para jugar ya. Haz clic en ella en tu mano y luego en tu Ena Zone.
+u0101	Elegir
+u0102	Elige {1} Guts para pagar ({2} elegidos).
+u0103	Elige {1} más
+u0104	Elige {1}.
+u0105	Elige un juego
+u0106	Elige primero un nombre de usuario. Es el nombre que aparece en tus mazos públicos.
+u0107	Borrar
+u0108	Quitar filtros
+u0109	Haz clic en una carta para leerla aquí.
+u0110	Haz clic en una carta con borde dorado y luego en la Serve Area, o arrastra la carta allí.
+u0111	Cerrar
+u0112	Cerrar repetición
+u0113	Color
+u0114	Continuar
+u0115	Copiar enlace de invitación
+u0116	Copiar lista
+u0117	Copiar enlace de la repetición
+u0118	El navegador bloqueó la copia
+u0119	Coste
+u0120	Curva de coste
+u0121	No se pudo copiar
+u0123	Mazo de la CPU
+u0124	Crear una sala
+u0125	Mazo
+u0126	Constructor de mazos
+u0127	Constructor de mazos
+u0128	Colores del mazo
+u0129	Imagen del mazo
+u0130	Mazo en el constructor
+u0131	El mazo es legal
+u0132	Lista del mazo copiada
+u0133	Nombre del mazo
+u0134	Los mazos de tu cuenta y del
+u0135	Declarar Lost
+u0136	Derrota
+u0137	Defensa
+u0138	Eliminar
+u0139	Detalles de {1}
+u0140	Dificultad
+u0141	Hazlo por mí
+u0142	Listo
+u0144	Derribado
+u0145	Heart derribado
+u0146	Descargar imagen
+u0147	Arrastra una carta a la hoja, o tócala.
+u0148	Robar
+u0149	Roba 1, Receive Point
+u0153	Cada jugador tiene 5 Hearts. El daño gira de lado el Heart de arriba. Si un Heart girado recibe otro golpe, se destruye.
+u0154	Cada jugador empieza con 2 cartas de Score. Declara Lost sin ninguna y la partida termina.
+u0156	El Ena es tu energía. Empiezas con 1, y una vez por ronda puedes poner una carta de tu mano en tu Ena Zone.
+u0157	Pago de Ena:
+u0158	El Ena paga tus cartas
+u0160	Terminar
+u0161	Fin de la grabación.
+u0162	Fin de la ronda
+u0163	Fase Final
+u0164	Terminar Fase de Summon
+u0165	Terminada
+u0166	Inglés
+u0168	Igual o mayor, y el balón se detiene. Menor, y ese lado pierde el set.
+u0169	Event
+u0170	Cartas de Event
+u0171	Events y habilidades
+u0172	Cada personaje tiene cinco números: Serve, Block, Receive, Set y Attack.
+u0173	Cada Ena que no usaste te hace robar una carta. Esto es el Ena Draw, así que guardar Ena nunca es un desperdicio.
+u0174	Cada turno es parte de un rally. El balón llega con un Offense Point, y tienes que detenerlo con un bloqueo o una recepción igual de fuerte. Si no puedes, pierdes el set.
+u0175	Salir de pantalla completa
+u0176	explica un rally en pocos minutos.
+u0177	Filtros
+u0178	Buscar partida
+u0179	Buscando partida
+u0181	Primer Jugador
+u0182	primero. Lleva unos cinco minutos.
+u0183	A partir de ahora, cada Fase de Summon empieza robando una carta. Después puedes cargar un Ena más.
+u0184	De partidas reales
+u0185	Pantalla completa
+u0186	Preparando
+u0187	Volver a ella
+u0188	Jugando primero
+u0189	Jugando segundo
+u0190	¡Buena partida!
+u0191	¡Buena suerte!
+u0192	Entendido
+u0193	Cementerio
+u0194	Verde
+u0196	Guts bajo {1} ({2}{3})
+u0198	Mano
+u0201	Esta es tu mano inicial. En una partida normal podrías volver a robar las 6 cartas una vez. Esta mano tiene Horobeat baratos para jugar enseguida, así que quédatela.
+u0202	Esta es tu mano inicial. En una partida normal podrías cambiar cartas una vez. Esta mano es buena, así que quédatela.
+u0203	¡Hola!
+u0204	Carta oculta
+u0206	Los Horobeat son tus luchadores. Las cartas que puedes jugar tienen un borde dorado. Haz clic en una y luego en una línea, o arrástrala a la línea.
+u0207	Cómo jugar
+u0208	Si no hay nadie frente a tu Horobeat, gana esa línea gratis.
+u0209	Si ya vas ganando, pasar guarda tus cartas para después.
+u0210	Si juegas un personaje encima de otro que ya está en un Area, la carta anterior queda debajo como Guts. Algunas habilidades cuestan Guts.
+u0211	Ilustrador
+u0212	Imagen
+u0213	en el mazo
+u0214	No puede tener el mismo nombre que el personaje que acaba de recibir.
+u0215	Entra fresco, aunque el de abajo estuviera derribado. Por eso es una buena forma de salvar una línea que está por ser destruida.
+u0216	Es un empate. Un empate derriba a ambos Horobeat.
+u0217	Se mostrará en Mazos públicos cuando tenga {1} cartas. Hasta entonces se guarda como privado.
+u0218	Japonés
+u0219	Unirse
+u0220	Uniéndose…
+u0222	Karasuno Starter Deck contra Nekoma Starter Deck. La computadora juega con la otra escuela.
+u0223	Conservar mano
+u0224	Conserva estas 6 cartas, o vuelve a robarlas todas una vez.
+u0225	Conserva estas 6 cartas, o toca las que quieras devolver y roba reemplazos. Puedes hacerlo una vez.
+u0226	Conserva esta mano.
+u0227	Palabra clave
+u0229	Aprende jugando
+u0230	¿Salir y perder?
+u0231	Mazo legal
+u0232	Deja que la computadora saque primero.
+u0233	Me gusta este mazo
+u0234	Línea
+u0235	Línea {1}
+u0236	Las líneas pelean de una en una, empezando por la Línea 1. Gana el Horobeat con más Power.
+u0237	Enlace copiado
+u0238	"{1}" cargado
+u0239	Cargando mazos públicos
+u0240	Cargando esta semana
+u0241	Buscando a alguien más que quiera jugar ahora. Mantén esta página abierta.
+u0242	Perder un set
+u0243	Perdida
+u0244	Creando sala…
+u0245	Manual
+u0246	Muchas habilidades son opcionales y piden un coste, como pagar Guts o descartar una carta. Tú decides si vale la pena.
+u0247	Registro de la partida
+u0248	Partida terminada
+u0249	Punto de partido
+u0250	Menú
+u0251	Más Ena significa Horobeat más grandes. El as de tu mazo es {1}. Haz Overbeat sobre un Horobeat barato para sacarlo antes.
+u0252	Más gustados
+u0253	Mazos más jugados
+u0254	Nombre
+u0256	Mazo nuevo
+u0257	¿Nuevo en HORO-BEAT? Juega una partida guiada con los dos Start Decks. Consejos breves explican cada parte del juego la primera vez que aparece, y se te señala la siguiente buena jugada.
+u0258	¿Nuevo en el juego? Lee
+u0259	¿Nuevo en el juego? La
+u0260	¿Nuevo en VOBACA!! BREAK? Juega una partida guiada con los dos Starter Decks. Consejos breves explican cada parte de un rally la primera vez que aparece, y se te señala la siguiente buena jugada.
+u0261	Más recientes
+u0262	Siguiente
+u0263	¡Buena jugada!
+u0264	Ninguna carta coincide. Prueba a quitar un filtro.
+u0265	Sin partidas
+u0266	Aún no hay partidas esta semana. Juega en línea o contra Expert y los números empiezan aquí.
+u0267	Aún no hay partidas. Las victorias y derrotas con esta lista exacta, en línea o contra la computadora Expert, aparecen aquí.
+u0268	Sin Hearts
+u0269	Ningún mazo público coincide. Prueba otra búsqueda o quita un filtro.
+u0270	Aún no hay mazos públicos. Arma un mazo completo de
+u0271	Aún no hay mazos guardados. Arma uno y pulsa Guardar.
+u0272	No, omitir.
+u0273	Nadie
+u0274	Ninguna aún
+u0275	Mazo no legal
+u0276	No es un mazo público
+u0277	Ahora prepara tu ataque. Juega un personaje en tu Set Area. Su Set Point se sumará a tu ataque.
+u0278	Número
+u0279	Ataque
+u0280	de la izquierda contra el de arriba. Se muestra cuando un cruce tiene 5 partidas.
+u0281	¿En el móvil? Añade esta página a tu pantalla de inicio para jugar a pantalla completa como una app: en iPhone toca Compartir y luego Añadir a pantalla de inicio. En Android toca el menú y luego Instalar aplicación.
+u0282	¡Ups!
+u0283	Abrir
+u0284	Se abrió una copia de "{1}"
+u0285	Rival
+u0286	O crea una sala y envía el código a un amigo. Elige un mazo, escribe el código y se une. Tú juegas con el mazo seleccionado a la izquierda. Cada decisión tiene un reloj de 90 segundos.
+u0287	o más, luego coloca y ataca
+u0288	O simplemente añade la carta a tu mano.
+u0289	Otros
+u0292	Overbeat con {1} en la Línea {2}.
+u0293	Páginas
+u0294	Pasar
+u0295	Pausa
+u0296	En pausa para ahorrar batería. Toca en cualquier lugar para seguir buscando.
+u0297	En pausa para ahorrar batería. Toca en cualquier lugar para seguir esperando.
+u0298	En pausa. Toca en cualquier lugar para comprobar de nuevo.
+u0299	Pagar estos {1} Guts
+u0300	Fase
+u0301	Imagen de {1}
+u0302	Jugar
+u0303	Juega a {1} como tu Center Blocker.
+u0304	Juega a {1} en tu {2}.
+u0305	Juega {1} en la Línea {2}.
+u0306	Juega un personaje en tu Receive Area. Su Receive Point debe ser al menos el Offense Point que se muestra en la red.
+u0307	Jugar otra vez
+u0308	Jugar con Verde
+u0309	Jugar con Karasuno
+u0310	Juega tantos como tu Ena permita y luego pulsa Terminar Fase de Summon.
+u0311	Jugar con Nekoma
+u0312	Jugar con Rojo
+u0313	Jugar a Haikyu!! VOBACA!! BREAK
+u0314	Jugar a HORO-BEAT
+u0315	Jugar en línea
+u0316	Jugar contra la computadora
+u0317	Juega el Event {1}.
+u0318	Jugar contra la CPU
+u0319	Juega con quien esté buscando ahora mismo.
+u0320	Juega a tu atacante. Su Attack Point más el Set Point de tu colocador es tu nuevo Offense Point.
+u0321	Juega tus Horobeat
+u0322	jugadas en línea y contra la computadora Expert. El porcentaje de victorias se muestra cuando un mazo tiene
+u0323	jugadas. El porcentaje de victorias se muestra después de
+u0324	Jugador
+u0325	Vuelve a iniciar sesión
+u0326	Punto perdido
+u0327	Posición
+u0328	Posiciones
+u0330	Mazos de práctica
+u0331	Anterior
+u0332	Privado. Solo tú puedes ver este mazo.
+u0333	Producto
+u0334	Mazo público
+u0335	Mazos públicos
+u0336	No se pudieron cargar los mazos públicos. Inténtalo de nuevo.
+u0337	Pon {1} en tu Ena Zone.
+u0338	Devolver
+u0341	Mazo de práctica al azar
+u0342	Escuela al azar
+u0343	Rareza
+u0344	Leer
+u0345	Leer {1}
+u0346	Lee en horizontal: cómo le va al
+u0348	Recibe este.
+u0349	Recepción: roba una carta y luego juega un personaje cuyo Receive Point sea al menos el Offense Point. Tras una buena recepción colocas y atacas, así que así construyes tu propio ataque.
+u0350	¡Recibido!
+u0351	Recibiendo primero
+u0352	Partidas recientes
+u0353	Rojo
+u0354	Red Start Deck: Leojin contra Green Start Deck: Shinazui. La computadora juega con el otro mazo.
+u0355	Volver a robar
+u0356	Vuelve a robar tu mano.
+u0357	Quitar
+u0358	Quitar {1}
+u0359	Quitar una
+u0360	Quitar tu me gusta
+u0361	"{1}" se quitó de los mazos públicos
+u0362	Repetición
+u0363	Repetición en pausa.
+u0365	Reanudar partida
+u0366	Revelar
+u0367	Rol
+u0368	Sala {1}
+u0369	Código de sala
+u0370	Ronda
+u0371	Ronda {1}
+u0372	Ronda 2
+u0373	Rondas
+u0374	Reglas
+u0375	Guardar
+u0376	Guardar nombre de usuario
+u0377	"{1}" guardado como mazo público
+u0378	"{1}" guardado en este dispositivo
+u0379	"{1}" guardado en tu cuenta
+u0380	Guardado en este dispositivo
+u0381	Guardando
+u0382	Decir
+u0383	Escuela
+u0384	Marcador
+u0385	Cartas de Score
+u0386	Busca por nombre del mazo, jugador o una carta del mazo
+u0387	Busca por nombre, número o texto de carta
+u0389	Secciones
+u0390	Ver las cartas de abajo
+u0391	Ver los Guts: cartas bajo el personaje, que se pagan como costes
+u0392	Envía este código a tu amigo. La partida empieza en cuanto se una.
+u0394	Derecho de saque
+u0395	Sacando primero
+u0397	Set {1}
+u0398	Elegir nombre de usuario
+u0399	Sets
+u0400	Sets {1} – {2}
+u0401	Preparación
+u0402	Compartir
+u0403	Enlace para compartir
+u0404	Enlace para compartir copiado
+u0405	Compartir repetición
+u0406	Mazo compartido
+u0407	aparecen aquí cuando tienen 40 cartas.
+u0408	aparecen aquí cuando tienen 50 cartas.
+u0409	Detenido
+u0411	inicies sesión en el constructor de mazos
+u0412	Inicia sesión para dar me gusta a los mazos
+u0413	Iniciar sesión con Google
+u0414	Inicia sesión con Google para guardar tus mazos en tu cuenta y abrirlos en cualquier dispositivo.
+u0415	Cerrar sesión
+u0416	No se pudo iniciar sesión. Revisa tu conexión e inténtalo de nuevo.
+u0417	El inicio de sesión aún no está activado para esta dirección web.
+u0418	Habilidad
+u0419	Saltar animación
+u0420	Omitir Ena Charge
+u0421	Omitir el Ena Charge esta ronda.
+u0422	Algunos personajes tienen una habilidad que se activa al entrar en un Area, como [Enter][Attack Area].
+u0423	Algo salió mal. Inténtalo de nuevo.
+u0424	Ordenar
+u0425	Sonido
+u0426	Empezar partida
+u0427	Mazo nuevo empezado
+u0428	Empezando…
+u0429	No se pudieron cargar las estadísticas.
+u0430	Dejar de buscar
+u0431	Detener el balón
+u0435	Summon
+u0436	Toma el primer saque.
+u0437	Toca una carta para marcarla y devolverla.
+u0438	Toca una carta para leerla.
+u0439	Toca una carta resaltada en la hoja.
+u0440	Toca otra vez para declarar Lost
+u0441	Toca para saltar
+u0442	Equipo
+u0443	¡Gracias!
+u0444	No se pudo completar. Inténtalo de nuevo.
+u0445	Ese es todo el juego. Prueba la otra escuela, arma tu propio mazo en el constructor de mazos o juega con un amigo con un código de sala.
+u0446	Ese es todo el juego. Prueba el otro Start Deck, arma tu propio mazo en el constructor de mazos o juega con un amigo con un código de sala.
+u0447	El balón viene hacia ti. Elige cómo detenerlo.
+u0448	La Fase de Batalla
+u0449	La computadora está pensando…
+u0450	La CPU sigue las mismas reglas que tú. Nunca ve tu mano ni el orden de ningún mazo. En Hard y Expert piensa por adelantado imaginando las cartas que podrías tener y probando cada opción, así que tarda un poco más.
+u0451	El primer saque
+u0452	Cuanto más alto sea, más difícil será para tu rival detenerlo.
+u0453	Los últimos 7 días
+u0454	El perdedor queda derribado (girado de lado) y su jugador recibe 1 de daño. Un Horobeat derribado que vuelve a perder es destruido. Un empate derriba a ambos.
+u0455	El perdedor toma una de sus cartas de Score a la mano, ambos jugadores roban hasta tener 6, y el ganador del set saca después.
+u0456	No se pudo crear la imagen
+u0457	No se pudo conectar con el servidor. Inténtalo de nuevo.
+u0458	Sus Block Point se suman. Los Side Blocker van a la Drop Area después del bloqueo, así que añade solo los que necesites.
+u0459	Turno del rival
+u0460	Tiempo del rival para elegir
+u0461	Después todo el Ena se endereza, y las líneas se deslizan a la izquierda para llenar los huecos.
+u0462	Pensando…
+u0463	Este navegador no puede crear la imagen
+u0464	Este es el nombre que otros jugadores ven en tus mazos públicos. Tu nombre y correo de Google nunca se muestran.
+u0465	Esta semana
+u0466	No se pudo cargar esta semana. Inténtalo de nuevo.
+u0467	Para sacar, juega un personaje de tu mano en tu Serve Area. Su Serve Point se convierte en tu Offense Point, y tu rival tiene que detenerlo.
+u0468	Demasiadas cartas de {1}: {2} de {3} permitidas
+u0469	Tribu
+u0472	Turnos
+u0473	Tutorial
+u0474	Tipo
+u0477	Bajo {1} ({2}, Línea {3})
+u0478	No listado
+u0479	Mazo sin título
+u0480	Hasta 3 personajes, Block Point total
+u0481	Usa {1} como Waza.
+u0482	Usa de 3 a 20 letras, números, puntos, guiones o guiones bajos.
+u0483	Usar Boost
+u0484	Usa la habilidad de {1}.
+u0485	Usar Waza
+u0486	Nombre de usuario
+u0487	Victoria
+u0488	Ver carta
+u0489	Ver la cancha
+u0490	Ver la mesa
+u0491	Esperando a {1}…
+u0492	Esperando al otro jugador…
+u0493	Ver
+u0494	Ver repetición
+u0496	Waza y Boost
+u0497	Bienvenido a HORO‑BEAT
+u0498	Bienvenido a VOBACA!! BREAK
+u0499	Cuando un bloqueo o una recepción falla, o un jugador no tiene personaje que jugar, ese jugador declara Lost y el set termina.
+u0500	Cuando termines, pulsa Continuar.
+u0501	Quien ganó la Línea 1 empieza la siguiente ronda.
+u0502	de victorias en
+u0503	Sin Hearts, el siguiente daño te hace perder la partida. Ese último golpe es el Finishing Blow.
+u0504	Ganada
+u0505	Año
+u0506	Sí, usar la habilidad.
+u0507	Tú
+u0508	Vas ganando por {1}.
+u0509	Vas perdiendo por {1}.
+u0510	Aquí ya terminaste. Termina tu Fase de Summon.
+u0511	Puedes jugar un Horobeat encima de uno que ya tienes. Cuesta menos: resta el coste del que está debajo.
+u0512	Tú empiezas.
+u0513	Tienes una partida en curso.
+u0514	Tienes un tutorial en curso.
+u0515	Tienes el Start Deck {1}. La computadora tiene el Start Deck {2}.
+u0516	Tienes el Starter Deck de {1}. La computadora tiene el Starter Deck de {2}.
+u0517	Tienes el primer saque.
+u0518	Pierdes
+u0519	Pierdes.
+u0520	Ganas el set
+u0521	Estabas en la sala
+u0522	Te tocó decidir quién saca primero. Sacar te deja empezar el rally a tu manera, así que tómalo.
+u0523	Se te emparejará con el siguiente jugador que toque Buscar partida.
+u0524	Ganas
+u0525	Ganas.
+u0526	Tu
+u0527	Tu acción de batalla
+u0528	tu mazo
+u0529	Tu mazo
+u0530	Tus mazos
+u0531	Tu defensa se compara con el Offense Point del otro lado. Un bloqueo usa la suma de los Block Point de todos tus bloqueadores. Una recepción usa el Receive Point de tu receptor.
+u0532	Tu primer bloqueador es el Center Blocker. Puedes añadir hasta 2 Side Blocker, cada uno con un nombre distinto.
+u0533	Tu mano está vacía.
+u0534	Tu turno
+u0535	Tu nombre
+u0536	Tu mano inicial
+u0537	Tus mazos guardados aparecen aquí cuando
+u0538	Tu tiempo para elegir
+u0539	Tu turno
+u0540	Tu nombre de usuario es {1}
+u0541	Principiante
+u0542	Fácil
+u0543	Normal
+u0544	Difícil
+u0545	Experto
+u0547	Armar un mazo
+u0548	En esta página
+u0549	Idioma
+u0550	. Los mazos necesitan exactamente 40 cartas con no más de 8 Events.
+u0551	. Los mazos necesitan exactamente 50 cartas para poder jugarse.
+u0552	. Cambia el idioma de las cartas para modificarlo.
+u0553	batalla
+u0554	mejor ataque
+u0555	por
+u0556	cartas
+u0557	: daño hecho
+u0558	mazo
+u0559	constructor de mazos
+u0560	Cada
+u0561	partidas.
+u0565	de
+u0566	en línea,
+u0567	o
+u0568	o más
+u0569	mazos públicos
+u0570	página de reglas
+u0571	Sugerido:
+u0572	Su
+u0573	Ellos
+u0574	Prueba
+u0575	Prueba el
+u0576	bajo
+u0580	rareza
+u0581	escuela
+u0583	tribu
+u0584	color
+u0585	1.º
+u0586	2.º
+u0587	3.º
+u0588	Mazo de práctica Rojo
+u0589	Mazo de práctica Verde
+u0590	Mazo de práctica Azul

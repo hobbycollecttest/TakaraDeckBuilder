@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { LangPicker } from '../LangPicker'
 import { DEFS, Match, type Def, type Ev, type Opt, type Req, type Setup, type Side } from '../sim/engine'
 import { play, setSound, unlockSound } from './sound'
 import { PowerNum, useGlide } from './motion'
@@ -111,6 +112,7 @@ export default function Play() {
           <button className={view === 'en' ? 'on' : ''} onClick={() => setView('en')}>English</button>
           <button className={view === 'jp' ? 'on' : ''} onClick={() => setView('jp')}>日本語</button>
         </div>
+        <LangPicker />
         {watch ? <button className="signin" onClick={closeReplay}>Close replay</button> : room ? null : playing ? <button className="signin" onClick={leave}>Menu</button> : <a className="signin" href="/">Deck builder</a>}
       </header>
       {watch ? (

@@ -1,0 +1,37 @@
+h001	Cách chơi HORO-BEAT
+h002	Mới chơi HORO-BEAT? Mười hai bước này bao gồm mọi thứ bạn cần cho trận đầu tiên. Hình minh họa lấy từ loạt How to Play của Horo-Beat Card Game SEA.
+h003	Khi muốn xem đầy đủ chi tiết, hãy đọc <a href="/rules">luật đầy đủ</a> và <a href="/faq">FAQ</a>.
+h004	1. HORO-BEAT là gì?
+h005	HORO-BEAT Card Game là một TCG chiến đấu siêu nhiên. Bạn chiến đấu cùng các Horobito và dùng Waza trong trận đấu.
+h006	2. Bộ bài của bạn
+h007	Một bộ bài có 50 lá. Bạn có thể dùng tối đa 4 bản sao của mỗi lá, tính theo tên lá bài. <a href="/">Trang xây bộ bài</a> sẽ kiểm tra giúp bạn.
+h008	3. Sân đấu
+h009	Phía bàn của bạn có Heart Zone, Battle Line với năm hàng (hàng 1 đến hàng 5), Waza Zone, Ena Zone, bộ bài, Mộ bài và tay bài.
+h010	4. Chuẩn bị
+h011	Xáo bộ bài và đặt vào vị trí bộ bài.
+h012	Oẳn tù tì để quyết định ai đi trước và đi sau ở vòng đầu tiên.
+h013	Rút 6 lá. Đây là tay bài của bạn.
+h014	Xem tay bài và quyết định có rút lại không. Nếu có, trả cả 6 lá về bộ bài, xáo lại rồi rút 6 lá mới.
+h015	Đặt 5 lá trên cùng của bộ bài úp xuống Heart Zone.
+h016	Đặt lá trên cùng của bộ bài ngửa lên Ena Zone.
+h017	5. Diễn biến một vòng
+h018	<strong>Giai đoạn Summon:</strong> người đi trước, rồi người đi sau. Đặt một lá từ tay vào Ena, rồi đặt Horobito lên hàng. Bạn có thể đặt nhiều Horobito trong cùng một vòng miễn là đủ Ena.
+h019	<strong>Giai đoạn Chiến đấu:</strong> bắt đầu từ hàng 1, các Horobito đấu tay đôi với nhau.
+h020	<strong>Giai đoạn Kết thúc:</strong> rút một lá cho mỗi Ena chưa dùng. Đây gọi là Ena Draw. Hồi lại Ena đã dùng và sang vòng tiếp theo. Người thắng ở hàng 1 sẽ đi trước ở vòng sau.
+h021	<strong>Cách thắng:</strong> phá hủy toàn bộ Heart của đối thủ, rồi gây sát thương cuối cùng.
+h022	6. Cost và Ena
+h023	Để dùng một lá bài, bạn trả cost của nó bằng Ena. Bạn bắt đầu trận với 1 Ena, và mỗi vòng một lần bạn có thể đặt một lá từ tay vào Ena Zone. Càng tích nhiều Ena, bạn càng dùng được Horobito và Waza mạnh hơn.
+h024	Sau khi dùng một Ena, xoay ngang nó để đánh dấu đã dùng. Ena đã dùng sẽ dựng lại vào cuối mỗi vòng, nên cứ thoải mái sử dụng.
+h025	7. Ena Draw
+h026	Kết thúc vòng với Ena chưa dùng không hề lãng phí. Với mỗi Ena chưa dùng vào cuối vòng, bạn rút một lá từ bộ bài.
+h027	8. Battle Line
+h028	Đây là nơi các Horobito đụng độ. Các trận đấu diễn ra theo thứ tự của Battle Line. Hai Horobito đối diện nhau so Power. Nếu không có Horobito nào đối diện Horobito của bạn, nó thắng mà không cần đấu.
+h029	9. Sát thương
+h030	Khi thua một trận, Horobito của bạn và một Heart nhận sát thương. Lá bị sát thương được đặt ở tư thế gục (xoay ngang). Lá nhận sát thương khi đã gục sẽ bị phá hủy. Horobito bị phá hủy vào Mộ bài.
+h031	10. Heart và Trigger
+h032	Khi một Heart bị phá hủy, hãy đưa nó lên tay. Lúc đó Trigger của lá bài sẽ kích hoạt. Có nhiều loại Trigger tùy lá bài, nên hãy dùng theo đúng nội dung ghi trên lá. Đây là cơ hội lật ngược thế trận.
+h033	11. Waza và Boost
+h034	Khi hai Horobito chiến đấu, bạn có thể dùng Waza và Boost để tăng Power. Cả hai đều cần Ena. Trong ví dụ, một Horobito sắp thua được +2000 từ Boost và +5000 từ Waza, rồi thắng trận.
+h035	12. Overbeat
+h036	Khi bạn đặt một Horobito lên Battle Line đè lên một lá bạn đã có ở đó, cost của nó giảm đi bằng cost của Horobito bên dưới. Đây là Overbeat. Ví dụ, Horobito cost 7 đặt lên Horobito cost 2 chỉ tốn 5.
+h037	Horobito đặt bằng Overbeat ra sân không mang sát thương, dù lá bên dưới đã bị sát thương.

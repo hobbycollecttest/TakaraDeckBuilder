@@ -335,3 +335,9 @@ select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); backgroun
   .week-decks li { grid-template-columns: 18px 10px minmax(0, 1fr) 48px; }
   .week-n { display: none; }
 }
+
+/* Site language menu */
+.lang-pick { appearance: none; background: transparent; color: #e4e4e8; border: 1px solid #4a4a50; padding: 6px 10px; font: inherit; font-size: 13px; max-width: 150px; cursor: pointer; }
+.lang-pick option { color: #17171a; background: #fff; }
+.lang-pick:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 700px) { .lang-pick { padding: 6px 6px; font-size: 12px; max-width: 104px; } }

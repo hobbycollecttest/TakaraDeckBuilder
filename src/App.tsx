@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { LangPicker } from './LangPicker'
 import { authReady, currentAccount, signInWithGoogle, signOut, type Account } from './auth'
 import { renderDeckImage } from './deckImage'
 import { ApiError, deleteDeck, likeDeck, listDecks, listLiked, listPublicDecks, saveDeck as saveCloudDeck, saveUsername, type CloudDeck, type PublicDeck } from './cloud'
@@ -463,6 +464,7 @@ export default function App({ game }: { game: Game }) {
           <button className={view === 'en' ? 'on' : ''} onClick={() => setView('en')}>English</button>
           <button className={view === 'jp' ? 'on' : ''} onClick={() => setView('jp')}>日本語</button>
         </div>
+        <LangPicker />
         {authReady ? (
           account ? (
             <div className="who">

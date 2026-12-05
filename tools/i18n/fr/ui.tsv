@@ -1,0 +1,536 @@
+u0001	 cartes, connecte-toi et enregistre-le pour être le premier.
+u0002	, {1} avec les autres impressions
+u0004	· Coût
+u0005	· Niveau
+u0006	· Ligne
+u0007	· paie
+u0008	· Power
+u0009	 : attaque
+u0010	{1} cartes en trop
+u0011	Il manque {1} cartes
+u0012	Deck {1}
+u0013	{1} parties
+u0014	{1} commence.
+u0015	{1} a le premier service.
+u0016	Encore {1} pour atteindre {2}
+u0017	{1} sur {2}
+u0018	{1} sur {2} cartes
+u0019	{1} au-dessus de la limite de {2} cartes
+u0020	{1} jouées, il en faut {2} pour afficher un taux de victoire
+u0021	{1} l'arrête
+u0022	Phase de Summon de {1}
+u0023	{1} à {2} sur {3} cartes
+u0024	Tour de {1} : bloquer ou réceptionner
+u0025	{1} gagne
+u0026	{1} de victoires en {2}
+u0029	{1} : Cimetière
+u0030	Main de {1} : {2} cartes
+u0031	Tour de {1}
+u0032	{1}/{2} cartes
+u0033	{1}/40 cartes
+u0034	{1}/50 cartes
+u0035	1re année
+u0036	2e année
+u0037	3 à 20 caractères
+u0038	3e année
+u0039	Un ballon renvoyé par un contre
+u0040	L'image d'une carte n'a pas pu être chargée
+u0041	Le coût d'une carte est le nombre d'Ena inutilisés qu'il lui faut, et l'un d'eux doit être de la couleur de la carte.
+u0042	Un deck contient exactement 40 cartes, dont au maximum 8 cartes Event. Tu peux utiliser autant d'exemplaires que tu veux de la même carte.
+u0043	Un deck contient exactement 50 cartes, avec jusqu'à 4 exemplaires d'un même nom de carte.
+u0044	Un Heart détruit peut renverser la partie. Les Draw Trigger piochent 3 cartes. Les Entry et Over Trigger mettent le Horobeat en jeu gratuitement.
+u0045	Un Heart détruit va dans la main de son propriétaire, et peut riposter avec un Trigger.
+u0046	Un match complet avec les règles officielles, directement dans ton navigateur : sers, bloque ou réceptionne, passe, attaque et dispute chaque set jusqu'à ce que quelqu'un n'ait plus de cartes Score.
+u0047	Un match complet avec les règles officielles, directement dans ton navigateur. Entraîne-toi contre l'ordinateur, trouve un match en ligne ou joue avec un ami grâce à un code de salle.
+u0048	Un Last Over Trigger pioche une carte, et sur ton dernier Heart il peut faire un Overbeat gratuitement.
+u0049	Un nouveau Horobeat va toujours dans ta ligne vide la plus à gauche. Le nombre en dessous est sa Power.
+u0050	Un service
+u0051	Un service, ou un ballon renvoyé par un contre, ne peut pas être bloqué. Il faut toujours le réceptionner.
+u0052	Une carte Waza ajoute sa Power et coûte son coût. Un Horobeat de ta main avec une valeur de Boost peut être utilisé pour seulement 1 Ena.
+u0053	Ajouter {1}
+u0054	Ajoute {1} comme Side Blocker.
+u0055	Ajoute des cartes avec le bouton +.
+u0056	En ajouter une
+u0057	Ajoute la carte à ta main.
+u0058	Après chaque étape, tu peux jouer des cartes Event de ta main. Le mot entre crochets sur la carte, comme [Receive] ou [Attack], indique dans quelle phase elle fonctionne.
+u0059	Contre
+u0060	contre l'ordinateur Expert. Change une carte et le compte repart de zéro.
+u0061	contre les autres
+u0062	et pioche
+u0063	Vitesse d'animation
+u0064	Tous
+u0065	Toutes les écoles
+u0066	Tout le monde pourra le voir dans Decks publics après l'enregistrement.
+u0068	Auto
+u0069	Auto paie l'Ena pour toi. Manuel te laisse toucher l'Ena que tu veux utiliser.
+u0070	Retour au menu
+u0072	Combat
+u0073	Phase de Combat
+u0074	Phase de Combat · Ligne {1}
+u0075	Avant que le combat d'une ligne soit décidé, les deux joueurs peuvent ajouter de la Power, chacun son tour, jusqu'à ce que les deux passent.
+u0076	Meilleur taux de victoire
+u0077	Plus gros coup
+u0079	Bloquer ou réceptionner
+u0080	Bloque celui-ci.
+u0081	Contre : place jusqu'à 3 personnages dans ta Block Area. Si la somme de leurs Block Point atteint ou dépasse l'Offense Point, le ballon est arrêté.
+u0082	Bloqué !
+u0083	Contre
+u0084	Bleu
+u0086	Boost avec {1}.
+u0087	Brise les 5 Hearts de ton adversaire, puis touche-le encore une fois pour gagner.
+u0088	ne peut pas être bloqué. Réceptionne-le.
+u0089	Annuler
+u0090	Images et texte des cartes © H. Furudate / Shueisha, "Haikyu!!" Project, MBS © TOMY.
+u0091	Images et texte des cartes © Shogakukan / TOMY. Le texte anglais des cartes est une traduction de référence, pas une version officielle.
+u0092	Langue des cartes
+u0093	Numéro de carte
+u0094	Les cartes sont affichées en
+u0096	Changer de deck
+u0097	Changer ton nom d'utilisateur
+u0098	Personnage
+u0099	Compétences de personnage
+u0100	Charge une carte dont tu n'auras pas besoin avant un moment, par exemple une carte trop chère à jouer bientôt. Clique dessus dans ta main, puis sur ta Ena Zone.
+u0101	Choisir
+u0102	Choisis {1} Guts à payer ({2} choisis).
+u0103	Choisis-en encore {1}
+u0104	Choisis {1}.
+u0105	Choisir un jeu
+u0106	Choisis d'abord un nom d'utilisateur. C'est le nom affiché sur tes decks publics.
+u0107	Effacer
+u0108	Effacer les filtres
+u0109	Clique sur une carte pour la lire ici.
+u0110	Clique sur une carte au contour doré, puis sur la Serve Area, ou fais-y glisser la carte.
+u0111	Fermer
+u0112	Fermer le replay
+u0113	Couleur
+u0114	Continuer
+u0115	Copier le lien d'invitation
+u0116	Copier la liste
+u0117	Copier le lien du replay
+u0118	La copie a été bloquée par le navigateur
+u0119	Coût
+u0120	Courbe de coût
+u0121	Copie impossible
+u0123	Deck de la CPU
+u0124	Créer une salle
+u0126	Créateur de decks
+u0127	Créateur de decks
+u0128	Couleurs du deck
+u0129	Image du deck
+u0130	Deck dans le créateur
+u0131	Le deck est valide
+u0132	Liste du deck copiée
+u0133	Nom du deck
+u0134	Les decks de ton compte et du
+u0135	Déclarer Lost
+u0136	Défaite
+u0137	Défense
+u0138	Supprimer
+u0139	Détails de {1}
+u0140	Difficulté
+u0141	Fais-le pour moi
+u0142	Terminé
+u0144	À terre
+u0145	Heart à terre
+u0146	Télécharger l'image
+u0147	Fais glisser une carte sur la feuille, ou touche-la.
+u0148	Piocher
+u0149	Pioche 1, Receive Point
+u0153	Chaque joueur a 5 Hearts. Les dégâts tournent le Heart du dessus sur le côté. Quand un Heart tourné est touché à nouveau, il est détruit.
+u0154	Chaque joueur commence avec 2 cartes Score. Déclare Lost quand il n'en reste plus, et le match est terminé.
+u0156	L'Ena est ton énergie. Tu commences avec 1, et une fois par manche tu peux placer une carte de ta main dans ta Ena Zone.
+u0157	Paiement d'Ena :
+u0158	L'Ena paie tes cartes
+u0160	Terminer
+u0161	Fin de l'enregistrement.
+u0162	Fin de la manche
+u0163	Phase de Fin
+u0164	Terminer la Phase de Summon
+u0165	Terminé
+u0166	Anglais
+u0168	Égal ou supérieur, et le ballon est arrêté. Inférieur, et ce camp perd le set.
+u0170	Cartes Event
+u0171	Events et compétences
+u0172	Chaque personnage a cinq valeurs : Serve, Block, Receive, Set et Attack.
+u0173	Chaque Ena que tu n'as pas utilisé te fait piocher une carte. C'est l'Ena Draw, donc garder de l'Ena n'est jamais perdu.
+u0174	Chaque tour fait partie d'un échange. Le ballon arrive avec un Offense Point, et tu dois l'arrêter avec un contre ou une réception aussi forte. Si tu n'y arrives pas, tu perds le set.
+u0175	Quitter le plein écran
+u0176	explique un échange en quelques minutes.
+u0177	Filtres
+u0178	Trouver un match
+u0179	Recherche d'un match
+u0181	Premier Joueur
+u0182	d'abord. Cela prend environ cinq minutes.
+u0183	À partir de maintenant, chaque Phase de Summon commence par piocher une carte. Ensuite tu peux charger un Ena de plus.
+u0184	D'après de vraies parties
+u0185	Plein écran
+u0186	Préparation
+u0187	Y retourner
+u0188	En jouant premier
+u0189	En jouant second
+u0190	Bien joué !
+u0191	Bonne chance !
+u0192	Compris
+u0193	Cimetière
+u0194	Vert
+u0196	Guts sous {1} ({2}{3})
+u0198	Main
+u0201	Voici ta main de départ. Dans un match normal, tu pourrais repiocher les 6 cartes une fois. Cette main contient des Horobeat pas chers à jouer tout de suite, alors garde-la.
+u0202	Voici ta main de départ. Dans un match normal, tu pourrais échanger des cartes une fois. Cette main est bonne, alors garde-la.
+u0203	Salut !
+u0204	Carte cachée
+u0206	Les Horobeat sont tes combattants. Les cartes jouables ont un contour doré. Clique sur l'une d'elles, puis sur une ligne, ou fais-la glisser sur la ligne.
+u0207	Comment jouer
+u0208	S'il n'y a personne en face de ton Horobeat, il gagne cette ligne gratuitement.
+u0209	Si tu es déjà devant, passer garde tes cartes pour plus tard.
+u0210	Si tu joues un personnage sur un autre déjà présent dans une Area, l'ancienne carte reste en dessous comme Guts. Certaines compétences coûtent des Guts.
+u0211	Illustrateur
+u0212	Image
+u0213	dans le deck
+u0214	Il ne peut pas avoir le même nom que le personnage qui vient de réceptionner.
+u0215	Il arrive frais, même si celui du dessous était à terre. C'est donc un bon moyen de sauver une ligne sur le point d'être détruite.
+u0216	Égalité. Une égalité met les deux Horobeat à terre.
+u0217	Il sera affiché dans Decks publics dès qu'il aura {1} cartes. D'ici là, il est enregistré en privé.
+u0218	Japonais
+u0219	Rejoindre
+u0220	Connexion…
+u0222	Karasuno Starter Deck contre Nekoma Starter Deck. L'ordinateur joue l'autre école.
+u0223	Garder la main
+u0224	Garde ces 6 cartes, ou repioche-les toutes une fois.
+u0225	Garde ces 6 cartes, ou touche celles que tu veux remettre et pioche des remplaçantes. Tu peux le faire une fois.
+u0226	Garde cette main.
+u0227	Mot-clé
+u0229	Apprends en jouant
+u0230	Quitter et perdre ?
+u0231	Deck valide
+u0232	Laisse l'ordinateur servir en premier.
+u0233	Aimer ce deck
+u0234	Ligne
+u0235	Ligne {1}
+u0236	Les lignes combattent une par une, en commençant par la Ligne 1. Le Horobeat avec le plus de Power gagne.
+u0237	Lien copié
+u0238	"{1}" chargé
+u0239	Chargement des decks publics
+u0240	Chargement de cette semaine
+u0241	Recherche de quelqu'un d'autre qui veut jouer maintenant. Garde cette page ouverte.
+u0242	Perdre un set
+u0243	Perdu
+u0244	Création de la salle…
+u0245	Manuel
+u0246	Beaucoup de compétences sont facultatives et demandent un coût, comme payer des Guts ou défausser une carte. À toi de décider si cela en vaut la peine.
+u0247	Journal du match
+u0248	Match terminé
+u0249	Balle de match
+u0250	Menu
+u0251	Plus d'Ena, c'est des Horobeat plus gros. L'as de ton deck est {1}. Fais un Overbeat sur un Horobeat pas cher pour le sortir plus tôt.
+u0252	Les plus aimés
+u0253	Decks les plus joués
+u0254	Nom
+u0256	Nouveau deck
+u0257	Tu découvres HORO-BEAT ? Joue un match guidé avec les deux Start Decks. De courts conseils expliquent chaque partie du jeu la première fois qu'elle apparaît, et le prochain bon coup t'est indiqué.
+u0258	Tu découvres le jeu ? Lis
+u0259	Tu découvres le jeu ? La
+u0260	Tu découvres VOBACA!! BREAK ? Joue un match guidé avec les deux Starter Decks. De courts conseils expliquent chaque partie d'un échange la première fois qu'elle apparaît, et le prochain bon coup t'est indiqué.
+u0261	Plus récents
+u0262	Suivant
+u0263	Joli coup !
+u0264	Aucune carte ne correspond. Essaie de retirer un filtre.
+u0265	Aucune partie
+u0266	Aucune partie cette semaine pour l'instant. Joue en ligne ou contre Expert et les chiffres commencent ici.
+u0267	Aucune partie pour l'instant. Les victoires et défaites avec cette liste exacte, en ligne ou contre l'ordinateur Expert, apparaissent ici.
+u0268	Plus de Hearts
+u0269	Aucun deck public ne correspond. Essaie une autre recherche ou retire un filtre.
+u0270	Aucun deck public pour l'instant. Construis un deck complet de
+u0271	Aucun deck enregistré pour l'instant. Construis-en un et appuie sur Enregistrer.
+u0272	Non, passer.
+u0273	Personne
+u0274	Aucune pour l'instant
+u0275	Deck non valide
+u0276	Pas un deck public
+u0277	Prépare maintenant ton attaque. Joue un personnage dans ta Set Area. Son Set Point sera ajouté à ton attaque.
+u0278	Numéro
+u0279	Attaque
+u0280	de gauche contre celle du haut. Affiché dès qu'une confrontation compte 5 parties.
+u0281	Sur ton téléphone ? Ajoute cette page à ton écran d'accueil pour jouer en plein écran comme une appli : sur iPhone, touche Partager puis Sur l'écran d'accueil. Sur Android, touche le menu puis Installer l'application.
+u0282	Oups !
+u0283	Ouvrir
+u0284	Une copie de "{1}" a été ouverte
+u0285	Adversaire
+u0286	Ou crée une salle et envoie le code à un ami. Il choisit un deck, saisit le code et rejoint. Tu joues avec le deck sélectionné à gauche. Chaque choix a un chrono de 90 secondes.
+u0287	ou plus, puis passe et attaque
+u0288	Ou ajoute simplement la carte à ta main.
+u0289	Autres
+u0292	Overbeat avec {1} sur la Ligne {2}.
+u0293	Pages
+u0294	Passer
+u0295	Pause
+u0296	En pause pour économiser la batterie. Touche n'importe où pour continuer la recherche.
+u0297	En pause pour économiser la batterie. Touche n'importe où pour continuer d'attendre.
+u0298	En pause. Touche n'importe où pour vérifier à nouveau.
+u0299	Payer ces {1} Guts
+u0300	Phase
+u0301	Image de {1}
+u0302	Jouer
+u0303	Joue {1} comme Center Blocker.
+u0304	Joue {1} dans ta {2}.
+u0305	Joue {1} sur la Ligne {2}.
+u0306	Joue un personnage dans ta Receive Area. Son Receive Point doit être au moins égal à l'Offense Point affiché au filet.
+u0307	Rejouer
+u0308	Jouer Vert
+u0309	Jouer Karasuno
+u0310	Joues-en autant que ton Ena le permet, puis appuie sur Terminer la Phase de Summon.
+u0311	Jouer Nekoma
+u0312	Jouer Rouge
+u0313	Jouer à Haikyu!! VOBACA!! BREAK
+u0314	Jouer à HORO-BEAT
+u0315	Jouer en ligne
+u0316	Jouer contre l'ordinateur
+u0317	Joue l'Event {1}.
+u0318	Jouer contre la CPU
+u0319	Joue contre quelqu'un qui cherche en ce moment.
+u0320	Joue ton attaquant. Son Attack Point plus le Set Point de ton passeur donne ton nouvel Offense Point.
+u0321	Joue tes Horobeat
+u0322	jouées en ligne et contre l'ordinateur Expert. Les taux de victoire s'affichent dès qu'un deck compte
+u0323	jouées. Un taux de victoire s'affiche après
+u0324	Joueur
+u0325	Reconnecte-toi
+u0326	Point perdu
+u0327	Poste
+u0328	Postes
+u0330	Decks d'entraînement
+u0331	Précédent
+u0332	Privé. Toi seul peux voir ce deck.
+u0333	Produit
+u0334	Deck public
+u0335	Decks publics
+u0336	Les decks publics n'ont pas pu être chargés. Réessaie.
+u0337	Place {1} dans ta Ena Zone.
+u0338	Remettre
+u0341	Deck d'entraînement au hasard
+u0342	École au hasard
+u0343	Rareté
+u0344	Lire
+u0345	Lire {1}
+u0346	Lis en ligne : comment la
+u0348	Réceptionne celui-ci.
+u0349	Réception : pioche une carte, puis joue un personnage dont le Receive Point est au moins égal à l'Offense Point. Après une bonne réception tu passes et tu attaques, c'est ainsi que tu construis ta propre attaque.
+u0350	Réceptionné !
+u0351	En recevant en premier
+u0352	Matchs récents
+u0353	Rouge
+u0354	Red Start Deck: Leojin contre Green Start Deck: Shinazui. L'ordinateur joue l'autre deck.
+u0355	Repiocher
+u0356	Repioche ta main.
+u0357	Retirer
+u0358	Retirer {1}
+u0359	En retirer une
+u0360	Retirer ton j'aime
+u0361	"{1}" retiré des decks publics
+u0362	Replay
+u0363	Replay en pause.
+u0365	Reprendre le match
+u0366	Révéler
+u0367	Rôle
+u0368	Salle {1}
+u0369	Code de salle
+u0370	Manche
+u0371	Manche {1}
+u0372	Manche 2
+u0373	Manches
+u0374	Règles
+u0375	Enregistrer
+u0376	Enregistrer le nom d'utilisateur
+u0377	"{1}" enregistré comme deck public
+u0378	"{1}" enregistré sur cet appareil
+u0379	"{1}" enregistré sur ton compte
+u0380	Enregistré sur cet appareil
+u0381	Enregistrement
+u0382	Dire
+u0383	École
+u0384	Score
+u0385	Cartes Score
+u0386	Cherche un nom de deck, un joueur ou une carte du deck
+u0387	Cherche un nom, un numéro ou un texte de carte
+u0389	Sections
+u0390	Voir les cartes en dessous
+u0391	Voir les Guts : cartes sous le personnage, payées comme coûts
+u0392	Envoie ce code à ton ami. Le match commence dès qu'il rejoint.
+u0394	Droit de service
+u0395	En servant en premier
+u0397	Set {1}
+u0398	Choisir un nom d'utilisateur
+u0399	Sets
+u0400	Sets {1} – {2}
+u0401	Mise en place
+u0402	Partager
+u0403	Lien de partage
+u0404	Lien de partage copié
+u0405	Partager le replay
+u0406	Deck partagé
+u0407	apparaissent ici dès qu'ils ont 40 cartes.
+u0408	apparaissent ici dès qu'ils ont 50 cartes.
+u0409	Arrêté
+u0411	te connectes dans le créateur de decks
+u0412	Connecte-toi pour aimer des decks
+u0413	Se connecter avec Google
+u0414	Connecte-toi avec Google pour garder tes decks sur ton compte et les ouvrir sur n'importe quel appareil.
+u0415	Se déconnecter
+u0416	La connexion n'a pas pu démarrer. Vérifie ta connexion internet et réessaie.
+u0417	La connexion n'est pas encore activée pour cette adresse web.
+u0418	Compétence
+u0419	Passer l'animation
+u0420	Passer l'Ena Charge
+u0421	Passer l'Ena Charge cette manche.
+u0422	Certains personnages ont une compétence qui se déclenche quand ils entrent dans une Area, comme [Enter][Attack Area].
+u0423	Une erreur s'est produite. Réessaie.
+u0424	Trier
+u0425	Son
+u0426	Lancer le match
+u0427	Nouveau deck commencé
+u0428	Démarrage…
+u0429	Les statistiques n'ont pas pu être chargées.
+u0430	Arrêter la recherche
+u0431	Arrêter le ballon
+u0435	Summon
+u0436	Prends le premier service.
+u0437	Touche une carte pour la marquer à remettre.
+u0438	Touche une carte pour la lire.
+u0439	Touche une carte en surbrillance sur la feuille.
+u0440	Touche encore pour déclarer Lost
+u0441	Touche pour passer
+u0442	Équipe
+u0443	Merci !
+u0444	Cela n'a pas abouti. Réessaie.
+u0445	Voilà tout le jeu. Essaie l'autre école, construis ton propre deck dans le créateur de decks, ou joue avec un ami grâce à un code de salle.
+u0446	Voilà tout le jeu. Essaie l'autre Start Deck, construis ton propre deck dans le créateur de decks, ou joue avec un ami grâce à un code de salle.
+u0447	Le ballon arrive sur toi. Choisis comment l'arrêter.
+u0448	La Phase de Combat
+u0449	L'ordinateur réfléchit…
+u0450	La CPU suit les mêmes règles que toi. Elle ne voit jamais ta main ni l'ordre des decks. En Hard et Expert, elle anticipe en imaginant les cartes que tu pourrais avoir et en jouant chaque choix, donc elle prend un peu plus de temps.
+u0451	Le premier service
+u0452	Plus il est élevé, plus il est difficile à arrêter pour ton adversaire.
+u0453	Les 7 derniers jours
+u0454	Le perdant est mis à terre (tourné sur le côté) et son joueur subit 1 dégât. Un Horobeat à terre qui perd à nouveau est détruit. Une égalité met les deux à terre.
+u0455	Le perdant prend une de ses cartes Score en main, les deux joueurs piochent jusqu'à 6 cartes, et le gagnant du set sert ensuite.
+u0456	L'image n'a pas pu être créée
+u0457	Le serveur est injoignable. Réessaie.
+u0458	Leurs Block Point sont additionnés. Les Side Blocker vont dans la Drop Area après le contre, alors n'ajoute que ceux qu'il te faut.
+u0459	Tour de l'adversaire
+u0460	Temps de réflexion de l'adversaire
+u0461	Ensuite tous les Ena se redressent, et les lignes glissent vers la gauche pour combler les vides.
+u0462	Je réfléchis…
+u0463	Ce navigateur ne peut pas créer l'image
+u0464	C'est le nom que les autres joueurs voient sur tes decks publics. Ton nom et ton e-mail Google ne sont jamais affichés.
+u0465	Cette semaine
+u0466	Cette semaine n'a pas pu être chargée. Réessaie.
+u0467	Pour servir, joue un personnage de ta main dans ta Serve Area. Son Serve Point devient ton Offense Point, et ton adversaire doit l'arrêter.
+u0468	Trop de cartes {1} : {2} sur {3} autorisées
+u0469	Tribu
+u0472	Tours
+u0473	Tutoriel
+u0474	Type
+u0477	Sous {1} ({2}, Ligne {3})
+u0478	Non répertorié
+u0479	Deck sans titre
+u0480	Jusqu'à 3 personnages, Block Point total
+u0481	Utilise {1} comme Waza.
+u0482	Utilise 3 à 20 lettres, chiffres, points, tirets ou tirets bas.
+u0483	Utiliser un Boost
+u0484	Utilise la compétence de {1}.
+u0485	Utiliser un Waza
+u0486	Nom d'utilisateur
+u0487	Victoire
+u0488	Voir la carte
+u0489	Voir le terrain
+u0490	Voir la table
+u0491	En attente de {1}…
+u0492	En attente de l'autre joueur…
+u0493	Regarder
+u0494	Regarder le replay
+u0496	Waza et Boost
+u0497	Bienvenue dans HORO‑BEAT
+u0498	Bienvenue dans VOBACA!! BREAK
+u0499	Quand un contre ou une réception échoue, ou qu'un joueur n'a aucun personnage à jouer, ce joueur déclare Lost et le set se termine.
+u0500	Quand tu as fini, appuie sur Continuer.
+u0501	Celui qui a gagné la Ligne 1 commence la manche suivante.
+u0502	de victoires en
+u0503	Sans Hearts, le prochain dégât fait perdre la partie. Ce dernier coup est le Finishing Blow.
+u0504	Gagné
+u0505	Année
+u0506	Oui, utiliser la compétence.
+u0507	Toi
+u0508	Tu mènes de {1}.
+u0509	Tu es mené de {1}.
+u0510	Tu as fini ici. Termine ta Phase de Summon.
+u0511	Tu peux jouer un Horobeat sur un que tu as déjà. Cela coûte moins cher : retire le coût de celui du dessous.
+u0512	Tu commences.
+u0513	Tu as un match en cours.
+u0514	Tu as un tutoriel en cours.
+u0515	Tu as le Start Deck {1}. L'ordinateur a le Start Deck {2}.
+u0516	Tu as le Starter Deck {1}. L'ordinateur a le Starter Deck {2}.
+u0517	Tu as le premier service.
+u0518	Tu perds
+u0519	Tu perds.
+u0520	Tu remportes le set
+u0521	Tu étais dans la salle
+u0522	Tu as été choisi pour décider qui sert en premier. Servir te permet de lancer l'échange à ta façon, alors prends-le.
+u0523	Tu seras associé au prochain joueur qui touche Trouver un match.
+u0524	Tu gagnes
+u0525	Tu gagnes.
+u0526	Ta
+u0527	Ton action de combat
+u0528	ton deck
+u0529	Ton deck
+u0530	Tes decks
+u0531	Ta défense est comparée à l'Offense Point d'en face. Un contre utilise la somme des Block Point de tous tes contreurs. Une réception utilise le Receive Point de ton réceptionneur.
+u0532	Ton premier contreur est le Center Blocker. Tu peux ajouter jusqu'à 2 Side Blocker, chacun avec un nom différent.
+u0533	Ta main est vide.
+u0534	À toi
+u0535	Ton nom
+u0536	Ta main de départ
+u0537	Tes decks enregistrés apparaissent ici dès que tu
+u0538	Ton temps pour choisir
+u0539	Ton tour
+u0540	Ton nom d'utilisateur est {1}
+u0541	Débutant
+u0542	Facile
+u0543	Normal
+u0544	Difficile
+u0545	Expert
+u0547	Construire un deck
+u0548	Sur cette page
+u0549	Langue
+u0550	. Les decks doivent avoir exactement 40 cartes avec au plus 8 Events.
+u0551	. Les decks doivent avoir exactement 50 cartes pour être joués.
+u0552	. Change la langue des cartes pour modifier cela.
+u0553	combat
+u0554	meilleure attaque
+u0555	par
+u0556	cartes
+u0557	 : dégâts infligés
+u0558	deck
+u0559	créateur de decks
+u0560	Chaque
+u0561	parties.
+u0565	sur
+u0566	en ligne,
+u0567	ou
+u0568	ou plus
+u0569	decks publics
+u0570	page des règles
+u0571	Suggestion :
+u0572	Adversaire :
+u0573	Ils
+u0574	Essaie
+u0575	Essaie le
+u0576	sous
+u0580	rareté
+u0581	école
+u0583	tribu
+u0584	couleur
+u0585	1re
+u0586	2e
+u0587	3e
+u0588	Deck d'entraînement Rouge
+u0589	Deck d'entraînement Vert
+u0590	Deck d'entraînement Bleu

@@ -52,6 +52,7 @@ def build(key):
     <meta name="description" content="{page["desc"]}" />
     <link rel="canonical" href="{SITE}/{key}" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script src="/i18n/i18n.js"></script>
     <meta name="theme-color" content="#17171a" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="TakaraDecks" />
@@ -72,11 +73,11 @@ def build(key):
     <nav class="games" aria-label="Choose a game"><a href="/"{'' if hv else ' class="on"'}><img src="/logos/horobeat.svg" alt="HORO-BEAT" /></a><a href="/haikyu"{' class="on"' if hv else ''}><img src="/logos/haikyu.svg" alt="Haikyu!! VOBACA!! BREAK" /></a></nav>
     <header class="top">
       <a class="brand" href="{'/haikyu' if hv else '/'}"><span class="brand-game">{'HAIKYU!!' if hv else 'HORO-BEAT'}</span><span class="brand-tool">Deck Builder</span></a>
-      <nav class="links">{nav}<a class="build" href="{'/haikyu' if hv else '/'}">Build a deck</a></nav>
+      <nav class="links">{nav}<a class="build" href="{'/haikyu' if hv else '/'}">Build a deck</a><span data-i18n-picker></span></nav>
     </header>
     <div class="wrap">
       <aside class="toc"><h2>On this page</h2><ol>{contents}</ol></aside>
-      <main class="doc">
+      <main class="doc" data-i18n-html>
         <h1>{page["title"]}</h1>
 {body}
       </main>
