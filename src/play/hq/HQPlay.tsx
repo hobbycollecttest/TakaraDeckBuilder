@@ -8,6 +8,7 @@ import { play, setSound, unlockSound } from '../sound'
 import { useGlide } from '../motion'
 import { authReady, currentAccount } from '../../auth'
 import { listDecks, type CloudDeck } from '../../cloud'
+import AccountChip from '../../AccountChip'
 import { GamesBar, SiteMenu, store, type View } from '../../game'
 import { EMOTES, claimTimeout, createRoom, findMatch, joinRoom, leaveRoom, sendChoice, sendEmote, watchRoom } from '../online'
 import { keepReplay, readReplayLink, recentReplays, replayLink, type Replay } from '../replay'
@@ -108,6 +109,7 @@ export default function HQPlay() {
           <button className={view === 'jp' ? 'on' : ''} onClick={() => setView('jp')}>日本語</button>
         </div>
         <LangPicker />
+        {(playing && save) || watch || room ? null : <AccountChip />}
         {watch ? <button className="signin" onClick={closeReplay}>Close replay</button> : playing ? <button className="signin" onClick={() => setPlaying(false)}>Menu</button> : room ? null : <a className="signin" href="/haikyu">Deck builder</a>}
       </header>
       {(playing && save) || watch || room ? null : <SiteMenu game="haikyu" current="/haikyu/play" />}

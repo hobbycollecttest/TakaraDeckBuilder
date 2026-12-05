@@ -32,7 +32,7 @@
     <header class="nav">
       <a class="mark" href="/" data-noi18n>TCGsimu</a>
       <nav><a id="nav-decks" href="/cookierun">Decks</a><a id="nav-learn" href="/how-to-play">Learn</a></nav>
-      <span class="right" data-i18n-picker></span>
+      <span class="right"><span data-i18n-picker></span><span data-account></span></span>
     </header>
     <div class="shelf" id="shelf" role="tablist" aria-label="Choose a game">
       <button role="tab" data-g="cr" aria-label="CookieRun: Braverse"><img src="/logos/cookierun.webp" alt="CookieRun: Braverse" /></button>
@@ -52,6 +52,7 @@
     <footer class="foot">
       <p>HORO-BEAT card images and text © Shogakukan / TOMY. Haikyu!! card images and text © H. Furudate / Shueisha, "Haikyu!!" Project, MBS © TOMY. CookieRun: Braverse card images and text © Devsisters Corp.</p>
     </footer>
+    <script type="module" src="/src/account-mount.tsx"></script>
     <script>
       const CR = (id) => 'https://cookierunbraverse.com/data/en_storage/' + id + '.webp'
       const GAMES = {

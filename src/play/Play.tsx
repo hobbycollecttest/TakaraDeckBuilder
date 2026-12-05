@@ -10,6 +10,7 @@ import { authReady, currentAccount } from '../auth'
 import { listDecks, type CloudDeck } from '../cloud'
 import { cpuChoice, LEVELS, tutorChoice, type Level } from '../sim/ai'
 import { PRACTICE, expandDeck } from '../sim/decks'
+import AccountChip from '../AccountChip'
 import { GamesBar, SiteMenu, store, type Deck, type View } from '../game'
 import { TUTORIAL_SEED, lessonFor, steadyRandom, tipFor, tutorialDecks, type Tutor } from './tutor'
 
@@ -114,6 +115,7 @@ export default function Play() {
           <button className={view === 'jp' ? 'on' : ''} onClick={() => setView('jp')}>日本語</button>
         </div>
         <LangPicker />
+        {(playing && save) || watch || room ? null : <AccountChip />}
         {watch ? <button className="signin" onClick={closeReplay}>Close replay</button> : room ? null : playing ? <button className="signin" onClick={leave}>Menu</button> : <a className="signin" href="/">Deck builder</a>}
       </header>
       {(playing && save) || watch || room ? null : <SiteMenu game="horobeat" current="/play" />}
