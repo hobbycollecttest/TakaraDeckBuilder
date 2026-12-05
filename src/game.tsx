@@ -27,6 +27,10 @@ export type Game = {
   maxCopies: number
   copyKey: (c: Card) => string
   typeLimits: Record<string, number> // most cards of a type allowed in one deck
+  outside?: string[] // card types kept beside the deck (an Extra Deck): they do not count toward the deck size
+  oneLanguage?: boolean // cards come in one language, so there is no card language switch
+  noSim?: boolean // no simulator yet: nothing to show for win rates
+  remotePics?: boolean // card pictures load from the publisher's site, which the deck picture cannot use
   rulesLine: string
   types: string[]
   filters: Filter[]
@@ -67,4 +71,5 @@ export const store = {
 export const GAMES = [
   { key: 'horobeat', title: 'HORO-BEAT', path: '/', logo: '/logos/horobeat.svg' },
   { key: 'haikyu', title: 'Haikyu!! VOBACA!! BREAK', path: '/haikyu', logo: '/logos/haikyu.svg' },
+  { key: 'cookierun', title: 'CookieRun: Braverse', path: '/cookierun', logo: '/logos/cookierun.webp' },
 ]

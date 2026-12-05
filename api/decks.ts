@@ -24,7 +24,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const label = cleanLabel(body.name, 60) || 'Untitled deck'
       const isPublic = body.isPublic === true
       const total = Object.values(cards).reduce((a, b) => a + b, 0)
-      if (isPublic && total !== GAMES[game].size) return res.status(400).json({ error: `Only complete ${GAMES[game].size}-card decks can be made public.` })
+      if (isPublic && (total < GAMES[game].size || total > GAMES[game].size + (GAMES[game].extra ?? 0))) return res.status(400).json({ error: `Only complete ${GAMES[game].size}-card decks can be made public.` })
       // Public decks are shown under the player's chosen username, never their Google name or email.
       const author = isPublic ? await usernameOf(user.id) : ''
       if (isPublic && !author) return res.status(400).json({ error: 'Choose a username before making a deck public.', needsUsername: true })

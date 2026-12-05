@@ -1,6 +1,6 @@
 # Bot lab
 
-The workshop for the TakaraDecks computer players and for deck testing. It is not part of the website:
+The workshop for the TCGsimu computer players and for deck testing. It is not part of the website:
 nothing here is shipped to visitors, and running it costs nothing on Vercel or Neon.
 
 It exists so that the bots are a standing project that keeps getting taught, measured and upgraded,

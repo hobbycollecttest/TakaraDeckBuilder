@@ -241,8 +241,9 @@ select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); backgroun
 
 /* ---------- game picker: the two logos across the top */
 .games { display: flex; justify-content: center; gap: 0; background: #0b0b0d; border-bottom: 1px solid #2a2a2e; }
-.games a { position: relative; display: grid; place-items: center; width: min(50%, 300px); height: 76px; padding: 10px 26px; opacity: 0.42; transition: opacity 0.15s, background 0.15s; }
+.games a { position: relative; display: grid; place-items: center; flex: 0 1 300px; min-width: 0; height: 76px; padding: 10px 26px; opacity: 0.42; transition: opacity 0.15s, background 0.15s; }
 .games a img { display: block; height: 54px; width: auto; max-width: 100%; object-fit: contain; filter: invert(1); }
+.games a img[src$='.webp'] { filter: none; }
 .games a:hover { opacity: 0.85; background: #17171b; }
 .games a.on { opacity: 1; background: #1d1d22; }
 .games a.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 4px; background: var(--accent); }
@@ -341,3 +342,26 @@ select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); backgroun
 .lang-pick option { color: #17171a; background: #fff; }
 .lang-pick:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (max-width: 700px) { .lang-pick { padding: 6px 6px; font-size: 12px; max-width: 104px; } }
+
+/* ---------- CookieRun: Braverse: white, royal purple and star yellow, with rounded lettering */
+:root[data-game='cookierun'] {
+  --ink: #1f1830; --ink-2: #554c6b; --ink-3: #8e86a1; --line: #e0d9ee; --line-2: #eeeaf6; --page: #f8f6fc; --panel: #ffffff;
+  --accent: #fcd946; --hi: #6d00c3; --on-ink: #fff; --bar: #4a0690; --ok: #1f8a4c; --disp: 'Baloo 2', 'IBM Plex Sans Condensed', sans-serif;
+}
+:root[data-game='cookierun'] .top { background: #5f08b4; border-bottom: 4px solid #fcd946; }
+:root[data-game='cookierun'] .brand-game { font: 800 22px/1 var(--disp); letter-spacing: 0; color: #fcd946; }
+:root[data-game='cookierun'] .signin, :root[data-game='cookierun'] .who button, :root[data-game='cookierun'] .deck-toggle { border-color: rgba(252, 217, 70, 0.6); border-radius: 999px; }
+:root[data-game='cookierun'] .group legend, :root[data-game='cookierun'] .deck h3 { font: 800 13px/1 var(--disp); letter-spacing: 0.02em; color: #5f08b4; }
+:root[data-game='cookierun'] .deck h3 { border-bottom: 3px solid #fcd946; }
+:root[data-game='cookierun'] .meter-num { font: 800 32px/1 var(--disp); color: #5f08b4; }
+:root[data-game='cookierun'] .bar { height: 8px; border-radius: 999px; }
+:root[data-game='cookierun'] .bar i { background: #0081fa; border-radius: 999px; }
+:root[data-game='cookierun'] .col i { background: #6d00c3; border-radius: 4px 4px 0 0; }
+:root[data-game='cookierun'] .tabs button, :root[data-game='cookierun'] .tabs a { font-family: var(--disp); font-weight: 700; font-size: 14.5px; }
+:root[data-game='cookierun'] .art img { border-radius: 10px; box-shadow: 0 4px 12px rgba(60, 20, 110, 0.18); }
+:root[data-game='cookierun'] .btn { background: #0081fa; border-color: #0081fa; border-radius: 999px; }
+:root[data-game='cookierun'] .stepper button:not(:disabled):hover, :root[data-game='cookierun'] .actions button:not(:disabled):hover, :root[data-game='cookierun'] .row-step button:not(:disabled):hover { background: #6d00c3; border-color: #6d00c3; color: #fff; }
+:root[data-game='cookierun'] .sheet { border-top: 6px solid #6d00c3; }
+:root[data-game='cookierun'] .sheet-body h2 { font: 800 24px/1.15 var(--disp); }
+.energy { display: inline-block; width: 0.95em; height: 0.95em; border-radius: 50%; vertical-align: -0.12em; margin: 0 1px; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.18); }
+@media (max-width: 760px) { :root[data-game='cookierun'] .brand-game { font-size: 15px; } }

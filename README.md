@@ -1,4 +1,4 @@
-# TakaraDecks
+# TCGsimu
 
 Deck builder for Takara Tomy card games, starting with HORO-BEAT. Built by Hobby Collect.
 

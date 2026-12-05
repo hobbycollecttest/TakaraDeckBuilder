@@ -3,7 +3,8 @@ import { createRemoteJWKSet, jwtVerify } from 'jose'
 
 export const MAX_DECKS = 50
 // Deck size and the most copies of one card, for each game.
-export const GAMES: Record<string, { size: number; copies: number }> = { horobeat: { size: 50, copies: 4 }, haikyu: { size: 40, copies: 40 } }
+// `extra` is how many more cards may sit beside the deck (CookieRun's Extra Deck).
+export const GAMES: Record<string, { size: number; copies: number; extra?: number }> = { horobeat: { size: 50, copies: 4 }, haikyu: { size: 40, copies: 40 }, cookierun: { size: 60, copies: 4, extra: 6 } }
 export const gameOf = (v: unknown) => (typeof v === 'string' && Object.prototype.hasOwnProperty.call(GAMES, v) ? v : null)
 const MAX_ENTRIES = 120
 
