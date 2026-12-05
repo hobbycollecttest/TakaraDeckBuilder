@@ -10,7 +10,7 @@ import { authReady, currentAccount } from '../auth'
 import { listDecks, type CloudDeck } from '../cloud'
 import { cpuChoice, LEVELS, tutorChoice, type Level } from '../sim/ai'
 import { PRACTICE, expandDeck } from '../sim/decks'
-import { store, type Deck, type View } from '../game'
+import { GamesBar, store, type Deck, type View } from '../game'
 import { TUTORIAL_SEED, lessonFor, steadyRandom, tipFor, tutorialDecks, type Tutor } from './tutor'
 
 /** "CPU wins", but "You win" when the replay is of your own match. */
@@ -103,6 +103,7 @@ export default function Play() {
 
   return (
     <div className={`app play ${(playing && save) || watch || (room && room.status !== 'waiting') ? 'in-match' : ''}`} onPointerDown={unlockSound}>
+      {(playing && save) || watch || room ? null : <GamesBar current="horobeat" />}
       <header className="top">
         <a className="brand" href="/horobeat">
           <span className="brand-game">HORO-BEAT</span>

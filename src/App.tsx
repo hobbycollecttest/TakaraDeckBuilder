@@ -3,7 +3,7 @@ import { LangPicker } from './LangPicker'
 import { authReady, currentAccount, signInWithGoogle, signOut, type Account } from './auth'
 import { renderDeckImage } from './deckImage'
 import { ApiError, deleteDeck, likeDeck, listDecks, listLiked, listPublicDecks, saveDeck as saveCloudDeck, saveUsername, type CloudDeck, type PublicDeck } from './cloud'
-import { GAMES, store, type Card, type Deck, type Game, type View } from './game'
+import { GamesBar, store, type Card, type Deck, type Game, type View } from './game'
 import { deckKeyOf, deckStats, MIN_GAMES, weekStats, winRate, type DeckStats, type WeekStats } from './stats'
 
 type Saved = { id: string; name: string; deck: Deck; at: number }
@@ -452,14 +452,7 @@ export default function App({ game }: { game: Game }) {
 
   return (
     <div className="app">
-      <nav className="games" aria-label="Choose a game">
-        <a className="home" href="/" data-noi18n>TCGsimu</a>
-        {GAMES.map((g) => (
-          <a key={g.key} href={g.path} className={g.key === game.key ? 'on' : ''} aria-current={g.key === game.key ? 'page' : undefined}>
-            <img src={g.logo} alt={g.title} />
-          </a>
-        ))}
-      </nav>
+      <GamesBar current={game.key} />
       <header className="top">
         <a className="brand" href={game.path}>
           <span className="brand-game">{game.title}</span>

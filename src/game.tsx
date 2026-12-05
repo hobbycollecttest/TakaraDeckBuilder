@@ -69,7 +69,21 @@ export const store = {
 }
 
 export const GAMES = [
+  { key: 'cookierun', title: 'CookieRun: Braverse', path: '/cookierun', logo: '/logos/cookierun.webp' },
   { key: 'horobeat', title: 'HORO-BEAT', path: '/horobeat', logo: '/logos/horobeat.svg' },
   { key: 'haikyu', title: 'Haikyu!! VOBACA!! BREAK', path: '/haikyu', logo: '/logos/haikyu.svg' },
-  { key: 'cookierun', title: 'CookieRun: Braverse', path: '/cookierun', logo: '/logos/cookierun.webp' },
 ]
+
+/** The bar at the top of every page: the site name, then one tab per game. */
+export function GamesBar({ current }: { current: string }) {
+  return (
+    <nav className="games" aria-label="Choose a game">
+      <a className="home" href="/" data-noi18n>TCGsimu</a>
+      {GAMES.map((g) => (
+        <a key={g.key} href={g.path} className={g.key === current ? 'on' : ''} aria-current={g.key === current ? 'page' : undefined}>
+          <img src={g.logo} alt={g.title} />
+        </a>
+      ))}
+    </nav>
+  )
+}

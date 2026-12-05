@@ -8,7 +8,7 @@ import { play, setSound, unlockSound } from '../sound'
 import { useGlide } from '../motion'
 import { authReady, currentAccount } from '../../auth'
 import { listDecks, type CloudDeck } from '../../cloud'
-import { store, type View } from '../../game'
+import { GamesBar, store, type View } from '../../game'
 import { EMOTES, claimTimeout, createRoom, findMatch, joinRoom, leaveRoom, sendChoice, sendEmote, watchRoom } from '../online'
 import { keepReplay, readReplayLink, recentReplays, replayLink, type Replay } from '../replay'
 import { reportExpert } from '../../stats'
@@ -97,6 +97,7 @@ export default function HQPlay() {
   }
   return (
     <div className={`app play hq ${(playing && save) || watch || (room && room.status !== 'waiting') ? 'in-match' : ''}`} onPointerDown={unlockSound}>
+      {(playing && save) || watch || room ? null : <GamesBar current="haikyu" />}
       <header className="top">
         <a className="brand" href="/haikyu">
           <span className="brand-game">Haikyu!! VOBACA!! BREAK</span>
