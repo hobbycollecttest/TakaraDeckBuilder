@@ -421,8 +421,31 @@ select, .toolbar input, .namebox input { border-radius: 12px; padding: 9px 12px;
 .vstep button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: #17171a; color: #fff; font-size: 18px; line-height: 1; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4); }
 .vstep button:not(:disabled):hover { background: var(--hi); }
 @media (hover: none) { .vstep { opacity: 1; } }
-/* Desktop: filters stay open on the left, cards in the middle, the picture deck gets a wide column on the right. */
+/* Desktop: the screen splits in two. Cards on the left with the filters open in a bar above them, the picture deck on the right. */
 @media (min-width: 1181px) {
-  .layout:not(.browse) { grid-template-columns: 208px minmax(0, 1.1fr) minmax(0, 0.9fr); }
+  .layout:not(.browse) { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-areas: 'f d' 'p d'; grid-template-rows: auto 1fr; }
+  .layout:not(.browse) .filters { grid-area: f; position: static; max-height: none; overflow: visible; display: flex; flex-wrap: wrap; gap: 4px 30px; padding: 18px 22px 6px; }
+  .layout:not(.browse) .pool { grid-area: p; }
+  .layout:not(.browse) .deck { grid-area: d; }
+  .layout:not(.browse) .filters .group { margin-bottom: 14px; }
+  .layout:not(.browse) .filters .chips { flex-direction: row; flex-wrap: wrap; }
+  .layout:not(.browse) .filters .check { display: inline-flex; margin-right: 14px; }
+  .layout:not(.browse) .filters .costs { display: flex; flex-wrap: wrap; }
+  .layout:not(.browse) .filters .costs button { min-width: 38px; padding: 7px 9px; }
+  .layout:not(.browse) .filters select { width: 200px; }
   .vis { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+}
+
+/* One header row: the site name and games on the left, language and sign-in on the right. The game's name is not repeated. */
+.seg-label { align-self: center; padding: 0 2px 0 12px; font: 500 12px var(--disp); opacity: 0.75; }
+.app:not(.in-match) { position: relative; }
+.app:not(.in-match) > .top .brand { display: none; }
+.app:not(.in-match) > .top { justify-content: flex-end; height: 44px; }
+@media (min-width: 1321px) {
+  .app:not(.in-match) > .top { position: absolute; z-index: 3; top: 14px; right: 20px; height: 54px; padding: 0; background: none; border: 0; }
+  .app:not(.in-match) > .games { padding-right: 500px; padding-bottom: 10px; }
+}
+@media (max-width: 760px) {
+  .app:not(.in-match) > .top { height: auto; flex-wrap: wrap; justify-content: flex-start; padding: 6px 12px; row-gap: 6px; }
+  .seg-label { display: none; }
 }

@@ -85,7 +85,7 @@ export async function signInWithGoogle() {
   const c = client()
   if (!c) return
   remember(true)
-  await (await c).signIn.social({ provider: 'google', callbackURL: window.location.origin })
+  await (await c).signIn.social({ provider: 'google', callbackURL: window.location.href })
 }
 
 export async function signOut() {
