@@ -631,3 +631,14 @@ button.under:hover, button.under:focus-visible { background: var(--cream); color
 .lobby[data-lob] .lede { display: none; }
 :root .app.play .lobby[data-lob] h1 { margin-top: 10px; }
 @media (min-width: 1321px) { .app.play:not(.in-match):has(.lobby[data-lob]) > .top { position: absolute; } }
+
+/* ================= The game board is a playmat lying flat on a table, with your hand held as a fan ================= */
+.table[data-board='3'] .hand .hslot { --o: calc(var(--i) - (var(--n) - 1) / 2); transform-origin: 50% 120%; transform: rotate(calc(var(--o) * 3deg)) translateY(calc(var(--o) * var(--o) * 1.6px)); }
+.table[data-board='3'] .hand { position: relative; z-index: 6; padding-top: 34px; }
+.table[data-board='3']:not(.hq-table) { --cw: min(calc((100vw - 470px) / 6.9), calc((100vh - 360px) / 4.08 * 0.716), 160px); }
+.table[data-board='3']:not(.hq-table) .board { background: radial-gradient(1000px 600px at 50% 40%, #3a2716, #150d07 75%); }
+.table[data-board='3']:not(.hq-table) .mat { margin: 0 auto; width: 98%; padding: 14px 18px 18px; border: 3px solid #c9a55a; border-radius: 22px; background: radial-gradient(900px 420px at 50% 50%, #8a1f18, #4a120d 70%, #2c0a07); box-shadow: 0 0 0 6px #2a160b, 0 24px 44px rgba(0, 0, 0, 0.6); }
+.table[data-board='3']:not(.hq-table) .cell { border-radius: 9px; outline: 2px solid rgba(233, 200, 119, 0.45); background: rgba(0, 0, 0, 0.22); }
+.table[data-board='3']:not(.hq-table) .cell .card { box-shadow: 0 9px 14px rgba(0, 0, 0, 0.7); }
+.table[data-board='3']:not(.hq-table) .zone-ena { border-radius: 9px; border: 2px solid rgba(233, 200, 119, 0.3); background: rgba(0, 0, 0, 0.2); }
+.table[data-board='3']:not(.hq-table) .mid { color: #f3dfae; border-color: rgba(233, 200, 119, 0.5); }
