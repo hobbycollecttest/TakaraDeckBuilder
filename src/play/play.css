@@ -559,3 +559,64 @@ button.under:hover, button.under:focus-visible { background: var(--cream); color
   .play .top { padding-top: env(safe-area-inset-top, 0px); }
   .play.in-match { padding-bottom: env(safe-area-inset-bottom, 0px); }
 }
+
+/* ================= Lobby in the Full color look, with three layouts to choose from (preview) ================= */
+.app.play:not(.in-match):has(.lobby[data-lob]) { position: relative; min-height: 100vh; background: var(--c); overflow: hidden; }
+.app.play:not(.in-match):has(.lobby[data-lob])::before { content: ''; position: absolute; z-index: 0; right: -8vw; top: -30vh; width: 58vw; height: 190vh; background: var(--deep); transform: rotate(12deg); pointer-events: none; }
+.app.play:not(.in-match):has(.lobby[data-lob]) > * { position: relative; z-index: 1; }
+.app.play:not(.in-match):has(.lobby[data-lob]) .top { position: relative; background: none; }
+.app.play:not(.in-match):has(.lobby[data-lob]) .games { background: none; }
+.app.play:not(.in-match):has(.lobby[data-lob]) .top .seg, .app.play:not(.in-match):has(.lobby[data-lob]) .top .lang-pick { background: #17171a; color: #fff; }
+.app.play:not(.in-match):has(.lobby[data-lob]) .top .seg button { color: #fff; } .app.play:not(.in-match):has(.lobby[data-lob]) .top .seg button.on { background: #fff; color: #111; }
+.app.play:not(.in-match):has(.lobby[data-lob]) .top .signin { background: #fff; color: #111; }
+.lobby[data-lob] { max-width: 1240px; padding: 10px 20px 70px; }
+:root .app.play .lobby[data-lob] h1 { color: var(--on); }
+.lobby[data-lob] .lede { color: var(--on); opacity: 0.92; }
+.lobby[data-lob] section { background: #fff; border-radius: 26px; padding: 24px 24px 22px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22); margin: 0; }
+:root .app.play .lobby[data-lob] h2 { border: 0; padding: 0; margin: 0 0 14px; font-size: 22px; }
+.lobby[data-lob] .friend-title { margin-top: 0; }
+.lobby[data-lob] .learn { border: 0; margin: 0; }
+.lobby[data-lob] .deck-pick.on { border-left-color: var(--hi); background: var(--line-2); }
+.modes { display: none; }
+
+/* 2 Pick a mode: four big buttons, then only what that mode needs */
+.lobby[data-lob='2'] .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 24px 0 18px; }
+.modes button { display: flex; flex-direction: column; gap: 6px; padding: 22px 22px 20px; border: 0; border-radius: 24px; background: #17171a; color: #fff; text-align: left; transition: transform 0.15s; }
+.modes button:hover { transform: translateY(-3px); }
+.modes button b { font: 800 22px/1.05 var(--disp); letter-spacing: -0.02em; }
+.modes button span { font-size: 13.5px; opacity: 0.7; }
+.modes button.on { background: #fff; color: #111; box-shadow: 0 8px 0 rgba(0, 0, 0, 0.3); }
+.lobby[data-lob='2'] .lobby-cols { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; margin-top: 0; }
+.lobby[data-lob='2'] .lobby-right { display: grid; align-content: start; }
+.lobby[data-lob='2'][data-tab='cpu'] :is(.blk-online, .blk-learn, .blk-recent),
+.lobby[data-lob='2'][data-tab='online'] :is(.blk-cpu, .blk-learn, .blk-recent),
+.lobby[data-lob='2'][data-tab='learn'] :is(.lobby-cols, .blk-recent),
+.lobby[data-lob='2'][data-tab='recent'] :is(.lobby-cols, .blk-learn) { display: none; }
+.lobby[data-lob='2'] .deck-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px; }
+.lobby[data-lob='2'] .deck-list li li { border: 0; }
+.lobby[data-lob='2'] .deck-pick { display: flex; flex-direction: column; align-items: stretch; gap: 6px; height: 100%; padding: 10px; border: 3px solid transparent; border-radius: 18px; background: var(--line-2); text-align: left; }
+.lobby[data-lob='2'] .deck-pick img { width: 100%; height: auto; border-radius: 8px; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25); }
+.lobby[data-lob='2'] .deck-pick.on { border-color: var(--hi); background: #fff; }
+.lobby[data-lob='2'] .deck-pick-name { white-space: normal; font: 800 15px/1.15 var(--disp); }
+
+@media (max-width: 900px) {
+  .lobby[data-lob='2'] .modes { grid-template-columns: repeat(2, 1fr); } .modes button { padding: 16px; border-radius: 18px; } .modes button b { font-size: 18px; }
+  .lobby[data-lob] .lobby-cols { grid-template-columns: 1fr; }
+}
+
+/* The site menu on the lobby, as round buttons */
+.app.play .tabs { position: relative; z-index: 1; max-width: 1240px; background: none; border: 0; gap: 8px; padding: 6px 20px 8px; flex-wrap: wrap; }
+.app.play .tabs a { padding: 10px 18px; border: 0; border-radius: 999px; background: var(--soft); color: var(--on); }
+.app.play .tabs a.on { background: var(--on); color: var(--c); font-weight: 800; }
+:root[data-game='haikyu'] .app.play .tabs a.on { color: #fff; }
+.lobby[data-lob] .deck-pick.on { border-color: var(--hi); }
+:root[data-game='haikyu'] .lobby[data-lob] .btn { background: #f07800; border-color: #f07800; }
+@media (max-width: 760px) { .app.play .tabs { flex-wrap: nowrap; overflow-x: auto; padding: 4px 12px 8px; } .app.play .tabs a { flex: none; padding: 8px 14px; } .lobby[data-lob] { padding: 6px 12px 50px; } .lobby[data-lob] section { padding: 18px 16px; border-radius: 20px; } }
+
+:root[data-game='haikyu'] .lobby[data-lob] section { box-shadow: 0 0 0 2px #111, 0 16px 40px rgba(0, 0, 0, 0.18); }
+:root[data-game='haikyu'] .modes button { background: #ececec; color: #111; }
+:root[data-game='haikyu'] .modes button.on { background: #111; color: #fff; box-shadow: 0 8px 0 rgba(0, 0, 0, 0.25); }
+:root .app.play .lobby[data-lob] h1 { max-width: 620px; }
+.lobby[data-lob] .lede { max-width: 600px; }
+:root[data-game='haikyu'] .app.play:not(.in-match) .top { border-bottom: 0; }
+@media (max-width: 860px) { .app.play:not(.in-match):has(.lobby[data-lob])::before { display: none; } }

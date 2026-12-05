@@ -3,7 +3,7 @@ import { LangPicker } from './LangPicker'
 import { authReady, currentAccount, signInWithGoogle, signOut, type Account } from './auth'
 import { renderDeckImage } from './deckImage'
 import { ApiError, deleteDeck, likeDeck, listDecks, listLiked, listPublicDecks, saveDeck as saveCloudDeck, saveUsername, type CloudDeck, type PublicDeck } from './cloud'
-import { GAMES, store, type Card, type Deck, type Game, type View } from './game'
+import { GamesBar, store, type Card, type Deck, type Game, type View } from './game'
 import { deckKeyOf, deckStats, MIN_GAMES, weekStats, winRate, type DeckStats, type WeekStats } from './stats'
 
 type Saved = { id: string; name: string; deck: Deck; at: number }
@@ -70,7 +70,7 @@ export default function App({ game }: { game: Game }) {
   const [pq, setPq] = useState('')
   const [pColors, setPColors] = useState(new Set<string>())
   const [pSort, setPSort] = useState('newest')
-  const [mode, setMode] = useState<'build' | 'browse' | 'week'>('build')
+  const [mode, setMode] = useState<'build' | 'browse' | 'week'>(() => { const s = new URLSearchParams(location.search).get('show'); return s === 'decks' ? 'browse' : s === 'week' && !game.noSim ? 'week' : 'build' })
   // Win/loss records from online and Expert games, by deck key.
   const [results, setResults] = useState<Record<string, DeckStats>>({})
   const [week, setWeek] = useState<WeekStats | null>(null)
@@ -452,14 +452,7 @@ export default function App({ game }: { game: Game }) {
 
   return (
     <div className="app">
-      <nav className="games" aria-label="Choose a game">
-        <a className="home" href="/" data-noi18n>TCGsimu</a>
-        {GAMES.map((g) => (
-          <a key={g.key} href={g.path} className={g.key === game.key ? 'on' : ''} aria-current={g.key === game.key ? 'page' : undefined}>
-            <img src={g.logo} alt={g.title} />
-          </a>
-        ))}
-      </nav>
+      <GamesBar current={game.key} />
       <header className="top">
         <a className="brand" href={game.path}>
           <span className="brand-game">{game.title}</span>
@@ -533,7 +526,7 @@ export default function App({ game }: { game: Game }) {
         <main className="pool">
           <div className="toolbar">
             <input type="search" placeholder="Search name, number or card text" value={q} onChange={(e) => setQ(e.target.value)} />
-            <button className="only-small" onClick={() => setFiltersOpen(true)}>Filters</button>
+            <button className={`only-small filt ${anyFilter ? 'has' : ''}`} onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen}>Filters</button>
             <label className="sort">
               Sort
               <select value={sort} onChange={(e) => setSort(e.target.value)}>
@@ -706,22 +699,20 @@ export default function App({ game }: { game: Game }) {
                 return (
                   <div key={t} className="deck-group">
                     <h3>{t} <span>{rows.reduce((a, r) => a + r.n, 0)}</span></h3>
-                    <ul>
-                      {rows.map(({ card, n }) => (
-                        <li key={card.id}>
-                          <span className={`pip ${game.pip(card).text.length > 1 ? 'two' : ''}`} style={hue(game.pip(card).color)}>{game.pip(card).text}</span>
-                          <button className="row-name" onClick={() => setOpen(card)}>
-                            {view === 'jp' && card.jp ? card.jp : card.name}
-                            <small>{card.no} {card.rarity}</small>
-                          </button>
-                          <span className="row-step">
-                            <button onClick={() => change(card, -1)} aria-label="Remove one">−</button>
-                            <b>{n}</b>
-                            <button onClick={() => change(card, 1)} disabled={!canAdd(card)} aria-label="Add one">+</button>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
+                      <div className="vis">
+                        {rows.map(({ card, n }) => (
+                          <div key={card.id} className="vcard">
+                            <button className="art" onClick={() => setOpen(card)} aria-label={`Details for ${card.name}`}>
+                              <img src={img(card, view)} alt={card.name} loading="lazy" width={300} height={419} />
+                              <span className="qty">{n}</span>
+                            </button>
+                            <span className="vstep">
+                              <button onClick={() => change(card, -1)} aria-label={`Remove one ${card.name}`}>−</button>
+                              <button onClick={() => change(card, 1)} disabled={!canAdd(card)} aria-label={`Add one ${card.name}`}>+</button>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                   </div>
                 )
               })}
@@ -994,3 +985,4 @@ function WeekView({ game, week, error, decks, onOpen }: { game: Game; week: Week
     </div>
   )
 }
+

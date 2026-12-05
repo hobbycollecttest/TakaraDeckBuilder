@@ -10,7 +10,7 @@ import { authReady, currentAccount } from '../auth'
 import { listDecks, type CloudDeck } from '../cloud'
 import { cpuChoice, LEVELS, tutorChoice, type Level } from '../sim/ai'
 import { PRACTICE, expandDeck } from '../sim/decks'
-import { store, type Deck, type View } from '../game'
+import { GamesBar, SiteMenu, store, type Deck, type View } from '../game'
 import { TUTORIAL_SEED, lessonFor, steadyRandom, tipFor, tutorialDecks, type Tutor } from './tutor'
 
 /** "CPU wins", but "You win" when the replay is of your own match. */
@@ -103,6 +103,7 @@ export default function Play() {
 
   return (
     <div className={`app play ${(playing && save) || watch || (room && room.status !== 'waiting') ? 'in-match' : ''}`} onPointerDown={unlockSound}>
+      {(playing && save) || watch || room ? null : <GamesBar current="horobeat" />}
       <header className="top">
         <a className="brand" href="/horobeat">
           <span className="brand-game">HORO-BEAT</span>
@@ -115,6 +116,7 @@ export default function Play() {
         <LangPicker />
         {watch ? <button className="signin" onClick={closeReplay}>Close replay</button> : room ? null : playing ? <button className="signin" onClick={leave}>Menu</button> : <a className="signin" href="/">Deck builder</a>}
       </header>
+      {(playing && save) || watch || room ? null : <SiteMenu game="horobeat" current="/play" />}
       {watch ? (
         <ReplayTable key={watchId} replay={watch} view={view} onExit={closeReplay} />
       ) : room ? (
@@ -153,6 +155,7 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch }: {
   const [problem, setProblem] = useState('')
   const lastRoom = store.get('hb.room', '')
   const recent = useMemo(() => recentReplays(), [])
+  const [tab, setTab] = useState<'cpu' | 'online' | 'learn' | 'recent'>('cpu')
   const phoneTip = useMemo(() => matchMedia('(pointer: coarse)').matches && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches, [])
   const online = async (what: 'create' | 'join' | 'rejoin' | 'find') => {
     setProblem('')
@@ -191,7 +194,7 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch }: {
   }
 
   return (
-    <main className="lobby">
+    <main className="lobby" data-lob="2" data-tab={tab}>
       <h1>Play HORO-BEAT</h1>
       <p className="lede">A full match with the official rules, right in your browser. Practice against the computer, find a match online, or play a friend with a room code.</p>
       {phoneTip ? <p className="fine app-tip">On your phone? Add this page to your home screen to play full screen like an app: on iPhone tap Share, then Add to Home Screen. On Android tap the menu, then Install app.</p> : null}
@@ -201,7 +204,12 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch }: {
           <button className="btn" onClick={onResume}>Resume match</button>
         </div>
       ) : null}
-      <section className="learn">
+      <div className="modes" role="tablist" aria-label="How do you want to play?">
+        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['online', 'Play online', 'Find a match or use a room code'], ['learn', 'Learn by playing', 'A guided match with tips'], ['recent', 'Recent matches', 'Watch your games again']] as const).map(([k, title, note]) => (
+          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><b>{title}</b><span>{note}</span></button>
+        ))}
+      </div>
+      <section className="learn blk-learn">
         <div className="learn-decks" aria-hidden="true">
           <img src={img(tutorialDecks('Red').mine.ids.find((id) => id.startsWith('hd01-017'))!, view)} alt="" />
           <img src={img(tutorialDecks('Green').mine.ids.find((id) => id.startsWith('hd02-017'))!, view)} alt="" />
@@ -217,7 +225,7 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch }: {
         </div>
       </section>
       <div className="lobby-cols">
-        <section>
+        <section className="blk-decks">
           <h2>Your deck</h2>
           <ul className="deck-list">
             {choices.map((c) => (
@@ -236,7 +244,8 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch }: {
               : <>Decks from your account and from the <a href="/horobeat">deck builder</a> show up here once they have 50 cards.</>}
           </p>
         </section>
-        <section>
+        <div className="lobby-right">
+        <section className="blk-cpu">
           <h2>Play the computer</h2>
           <div className="field-row">
             <span>CPU deck</span>
@@ -264,6 +273,8 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch }: {
           <p className="fine">The CPU follows the same rules you do. It never sees your hand or the order of either deck. On Hard and Expert it thinks ahead by imagining the cards you might be holding and playing each choice out, so it takes a moment longer.</p>
           <p className="fine">New to the game? Read <a href="/how-to-play">How to play</a> first. It takes about five minutes.</p>
 
+        </section>
+        <section className="blk-online">
           <h2 className="friend-title">Play online</h2>
           <div className="field-row">
             <label htmlFor="pname">Your name</label>
@@ -283,9 +294,10 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch }: {
           {problem ? <p className="fine problem">{problem}</p> : null}
           <p className="fine">Or create a room and send the code to a friend. They pick a deck, type the code and join. You play with the deck selected on the left. Each choice has a 90 second clock.</p>
         </section>
+        </div>
       </div>
       {recent.length ? (
-        <section className="recent">
+        <section className="recent blk-recent">
           <h2>Recent matches</h2>
           <ul>
             {recent.map((r, i) => (
@@ -298,7 +310,7 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch }: {
             ))}
           </ul>
         </section>
-      ) : null}
+      ) : <section className="recent blk-recent none"><h2>Recent matches</h2><p className="fine">Finished matches show up here so you can watch them again.</p></section>}
     </main>
   )
 }

@@ -11,6 +11,8 @@ inject()
 const at = (path: string) => location.pathname.startsWith(path)
 const key = at('/haikyu') ? 'haikyu' : at('/cookierun') ? 'cookierun' : 'horobeat'
 document.documentElement.dataset.game = key
+// Preview only: three looks to choose from, switched with the buttons at the bottom of the page.
+document.documentElement.dataset.ui = '3'
 const load = key === 'haikyu' ? import('./games/haikyu') : key === 'cookierun' ? import('./games/cookierun') : import('./games/horobeat')
 load.then(({ default: game }) => {
   createRoot(document.getElementById('root')!).render(
