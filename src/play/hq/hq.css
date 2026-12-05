@@ -10,7 +10,7 @@
 
 /* ---------- layout: info and prompt on the left, the two sheets in the middle, card and log on the right ---------- */
 .hq-table { --ink-h: #1b1717; --mute: #77716c; --cream: #1b1717; --edge: #dcd6cf;
-  --sw: min(calc((100vh - 52px - 176px) / 2 * 1.6), calc(100vw - 300px - 300px - 48px), 900px);
+  --sw: min(calc((100vh - 112px) / 1.56), calc(100vw - 300px - 300px - 48px), 900px);
   --cw: calc(var(--sw) * 0.128); --ch: calc(var(--cw) / 0.716); --hw: calc(var(--cw) * 1.02);
   display: grid; grid-template-columns: 290px minmax(0, 1fr) 300px; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'info center side' 'prompt center side';
   height: calc(100vh - 52px); overflow: hidden; color: var(--ink-h); background: transparent; }
@@ -373,8 +373,7 @@ button.guts:hover, button.guts:focus-visible { background: #fff; color: #17140f;
 .hq .emote-bubble { background: #fff; color: var(--ink-h); border: 2px solid var(--hq); }
 .hq .result-pop dd { white-space: nowrap; }
 
-/* The court is a playmat lying flat on a table, with your hand held as a fan */
+/* The court is a playmat lying flat on a table, with your hand in a straight row */
 .hq-table[data-board='3'] .hq-center { background: radial-gradient(900px 560px at 50% 40%, #3b3936, #161514 78%); }
 .hq-table[data-board='3'] .court { border: 3px solid #f07800; border-radius: 22px; box-shadow: 0 0 0 6px #0c0c0c, 0 24px 44px rgba(0, 0, 0, 0.6); overflow: hidden; }
 .hq-table[data-board='3'] .hand .empty { color: #b9b3ab; }
-.hq-table[data-board='3'] .hand { padding-top: 10px; }
