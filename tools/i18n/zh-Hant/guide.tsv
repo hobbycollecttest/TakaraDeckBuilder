@@ -1,0 +1,37 @@
+h001	HORO-BEAT 遊戲玩法
+h002	第一次玩 HORO-BEAT？這十二個步驟涵蓋了第一場對戰需要知道的一切。圖片來自 Horo-Beat Card Game SEA 的 How to Play 系列。
+h003	想了解完整細節時，請閱讀<a href="/rules">完整規則</a>與 <a href="/faq">FAQ</a>。
+h004	1. 什麼是 HORO-BEAT？
+h005	HORO-BEAT Card Game 是一款超自然戰鬥 TCG。你與你的 Horobito 並肩作戰，並在戰鬥中使用 Waza。
+h006	2. 你的牌組
+h007	一副牌組有 50 張卡。每張卡最多可放 4 張，以卡名計算。<a href="/">牌組編輯器</a>會替你檢查。
+h008	3. 戰場
+h009	你這一側的桌面有 Heart Zone、有五條戰線（第 1 到第 5）的 Battle Line、Waza Zone、Ena Zone、牌組、墓地和手牌。
+h010	4. 準備
+h011	把牌組洗牌後放到牌組位置。
+h012	猜拳決定第一回合誰先攻、誰後攻。
+h013	抽 6 張牌。這是你的手牌。
+h014	看過手牌後決定是否重抽。要重抽的話，把 6 張全部放回牌組，重新洗牌後再抽 6 張。
+h015	把牌組最上面 5 張卡面朝下放到 Heart Zone。
+h016	把牌組最上面 1 張卡面朝上放到 Ena Zone。
+h017	5. 一個回合的流程
+h018	<strong>Summon 階段：</strong>先攻玩家，接著後攻玩家。把一張手牌放到 Ena，再把 Horobito 放到戰線上。只要 Ena 足夠，同一回合可以放多張 Horobito。
+h019	<strong>戰鬥階段：</strong>從第 1 條戰線開始，Horobito 一對一進行對決。
+h020	<strong>結束階段：</strong>每有一張未使用的 Ena 就抽一張牌，這叫做 Ena Draw。把用過的 Ena 恢復後進入下一回合。在第 1 條戰線獲勝的玩家在下一回合先攻。
+h021	<strong>獲勝方式：</strong>破壞對手所有的 Heart，再造成最後一次傷害。
+h022	6. 費用與 Ena
+h023	使用卡片要用 Ena 支付費用。遊戲開始時你有 1 張 Ena，每回合可以把一張手牌放到 Ena Zone 一次。累積的 Ena 越多，能使用的 Horobito 和 Waza 就越強。
+h024	用過的 Ena 要橫置，表示已使用。用過的 Ena 會在每回合結束時重新豎起，所以放心使用。
+h025	7. Ena Draw
+h026	回合結束時留下未使用的 Ena 並不浪費。回合結束時每有一張未使用的 Ena，就從牌組抽一張牌。
+h027	8. Battle Line
+h028	這裡是 Horobito 交鋒的地方。戰鬥依 Battle Line 的順序進行。面對面的兩張 Horobito 比較 Power。如果你的 Horobito 對面沒有 Horobito，就不戰而勝。
+h029	9. 傷害
+h030	輸掉戰鬥時，你的 Horobito 和一個 Heart 會受到傷害。受到傷害的卡會變成倒下狀態（橫置）。已經倒下的卡再受到傷害就會被破壞。被破壞的 Horobito 進入墓地。
+h031	10. Heart 與 Trigger
+h032	Heart 被破壞時，把它加入手牌。這時卡片的 Trigger 會發動。Trigger 依卡片而有不同種類，請照卡片上的說明使用。這是你逆轉戰局的機會。
+h033	11. Waza 與 Boost
+h034	兩張 Horobito 戰鬥時，可以用 Waza 和 Boost 提高 Power。兩者都需要 Ena。在範例中，快要輸掉的 Horobito 從 Boost 得到 +2000、從 Waza 得到 +5000，贏得了戰鬥。
+h035	12. Overbeat
+h036	把 Horobito 放到 Battle Line 上你已有的 Horobito 上面時，它的費用會減去下面那張 Horobito 的費用。這就是 Overbeat。例如，費用 7 的 Horobito 放在費用 2 的 Horobito 上只需支付 5。
+h037	用 Overbeat 放置的 Horobito 會以沒有傷害的狀態上場，即使下面那張已經受到傷害。

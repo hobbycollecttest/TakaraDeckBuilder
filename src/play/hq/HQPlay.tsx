@@ -1,4 +1,5 @@
 // Haikyu!! VOBACA!! BREAK simulator: lobby and table. The rules live in src/sim/hq.
+import { LangPicker } from '../../LangPicker'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AREA_NAME, AREA_PARAM, DEFS, HQ, PHASE_LABEL, PNAME, type Area, type Ev, type Opt, type Param, type Setup, type Side, type View as HView } from '../../sim/hq/engine'
 import { cpuChoice, LEVELS, tutorChoice, type Level } from '../../sim/hq/ai'
@@ -105,6 +106,7 @@ export default function HQPlay() {
           <button className={view === 'en' ? 'on' : ''} onClick={() => setView('en')}>English</button>
           <button className={view === 'jp' ? 'on' : ''} onClick={() => setView('jp')}>日本語</button>
         </div>
+        <LangPicker />
         {watch ? <button className="signin" onClick={closeReplay}>Close replay</button> : playing ? <button className="signin" onClick={() => setPlaying(false)}>Menu</button> : room ? null : <a className="signin" href="/haikyu">Deck builder</a>}
       </header>
       {watch ? (

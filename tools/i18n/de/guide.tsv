@@ -1,0 +1,37 @@
+h001	So spielt man HORO-BEAT
+h002	Neu bei HORO-BEAT? Diese zwölf Schritte decken alles ab, was du für dein erstes Spiel brauchst. Die Bilder stammen aus der Reihe How to Play von Horo-Beat Card Game SEA.
+h003	Wenn du alle Einzelheiten möchtest, lies die <a href="/rules">vollständigen Regeln</a> und die <a href="/faq">FAQ</a>.
+h004	1. Was ist HORO-BEAT?
+h005	Das HORO-BEAT Card Game ist ein übernatürliches Kampf-TCG. Du kämpfst an der Seite deiner Horobito und setzt in Kämpfen Waza ein.
+h006	2. Dein Deck
+h007	Ein Deck hat 50 Karten. Du kannst bis zu 4 Kopien jeder Karte spielen, gezählt nach Kartennamen. Der <a href="/">Deckbauer</a> prüft das für dich.
+h008	3. Das Spielfeld
+h009	Deine Seite des Tisches hat eine Heart Zone, eine Battle Line mit fünf Linien (1. bis 5.), eine Waza Zone, eine Ena Zone, dein Deck, deinen Friedhof und deine Hand.
+h010	4. Aufbau
+h011	Mische dein Deck und lege es auf die Deckposition.
+h012	Spielt Schere, Stein, Papier, um zu entscheiden, wer in der ersten Runde zuerst und wer als Zweiter spielt.
+h013	Ziehe 6 Karten. Das ist deine Hand.
+h014	Sieh dir deine Hand an und entscheide, ob du neu ziehen willst. Wenn ja, lege alle 6 Karten ins Deck zurück, mische erneut und ziehe 6 neue Karten.
+h015	Lege die obersten 5 Karten deines Decks verdeckt in die Heart Zone.
+h016	Lege die oberste Karte deines Decks offen in deine Ena Zone.
+h017	5. So läuft eine Runde
+h018	<strong>Summon-Phase:</strong> erst der erste Spieler, dann der zweite. Lege eine Karte von der Hand ins Ena und setze dann Horobito auf die Linie. Du kannst in derselben Runde mehrere Horobito setzen, solange dein Ena reicht.
+h019	<strong>Kampfphase:</strong> Beginnend mit der 1. Linie kämpfen die Horobito in Duellen eins gegen eins.
+h020	<strong>Endphase:</strong> Ziehe für jedes ungenutzte Ena eine Karte. Das nennt man Ena Draw. Stelle dein benutztes Ena wieder her und gehe in die nächste Runde. Wer auf der 1. Linie gewonnen hat, beginnt die nächste Runde.
+h021	<strong>So gewinnst du:</strong> Zerstöre alle Hearts deines Gegners und füge dann den letzten Schaden zu.
+h022	6. Kosten und Ena
+h023	Um eine Karte zu nutzen, bezahlst du ihre Kosten mit Ena. Du beginnst das Spiel mit 1 Ena, und einmal pro Runde kannst du eine Karte von der Hand in die Ena Zone legen. Je mehr Ena du aufbaust, desto stärkere Horobito und Waza kannst du nutzen.
+h024	Nachdem du ein Ena benutzt hast, drehe es zur Seite, um zu zeigen, dass es benutzt ist. Benutztes Ena richtet sich am Ende jeder Runde wieder auf, gib es also ruhig aus.
+h025	7. Ena Draw
+h026	Die Runde mit ungenutztem Ena zu beenden ist keine Verschwendung. Für jedes ungenutzte Ena am Ende der Runde ziehst du eine Karte von deinem Deck.
+h027	8. Die Battle Line
+h028	Hier prallen die Horobito aufeinander. Die Kämpfe finden in der Reihenfolge der Battle Line statt. Die beiden gegenüberstehenden Horobito vergleichen ihre Power. Steht deinem Horobito kein Horobito gegenüber, gewinnt deiner kampflos.
+h029	9. Schaden
+h030	Wenn du einen Kampf verlierst, erhalten dein Horobito und ein Heart Schaden. Eine beschädigte Karte wird in die niedergeschlagene Position (zur Seite) gelegt. Eine Karte, die Schaden erhält, während sie schon niedergeschlagen ist, wird zerstört. Zerstörte Horobito kommen auf den Friedhof.
+h031	10. Hearts und Trigger
+h032	Wenn ein Heart zerstört wird, nimm es auf die Hand. Dabei wird der Trigger der Karte ausgelöst. Je nach Karte gibt es verschiedene Trigger, nutze ihn also wie beschrieben. Das ist deine Chance, das Spiel zu drehen.
+h033	11. Waza und Boost
+h034	Wenn zwei Horobito kämpfen, kannst du mit Waza und Boost die Power erhöhen. Beides braucht Ena. Im Beispiel bekommt ein Horobito, der zu verlieren droht, +2000 durch einen Boost und +5000 durch ein Waza und gewinnt den Kampf.
+h035	12. Overbeat
+h036	Wenn du einen Horobito auf der Battle Line auf einen legst, den du dort schon hast, sinken seine Kosten um die Kosten des Horobito darunter. Das ist Overbeat. Zum Beispiel kostet ein Horobito mit Kosten 7 auf einem Horobito mit Kosten 2 nur 5.
+h037	Ein per Overbeat gelegter Horobito kommt unbeschädigt ins Spiel, auch wenn der darunter beschädigt war.

@@ -1,0 +1,536 @@
+u0001	 lá, đăng nhập rồi lưu lại để trở thành người đầu tiên.
+u0002	, {1} tính cả các bản in khác
+u0004	· Cost
+u0005	· Cấp
+u0006	· Hàng
+u0007	· trả
+u0008	· Power
+u0009	: tấn công
+u0010	Thừa {1} lá
+u0011	Thiếu {1} lá
+u0012	Bộ bài {1}
+u0013	{1} trận
+u0014	{1} đi trước.
+u0015	{1} được giao bóng trước.
+u0016	Còn {1} nữa để đạt {2}
+u0017	{1} trên {2}
+u0018	{1} trên {2} lá
+u0019	{1} vượt quá giới hạn {2} lá
+u0020	Đã chơi {1}, cần {2} để có tỷ lệ thắng
+u0021	{1} chặn đứng bóng
+u0022	Giai đoạn Summon của {1}
+u0023	{1} đến {2} trên {3} lá
+u0024	Lượt của {1}: chắn hoặc đỡ bóng
+u0025	{1} thắng
+u0026	Thắng {1} trong {2}
+u0029	{1}: Mộ bài
+u0030	Tay bài của {1}: {2} lá
+u0031	Lượt của {1}
+u0032	{1}/{2} lá
+u0033	{1}/40 lá
+u0034	{1}/50 lá
+u0035	Năm 1
+u0036	Năm 2
+u0037	3 đến 20 ký tự
+u0038	Năm 3
+u0039	Bóng bị chắn bật lại
+u0040	Không tải được hình một lá bài
+u0041	Cost của lá bài là số Ena chưa dùng mà nó cần, và một trong số đó phải cùng màu với lá bài.
+u0042	Một bộ bài có đúng 40 lá, tối đa 8 lá Event. Bạn có thể dùng bao nhiêu bản sao của cùng một lá cũng được.
+u0043	Một bộ bài có đúng 50 lá, tối đa 4 lá cùng tên.
+u0044	Một Heart bị phá hủy có thể lật ngược thế trận. Draw Trigger rút 3 lá. Entry và Over Trigger đưa Horobeat ra sân miễn phí.
+u0045	Heart bị phá hủy sẽ về tay chủ của nó, và có thể phản đòn bằng Trigger.
+u0046	Một trận đấu đầy đủ theo luật chính thức, ngay trong trình duyệt: giao bóng, chắn hoặc đỡ, chuyền, tấn công và giành từng set cho đến khi có người hết lá Score.
+u0047	Một trận đấu đầy đủ theo luật chính thức, ngay trong trình duyệt. Luyện tập với máy, tìm trận online, hoặc chơi với bạn bè bằng mã phòng.
+u0048	Last Over Trigger rút 1 lá, và khi bạn còn Heart cuối cùng nó có thể Overbeat miễn phí.
+u0049	Horobeat mới luôn vào hàng trống ngoài cùng bên trái của bạn. Con số bên dưới là Power của nó.
+u0050	Một cú giao bóng
+u0051	Cú giao bóng, hoặc bóng bị chắn bật lại, không thể chắn. Những bóng đó luôn phải đỡ.
+u0052	Lá Waza cộng Power của nó và tốn đúng cost của nó. Horobeat trên tay có chỉ số Boost có thể dùng chỉ với 1 Ena.
+u0053	Thêm {1}
+u0054	Thêm {1} làm Side Blocker.
+u0055	Thêm lá bài bằng nút +.
+u0056	Thêm một lá
+u0057	Đưa lá bài lên tay.
+u0058	Sau mỗi bước bạn có thể chơi lá Event từ tay. Từ trong ngoặc trên lá bài, như [Receive] hay [Attack], cho biết nó dùng ở giai đoạn nào.
+u0059	Đấu với
+u0060	đấu với máy Expert. Đổi một lá là số đếm bắt đầu lại.
+u0061	đấu với các loại còn lại
+u0062	và rút bài
+u0063	Tốc độ hoạt ảnh
+u0064	Tất cả
+u0065	Mọi trường
+u0066	Sau khi lưu, ai cũng có thể xem nó trong Bộ bài công khai.
+u0068	Tự động
+u0069	Tự động sẽ trả Ena giúp bạn. Thủ công cho bạn chạm vào Ena muốn dùng.
+u0070	Về menu
+u0072	Chiến đấu
+u0073	Giai đoạn Chiến đấu
+u0074	Giai đoạn Chiến đấu · Hàng {1}
+u0075	Trước khi trận đấu ở một hàng được phân định, cả hai người chơi có thể cộng Power, lần lượt cho đến khi cả hai bỏ lượt.
+u0076	Tỷ lệ thắng cao nhất
+u0077	Đòn mạnh nhất
+u0079	Chắn hoặc đỡ bóng
+u0080	Chắn quả này.
+u0081	Chắn bóng: đặt tối đa 3 nhân vật vào Block Area. Nếu tổng Block Point của họ bằng hoặc hơn Offense Point thì bóng bị chặn.
+u0082	Đã chắn!
+u0083	Chắn bóng
+u0084	Xanh dương
+u0086	Boost bằng {1}.
+u0087	Phá cả 5 Heart của đối thủ rồi đánh thêm một lần nữa để thắng.
+u0088	không thể chắn. Hãy đỡ bóng.
+u0089	Hủy
+u0090	Hình và chữ trên lá bài © H. Furudate / Shueisha, "Haikyu!!" Project, MBS © TOMY.
+u0091	Hình và chữ trên lá bài © Shogakukan / TOMY. Phần chữ tiếng Anh là bản dịch tham khảo, không phải bản phát hành chính thức.
+u0092	Ngôn ngữ lá bài
+u0093	Số lá bài
+u0094	Lá bài được hiển thị bằng
+u0096	Đổi bộ bài
+u0097	Đổi tên người dùng
+u0098	Nhân vật
+u0099	Kỹ năng nhân vật
+u0100	Hãy nạp một lá bạn chưa cần ngay, ví dụ lá quá đắt để chơi sớm. Bấm vào lá đó trên tay rồi bấm vào Ena Zone.
+u0101	Chọn
+u0102	Chọn {1} Guts để trả (đã chọn {2}).
+u0103	Chọn thêm {1}
+u0104	Chọn {1}.
+u0105	Chọn trò chơi
+u0106	Hãy chọn tên người dùng trước. Đây là tên hiển thị trên các bộ bài công khai của bạn.
+u0107	Xóa
+u0108	Xóa bộ lọc
+u0109	Bấm vào một lá bài để đọc tại đây.
+u0110	Bấm vào lá bài có viền vàng rồi bấm vào Serve Area, hoặc kéo lá bài vào đó.
+u0111	Đóng
+u0112	Đóng bản phát lại
+u0113	Màu
+u0114	Tiếp tục
+u0115	Sao chép link mời
+u0116	Sao chép danh sách
+u0117	Sao chép link phát lại
+u0118	Trình duyệt đã chặn việc sao chép
+u0120	Biểu đồ cost
+u0121	Không sao chép được
+u0123	Bộ bài của CPU
+u0124	Tạo phòng
+u0125	Bộ bài
+u0126	Xây bộ bài
+u0127	Xây bộ bài
+u0128	Màu của bộ bài
+u0129	Ảnh bộ bài
+u0130	Bộ bài đang xây
+u0131	Bộ bài hợp lệ
+u0132	Đã sao chép danh sách bộ bài
+u0133	Tên bộ bài
+u0134	Các bộ bài trong tài khoản của bạn và từ
+u0135	Tuyên bố Lost
+u0136	Thua
+u0137	Phòng thủ
+u0138	Xóa
+u0139	Chi tiết {1}
+u0140	Độ khó
+u0141	Làm giúp tôi
+u0142	Xong
+u0144	Gục
+u0145	Heart đã gục
+u0146	Tải ảnh xuống
+u0147	Kéo lá bài vào bảng, hoặc chạm vào nó.
+u0148	Rút bài
+u0149	Rút 1, Receive Point
+u0153	Mỗi người chơi có 5 Heart. Sát thương làm Heart trên cùng xoay ngang. Khi Heart đã xoay ngang bị đánh lần nữa, nó bị phá hủy.
+u0154	Mỗi người chơi bắt đầu với 2 lá Score. Tuyên bố Lost khi không còn lá nào thì trận đấu kết thúc.
+u0156	Ena là năng lượng của bạn. Bạn bắt đầu với 1, và mỗi vòng một lần bạn có thể đặt một lá từ tay vào Ena Zone.
+u0157	Trả Ena:
+u0158	Ena dùng để trả cho lá bài
+u0160	Kết thúc
+u0161	Hết bản ghi.
+u0162	Cuối vòng
+u0163	Giai đoạn Kết thúc
+u0164	Kết thúc Giai đoạn Summon
+u0165	Đã kết thúc
+u0166	Tiếng Anh
+u0168	Bằng hoặc cao hơn thì bóng bị chặn. Thấp hơn thì bên đó thua set.
+u0170	Lá Event
+u0171	Event và kỹ năng
+u0172	Mỗi nhân vật có năm chỉ số: Serve, Block, Receive, Set và Attack.
+u0173	Mỗi Ena bạn không dùng sẽ cho bạn rút 1 lá. Đây là Ena Draw, nên để dành Ena không bao giờ lãng phí.
+u0174	Mỗi lượt là một phần của pha bóng. Bóng bay sang với một Offense Point, và bạn phải chặn nó bằng cú chắn hoặc cú đỡ mạnh tương đương. Nếu không được, bạn thua set.
+u0175	Thoát toàn màn hình
+u0176	giải thích một pha bóng trong vài phút.
+u0177	Bộ lọc
+u0178	Tìm trận
+u0179	Đang tìm trận
+u0181	Người đi trước
+u0182	trước. Chỉ mất khoảng năm phút.
+u0183	Từ giờ, mỗi Giai đoạn Summon bắt đầu bằng việc rút 1 lá. Sau đó bạn có thể nạp thêm một Ena.
+u0184	Từ các trận thật
+u0185	Toàn màn hình
+u0186	Chuẩn bị
+u0187	Quay lại phòng
+u0188	Khi đi trước
+u0189	Khi đi sau
+u0190	Trận hay lắm!
+u0191	Chúc may mắn!
+u0192	Đã hiểu
+u0193	Mộ bài
+u0194	Xanh lá
+u0196	Guts dưới {1} ({2}{3})
+u0198	Tay bài
+u0201	Đây là tay bài mở đầu của bạn. Trong trận bình thường bạn có thể rút lại cả 6 lá một lần. Tay bài này có Horobeat rẻ để chơi ngay, nên hãy giữ.
+u0202	Đây là tay bài mở đầu của bạn. Trong trận bình thường bạn có thể đổi bài một lần. Tay bài này tốt, nên hãy giữ.
+u0203	Chào!
+u0204	Lá bài úp
+u0206	Horobeat là các chiến binh của bạn. Lá chơi được có viền vàng. Bấm vào một lá rồi bấm vào một hàng, hoặc kéo nó vào hàng đó.
+u0207	Cách chơi
+u0208	Nếu không có ai đối diện Horobeat của bạn, nó thắng hàng đó miễn phí.
+u0209	Nếu bạn đã dẫn trước, bỏ lượt sẽ giữ lại bài cho sau.
+u0210	Nếu bạn chơi một nhân vật đè lên nhân vật đã có trong một Area, lá cũ nằm bên dưới làm Guts. Một số kỹ năng tốn Guts.
+u0211	Họa sĩ
+u0212	Ảnh
+u0213	trong bộ bài
+u0214	Không được trùng tên với nhân vật vừa đỡ bóng.
+u0215	Nó ra sân ở trạng thái mới, dù lá bên dưới đã gục. Vì vậy đây là cách hay để cứu một hàng sắp bị phá hủy.
+u0216	Hòa. Hòa làm cả hai Horobeat gục.
+u0217	Bộ bài sẽ hiện trong Bộ bài công khai khi có {1} lá. Cho đến lúc đó nó được lưu riêng tư.
+u0218	Tiếng Nhật
+u0219	Vào
+u0220	Đang vào…
+u0222	Karasuno Starter Deck đấu với Nekoma Starter Deck. Máy chơi trường còn lại.
+u0223	Giữ tay bài
+u0224	Giữ 6 lá này, hoặc rút lại tất cả một lần.
+u0225	Giữ 6 lá này, hoặc chạm vào những lá muốn trả lại rồi rút lá thay thế. Bạn chỉ làm được một lần.
+u0226	Giữ tay bài này.
+u0227	Từ khóa
+u0229	Vừa chơi vừa học
+u0230	Rời trận và chịu thua?
+u0231	Bộ bài hợp lệ
+u0232	Để máy giao bóng trước.
+u0233	Thích bộ bài này
+u0234	Hàng
+u0235	Hàng {1}
+u0236	Các hàng chiến đấu lần lượt, bắt đầu từ Hàng 1. Horobeat có Power cao hơn sẽ thắng.
+u0237	Đã sao chép link
+u0238	Đã mở "{1}"
+u0239	Đang tải bộ bài công khai
+u0240	Đang tải tuần này
+u0241	Đang tìm người khác muốn chơi ngay bây giờ. Hãy giữ trang này mở.
+u0242	Thua một set
+u0243	Thua
+u0244	Đang tạo phòng…
+u0245	Thủ công
+u0246	Nhiều kỹ năng là tùy chọn và đòi một cái giá, như trả Guts hoặc bỏ một lá bài. Bạn quyết định có đáng hay không.
+u0247	Nhật ký trận đấu
+u0248	Trận đấu kết thúc
+u0249	Điểm quyết định
+u0250	Menu
+u0251	Càng nhiều Ena, Horobeat càng lớn. Át chủ bài của bộ bài bạn là {1}. Hãy Overbeat nó lên một Horobeat rẻ để ra sân sớm hơn.
+u0252	Nhiều lượt thích nhất
+u0253	Bộ bài được chơi nhiều nhất
+u0254	Tên
+u0256	Bộ bài mới
+u0257	Mới chơi HORO-BEAT? Hãy chơi một trận có hướng dẫn với hai Start Deck. Các mẹo ngắn giải thích từng phần của trò chơi khi nó xuất hiện lần đầu, và nước đi tốt tiếp theo sẽ được chỉ cho bạn.
+u0258	Mới chơi? Hãy đọc
+u0259	Mới chơi? Trang
+u0260	Mới chơi VOBACA!! BREAK? Hãy chơi một trận có hướng dẫn với hai Starter Deck. Các mẹo ngắn giải thích từng phần của pha bóng khi nó xuất hiện lần đầu, và nước đi tốt tiếp theo sẽ được chỉ cho bạn.
+u0261	Mới nhất
+u0262	Tiếp
+u0263	Đánh hay lắm!
+u0264	Không có lá nào khớp. Thử bỏ bớt một bộ lọc.
+u0265	Chưa có trận
+u0266	Tuần này chưa có trận nào. Chơi online hoặc đấu với Expert, số liệu sẽ bắt đầu từ đây.
+u0267	Chưa có trận nào. Thắng thua với đúng danh sách này, online hoặc đấu với máy Expert, sẽ hiện ở đây.
+u0268	Hết Heart
+u0269	Không có bộ bài công khai nào khớp. Thử tìm kiếm khác hoặc bỏ bớt một bộ lọc.
+u0270	Chưa có bộ bài công khai. Hãy xây một bộ đủ
+u0271	Chưa có bộ bài đã lưu. Hãy xây một bộ rồi bấm Lưu.
+u0272	Không, bỏ qua.
+u0273	Không ai
+u0274	Chưa có
+u0275	Bộ bài không hợp lệ
+u0276	Không phải bộ bài công khai
+u0277	Giờ hãy chuẩn bị tấn công. Chơi một nhân vật vào Set Area. Set Point của nó sẽ được cộng vào đòn tấn công.
+u0278	Số
+u0279	Tấn công
+u0280	ở bên trái đấu với loại ở trên. Hiển thị khi một cặp có 5 trận.
+u0281	Đang dùng điện thoại? Thêm trang này vào màn hình chính để chơi toàn màn hình như ứng dụng: trên iPhone chạm Chia sẻ, rồi Thêm vào MH chính. Trên Android chạm menu, rồi Cài đặt ứng dụng.
+u0282	Ối!
+u0283	Mở
+u0284	Đã mở một bản sao của "{1}"
+u0285	Đối thủ
+u0286	Hoặc tạo phòng và gửi mã cho bạn bè. Họ chọn bộ bài, nhập mã rồi vào. Bạn chơi bằng bộ bài đã chọn bên trái. Mỗi lựa chọn có 90 giây.
+u0287	trở lên, rồi chuyền và tấn công
+u0288	Hoặc chỉ cần đưa lá bài lên tay.
+u0289	Khác
+u0292	Overbeat bằng {1} ở Hàng {2}.
+u0293	Trang
+u0294	Bỏ lượt
+u0295	Tạm dừng
+u0296	Tạm dừng để tiết kiệm pin. Chạm bất kỳ đâu để tiếp tục tìm.
+u0297	Tạm dừng để tiết kiệm pin. Chạm bất kỳ đâu để tiếp tục chờ.
+u0298	Đã tạm dừng. Chạm bất kỳ đâu để kiểm tra lại.
+u0299	Trả {1} Guts này
+u0300	Giai đoạn
+u0301	Hình của {1}
+u0302	Chơi
+u0303	Chơi {1} làm Center Blocker.
+u0304	Chơi {1} vào {2}.
+u0305	Chơi {1} vào Hàng {2}.
+u0306	Chơi một nhân vật vào Receive Area. Receive Point của nó phải ít nhất bằng Offense Point hiển thị ở lưới.
+u0307	Chơi lại
+u0308	Chơi phe Xanh lá
+u0309	Chơi Karasuno
+u0310	Chơi nhiều nhất mà Ena cho phép, rồi bấm Kết thúc Giai đoạn Summon.
+u0311	Chơi Nekoma
+u0312	Chơi phe Đỏ
+u0313	Chơi Haikyu!! VOBACA!! BREAK
+u0314	Chơi HORO-BEAT
+u0315	Chơi online
+u0316	Đấu với máy
+u0317	Chơi Event {1}.
+u0318	Đấu với CPU
+u0319	Chơi với bất kỳ ai đang tìm trận lúc này.
+u0320	Chơi người tấn công. Attack Point của nó cộng Set Point của người chuyền là Offense Point mới của bạn.
+u0321	Chơi Horobeat của bạn
+u0322	đã chơi online và đấu với máy Expert. Tỷ lệ thắng hiện khi một bộ bài có
+u0323	đã chơi. Tỷ lệ thắng hiện sau
+u0324	Người chơi
+u0325	Vui lòng đăng nhập lại
+u0326	Mất điểm
+u0327	Vị trí
+u0328	Vị trí
+u0330	Bộ bài luyện tập
+u0331	Trước
+u0332	Riêng tư. Chỉ bạn xem được bộ bài này.
+u0333	Sản phẩm
+u0334	Bộ bài công khai
+u0335	Bộ bài công khai
+u0336	Không tải được bộ bài công khai. Vui lòng thử lại.
+u0337	Đặt {1} vào Ena Zone.
+u0338	Trả lại
+u0341	Bộ bài luyện tập ngẫu nhiên
+u0342	Trường ngẫu nhiên
+u0343	Độ hiếm
+u0344	Đọc
+u0345	Đọc {1}
+u0346	Đọc theo hàng ngang:
+u0348	Đỡ quả này.
+u0349	Đỡ bóng: rút 1 lá, rồi chơi một nhân vật có Receive Point ít nhất bằng Offense Point. Sau cú đỡ tốt bạn chuyền và tấn công, đây là cách bạn tạo đòn tấn công của mình.
+u0350	Đã đỡ!
+u0351	Khi đỡ bóng trước
+u0352	Trận gần đây
+u0353	Đỏ
+u0354	Red Start Deck: Leojin đấu với Green Start Deck: Shinazui. Máy chơi bộ bài còn lại.
+u0355	Rút lại
+u0356	Rút lại tay bài.
+u0357	Bỏ
+u0358	Bỏ {1}
+u0359	Bỏ một lá
+u0360	Bỏ thích
+u0361	Đã gỡ "{1}" khỏi bộ bài công khai
+u0362	Phát lại
+u0363	Đã tạm dừng phát lại.
+u0365	Tiếp tục trận đấu
+u0366	Lật
+u0367	Vai trò
+u0368	Phòng {1}
+u0369	Mã phòng
+u0370	Vòng
+u0371	Vòng {1}
+u0372	Vòng 2
+u0373	Số vòng
+u0374	Luật
+u0375	Lưu
+u0376	Lưu tên người dùng
+u0377	Đã lưu "{1}" làm bộ bài công khai
+u0378	Đã lưu "{1}" trên thiết bị này
+u0379	Đã lưu "{1}" vào tài khoản của bạn
+u0380	Đã lưu trên thiết bị này
+u0381	Đang lưu
+u0382	Nói
+u0383	Trường
+u0384	Tỷ số
+u0385	Lá Score
+u0386	Tìm tên bộ bài, người chơi hoặc một lá trong bộ bài
+u0387	Tìm tên, số hoặc chữ trên lá bài
+u0389	Mục
+u0390	Xem các lá bên dưới
+u0391	Xem Guts: các lá dưới nhân vật, dùng để trả chi phí
+u0392	Gửi mã này cho bạn của bạn. Trận đấu bắt đầu ngay khi họ vào.
+u0394	Quyền giao bóng
+u0395	Khi giao bóng trước
+u0397	Set {1}
+u0398	Đặt tên người dùng
+u0399	Set
+u0400	Set {1} – {2}
+u0401	Chuẩn bị
+u0402	Chia sẻ
+u0403	Link chia sẻ
+u0404	Đã sao chép link chia sẻ
+u0405	Chia sẻ bản phát lại
+u0406	Bộ bài được chia sẻ
+u0407	sẽ hiện ở đây khi có 40 lá.
+u0408	sẽ hiện ở đây khi có 50 lá.
+u0409	Bị chặn
+u0411	đăng nhập ở trang xây bộ bài
+u0412	Đăng nhập để thích bộ bài
+u0413	Đăng nhập bằng Google
+u0414	Đăng nhập bằng Google để giữ bộ bài trong tài khoản và mở trên mọi thiết bị.
+u0415	Đăng xuất
+u0416	Không bắt đầu đăng nhập được. Kiểm tra kết nối rồi thử lại.
+u0417	Tính năng đăng nhập chưa được bật cho địa chỉ web này.
+u0418	Kỹ năng
+u0419	Bỏ qua hoạt ảnh
+u0420	Bỏ qua Ena Charge
+u0421	Bỏ qua Ena Charge vòng này.
+u0422	Một số nhân vật có kỹ năng kích hoạt khi vào một Area, như [Enter][Attack Area].
+u0423	Đã xảy ra lỗi. Vui lòng thử lại.
+u0424	Sắp xếp
+u0425	Âm thanh
+u0426	Bắt đầu trận
+u0427	Đã bắt đầu bộ bài mới
+u0428	Đang bắt đầu…
+u0429	Không tải được thống kê.
+u0430	Ngừng tìm
+u0431	Chặn bóng
+u0435	Summon
+u0436	Nhận quyền giao bóng trước.
+u0437	Chạm vào một lá để đánh dấu trả lại.
+u0438	Chạm vào một lá để đọc.
+u0439	Chạm vào một lá được làm nổi bật trên bảng.
+u0440	Chạm lần nữa để tuyên bố Lost
+u0441	Chạm để bỏ qua
+u0442	Đội
+u0443	Cảm ơn!
+u0444	Thao tác không thành công. Vui lòng thử lại.
+u0445	Đó là toàn bộ trò chơi. Hãy thử trường còn lại, tự xây bộ bài ở trang xây bộ bài, hoặc chơi với bạn bè bằng mã phòng.
+u0446	Đó là toàn bộ trò chơi. Hãy thử Start Deck còn lại, tự xây bộ bài ở trang xây bộ bài, hoặc chơi với bạn bè bằng mã phòng.
+u0447	Bóng đang bay về phía bạn. Chọn cách chặn nó.
+u0448	Giai đoạn Chiến đấu
+u0449	Máy đang suy nghĩ…
+u0450	CPU tuân theo cùng luật với bạn. Nó không bao giờ thấy tay bài của bạn hay thứ tự của bộ bài nào. Ở Hard và Expert nó tính trước bằng cách hình dung các lá bạn có thể đang cầm và thử từng lựa chọn, nên mất thêm chút thời gian.
+u0451	Cú giao bóng đầu tiên
+u0452	Càng cao thì đối thủ càng khó chặn.
+u0453	7 ngày qua
+u0454	Bên thua bị gục (xoay ngang) và người chơi của nó nhận 1 sát thương. Horobeat đã gục mà thua lần nữa sẽ bị phá hủy. Hòa làm cả hai gục.
+u0455	Bên thua lấy một lá Score của mình lên tay, cả hai rút bài cho đủ 6 lá, và bên thắng set giao bóng tiếp.
+u0456	Không tạo được ảnh
+u0457	Không kết nối được máy chủ. Vui lòng thử lại.
+u0458	Block Point của họ được cộng lại. Side Blocker vào Drop Area sau khi chắn, nên chỉ thêm số bạn cần.
+u0459	Lượt đối thủ
+u0460	Thời gian chọn của đối thủ
+u0461	Sau đó tất cả Ena dựng lại, và các hàng dồn sang trái để lấp chỗ trống.
+u0462	Đang nghĩ…
+u0463	Trình duyệt này không tạo được ảnh
+u0464	Đây là tên người chơi khác thấy trên bộ bài công khai của bạn. Tên và email Google của bạn không bao giờ hiển thị.
+u0465	Tuần này
+u0466	Không tải được tuần này. Vui lòng thử lại.
+u0467	Để giao bóng, chơi một nhân vật từ tay vào Serve Area. Serve Point của nó trở thành Offense Point của bạn, và đối thủ phải chặn nó.
+u0468	Quá nhiều lá {1}: {2} trên {3} được phép
+u0469	Tộc
+u0472	Lượt
+u0473	Hướng dẫn
+u0474	Loại
+u0477	Dưới {1} ({2}, Hàng {3})
+u0478	Không công khai
+u0479	Bộ bài chưa đặt tên
+u0480	Tối đa 3 nhân vật, tổng Block Point
+u0481	Dùng {1} làm Waza.
+u0482	Dùng 3 đến 20 chữ cái, số, dấu chấm, gạch ngang hoặc gạch dưới.
+u0483	Dùng Boost
+u0484	Dùng kỹ năng của {1}.
+u0485	Dùng Waza
+u0486	Tên người dùng
+u0487	Chiến thắng
+u0488	Xem lá bài
+u0489	Xem sân
+u0490	Xem bàn
+u0491	Đang chờ {1}…
+u0492	Đang chờ người chơi kia…
+u0493	Xem
+u0494	Xem phát lại
+u0496	Waza và Boost
+u0497	Chào mừng đến với HORO‑BEAT
+u0498	Chào mừng đến với VOBACA!! BREAK
+u0499	Khi chắn hoặc đỡ thất bại, hoặc người chơi không có nhân vật để chơi, người đó tuyên bố Lost và set kết thúc.
+u0500	Khi xong, bấm Tiếp tục.
+u0501	Ai thắng Hàng 1 sẽ đi trước ở vòng sau.
+u0502	thắng trong
+u0503	Khi hết Heart, sát thương tiếp theo sẽ khiến bạn thua. Đòn cuối đó là Finishing Blow.
+u0504	Thắng
+u0505	Năm
+u0506	Có, dùng kỹ năng.
+u0507	Bạn
+u0508	Bạn đang dẫn {1}.
+u0509	Bạn đang kém {1}.
+u0510	Bạn xong ở đây rồi. Kết thúc Giai đoạn Summon.
+u0511	Bạn có thể chơi một Horobeat đè lên một lá bạn đã có. Sẽ rẻ hơn: trừ đi cost của lá bên dưới.
+u0512	Bạn đi trước.
+u0513	Bạn có một trận đang dở.
+u0514	Bạn có một bài hướng dẫn đang dở.
+u0515	Bạn dùng Start Deck {1}. Máy dùng Start Deck {2}.
+u0516	Bạn dùng Starter Deck {1}. Máy dùng Starter Deck {2}.
+u0517	Bạn được giao bóng trước.
+u0518	Bạn thua
+u0519	Bạn thua.
+u0520	Bạn thắng set
+u0521	Bạn đã ở trong phòng
+u0522	Bạn được chọn để quyết định ai giao bóng trước. Giao bóng cho bạn mở đầu pha bóng theo ý mình, nên hãy nhận.
+u0523	Bạn sẽ được ghép với người tiếp theo chạm Tìm trận.
+u0524	Bạn thắng
+u0525	Bạn thắng.
+u0526	Của bạn:
+u0527	Hành động chiến đấu của bạn
+u0528	bộ bài của bạn
+u0529	Bộ bài của bạn
+u0530	Bộ bài của bạn
+u0531	Phòng thủ của bạn được so với Offense Point của bên kia. Chắn bóng dùng tổng Block Point của mọi người chắn. Đỡ bóng dùng Receive Point của người đỡ.
+u0532	Người chắn đầu tiên là Center Blocker. Bạn có thể thêm tối đa 2 Side Blocker, mỗi người một tên khác nhau.
+u0533	Tay bài của bạn trống.
+u0534	Lượt của bạn
+u0535	Tên của bạn
+u0536	Tay bài mở đầu
+u0537	Bộ bài đã lưu sẽ hiện ở đây khi bạn
+u0538	Thời gian chọn của bạn
+u0539	Lượt của bạn
+u0540	Tên người dùng của bạn là {1}
+u0541	Mới chơi
+u0542	Dễ
+u0543	Thường
+u0544	Khó
+u0545	Chuyên gia
+u0547	Xây bộ bài
+u0548	Trong trang này
+u0549	Ngôn ngữ
+u0550	. Bộ bài cần đúng 40 lá với không quá 8 Event.
+u0551	. Bộ bài cần đúng 50 lá mới chơi được.
+u0552	. Đổi ngôn ngữ lá bài để thay đổi.
+u0553	chiến đấu
+u0554	đòn tấn công mạnh nhất
+u0555	bởi
+u0556	lá
+u0557	: sát thương gây ra
+u0558	bộ bài
+u0559	trang xây bộ bài
+u0560	Mỗi
+u0561	trận.
+u0565	trên
+u0566	online,
+u0567	hoặc
+u0568	trở lên
+u0569	bộ bài công khai
+u0570	trang luật
+u0571	Gợi ý:
+u0572	Đối thủ:
+u0573	Họ
+u0574	Thử
+u0575	Thử
+u0576	dưới
+u0580	độ hiếm
+u0581	trường
+u0583	tộc
+u0584	màu
+u0585	Năm 1
+u0586	Năm 2
+u0587	Năm 3
+u0588	Bộ bài luyện tập Đỏ
+u0589	Bộ bài luyện tập Xanh lá
+u0590	Bộ bài luyện tập Xanh dương

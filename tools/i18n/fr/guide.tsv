@@ -1,0 +1,37 @@
+h001	Comment jouer à HORO-BEAT
+h002	Tu découvres HORO-BEAT ? Ces douze étapes couvrent tout ce qu'il te faut pour ta première partie. Les images viennent de la série How to Play de Horo-Beat Card Game SEA.
+h003	Quand tu voudras tous les détails, lis les <a href="/rules">règles complètes</a> et la <a href="/faq">FAQ</a>.
+h004	1. Qu'est-ce que HORO-BEAT ?
+h005	Le HORO-BEAT Card Game est un TCG de combats surnaturels. Tu combats aux côtés de tes Horobito et tu utilises des Waza en combat.
+h006	2. Ton deck
+h007	Un deck contient 50 cartes. Tu peux utiliser jusqu'à 4 exemplaires de chaque carte, comptés par nom de carte. Le <a href="/">créateur de decks</a> le vérifie pour toi.
+h008	3. Le champ de bataille
+h009	Ton côté de la table comporte une Heart Zone, une Battle Line de cinq lignes (de la 1re à la 5e), une Waza Zone, une Ena Zone, ton deck, ton Cimetière et ta main.
+h010	4. Mise en place
+h011	Mélange ton deck et pose-le à l'emplacement du deck.
+h012	Jouez à pierre-feuille-ciseaux pour décider qui joue en premier et en second à la première manche.
+h013	Pioche 6 cartes. C'est ta main.
+h014	Regarde ta main et décide si tu veux repiocher. Si oui, remets les 6 cartes dans ton deck, mélange à nouveau et pioche 6 nouvelles cartes.
+h015	Place les 5 cartes du dessus de ton deck face cachée dans la Heart Zone.
+h016	Place la carte du dessus de ton deck face visible dans ta Ena Zone.
+h017	5. Déroulement d'une manche
+h018	<strong>Phase de Summon :</strong> premier joueur, puis second joueur. Place une carte de ta main en Ena, puis place des Horobito sur la ligne. Tu peux placer plusieurs Horobito dans la même manche tant que tu as l'Ena.
+h019	<strong>Phase de Combat :</strong> en commençant par la 1re ligne, les Horobito s'affrontent en duels à un contre un.
+h020	<strong>Phase de Fin :</strong> pioche une carte pour chaque Ena inutilisé. Cela s'appelle l'Ena Draw. Récupère ton Ena utilisé et passe à la manche suivante. Le joueur qui a gagné sur la 1re ligne joue en premier à la manche suivante.
+h021	<strong>Comment gagner :</strong> détruis tous les Hearts de ton adversaire, puis inflige le dégât final.
+h022	6. Coût et Ena
+h023	Pour utiliser une carte, tu paies son coût avec de l'Ena. Tu commences la partie avec 1 Ena, et une fois par manche tu peux placer une carte de ta main dans la Ena Zone. Plus tu accumules d'Ena, plus les Horobito et Waza que tu peux utiliser sont forts.
+h024	Après avoir utilisé un Ena, tourne-le sur le côté pour montrer qu'il est utilisé. L'Ena utilisé se redresse à la fin de chaque manche, alors n'hésite pas à le dépenser.
+h025	7. Ena Draw
+h026	Finir la manche avec de l'Ena inutilisé n'est pas du gaspillage. Pour chaque Ena inutilisé à la fin de la manche, tu pioches une carte de ton deck.
+h027	8. La Battle Line
+h028	C'est ici que les Horobito s'affrontent. Les combats ont lieu dans l'ordre de la Battle Line. Les deux Horobito face à face comparent leur Power. S'il n'y a aucun Horobito en face du tien, ton Horobito gagne sans combattre.
+h029	9. Dégâts
+h030	Quand tu perds un combat, ton Horobito et un Heart subissent des dégâts. Une carte endommagée est mise à terre (sur le côté). Une carte qui subit des dégâts alors qu'elle est déjà à terre est détruite. Les Horobito détruits vont au Cimetière.
+h031	10. Hearts et Triggers
+h032	Quand un Heart est détruit, ajoute-le à ta main. À ce moment, le Trigger de la carte s'active. Il existe différents Triggers selon la carte, alors utilise-le comme écrit. C'est ta chance de renverser la partie.
+h033	11. Waza et Boost
+h034	Quand deux Horobito combattent, tu peux utiliser des Waza et des Boost pour augmenter la Power. Les deux demandent de l'Ena. Dans l'exemple, un Horobito sur le point de perdre reçoit +2000 d'un Boost et +5000 d'un Waza, et gagne le combat.
+h035	12. Overbeat
+h036	Quand tu places un Horobito sur la Battle Line par-dessus un que tu as déjà, son coût diminue du coût du Horobito en dessous. C'est l'Overbeat. Par exemple, un Horobito de coût 7 placé sur un Horobito de coût 2 coûte 5.
+h037	Un Horobito placé par Overbeat arrive sans dégâts, même si celui du dessous était endommagé.

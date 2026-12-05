@@ -1,0 +1,435 @@
+g0001	(offense {1})
+g0002	(pay {1})
+g0003	{1} ({2}): {3}'s Offense Point becomes {4}.
+g0004	{1} (Line {2})
+g0005	{1} (under {2})
+g0006	{1} {2} the first serve. {3} serves first.
+g0007	{1} adds {2} to their hand.
+g0008	{1} adds a Score card to their hand. {2} left.
+g0009	{1} adds the top card of the deck to Hearts, downed.
+g0010	{1} blocks it!
+g0011	{1} Boosts with {2} on Line {3}.
+g0012	{1} cannot add cards to their hand during this Draw Phase.
+g0013	{1} cannot add cards to their hand right now.
+g0014	{1} cannot be destroyed and stays downed.
+g0015	{1} cannot be destroyed.
+g0016	{1} character cards go from {2}'s Event Area to their Drop Area.
+g0017	{1} charges {2} as Ena.
+g0018	{1} chooses to {2}.
+g0019	{1} declared Lost with no Score cards left.
+g0020	{1} declares Lost. {2}
+g0021	{1} discards {2} to use its skill.
+g0022	{1} discards {2}.
+g0023	{1} draws {2} card{3}.
+g0024	{1} gets {2}{3} {4} Point.
+g0025	{1} goes first.
+g0026	{1} goes to the bottom of the deck.
+g0027	{1} goes to the Drop Area.
+g0028	{1} has no cards left to draw.
+g0029	{1} has no character to play into the {2}.
+g0030	{1} Heart{2} destroyed,
+g0031	{1} is destroyed and goes to Ena instead of the Graveyard.
+g0032	{1} is destroyed.
+g0033	{1} is downed.
+g0034	{1} keeps.
+g0035	{1} loses its effects for the rest of the round.
+g0036	{1} moves to Line {2}.
+g0037	{1} Overbeats {2} with {3} on Line {4}.
+g0038	{1} pays {2} Guts.
+g0039	{1} plays {2} into the {3}.
+g0040	{1} plays {2} to Line {3}.
+g0041	{1} plays {2}.
+g0042	{1} Point
+g0043	{1} puts {2} card{3} on the bottom of the deck.
+g0044	{1} puts {2} from Ena into the Graveyard.
+g0045	{1} puts {2} from the deck into Ena, used.
+g0046	{1} puts {2} from the Graveyard into Ena, used.
+g0047	{1} puts {2} into their Guts.
+g0048	{1} puts {2} under {3}.
+g0049	{1} puts a card on the bottom of the deck.
+g0050	{1} puts back {2} card{3} and draws again.
+g0051	{1} puts the top card of the deck on the bottom.
+g0052	{1} puts Tobio Kageyama on top of {2}.
+g0053	{1} receives it!
+g0054	{1} recovers a Heart.
+g0055	{1} recovers.
+g0056	{1} redraws.
+g0057	{1} returns {2} Ena to unused.
+g0058	{1} returns {2} from the Graveyard to hand.
+g0059	{1} returns to {2}'s hand.
+g0060	{1} reveals {2} and adds it to hand.
+g0061	{1} reveals {2} from the top of the deck.
+g0062	{1} reveals {2}: {3}.
+g0063	{1} reveals {2}: Draw Trigger.
+g0064	{1} reveals {2}: Last Over Trigger.
+g0065	{1} reveals {2}.
+g0066	{1} sends {2} cards from the top of their deck to the Drop Area.
+g0067	{1} sends {2} from the top of the deck to the Drop Area.
+g0068	{1} sends {2} to the Event Area to use its skill.
+g0069	{1} sends {2} to the Event Area.
+g0070	{1} shuffles their hand into their deck and draws 4.
+g0071	{1} shuffles their hand into their deck and draws 6.
+g0072	{1} swaps {2}'s Horobeat on Lines {3} and {4}.
+g0073	{1} swaps to Line {2}.
+g0074	{1} takes {2} damage. {3}{4} Heart{5} left.
+g0075	{1} turns all Ena unused, then turns 4 used.
+g0076	{1} uses {2} on Line {3}.
+g0077	{1} uses the skill of {2}.
+g0078	{1} wins the battle.
+g0079	{1} wins the match. {2}
+g0080	{1} wins. {2}
+g0081	{1}: {2} draws 1 card.
+g0082	{1}: {2} draws for each card added.
+g0083	{1}: choose a parameter to get +{2}.
+g0084	{1}: Draw Trigger (draw 3)
+g0085	{1}: Last Over Trigger
+g0086	{1}: next turn, whenever {2} adds a card to their hand, {3} draws 1.
+g0087	{1}: play an Event or skill, or continue.
+g0088	{1}: the Side Blocker goes to the Drop Area.
+g0089	{1}'s {2} Offense Point: {3}.
+g0090	{1}'s {2} Point becomes {3}.
+g0091	{1}'s Attack Phase.
+g0092	{1}'s Barrier reduces the damage by {2}.
+g0093	{1}'s Block Phase.
+g0094	{1}'s Draw Phase.
+g0095	{1}'s Offense Point {2} to {3}.
+g0096	{1}'s Offense Point cannot be reduced.
+g0097	{1}'s Offense Point is {2}. Block, or receive?
+g0098	{1}'s parameters cannot be reduced.
+g0099	{1}'s Receive Phase.
+g0100	{1}'s Serve Phase.
+g0101	{1}'s Set Phase.
+g0102	{1}'s skill: {2} draws for each card added.
+g0103	{1}'s Summon Phase.
+g0104	1st Year
+g0105	2nd Year
+g0106	3rd Year
+g0107	A Date Tech character with 3 Block Point gets +1 Block Point.
+g0108	A Heart was destroyed. Use a Trigger?
+g0109	a rule is in force during the next turn.
+g0110	Add "{1}" from your Drop Area to your hand?
+g0111	Add a Ball Boy character card from the rest?
+g0112	Add a character card from your Drop Area instead of drawing?
+g0113	Add a Shiratorizawa 3rd Year card from among them to your hand?
+g0114	Add a Side Blocker? ({1} of {2})
+g0115	Add as Side Blocker
+g0116	Add it to your hand
+g0117	Add them to your hand
+g0118	Akinori Konoha
+g0119	Akira Kunimi
+g0120	All Ena return to unused.
+g0121	Aoba Johsai
+g0122	Area
+g0123	Asahi Azumane
+g0124	Atsumu Miya
+g0125	Attack
+g0126	Attack Area
+g0127	Attack Phase
+g0128	Back Attack
+g0129	Back Attack ({1})!
+g0130	Ball Boy
+g0131	Battle Phase.
+g0132	Block
+g0133	Block Area
+g0134	Block Area (Center)
+g0135	Block Area (Side)
+g0136	Block Area as a Side Blocker
+g0137	Block Out
+g0138	Block Out ({1}): next turn, blocking with a character of original Block Point {2} or less loses the set.
+g0139	Block Out: {1} has an original Block Point of {2}.
+g0140	Block Phase
+g0141	Block Phase: choose your Center Blocker (offense {1}).
+g0142	Block with {1}
+g0143	Block with one
+g0144	Block: {1} against an Offense Point of {2}.
+g0145	Blue
+g0146	Boost with {1} (pay 1)
+g0147	Choose {1} Guts to add to your hand.
+g0148	Choose 1 card from your hand to discard.
+g0149	Choose 1 of your Ena to put into the Graveyard.
+g0150	Choose 1 of your Horobeat to recover.
+g0151	Choose 1 parameter of {1} to get +{2}.
+g0152	Choose a card from your {1} to add to your hand.
+g0153	Choose a card from your Event Area to send to the Drop Area.
+g0154	Choose a card from your hand to discard.
+g0155	Choose a card from your hand to put back on your deck.
+g0156	Choose a card from your hand.
+g0157	Choose a card in your opponent's Event Area to send to their Drop Area.
+g0158	Choose a card to play into your {1}.
+g0159	Choose a card to put on the bottom of your deck.
+g0160	Choose a card to send to your Event Area.
+g0161	Choose a character for the {1}{2}.
+g0162	Choose a character in your Block Area to send to the Drop Area.
+g0163	Choose a coach card in your opponent's Event Area.
+g0164	Choose a Guts card in your Attack Area.
+g0165	Choose a parameter.
+g0166	Choose a Youth Event card to send to the Drop Area.
+g0167	Choose cards to put back
+g0168	Choose Guts in your {1} Area.
+g0169	Choose Guts to pay ({1} of {2}).
+g0170	Choose Guts to pay.
+g0171	Choose one of the following.
+g0172	Choose one of your characters to get {1}{2} {3} Point.
+g0173	Choose one of your characters to get +{1} to a parameter.
+g0174	Choose one of your characters.
+g0175	Choose which of your Horobeat it goes under.
+g0176	Choose your opponent's Guts to send to their Drop Area.
+g0177	Coin flip: {1}.
+g0178	Continue
+g0179	Daichi Sawamura
+g0180	Date Tech
+g0181	Declare Lost
+g0182	Declared Lost.
+g0183	Deflection ({1})! The Block Phase ends and {2} goes to the Draw Phase.
+g0184	Deflection cannot be used right now.
+g0185	Discard {1} card{2}.
+g0186	Discard 2 cards to keep {1}'s parameters? If you do not, they all become 0.
+g0187	Discard a Waza with cost 2 or more to return 1 Ena to unused?
+g0188	Discard to use its skill
+g0189	Done
+g0190	Done, put back {1}
+g0191	Draw {1} card?
+g0192	Draw 1 card.
+g0193	Draw 2 cards?
+g0194	Draw Phase
+g0195	Drop Area
+g0196	Dump ({1})! {2} cannot block next turn.
+g0197	Each player recovers their Hearts.
+g0198	Eita Semi
+g0199	Ena Charge: put 1 card from your hand into Ena, or skip.
+g0200	Ena Draw: {1} draws {2}.
+g0201	End Phase
+g0202	End Phase.
+g0203	End Summon Phase
+g0204	EVEN THE OLD MAN WILL GET SERIOUS
+g0205	Event Area
+g0206	Family
+g0207	Feint
+g0208	Feint ({1}): {2} cannot block next turn.
+g0209	Finishing Blow.
+g0210	Flip a coin.
+g0211	FOUR SET
+g0212	from your {1} Area
+g0213	Fukurodani
+g0214	Green
+g0215	Guts
+g0216	Hajime Iwaizumi
+g0217	Hayato Yamagata
+g0218	Heisuke Riseki
+g0219	HELP ME OUT!!!
+g0220	Hisashi Kinoshita
+g0221	Inarizaki
+g0222	Interval. {1} takes the set.
+g0223	Its skill cannot be used right now.
+g0224	Johzenji
+g0225	Justice
+g0226	Kakugawa
+g0227	Kamomedai
+g0228	Kaname Moniwa
+g0229	Kanji Koganegawa
+g0230	Karasuno
+g0231	Keep
+g0232	Keep hand
+g0233	Keep it in hand
+g0234	Keep this hand, or put some cards back and draw new ones? You can do this once.
+g0235	Keep this hand, or redraw all 6 cards once?
+g0236	Kei Tsukishima
+g0237	Keiji Akaashi
+g0238	Kenji Futakuchi
+g0239	Kenjiro Shirabu
+g0240	Kenma Kozume
+g0241	Kentaro Kyotani
+g0242	Korai Hoshiumi
+g0243	Koshi Sugawara
+g0244	Kotaro Bokuto
+g0245	Let my opponent serve
+g0246	Lev Haiba
+g0247	Line {1} battle: use a Waza or Boost, or pass.
+g0248	Line {1} battle.
+g0249	Line {1}: {2} {3} vs {4} {5}. {6}
+g0250	Line {1}: {2} wins with no one across from it.
+g0251	Match over
+g0252	Miya Twins
+g0253	Morisuke Yaku
+g0254	Motoya Komori
+g0255	Move one of your Guts into your Attack Area Guts?
+g0256	Move to a line where only your opponent has a Horobeat?
+g0257	Move to Line {1}
+g0258	Neighborhood Association
+g0259	Nekoma
+g0260	Nekoma Junior High
+g0261	Next turn, "S" characters entering their Set Area from hand get −1 Set Point.
+g0262	next turn, characters entering their {1} Area get {2}{3} {4} Point.
+g0263	next turn, characters entering their {1} Area have {2} Point {3}.
+g0264	Next turn, characters entering their Set Area get −2 Set Point.
+g0265	next turn, some characters cannot enter their {1} Area.
+g0266	next turn, some Event cards cannot be played.
+g0267	next turn, some Event skills cannot be used.
+g0268	next turn, some of their characters cannot use their skills.
+g0269	next turn, the first Side Blocker they play goes to the Drop Area.
+g0270	next turn, their block fails at {1} or less.
+g0271	next turn, their Center Blocker has no Block Point.
+g0272	next turn, they can block with no more than {1}.
+g0273	next turn, they cannot add cards to their hand by skills.
+g0274	next turn, they cannot add cards to their hand in their Draw Phase.
+g0275	next turn, they cannot block.
+g0276	next turn, they cannot use Deflection.
+g0277	next turn, they cannot use skills from their hand.
+g0278	next turn, they cannot use Stuffed.
+g0279	next turn, this player draws when they block with a strong blocker.
+g0280	next turn, whenever they add a card to their hand by a skill, they discard 1.
+g0281	next turn, whenever they add a card to their hand by a skill, they mill 3.
+g0282	next turn, whenever they add a card to their hand by a skill, this player draws 1.
+g0283	No
+g0284	No character can enter the Block Area.
+g0285	No character could enter the {1}.
+g0286	No options for {1}
+g0287	Nobuyuki Kai
+g0288	Nohebi
+g0289	One of your "Tetsuro Kuroo" in your Block Area gets +1 Block Point.
+g0290	One of your characters gets +1 Block Point.
+g0291	One of your characters gets +1 Receive Point.
+g0292	One of your Date Tech characters gets +1 Receive Point.
+g0293	One of your Inarizaki characters gets +1 Receive Point.
+g0294	One of your Nekoma characters gets +1 Receive Point.
+g0295	One of your Wakutani Minami characters gets +1 Receive Point.
+g0296	Osamu Miya
+g0297	Overbeat {1} on Line {2}{3}
+g0298	Pass
+g0299	Pay {1} Ena: tap the Ena to use ({2} of {3} chosen).
+g0300	Pay {1} Guts
+g0301	Pay {1} Guts from each of {2} Areas.
+g0302	Pay {1} Guts{2}.
+g0303	Pay automatically
+g0304	Pay the rest automatically
+g0305	Pay with {1}
+g0306	Play "Shinsuke Kita" from your Receive Area Guts into your Receive Area.
+g0307	Play "Toru Oikawa" from your Drop Area into your Serve Area.
+g0308	Play {1} with Overbeat for free?
+g0309	Play 1 Family Horobeat with cost 2 or less from your hand for free?
+g0310	Play 1 red Horobeat with cost 2 or less from your hand for free?
+g0311	Play as Center Blocker
+g0312	Play into the {1}
+g0313	Play this Event
+g0314	Play to Line {1}{2}
+g0315	Put "Tobio Kageyama" from your Receive Area Guts on top of {1}?
+g0316	Put {1} card from your hand on the bottom of your deck.
+g0317	Put a coach card from your opponent's Event Area on the bottom of their deck.
+g0318	Put a Horobeat with cost 5 or less from your hand under one of your Horobeat, then draw 1?
+g0319	Put a Karasuno character card from your hand into the Guts of one of your Areas?
+g0320	Put a Waza from your Graveyard into your Ena, used?
+g0321	Put all 6 back
+g0322	Put into Ena
+g0323	Put it into the Guts of which Area?
+g0324	Put it on top of your deck?
+g0325	Put the rest on top of your deck instead of the bottom?
+g0326	Put this card on the bottom of your deck.
+g0327	Put this character on the bottom of your deck.
+g0328	Raiga
+g0329	Receive
+g0330	Receive Area
+g0331	Receive Phase
+g0332	Receive: {1} against an Offense Point of {2}.
+g0333	Red
+g0334	Redraw
+g0335	Reon Ohira
+g0336	Return a cost-1 Waza from your Graveyard to your hand?
+g0337	Reveal a Horobeat with cost 7 or more from your hand to draw 1?
+g0338	Rintaro Suna
+g0339	Round {1}. {2} is the First Player.
+g0340	Ryunosuke Tanaka
+g0341	Sakae Echigo
+g0342	Satori Tendo
+g0343	Satori Tendo: next turn, whenever {1} adds a card by a skill, {2} draws 1.
+g0344	Send {1} card{2} from your Event Area to the Drop Area.
+g0345	Send {1}{2} card{3} from the top of your deck to the Drop Area.
+g0346	Send a card from your hand to your Event Area.
+g0347	Send a Youth Event card from your Drop Area to your Event Area?
+g0348	Send an Event card from your hand to your Event Area? If you do not, your opponent draws whenever you add cards next turn.
+g0349	Send one of your characters from your Block Area to the Drop Area.
+g0350	Send this card to the Drop Area.
+g0351	Send to the Event Area to use its skill
+g0352	Serve
+g0353	Serve Area
+g0354	Serve first
+g0355	Serve Phase
+g0356	Set
+g0357	Set {1}. {2} serves.
+g0358	Set Area
+g0359	Set Phase
+g0360	Set the Receive Point of a Nekoma character with 5 or more to 7.
+g0361	Set the Receive Point of one of your Wakutani Minami characters to 6.
+g0362	Set your Receive character back to its original Receive Point?
+g0363	Setup
+g0364	Shigeru Yahaba
+g0365	Shinsuke Kita
+g0366	Shiratorizawa
+g0367	Shoyo Hinata
+g0368	Shuffle all Johzenji cards from your Event Area and Drop Area into your deck?
+g0369	Shuffle your deck?
+g0370	Shunki Kawawari
+g0371	Skip Ena Charge
+g0372	So Inuoka
+g0373	Spot On
+g0374	SPOT ON
+g0375	Start Phase
+g0376	Stuffed
+g0377	Suguru Daisho
+g0378	Summon Phase: play Horobeat from your hand, or end.
+g0379	SUPER INNER CROSS!!!
+g0380	Suzaku
+g0381	Swap a card in your hand with a Guts card in your Attack Area?
+g0382	Swap a Guts card in your {1} Area with one in your {2} Area?
+g0383	Swap places with one of your Horobeat?
+g0384	Swap places with your Horobeat in the next line?
+g0385	Swap the Horobeat across from this one with another of your opponent's Horobeat?
+g0386	Synchronized Attack: pay up to {1} {2} Guts to raise your Attack character?
+g0387	Tadashi Yamaguchi
+g0388	Takanobu Aone
+g0389	Take Guts of which team, from which Area?
+g0390	Takehito Sasaya
+g0391	Takeru Nakashima
+g0392	Taketora Yamamoto
+g0393	Tap the cards to put back into your deck ({1} chosen).
+g0394	Tetsuro Kuroo
+g0395	THANK YOU FOR TEACHING ME VOLLEYBALL
+g0396	That is not a legal choice.
+g0397	The block failed.
+g0398	The Block Phase ends early.
+g0399	The receive failed.
+g0400	The top card of your deck is {1}. Put it on the bottom?
+g0401	These skills are waiting. Choose which one resolves first.
+g0402	This character gets +1 Attack Point.
+g0403	This character gets +1 Receive Point.
+g0404	This character gets +1 Serve Point.
+g0405	Tilt this card.
+g0406	TO THE FORMER "LITTLE GIANT"
+g0407	Tobio Kageyama
+g0408	Top {1} cards of your deck. Choose one to add to your hand.
+g0409	Top 3 cards. Add a Karasuno Event card to your hand?
+g0410	Top 5 cards of your deck. Take 1 Waza into your hand?
+g0411	Top 5 cards of your deck. There is no Waza to take.
+g0412	Top 5 cards. Add a Pseudo-Youth WS, MB, S or Li character card to your hand?
+g0413	Toru Oikawa
+g0414	Tsutomu Goshiki
+g0415	up to
+g0416	Use {1} (pay {2})
+g0417	Use a Blue Waza with cost 3 or less from your Ena for free?
+g0418	Use a cost-1 Waza from this battle again on Line {1}?
+g0419	Use the skill of {1}? {2}
+g0420	Use the skill of {1}? Pay 2 or 3 Guts.
+g0421	Use the skill of {1}? Send 1 or 2 Youth Event cards from your Event Area to the Drop Area.
+g0422	Wakatoshi Ushijima
+g0423	Wakutani Minami
+g0424	WHAT ARE WE DOING TODAY?
+g0425	Which name does {1} use this turn?
+g0426	Yasushi Kamasaki
+g0427	Yes
+g0428	You {1}
+g0429	You were picked at random. Do you want the first serve?
+g0430	Your
+g0431	Youth
+g0432	Yu Nishinoya
+g0433	Yudai Hyakuzawa
+g0434	Yuki Shibayama
+g0435	Yutaro Kindaichi

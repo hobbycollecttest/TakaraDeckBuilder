@@ -1,0 +1,37 @@
+h001	Come si gioca a HORO-BEAT
+h002	Nuovo in HORO-BEAT? Questi dodici passaggi coprono tutto ciò che ti serve per la tua prima partita. Le immagini sono della serie How to Play di Horo-Beat Card Game SEA.
+h003	Quando vuoi tutti i dettagli, leggi le <a href="/rules">regole complete</a> e le <a href="/faq">FAQ</a>.
+h004	1. Che cos'è HORO-BEAT?
+h005	HORO-BEAT Card Game è un TCG di battaglie soprannaturali. Combatti al fianco dei tuoi Horobito e usi i Waza nelle battaglie.
+h006	2. Il tuo mazzo
+h007	Un mazzo ha 50 carte. Puoi usare fino a 4 copie di ogni carta, contate per nome della carta. Il <a href="/">costruttore di mazzi</a> lo controlla per te.
+h008	3. Il campo di battaglia
+h009	Il tuo lato del tavolo ha una Heart Zone, una Battle Line con cinque linee (dalla 1ª alla 5ª), una Waza Zone, una Ena Zone, il tuo mazzo, il tuo Cimitero e la tua mano.
+h010	4. Preparazione
+h011	Mescola il tuo mazzo e mettilo nella posizione del mazzo.
+h012	Giocate a sasso, carta, forbici per decidere chi gioca per primo e per secondo nel primo round.
+h013	Pesca 6 carte. Questa è la tua mano.
+h014	Guarda la tua mano e decidi se vuoi ripescare. Se sì, rimetti tutte e 6 le carte nel mazzo, mescola di nuovo e pesca 6 carte nuove.
+h015	Metti le prime 5 carte del mazzo a faccia in giù nella Heart Zone.
+h016	Metti la prima carta del mazzo a faccia in su nella tua Ena Zone.
+h017	5. Come si svolge un round
+h018	<strong>Fase di Summon:</strong> primo giocatore, poi secondo giocatore. Metti una carta dalla mano in Ena, poi metti i Horobito sulla linea. Puoi mettere più Horobito nello stesso round finché hai Ena.
+h019	<strong>Fase di Battaglia:</strong> partendo dalla 1ª linea, i Horobito si affrontano in duelli uno contro uno.
+h020	<strong>Fase Finale:</strong> pesca una carta per ogni Ena non usato. Questo si chiama Ena Draw. Recupera l'Ena usato e passa al round successivo. Il giocatore che ha vinto sulla 1ª linea gioca per primo nel round successivo.
+h021	<strong>Come si vince:</strong> distruggi tutti gli Heart dell'avversario, poi infliggi il danno finale.
+h022	6. Costo ed Ena
+h023	Per usare una carta paghi il suo costo con l'Ena. Inizi la partita con 1 Ena, e una volta per round puoi mettere una carta dalla mano nella Ena Zone. Più Ena accumuli, più forti sono i Horobito e i Waza che puoi usare.
+h024	Dopo aver usato un Ena, giralo di lato per mostrare che è usato. L'Ena usato si raddrizza alla fine di ogni round, quindi spendilo pure.
+h025	7. Ena Draw
+h026	Finire il round con Ena non usato non è uno spreco. Per ogni Ena non usato alla fine del round, peschi una carta dal mazzo.
+h027	8. La Battle Line
+h028	È qui che i Horobito si scontrano. Le battaglie avvengono nell'ordine della Battle Line. I due Horobito uno di fronte all'altro confrontano la loro Power. Se non c'è nessun Horobito di fronte al tuo, il tuo Horobito vince senza combattere.
+h029	9. Danno
+h030	Quando perdi una battaglia, il tuo Horobito e un Heart subiscono danno. Una carta danneggiata viene messa a terra (di lato). Una carta che subisce danno mentre è già a terra viene distrutta. I Horobito distrutti vanno al Cimitero.
+h031	10. Heart e Trigger
+h032	Quando un Heart viene distrutto, aggiungilo alla tua mano. In quel momento si attiva il Trigger della carta. Ci sono diversi tipi di Trigger a seconda della carta, quindi usalo come è scritto. È la tua occasione per ribaltare la partita.
+h033	11. Waza e Boost
+h034	Quando due Horobito combattono, puoi usare Waza e Boost per aumentare la Power. Entrambi richiedono Ena. Nell'esempio, un Horobito che sta per perdere ottiene +2000 da un Boost e +5000 da un Waza, e vince la battaglia.
+h035	12. Overbeat
+h036	Quando metti un Horobito sulla Battle Line sopra uno che hai già lì, il suo costo diminuisce del costo del Horobito sotto. Questo è l'Overbeat. Per esempio, un Horobito di costo 7 messo sopra uno di costo 2 costa 5.
+h037	Un Horobito messo con Overbeat entra senza danni, anche se quello sotto era danneggiato.
