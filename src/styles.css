@@ -411,14 +411,8 @@ select, .toolbar input, .namebox input { border-radius: 12px; padding: 9px 12px;
 :root[data-ui='3'] .top .signin { background: #fff; color: #111; box-shadow: 0 0 0 2px #17171a; }
 :root[data-ui='3'] .top .who { color: #fff; }
 
-/* ================= Preview: three layouts for the deck builder ================= */
-.lay-pick { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; max-width: 1640px; margin: 0 auto; padding: 0 20px 14px; color: var(--on); font: 600 13px var(--disp); }
-.lay-pick button { height: 34px; padding: 0 14px; border: 2px dashed var(--on); border-radius: 999px; background: none; color: var(--on); font: 600 13px var(--disp); }
-.lay-pick button.on { border-style: solid; background: var(--on); color: var(--c); }
-:root[data-game='haikyu'] .lay-pick button.on { color: #fff; }
+/* ================= Deck builder: your deck is shown as card pictures ================= */
 .filt.has { box-shadow: inset 0 0 0 2px var(--hi); }
-
-/* deck shown as pictures (layouts 2 and 3) */
 .vis { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px 10px; padding: 12px 0 4px; }
 .vcard { position: relative; }
 .vcard .qty { top: -7px; right: -7px; min-width: 28px; height: 28px; font-size: 15px; font-weight: 800; }
@@ -427,57 +421,8 @@ select, .toolbar input, .namebox input { border-radius: 12px; padding: 9px 12px;
 .vstep button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: #17171a; color: #fff; font-size: 18px; line-height: 1; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4); }
 .vstep button:not(:disabled):hover { background: var(--hi); }
 @media (hover: none) { .vstep { opacity: 1; } }
-
-/* layouts 2 and 3: filters fold into a bar above the cards */
-.app[data-lay='visual'] .toolbar .only-small, .app[data-lay='dock'] .toolbar .only-small { display: inline-block; padding: 9px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); font: 600 14px var(--disp); }
-@media (min-width: 761px) {
-  .app[data-lay='visual'] .filters, .app[data-lay='dock'] .filters { display: none; position: static; max-height: none; overflow: visible; padding: 18px 22px 6px; }
-  .app[data-lay='visual'] .filters.show, .app[data-lay='dock'] .filters.show { display: flex; flex-wrap: wrap; gap: 4px 30px; }
-  .app[data-lay='visual'] .filters .group, .app[data-lay='dock'] .filters .group { margin-bottom: 14px; }
-  .app[data-lay='visual'] .filters .chips, .app[data-lay='dock'] .filters .chips { flex-direction: row; flex-wrap: wrap; }
-  .app[data-lay='visual'] .filters .check, .app[data-lay='dock'] .filters .check { display: inline-flex; margin-right: 14px; }
-  .app[data-lay='visual'] .filters .costs, .app[data-lay='dock'] .filters .costs { display: flex; flex-wrap: wrap; }
-  .app[data-lay='visual'] .filters .costs button, .app[data-lay='dock'] .filters .costs button { min-width: 38px; padding: 7px 9px; }
-  .app[data-lay='visual'] .filters select, .app[data-lay='dock'] .filters select { width: 200px; }
-}
-
-/* layout 2, Picture deck: cards on the left, your deck as pictures on the right */
+/* Desktop: filters stay open on the left, cards in the middle, the picture deck gets a wide column on the right. */
 @media (min-width: 1181px) {
-  .app[data-lay='visual'] .layout:not(.browse) { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-areas: 'f d' 'p d'; grid-template-rows: auto 1fr; }
-  .app[data-lay='visual'] .layout:not(.browse) .filters { grid-area: f; }
-  .app[data-lay='visual'] .layout:not(.browse) .pool { grid-area: p; }
-  .app[data-lay='visual'] .layout:not(.browse) .deck { grid-area: d; }
-  .app[data-lay='visual'] .vis { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
-}
-
-/* layout 3, Bottom tray: cards take the whole screen and the deck rides along the bottom */
-.app[data-lay='dock'] .layout:not(.browse) { grid-template-columns: minmax(0, 1fr); }
-.app[data-lay='dock'] .layout.browse { grid-template-columns: minmax(0, 1fr); }
-.app[data-lay='dock'] .pool { padding-bottom: 150px; }
-.app[data-lay='dock'] .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
-.app[data-lay='dock'] .deck-toggle { display: none; }
-.app[data-lay='dock'] .deck { display: none; position: fixed; top: 16px; right: 16px; bottom: 16px; left: auto; width: min(780px, calc(100% - 32px)); max-height: none; overflow-y: auto; z-index: 46; border-radius: 26px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.55), 0 20px 50px rgba(0, 0, 0, 0.4); }
-.app[data-lay='dock'] .deck.show { display: block; }
-.app[data-lay='dock'] .deck .only-small { display: inline; }
-.dock { position: fixed; left: 16px; right: 16px; bottom: 14px; z-index: 40; display: flex; align-items: center; gap: 16px; height: 104px; padding: 10px 14px 10px 20px; border-radius: 26px; background: #17171a; color: #fff; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); }
-.dock-meter { flex: none; display: flex; flex-direction: column; min-width: 120px; }
-.dock-meter b { font: 800 34px/1 var(--disp); letter-spacing: -0.03em; }
-.dock-meter b small { font-size: 16px; font-weight: 500; opacity: 0.6; }
-.dock-meter span { margin-top: 4px; font-size: 12px; opacity: 0.75; max-width: 150px; }
-.dock-meter.ok span { color: #6fe39a; opacity: 1; font-weight: 600; }
-.dock-meter.over span { color: #ff8f86; opacity: 1; font-weight: 600; }
-.dock-strip { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; height: 100%; overflow-x: auto; scrollbar-width: thin; }
-.dock-strip p { opacity: 0.6; font-size: 14px; }
-.dock-strip button { position: relative; flex: none; width: 56px; padding: 0; border: 0; background: none; line-height: 0; transition: transform 0.12s; }
-.dock-strip button:hover { transform: translateY(-4px); }
-.dock-strip img { width: 100%; height: auto; border-radius: 4px; }
-.dock-strip span { position: absolute; right: -4px; bottom: -4px; min-width: 22px; height: 22px; display: grid; place-items: center; border-radius: 999px; background: #fff; color: #111; font: 800 13px/1 var(--disp); }
-.dock-open { flex: none; height: 56px; padding: 0 26px; border: 0; border-radius: 999px; background: #fff; color: #111; font: 800 16px var(--disp); }
-@media (max-width: 760px) {
-  .lay-pick { padding: 0 12px 10px; gap: 6px; overflow-x: auto; } .lay-pick span { display: none; } .lay-pick button { flex: none; padding: 0 10px; font-size: 12px; }
-  .dock { left: 8px; right: 8px; bottom: 8px; height: 84px; gap: 10px; padding: 8px 10px 8px 14px; border-radius: 20px; }
-  .dock-meter { min-width: 0; } .dock-meter b { font-size: 26px; } .dock-meter span { display: none; }
-  .dock-strip button { width: 44px; } .dock-open { height: 46px; padding: 0 16px; font-size: 14px; }
-  .app[data-lay='dock'] .deck { top: 0; right: 0; bottom: 0; width: 100%; border-radius: 0; }
-  .app[data-lay='dock'] .grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .layout:not(.browse) { grid-template-columns: 208px minmax(0, 1.1fr) minmax(0, 0.9fr); }
+  .vis { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 }
