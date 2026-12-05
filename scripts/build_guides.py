@@ -63,17 +63,17 @@ def build(key):
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Cinzel:wght@600;700&family=Montserrat:ital,wght@1,800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Cinzel:wght@600;700&family=Montserrat:ital,wght@1,800&family=Archivo:wght@800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/guide.css" />
     <script>window.va = window.va || function () {{ (window.vaq = window.vaq || []).push(arguments) }}</script>
     <script defer src="/_vercel/insights/script.js"></script>
     {extra}
   </head>
   <body>
-    <nav class="games" aria-label="Choose a game"><a href="/"{'' if hv else ' class="on"'}><img src="/logos/horobeat.svg" alt="HORO-BEAT" /></a><a href="/haikyu"{' class="on"' if hv else ''}><img src="/logos/haikyu.svg" alt="Haikyu!! VOBACA!! BREAK" /></a><a href="/cookierun"><img src="/logos/cookierun.webp" alt="CookieRun: Braverse" /></a></nav>
+    <nav class="games" aria-label="Choose a game"><a class="home" href="/" data-noi18n>TCGsimu</a><a href="/horobeat"{'' if hv else ' class="on"'}><img src="/logos/horobeat.svg" alt="HORO-BEAT" /></a><a href="/haikyu"{' class="on"' if hv else ''}><img src="/logos/haikyu.svg" alt="Haikyu!! VOBACA!! BREAK" /></a><a href="/cookierun"><img src="/logos/cookierun.webp" alt="CookieRun: Braverse" /></a></nav>
     <header class="top">
-      <a class="brand" href="{'/haikyu' if hv else '/'}"><span class="brand-game">{'HAIKYU!!' if hv else 'HORO-BEAT'}</span><span class="brand-tool">Deck Builder</span></a>
-      <nav class="links">{nav}<a class="build" href="{'/haikyu' if hv else '/'}">Build a deck</a><span data-i18n-picker></span></nav>
+      <a class="brand" href="{'/haikyu' if hv else '/horobeat'}"><span class="brand-game">{'HAIKYU!!' if hv else 'HORO-BEAT'}</span><span class="brand-tool">Deck Builder</span></a>
+      <nav class="links">{nav}<a class="build" href="{'/haikyu' if hv else '/horobeat'}">Build a deck</a><span data-i18n-picker></span></nav>
     </header>
     <div class="wrap">
       <aside class="toc"><h2>On this page</h2><ol>{contents}</ol></aside>
