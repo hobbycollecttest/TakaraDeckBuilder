@@ -7,6 +7,7 @@ import { GamesBar, store, type Card, type Deck, type Game, type View } from './g
 import { deckKeyOf, deckStats, MIN_GAMES, weekStats, winRate, type DeckStats, type WeekStats } from './stats'
 
 type Saved = { id: string; name: string; deck: Deck; at: number }
+type Lay = 'side' | 'visual' | 'dock'
 type Picked = Record<string, Set<string>>
 
 const encodeDeck = (deck: Deck) =>
@@ -55,6 +56,9 @@ export default function App({ game }: { game: Game }) {
   const [page, setPage] = useState(0)
   const [open, setOpen] = useState<Card | null>(null)
   const [panel, setPanel] = useState(false)
+  // Preview only: three screen layouts to choose from.
+  const [lay, setLayState] = useState<Lay>(() => { try { const q = new URLSearchParams(location.search).get('lay') || localStorage.getItem('td.lay'); return q === 'visual' || q === 'dock' ? q : 'side' } catch { return 'side' } })
+  const setLay = (v: Lay) => { setLayState(v); setPanel(false); setFiltersOpen(false); try { localStorage.setItem('td.lay', v) } catch { /* private window */ } }
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [note, setNote] = useState('')
   const [account, setAccount] = useState<Account | null>(null)
@@ -451,9 +455,8 @@ export default function App({ game }: { game: Game }) {
   const maxCurve = Math.max(1, ...stats.curve)
 
   return (
-    <div className="app">
+    <div className="app" data-lay={lay}>
       <GamesBar current={game.key} />
-      <StylePick />
       <header className="top">
         <a className="brand" href={game.path}>
           <span className="brand-game">{game.title}</span>
@@ -489,6 +492,11 @@ export default function App({ game }: { game: Game }) {
         {game.noSim ? null : <button className={mode === 'week' ? 'on' : ''} onClick={() => setMode('week')}>This week</button>}
         {game.links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
       </nav>
+
+      <div className="lay-pick" data-noi18n>
+        <span>Layout</span>
+        {([['side', '1 Sidebar'], ['visual', '2 Picture deck'], ['dock', '3 Bottom tray']] as [Lay, string][]).map(([v, label]) => <button key={v} className={lay === v ? 'on' : ''} onClick={() => setLay(v)}>{label}</button>)}
+      </div>
 
       <div className={`layout ${mode !== 'build' ? 'browse' : ''}`}>
         <aside className={`filters ${filtersOpen ? 'show' : ''}`}>
@@ -527,7 +535,7 @@ export default function App({ game }: { game: Game }) {
         <main className="pool">
           <div className="toolbar">
             <input type="search" placeholder="Search name, number or card text" value={q} onChange={(e) => setQ(e.target.value)} />
-            <button className="only-small" onClick={() => setFiltersOpen(true)}>Filters</button>
+            <button className={`only-small filt ${anyFilter ? 'has' : ''}`} onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen}>Filters</button>
             <label className="sort">
               Sort
               <select value={sort} onChange={(e) => setSort(e.target.value)}>
@@ -700,6 +708,22 @@ export default function App({ game }: { game: Game }) {
                 return (
                   <div key={t} className="deck-group">
                     <h3>{t} <span>{rows.reduce((a, r) => a + r.n, 0)}</span></h3>
+                    {lay !== 'side' ? (
+                      <div className="vis">
+                        {rows.map(({ card, n }) => (
+                          <div key={card.id} className="vcard">
+                            <button className="art" onClick={() => setOpen(card)} aria-label={`Details for ${card.name}`}>
+                              <img src={img(card, view)} alt={card.name} loading="lazy" width={300} height={419} />
+                              <span className="qty">{n}</span>
+                            </button>
+                            <span className="vstep">
+                              <button onClick={() => change(card, -1)} aria-label={`Remove one ${card.name}`}>−</button>
+                              <button onClick={() => change(card, 1)} disabled={!canAdd(card)} aria-label={`Add one ${card.name}`}>+</button>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
                     <ul>
                       {rows.map(({ card, n }) => (
                         <li key={card.id}>
@@ -716,6 +740,7 @@ export default function App({ game }: { game: Game }) {
                         </li>
                       ))}
                     </ul>
+                    )}
                   </div>
                 )
               })}
@@ -784,6 +809,23 @@ export default function App({ game }: { game: Game }) {
             </div>
           ) : null}
         </section>
+        {lay === 'dock' && mode === 'build' ? (
+          <div className="dock">
+            <div className={`dock-meter ${legal ? 'ok' : total > DECK_SIZE || overType ? 'over' : ''}`}>
+              <b>{total}<small>/{DECK_SIZE}</small></b>
+              <span>{status}</span>
+            </div>
+            <div className="dock-strip">
+              {entries.length ? entries.map(({ card, n }) => (
+                <button key={card.id} onClick={() => change(card, -1)} title={`${card.name}: tap to remove one`} aria-label={`Remove one ${card.name}`}>
+                  <img src={img(card, view)} alt="" loading="lazy" width={300} height={419} />
+                  <span>{n}</span>
+                </button>
+              )) : <p>Tap + on a card and it lands here.</p>}
+            </div>
+            <button className="dock-open" onClick={() => setPanel(true)}>Open deck</button>
+          </div>
+        ) : null}
       </div>
 
       <footer className="foot">
@@ -989,14 +1031,3 @@ function WeekView({ game, week, error, decks, onOpen }: { game: Game; week: Week
   )
 }
 
-/** Preview only: switches between the three looks being considered. */
-function StylePick() {
-  const [ui, setUi] = useState(() => document.documentElement.dataset.ui || '1')
-  const pick = (v: string) => { document.documentElement.dataset.ui = v; setUi(v); try { localStorage.setItem('td.ui', v) } catch { /* private window */ } }
-  return (
-    <div className="style-pick" data-noi18n>
-      <span>Style</span>
-      {[['1', 'Bright'], ['2', 'Dark'], ['3', 'Full color']].map(([v, name]) => <button key={v} className={ui === v ? 'on' : ''} onClick={() => pick(v)}>{v} {name}</button>)}
-    </div>
-  )
-}
