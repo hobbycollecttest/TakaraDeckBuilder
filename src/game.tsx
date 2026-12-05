@@ -30,7 +30,7 @@ export type Game = {
   outside?: string[] // card types kept beside the deck (an Extra Deck): they do not count toward the deck size
   oneLanguage?: boolean // cards come in one language, so there is no card language switch
   noSim?: boolean // no simulator yet: nothing to show for win rates
-  remotePics?: boolean // card pictures load from the publisher's site, which the deck picture cannot use
+  deckPic?: (c: Card) => string // where the deck picture gets a card's picture, when it differs from img
   rulesLine: string
   types: string[]
   filters: Filter[]

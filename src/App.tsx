@@ -270,7 +270,6 @@ export default function App({ game }: { game: Game }) {
   const fileName = () => `${(name.trim() || `${game.key}-deck`).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `${game.key}-deck`}.png`
   async function makePicture() {
     if (!any || drawing) return
-    if (game.remotePics) { setNote('Deck pictures for this game are coming soon. Use Share link or Copy list for now.'); return }
     setDrawing(true)
     try {
       const blob = await renderDeckImage({
@@ -283,7 +282,7 @@ export default function App({ game }: { game: Game }) {
         curve: stats.curve,
         groups: TYPES.map((t) => {
           const rows = entries.filter((e) => e.card.type === t)
-          return { label: t, count: rows.reduce((a, r) => a + r.n, 0), cards: rows.map((r) => ({ src: img(r.card, view), qty: r.n })) }
+          return { label: t, count: rows.reduce((a, r) => a + r.n, 0), cards: rows.map((r) => ({ src: game.deckPic ? game.deckPic(r.card) : img(r.card, view), qty: r.n })) }
         }),
         colors: game.tags.filter((c) => (stats.tag[c] || 0) >= game.tagMin).map((c) => ({ label: c, color: game.tagHex[c], count: stats.tag[c] })),
         site: location.host,
