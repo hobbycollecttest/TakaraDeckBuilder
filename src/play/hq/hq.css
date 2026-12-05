@@ -372,3 +372,9 @@ button.guts:hover, button.guts:focus-visible { background: #fff; color: #17140f;
 .hq .emote-list button:hover, .hq .emote-list button:focus-visible { background: rgba(223, 96, 14, 0.1); }
 .hq .emote-bubble { background: #fff; color: var(--ink-h); border: 2px solid var(--hq); }
 .hq .result-pop dd { white-space: nowrap; }
+
+/* The court is a playmat lying flat on a table, with your hand held as a fan */
+.hq-table[data-board='3'] .hq-center { background: radial-gradient(900px 560px at 50% 40%, #3b3936, #161514 78%); }
+.hq-table[data-board='3'] .court { border: 3px solid #f07800; border-radius: 22px; box-shadow: 0 0 0 6px #0c0c0c, 0 24px 44px rgba(0, 0, 0, 0.6); overflow: hidden; }
+.hq-table[data-board='3'] .hand .empty { color: #b9b3ab; }
+.hq-table[data-board='3'] .hand { padding-top: 10px; }
