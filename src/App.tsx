@@ -460,6 +460,7 @@ export default function App({ game }: { game: Game }) {
         </a>
         {game.oneLanguage ? null : (
           <div className="seg" role="group" aria-label="Card language">
+            <span className="seg-label">Cards</span>
             <button className={view === 'en' ? 'on' : ''} onClick={() => setView('en')}>English</button>
             <button className={view === 'jp' ? 'on' : ''} onClick={() => setView('jp')}>日本語</button>
           </div>

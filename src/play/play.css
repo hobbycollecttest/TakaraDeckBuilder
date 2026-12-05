@@ -626,3 +626,8 @@ button.under:hover, button.under:focus-visible { background: var(--cream); color
 .who-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app.play .top a.signin { display: none; }
 @media (max-width: 760px) { .app.play:not(.in-match) .top .lang-pick { max-width: 74px; } .app.play:not(.in-match) .top .signin { padding: 0 10px; font-size: 12px; } }
+
+/* The mode buttons already say what you can do here. */
+.lobby[data-lob] .lede { display: none; }
+:root .app.play .lobby[data-lob] h1 { margin-top: 10px; }
+@media (min-width: 1321px) { .app.play:not(.in-match):has(.lobby[data-lob]) > .top { position: absolute; } }

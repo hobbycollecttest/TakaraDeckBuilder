@@ -122,3 +122,12 @@ body::before { content: ''; position: fixed; z-index: 0; right: -8vw; top: -30vh
 .links { gap: 8px; }
 :root[data-game='haikyu'] .top { border-bottom: 0; }
 @media (max-width: 520px) { .brand-tool { display: none; } .signin { padding: 0 10px; font-size: 12px; } .top .lang-pick { max-width: 84px; } }
+
+/* One header row: the game's name is not repeated next to its logo. */
+body { position: relative; }
+.top .brand { display: none; }
+.top { justify-content: flex-end; height: 44px; }
+@media (min-width: 1181px) {
+  .top { position: absolute; z-index: 3; top: 14px; right: 20px; height: 54px; padding: 0; }
+  .games { padding-right: 340px; padding-bottom: 10px; }
+}
