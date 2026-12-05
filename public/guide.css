@@ -40,8 +40,9 @@ a { color: inherit; }
 @media (max-width: 520px) { .brand-tool, .links .build { display: none; } }
 
 .games { display: flex; justify-content: center; background: #0b0b0d; border-bottom: 1px solid #2a2a2e; }
-.games a { position: relative; display: grid; place-items: center; width: min(50%, 300px); height: 76px; padding: 10px 26px; opacity: 0.42; }
+.games a { position: relative; display: grid; place-items: center; flex: 0 1 300px; min-width: 0; height: 76px; padding: 10px 26px; opacity: 0.42; }
 .games a img { display: block; height: 54px; width: auto; max-width: 100%; object-fit: contain; filter: invert(1); }
+.games a img[src$='.webp'] { filter: none; }
 .games a:hover { opacity: 0.85; background: #17171b; }
 .games a.on { opacity: 1; background: #1d1d22; }
 .games a.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 4px; background: var(--accent); }

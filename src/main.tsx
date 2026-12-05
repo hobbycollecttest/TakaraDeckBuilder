@@ -8,9 +8,10 @@ import './styles.css'
 inject()
 
 // Each game's card list is loaded only when that game is opened.
-const haikyu = location.pathname.startsWith('/haikyu')
-document.documentElement.dataset.game = haikyu ? 'haikyu' : 'horobeat'
-const load = location.pathname.startsWith('/haikyu') ? import('./games/haikyu') : import('./games/horobeat')
+const at = (path: string) => location.pathname.startsWith(path)
+const key = at('/haikyu') ? 'haikyu' : at('/cookierun') ? 'cookierun' : 'horobeat'
+document.documentElement.dataset.game = key
+const load = key === 'haikyu' ? import('./games/haikyu') : key === 'cookierun' ? import('./games/cookierun') : import('./games/horobeat')
 load.then(({ default: game }) => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

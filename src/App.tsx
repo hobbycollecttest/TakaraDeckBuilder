@@ -162,7 +162,11 @@ export default function App({ game }: { game: Game }) {
     }
     return m
   }, [deck])
-  const total = useMemo(() => Object.values(deck).reduce((a, b) => a + b, 0), [deck])
+  // Cards kept beside the deck (CookieRun's Extra Deck) are counted on their own.
+  const outside = (c?: Card) => Boolean(c && game.outside?.includes(c.type))
+  const total = useMemo(() => Object.entries(deck).reduce((a, [id, n]) => a + (outside(BY_ID.get(id)) ? 0 : n), 0), [deck])
+  const beside = useMemo(() => Object.entries(deck).reduce((a, [id, n]) => a + (outside(BY_ID.get(id)) ? n : 0), 0), [deck])
+  const any = total + beside
   // The deck being built: its key, and its numbers once it is complete. Waits a moment so editing stays quick.
   const deckId = useMemo(() => (total === game.deckSize ? deckKeyOf(deck) : ''), [deck, total])
   useEffect(() => {
@@ -237,10 +241,10 @@ export default function App({ game }: { game: Game }) {
   }
   const shareUrl = () => `${location.origin}${location.pathname}#d=${encodeDeck(deck)}${name ? `&n=${encodeURIComponent(name)}` : ''}`
   const textList = () =>
-    [name || 'Untitled deck', `${total}/${DECK_SIZE} cards`, '', ...entries.map(({ card, n }) => `${n} ${card.no} ${view === 'jp' && card.jp ? card.jp : card.name}`)].join('\n')
+    [name || 'Untitled deck', `${total}/${DECK_SIZE} cards${beside ? ` + ${beside} ${game.outside![0]}` : ''}`, '', ...entries.map(({ card, n }) => `${n} ${card.no} ${view === 'jp' && card.jp ? card.jp : card.name}`)].join('\n')
 
   async function saveDeck() {
-    if (!total || busy) return
+    if (!any || busy) return
     const label = name.trim() || 'Untitled deck'
     if (account) {
       const publish = isPublic && total === DECK_SIZE
@@ -265,7 +269,8 @@ export default function App({ game }: { game: Game }) {
 
   const fileName = () => `${(name.trim() || `${game.key}-deck`).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `${game.key}-deck`}.png`
   async function makePicture() {
-    if (!total || drawing) return
+    if (!any || drawing) return
+    if (game.remotePics) { setNote('Deck pictures for this game are coming soon. Use Share link or Copy list for now.'); return }
     setDrawing(true)
     try {
       const blob = await renderDeckImage({
@@ -316,7 +321,7 @@ export default function App({ game }: { game: Game }) {
 
   // A new deck is a blank one with no link to a saved deck, so saving it never overwrites the previous deck.
   function newDeck() {
-    if (total && !window.confirm('Start a new deck? Any changes you have not saved will be lost.')) return
+    if (any && !window.confirm('Start a new deck? Any changes you have not saved will be lost.')) return
     setDeck({})
     setName('')
     setCloudId(null)
@@ -409,7 +414,7 @@ export default function App({ game }: { game: Game }) {
 
   // Opening someone's public deck gives you your own copy; saving it never changes theirs.
   function openPublic(d: PublicDeck) {
-    if (total && !window.confirm(`Open "${d.name}"? Any changes you have not saved will be lost.`)) return
+    if (any && !window.confirm(`Open "${d.name}"? Any changes you have not saved will be lost.`)) return
     const copy: Deck = {}
     for (const [id, n] of Object.entries(d.cards)) if (BY_ID.has(id)) copy[id] = n
     setDeck(copy)
@@ -460,10 +465,12 @@ export default function App({ game }: { game: Game }) {
           <span className="brand-game">{game.title}</span>
           <span className="brand-tool">Deck Builder</span>
         </a>
-        <div className="seg" role="group" aria-label="Card language">
-          <button className={view === 'en' ? 'on' : ''} onClick={() => setView('en')}>English</button>
-          <button className={view === 'jp' ? 'on' : ''} onClick={() => setView('jp')}>日本語</button>
-        </div>
+        {game.oneLanguage ? null : (
+          <div className="seg" role="group" aria-label="Card language">
+            <button className={view === 'en' ? 'on' : ''} onClick={() => setView('en')}>English</button>
+            <button className={view === 'jp' ? 'on' : ''} onClick={() => setView('jp')}>日本語</button>
+          </div>
+        )}
         <LangPicker />
         {authReady ? (
           account ? (
@@ -485,7 +492,7 @@ export default function App({ game }: { game: Game }) {
       <nav className="tabs" aria-label="Sections">
         <button className={mode === 'build' ? 'on' : ''} onClick={() => setMode('build')}>Deck builder</button>
         <button className={mode === 'browse' ? 'on' : ''} onClick={() => setMode('browse')}>Public decks</button>
-        <button className={mode === 'week' ? 'on' : ''} onClick={() => setMode('week')}>This week</button>
+        {game.noSim ? null : <button className={mode === 'week' ? 'on' : ''} onClick={() => setMode('week')}>This week</button>}
         {game.links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
       </nav>
 
@@ -603,7 +610,7 @@ export default function App({ game }: { game: Game }) {
                   <select value={pSort} onChange={(e) => setPSort(e.target.value)}>
                     <option value="newest">Newest</option>
                     <option value="likes">Most liked</option>
-                    <option value="wins">Best win rate</option>
+                    {game.noSim ? null : <option value="wins">Best win rate</option>}
                     <option value="name">Deck name</option>
                     <option value="author">Player</option>
                   </select>
@@ -660,17 +667,17 @@ export default function App({ game }: { game: Game }) {
           <div className={`meter ${legal ? 'ok' : total > DECK_SIZE || overType ? 'over' : ''}`}>
             <div className="meter-row">
               <span className="meter-num">{total}<small>/{DECK_SIZE}</small></span>
-              <span className="meter-status">{status}</span>
+              <span className="meter-status">{status}{game.outside ? ` · ${game.outside[0]} Deck ${beside}/${game.typeLimits[game.outside[0]]}` : ''}</span>
             </div>
             <div className="bar"><i style={{ width: `${Math.min(100, (total / DECK_SIZE) * 100)}%` }} /></div>
           </div>
 
           <div className="actions">
-            <button onClick={saveDeck} disabled={!total || busy}>{busy ? 'Saving' : 'Save'}</button>
-            <button onClick={() => copy(shareUrl(), 'Share link copied')} disabled={!total}>Share link</button>
-            <button onClick={() => copy(textList(), 'Deck list copied')} disabled={!total}>Copy list</button>
-            <button onClick={makePicture} disabled={!total || drawing}>{drawing ? 'Making' : 'Image'}</button>
-            <button onClick={() => total && confirmClear(() => setDeck({}))} disabled={!total}>Clear</button>
+            <button onClick={saveDeck} disabled={!any || busy}>{busy ? 'Saving' : 'Save'}</button>
+            <button onClick={() => copy(shareUrl(), 'Share link copied')} disabled={!any}>Share link</button>
+            <button onClick={() => copy(textList(), 'Deck list copied')} disabled={!any}>Copy list</button>
+            <button onClick={makePicture} disabled={!any || drawing}>{drawing ? 'Making' : 'Image'}</button>
+            <button onClick={() => any && confirmClear(() => setDeck({}))} disabled={!any}>Clear</button>
           </div>
 
           {account ? (
@@ -689,7 +696,7 @@ export default function App({ game }: { game: Game }) {
             </label>
           ) : null}
 
-          {total === 0 ? (
+          {any === 0 ? (
             <p className="empty">Add cards with the + button. {game.rulesLine}</p>
           ) : (
             <>
@@ -739,7 +746,7 @@ export default function App({ game }: { game: Game }) {
                   ))}
                 </dl>
               </div>
-              {deckId ? <DeckResults r={results[deckId]} game={game} /> : null}
+              {deckId && !game.noSim ? <DeckResults r={results[deckId]} game={game} /> : null}
             </>
           )}
 
@@ -798,7 +805,7 @@ export default function App({ game }: { game: Game }) {
             <div className="picture-actions">
               <a className="btn" href={picture.url} download={fileName()}>Download image</a>
               {canShare() ? <button className="btn" onClick={sharePicture}>Share</button> : null}
-              <span>Cards are shown in {view === 'en' ? 'English' : 'Japanese'}. Switch the card language to change this.</span>
+              {game.oneLanguage ? null : <span>Cards are shown in {view === 'en' ? 'English' : 'Japanese'}. Switch the card language to change this.</span>}
             </div>
           </div>
         </div>
@@ -865,10 +872,12 @@ function Detail(p: { game: Game; showCopies: boolean; card: Card; view: View; se
         <button className="x" onClick={p.close} aria-label="Close">×</button>
         <div className="sheet-art">
           <img src={img(c, p.view, true)} alt={c.name} width={600} height={838} />
-          <div className="seg small">
-            <button className={p.view === 'en' ? 'on' : ''} onClick={() => p.setView('en')}>English</button>
-            <button className={p.view === 'jp' ? 'on' : ''} onClick={() => p.setView('jp')}>日本語</button>
-          </div>
+          {p.game.oneLanguage ? null : (
+            <div className="seg small">
+              <button className={p.view === 'en' ? 'on' : ''} onClick={() => p.setView('en')}>English</button>
+              <button className={p.view === 'jp' ? 'on' : ''} onClick={() => p.setView('jp')}>日本語</button>
+            </div>
+          )}
         </div>
         <div className="sheet-body">
           <h2>{c.name}</h2>

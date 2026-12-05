@@ -48,14 +48,14 @@ def build(key):
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{page["title"]} | TakaraDecks</title>
+    <title>{page["title"]} | TCGsimu</title>
     <meta name="description" content="{page["desc"]}" />
     <link rel="canonical" href="{SITE}/{key}" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script src="/i18n/i18n.js"></script>
     <meta name="theme-color" content="#17171a" />
     <meta property="og:type" content="article" />
-    <meta property="og:site_name" content="TakaraDecks" />
+    <meta property="og:site_name" content="TCGsimu" />
     <meta property="og:title" content="{page["title"]}" />
     <meta property="og:description" content="{page["desc"]}" />
     <meta property="og:url" content="{SITE}/{key}" />
@@ -70,7 +70,7 @@ def build(key):
     {extra}
   </head>
   <body>
-    <nav class="games" aria-label="Choose a game"><a href="/"{'' if hv else ' class="on"'}><img src="/logos/horobeat.svg" alt="HORO-BEAT" /></a><a href="/haikyu"{' class="on"' if hv else ''}><img src="/logos/haikyu.svg" alt="Haikyu!! VOBACA!! BREAK" /></a></nav>
+    <nav class="games" aria-label="Choose a game"><a href="/"{'' if hv else ' class="on"'}><img src="/logos/horobeat.svg" alt="HORO-BEAT" /></a><a href="/haikyu"{' class="on"' if hv else ''}><img src="/logos/haikyu.svg" alt="Haikyu!! VOBACA!! BREAK" /></a><a href="/cookierun"><img src="/logos/cookierun.webp" alt="CookieRun: Braverse" /></a></nav>
     <header class="top">
       <a class="brand" href="{'/haikyu' if hv else '/'}"><span class="brand-game">{'HAIKYU!!' if hv else 'HORO-BEAT'}</span><span class="brand-tool">Deck Builder</span></a>
       <nav class="links">{nav}<a class="build" href="{'/haikyu' if hv else '/'}">Build a deck</a><span data-i18n-picker></span></nav>
