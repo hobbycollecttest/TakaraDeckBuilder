@@ -567,6 +567,10 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
   // Events are played back one at a time. `cursor` is how many have been shown.
   const [cursor, setCursor] = useState(0)
   const [speed, setSpeed] = useState(() => store.get('hb.speed', 1))
+  // Preview only: three game boards to choose from.
+  const [board, setBoardState] = useState<string>(() => { try { return new URLSearchParams(location.search).get('board') || localStorage.getItem('td.board') || '1' } catch { return '1' } })
+  const setBoard = (b: string) => { setBoardState(b); try { localStorage.setItem('td.board', b) } catch { /* private window */ } }
+  const [logOpen, setLogOpen] = useState(false)
   const [sound, setSoundOn] = useState(() => store.get('hb.sound', true))
   const [sel, setSel] = useState<number | null>(null)
   const [look, setLook] = useState<string | null>(null)
@@ -939,7 +943,7 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
     : null
 
   return (
-    <main ref={tableRef} className="table" onPointerDown={unlockSound} style={{ '--spd': spd } as React.CSSProperties}>
+    <main ref={tableRef} className={`table ${logOpen ? 'log-open' : ''}`} data-board={board} onPointerDown={unlockSound} style={{ '--spd': spd } as React.CSSProperties}>
       <div className="board">
         <div className="cpu-row">
           {plate(foe)}
@@ -964,6 +968,10 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
             </div>
             {onPay ? <button className="ctl" disabled={busy} onClick={togglePay} aria-pressed={!!manualPay} title="Auto pays Ena for you. Manual lets you tap the Ena you want to use.">Ena pay: {manualPay ? 'Manual' : 'Auto'}</button> : null}
             <button className="ctl" onClick={() => { unlockSound(); setSoundOn(!sound) }} aria-pressed={sound}>Sound {sound ? 'on' : 'off'}</button>
+            <div className="seg board-pick" role="group" aria-label="Board style" data-noi18n>
+              {[['1', 'Classic'], ['2', 'Arena'], ['3', 'Playmat']].map(([b, label]) => <button key={b} className={board === b ? 'on' : ''} onClick={() => setBoard(b)}>{label}</button>)}
+            </div>
+            <button className="ctl log-toggle" onClick={() => setLogOpen(!logOpen)} aria-pressed={logOpen}>Log</button>
             {canFull ? <button className="ctl" onClick={toggleFull}>{isFull ? 'Exit full screen' : 'Full screen'}</button> : null}
           </div>
         </div>
@@ -1056,9 +1064,9 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
         </div>
         {plate(me, bigOpt ? <button className={`endbtn ${bigOpt.i === hint ? 'hint' : ''}`} onClick={() => act(bigOpt.i)}>{bigOpt.t === 'end' ? 'End Summon Phase' : 'Skip Ena Charge'}</button> : null)}
         <div className={`hand ${v.ps[me].hand.length > 8 ? 'packed' : v.ps[me].hand.length > 6 ? 'snug' : ''}`}>
-          {v.ps[me].hand.map((u) => {
+          {v.ps[me].hand.map((u, i) => {
             return (
-              <span key={u} className="hslot" data-uid={u} data-side={me}>
+              <span key={u} className="hslot" data-uid={u} data-side={me} style={{ '--i': i, '--n': v.ps[me].hand.length } as React.CSSProperties}>
                 <button
                   className={`hand-card ${cardOpts(u).length ? 'can' : ''} ${chosen === u ? 'sel' : ''} ${dragging === u ? 'lifted' : ''} ${hintOpt?.uid === u && chosen !== u ? 'hint' : ''}`}
                   onClick={() => pickCard(u)}

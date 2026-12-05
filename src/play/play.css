@@ -631,3 +631,73 @@ button.under:hover, button.under:focus-visible { background: var(--cream); color
 .lobby[data-lob] .lede { display: none; }
 :root .app.play .lobby[data-lob] h1 { margin-top: 10px; }
 @media (min-width: 1321px) { .app.play:not(.in-match):has(.lobby[data-lob]) > .top { position: absolute; } }
+
+/* ================= Preview: three game boards ================= */
+.log-toggle { display: none; }
+.board-pick button { padding: 4px 10px; }
+
+/* Shared by the two new boards: the hand is held as a fan */
+.table:is([data-board='2'], [data-board='3']) .hand .hslot { --o: calc(var(--i) - (var(--n) - 1) / 2); transform-origin: 50% 120%; transform: rotate(calc(var(--o) * 3deg)) translateY(calc(var(--o) * var(--o) * 1.6px)); }
+.table:is([data-board='2'], [data-board='3']) .hand { padding-top: 34px; }
+
+/* ----- 2 Arena: the whole screen is the board. Five lanes run up the middle, the log slides in when you want it. */
+.table[data-board='2'] { grid-template-columns: minmax(0, 1fr); --cw: min(calc((100vw - 150px) / 7.6), calc((100vh - 350px) / 4.05 * 0.716), 180px); --edge: rgba(255, 255, 255, 0.14); --mute: #c7b9b6; --f2: 'Bricolage Grotesque', var(--sans); }
+.table[data-board='2'] .board { padding: 8px 26px 0; background: radial-gradient(1100px 620px at 50% 46%, #7d1c16 0%, #3a0e0b 55%, #170504 100%); }
+.table[data-board='2'] .mat { padding: 6px 0; background: none; border: 0; box-shadow: none; }
+.table[data-board='2'] .embers { display: none; }
+.table[data-board='2'] .lines { grid-template-columns: repeat(5, var(--cw)); justify-content: center; gap: 26px; }
+.table[data-board='2'] .cell { border-radius: 16px; outline: 0; background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.09); }
+.table[data-board='2'] .lines.theirs .cell { background: linear-gradient(0deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)); }
+.table[data-board='2'] .cell .card { border-radius: 12px; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.6); }
+.table[data-board='2'] .cell.fight { outline: 3px solid #ffd23f; box-shadow: 0 0 40px rgba(255, 210, 63, 0.5); }
+.table[data-board='2'] .slot { font: 800 46px/1 var(--f2); color: rgba(255, 255, 255, 0.13); }
+.table[data-board='2'] .mid { grid-template-columns: repeat(5, var(--cw)); justify-content: center; gap: 26px; margin: 10px calc(var(--zw) + 16px); border: 0; font: 800 13px/1 var(--f2); letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, 0.75); }
+.table[data-board='2'] .mid span { justify-self: center; width: var(--cw); padding: 7px 0; border-radius: 999px; background: rgba(0, 0, 0, 0.35); }
+.table[data-board='2'] .mid span.on { background: #ffd23f; color: #111; }
+.table[data-board='2'] .pw { bottom: -13px; min-width: 70px; padding: 4px 12px; border: 0; border-radius: 999px; background: #111; color: #fff; font: 800 16px/1.2 var(--f2); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); }
+.table[data-board='2'] .pw.lead { background: #ffd23f; color: #111; }
+.table[data-board='2'] .zlabel { font: 600 12px/1.3 var(--f2); letter-spacing: 0; text-transform: none; color: var(--mute); }
+.table[data-board='2'] .zlabel b { color: #fff; font-size: 15px; }
+.table[data-board='2'] .zone-ena { border: 0; border-radius: 16px; background: rgba(0, 0, 0, 0.28); padding: 4px 14px; }
+.table[data-board='2'] .plate { width: fit-content; padding: 7px 16px; border-radius: 999px; background: rgba(0, 0, 0, 0.4); }
+.table[data-board='2'] .plate.mine { width: auto; background: none; padding: 0; }
+.table[data-board='2'] .who-name { font: 800 18px/1 var(--f2); letter-spacing: -0.01em; max-width: none; }
+.table[data-board='2'] .plate em { padding: 4px 10px; border-radius: 999px; background: #ffd23f; color: #111; font: 800 11px/1 var(--f2); letter-spacing: 0; text-transform: none; }
+.table[data-board='2'] .plate-stat { font: 600 12px/1 var(--f2); letter-spacing: 0; text-transform: none; }
+.table[data-board='2'] .plate-stat b { color: #fff; }
+.table[data-board='2'] .phasebar { justify-content: center; font: 600 12px/1 var(--f2); letter-spacing: 0; text-transform: none; }
+.table[data-board='2'] .phasebar ol { gap: 6px; border: 0; }
+.table[data-board='2'] .phasebar li { padding: 7px 14px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, 0.3); }
+.table[data-board='2'] .phasebar li.on { background: #fff; color: #111; box-shadow: none; font-weight: 800; }
+.table[data-board='2'] .ctl, .table[data-board='2'] .seg { border: 0; border-radius: 999px; background: rgba(0, 0, 0, 0.35); font-family: var(--f2); letter-spacing: 0; overflow: hidden; }
+.table[data-board='2'] .ctl { padding: 6px 12px; }
+.table[data-board='2'] .seg button.on { background: #fff; color: #111; border-radius: 999px; }
+.table[data-board='2'] .log-toggle { display: inline-block; }
+.table[data-board='2'] .prompt { bottom: 12px; width: min(980px, 100%); margin: auto auto 12px; padding: 14px 22px; border: 0; border-radius: 24px; background: rgba(12, 10, 10, 0.94); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55); font-family: var(--f2); }
+.table[data-board='2'] .btn { padding: 11px 22px; border: 0; border-radius: 999px; background: #fff; color: #111; font: 800 15px var(--f2); }
+.table[data-board='2'] .btn:hover { background: #ffd23f; color: #111; }
+.table[data-board='2'] .ghost { border-radius: 999px; border-color: rgba(255, 255, 255, 0.4); font-family: var(--f2); padding: 9px 18px; }
+.table[data-board='2'] .endbtn { padding: 14px 28px; border: 0; background: #ffd23f; color: #111; font: 800 16px/1 var(--f2); letter-spacing: 0; text-transform: none; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35); }
+.table[data-board='2'] .battle-pop { border: 0; border-radius: 24px; background: rgba(12, 10, 10, 0.97); box-shadow: 0 0 0 3px #ffd23f, 0 20px 50px rgba(0, 0, 0, 0.7); font-family: var(--f2); }
+.table[data-board='2'] .side { position: fixed; z-index: 40; top: 52px; right: 0; bottom: 0; width: 330px; transform: translateX(100%); transition: transform 0.2s ease; box-shadow: -20px 0 40px rgba(0, 0, 0, 0.5); }
+.table[data-board='2'].log-open .side { transform: none; }
+.table[data-board='2'] .peek { position: fixed; z-index: 41; top: 110px; right: 18px; width: 270px; padding: 14px; border: 0; border-radius: 20px; background: rgba(12, 10, 10, 0.95); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6); pointer-events: none; display: none; }
+.table[data-board='2'] .peek:has(img) { display: block; }
+.table[data-board='2'].log-open .peek { position: static; width: auto; border-radius: 0; box-shadow: none; display: block; }
+.table[data-board='2'] .peek img { width: 100%; border-radius: 12px; }
+.table[data-board='2'] .peek h3 { font: 800 17px/1.2 var(--f2); }
+
+/* ----- 3 Playmat: the board is a mat lying on a table, seen from your seat */
+.table[data-board='3'] { --cw: min(calc((100vw - 470px) / 6.9), calc((100vh - 330px) / 3.8 * 0.716), 160px); }
+.table[data-board='3'] .board { background: radial-gradient(1000px 600px at 50% 40%, #3a2716, #150d07 75%); perspective: 1500px; }
+.table[data-board='3'] .mat { margin: 0 auto; width: 96%; padding: 14px 18px 18px; border: 3px solid #c9a55a; border-radius: 22px; background: radial-gradient(900px 420px at 50% 50%, #8a1f18, #4a120d 70%, #2c0a07); box-shadow: 0 0 0 6px #2a160b, 0 40px 60px rgba(0, 0, 0, 0.7); transform: rotateX(17deg); transform-origin: 50% 100%; }
+.table[data-board='3'] .cell { border-radius: 9px; outline: 2px solid rgba(233, 200, 119, 0.45); background: rgba(0, 0, 0, 0.22); }
+.table[data-board='3'] .cell .card { box-shadow: 0 9px 14px rgba(0, 0, 0, 0.7); }
+.table[data-board='3'] .zone-ena { border-radius: 9px; border: 2px solid rgba(233, 200, 119, 0.3); background: rgba(0, 0, 0, 0.2); }
+.table[data-board='3'] .mid { color: #f3dfae; border-color: rgba(233, 200, 119, 0.5); }
+.table[data-board='3'] :is(.battle-pop, .banner, .flash-card, .star-entry, .emote-bubble) { transform-origin: 50% 50%; rotate: x -17deg; }
+.table[data-board='3'] .hand { position: relative; z-index: 6; margin-top: -26px; }
+.table[data-board='3'] .cpu-row { position: relative; z-index: 2; }
+@media (max-width: 900px) { .board-pick { display: none; } }
+.table[data-board='2'] .cpu-row { align-items: center; overflow: visible; height: auto; min-height: 44px; }
+.table[data-board='2'] .cpu-hand { margin-top: calc(var(--ch) * -0.42); }
