@@ -48,7 +48,6 @@ const game: Game = {
   outside: ['Extra'],
   oneLanguage: true,
   noSim: true,
-  remotePics: true,
   rulesLine: 'A deck is exactly 60 cards, with up to 4 copies of the same card number and at most 16 FLIP cards. An Extra Deck of up to 6 Extra cards sits beside it.',
   types: TYPES,
   filters: [
@@ -79,6 +78,7 @@ const game: Game = {
   search: (c) => `${c.name} ${c.no} ${h(c).text} ${c.type} ${h(c).color}`,
   // Official card pictures, served by Devsisters.
   img: (c) => `https://cookierunbraverse.com/data/en_storage/${h(c).pic}.webp`,
+  deckPic: (c) => `/api/pic?id=${h(c).pic}`,
   facts: (c0) => {
     const c = h(c0)
     return [['Type', c.type], ['Color', c.color], ['Level', c.lv], ['HP', c.hp], ['Set', c.set], ['Number', `${c.no} ${c.rarity}`]]

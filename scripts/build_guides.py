@@ -2,7 +2,7 @@
 Run from the repo root:  python3 scripts/build_guides.py"""
 import html, json, re
 
-SITE = 'https://takaradecks.vercel.app'
+SITE = 'https://tcgsimu.vercel.app'
 PAGES = {
     'how-to-play': dict(title='How to Play HORO-BEAT', nav='How to play',
                         desc='Learn HORO-BEAT in twelve steps: deck, battlefield, setup, rounds, Ena, battles, damage, Triggers, Waza and Overbeat.'),
