@@ -17,8 +17,8 @@ const PHASES = ['Active', 'Draw', 'Support', 'Main', 'End']
 const COLOR: Record<string, string> = { R: 'Red', Y: 'Yellow', G: 'Green', B: 'Blue', P: 'Purple', K: 'Black', N: 'Any color' }
 const TITLE: Record<string, string> = { mulligan: 'Keep this hand?', flip: 'FLIP revealed!', trap: 'Trap step', order: 'Choose the order', look: 'Look at these cards', take: 'Choose cards', discard: 'Choose cards', target: 'Choose a target', refresh: 'Refresh', draw: 'Draw cards' }
 // How long each step of the playback stays on screen, and the sound it makes.
-const HOLD: Record<string, number> = { turn: 1100, draw: 160, draw1: 190, hp: 520, attack: 720, damage: 300, heal: 600, play: 650, support: 600, stage: 650, item: 1300, effect: 1300, trap: 1400, flip: 1300, block: 1200, faint: 800, victory: 500, note: 280 }
-const SOUND: Record<string, string> = { turn: 'turn', draw1: 'draw', attack: 'attack', hp: 'hit', heal: 'heal', play: 'place', support: 'place', stage: 'place', item: 'effect', effect: 'effect', trap: 'trap', flip: 'flip', block: 'block', faint: 'faint', discard: 'discard', trashed: 'discard', equip: 'place', reveal: 'flip', recover: 'draw' }
+const HOLD: Record<string, number> = { turn: 1100, draw: 160, draw1: 190, hp: 330, attack: 720, damage: 620, heal: 600, play: 650, support: 600, stage: 650, item: 1300, effect: 1300, trap: 1400, flip: 1300, block: 1200, faint: 800, victory: 500, note: 280 }
+const SOUND: Record<string, string> = { turn: 'turn', draw1: 'draw', attack: 'attack', damage: 'hit', hp: 'discard', heal: 'heal', play: 'place', support: 'place', stage: 'place', item: 'effect', effect: 'effect', trap: 'trap', flip: 'flip', block: 'block', faint: 'faint', discard: 'discard', trashed: 'discard', equip: 'place', reveal: 'flip', recover: 'draw' }
 const BANNER: Record<string, string> = { item: 'Item played', effect: 'Effect triggered', trap: 'Trap!', flip: 'FLIP!', block: 'Blocked!', stage: 'Stage placed' }
 type Item = { label: ReactNode; run?: () => void }
 type Menu = { x: number; y: number; title: string; cardId: string; items: Item[] }
@@ -250,7 +250,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const endIdx = loose.find(({ o }) => o.t === 'end')
 
   // What the step on screen does to one card: the attacker leans in, a damaged Cookie shakes, a healed one glows.
-  const fxOf = (uid: number) => (!frame || frame.uid !== uid ? '' : frame.t === 'attack' ? 'lunge' : frame.t === 'damage' || frame.t === 'hp' ? 'struck' : frame.t === 'heal' ? 'mended' : frame.t === 'block' ? 'guard' : ['play', 'support', 'stage'].includes(frame.t) ? 'landed' : '')
+  const fxOf = (uid: number) => (!frame || frame.uid !== uid ? '' : frame.t === 'attack' ? 'lunge' : frame.t === 'damage' ? 'struck' : frame.t === 'heal' ? 'mended' : frame.t === 'block' ? 'guard' : ['play', 'support', 'stage'].includes(frame.t) ? 'landed' : '')
   const face = (uid: number, cls = '', eager = false) => (
     <img key={uid} data-uid={uid} className={`cd ${cls} ${hot(uid) ? 'hot' : ''} ${drag?.uid === uid ? 'lifted' : ''} ${fxOf(uid)}`} src={pic(id(uid))} alt={name(uid)} draggable={false} loading={eager ? 'eager' : 'lazy'} onPointerDown={(e) => grab(uid, e)} onClick={(e) => { e.stopPropagation(); click(uid, e) }} onMouseEnter={() => setZoom(id(uid))} onMouseLeave={() => setZoom(null)} />
   )
@@ -355,7 +355,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
         fly.id = 'strike'
       }
     }
-    if ((frame.t === 'hp' || frame.t === 'heal') && frame.uid != null && frame.n) { const at = mid(frame.uid, `[data-hp="${frame.uid}"]`) ?? mid(frame.uid); if (at) next.float = { ...at, text: `${frame.t === 'heal' ? '+' : '-'}${frame.n}`, good: frame.t === 'heal', k: m.events.length + queue.current.length * 1000 + Date.now() } }
+    if ((frame.t === 'damage' || frame.t === 'heal') && frame.uid != null && frame.n) { const at = mid(frame.uid, `[data-hp="${frame.uid}"]`) ?? mid(frame.uid); if (at) next.float = { ...at, text: `${frame.t === 'heal' ? '+' : '-'}${frame.n}`, good: frame.t === 'heal', k: m.events.length + queue.current.length * 1000 + Date.now() } }
     setMarks(next)
   }, [frame, clash]) // eslint-disable-line react-hooks/exhaustive-deps
 
