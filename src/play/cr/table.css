@@ -345,3 +345,5 @@
 .crt .trapbox .strip .cd { width: 70px; }
 @keyframes crt-turned { 0% { transform: rotateY(90deg) scale(1.1); filter: brightness(2); } 60% { transform: rotateY(0) scale(1.35); filter: brightness(1.3); } 100% { transform: rotateY(0) scale(1.25); filter: none; } }
 .crt .cd.tiny.turned { animation: crt-turned 0.4s ease-out forwards; z-index: 5; }
+.crt .fxcard { cursor: default; }
+.crt .fxcard .dbtn { margin-top: 12px; }
