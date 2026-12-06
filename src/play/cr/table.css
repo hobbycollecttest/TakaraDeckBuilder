@@ -68,7 +68,7 @@
 .crt .battle { position: relative; display: flex; justify-content: center; gap: calc(var(--u) * 0.3); padding: 4px calc(var(--u) * 0.2) calc(var(--u) * 0.2); border-radius: calc(var(--u) * 0.14); border: 1.5px solid transparent; }
 .crt .cookie { display: flex; gap: 4px; }
 .crt .cz { min-width: calc(var(--ch) * 0.92); }
-.crt .cz.rested .cd, .crt .pilez.rested .cd { transform: rotate(90deg) scale(0.86); filter: brightness(0.7); }
+.crt .cz.rested .cd, .crt .pilez.rested .cd { transform: rotate(90deg) scale(0.86); }
 .crt .cz.fighting { border-color: #ff6a55; box-shadow: 0 0 22px rgba(255, 106, 85, 0.6); }
 .crt .cz em { position: absolute; bottom: 14%; padding: 1px 7px; border-radius: 999px; background: rgba(0, 0, 0, 0.8); font-weight: 700; font-size: max(8px, calc(var(--u) * 0.14)); font-style: normal; }
 .crt .cz .eq { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); max-width: 120%; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--gold); background: #2a1640; font-size: 10px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -143,7 +143,7 @@
 /* choosing which support cards to rest */
 .crt .payhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
 .crt .costchip { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; padding: 5px 10px; border-radius: 9px; background: rgba(255, 255, 255, 0.08); }
-.crt .paylist { display: grid; gap: 8px; max-height: 46vh; overflow-y: auto; margin-bottom: 12px; }
+.crt .paylist { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 46vh; overflow-y: auto; margin-bottom: 12px; }
 .crt .payrow { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 8px 14px 8px 8px; border-radius: 14px; border: 1.5px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.03); text-align: left; }
 .crt .payrow .cd { width: 46px; }
 .crt .payrow span { display: grid; gap: 3px; }
@@ -195,3 +195,16 @@
 }
 @media (prefers-reduced-motion: reduce) { .crt * { transition: none !important; } }
 .crt h2, .crt h3, .crt p, .crt b { text-transform: none; letter-spacing: 0; }
+
+/* the opening hand: two rows of three */
+.crt .dlg.six { width: min(760px, 100%); }
+.crt .dlg.six .cards { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; }
+.crt .dlg.pay { width: min(760px, 100%); }
+/* dragging a card */
+.crt .myhand .cd, .crt .pside.mine .cz .cd { touch-action: none; }
+.crt .cd.lifted { opacity: 0.25; }
+.crt .ghost { position: fixed; z-index: 40; width: calc(var(--u) * 1.25); border-radius: 6px; transform: translate(-50%, -50%) rotate(4deg); pointer-events: none; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7); }
+.crt .pside.droppable { outline: 2px dashed rgba(255, 210, 87, 0.7); outline-offset: 4px; border-radius: calc(var(--u) * 0.2); }
+.crt.dragging { cursor: grabbing; user-select: none; }
+.crt.dragging .myhand span:hover { transform: rotate(calc(var(--i) * 2.2deg)) translateY(calc(var(--i) * var(--i) * 0.9px)); }
+@media (max-width: 900px) { .crt .paylist { grid-template-columns: 1fr; } }

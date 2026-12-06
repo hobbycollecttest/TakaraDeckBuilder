@@ -1,7 +1,7 @@
 // CookieRun: Braverse table. A playmat laid out like the official one: every zone has its place and a counter,
 // the phase tracker says where the turn is, and one line says what to do. Everything is done by clicking:
 // a card opens a small menu beside it, costs are paid by choosing the support cards to rest.
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { DEFS, Match, isCookie, type Cookie, type Opt, type Req, type Setup, type Side } from '../../sim/cr/engine'
 import { cpuChoice, type Level } from '../../sim/cr/ai'
 import { store } from '../../game'
@@ -37,6 +37,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const [look, setLook] = useState<string | null>(null)
   const [peek, setPeek] = useState(false)
   const [paid, setPaid] = useState<number[]>([])
+  const [drag, setDrag] = useState<{ uid: number; x: number; y: number } | null>(null)
+  const dragged = useRef(false)
   const [autoPay, setAutoPay] = useState(() => store.get('cookierun.autopay', false))
   const [logOpen, setLogOpen] = useState(() => window.innerWidth > 900)
   const logRef = useRef<HTMLOListElement>(null)
@@ -85,9 +87,9 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const isMain = mine?.kind === 'main'
   const isPay = mine?.kind === 'pay'
   // A choice is made on the mat when every card in it can be seen there. Otherwise the cards are laid out in a dialog.
-  const onBoard = !!mine && !isPay && mine.kind !== 'mulligan' && cardOpts.length > 0 && (isMain || cardOpts.every(({ o }) => onMat(o.uid!)))
+  const onBoard = !!mine && !isPay && mine.kind !== 'mulligan' && (isMain || (cardOpts.length > 0 && cardOpts.every(({ o }) => onMat(o.uid!))))
   const inDialog = !!mine && !onBoard && !isPay
-  const withMenu = isMain || mine?.kind === 'support'
+  const withMenu = isMain || ['support', 'start', 'replace'].includes(mine?.kind || '')
   const optsFor = (uid: number) => (onBoard ? all.filter(({ o }) => o.uid === uid) : [])
   const hot = (uid: number) => (aim ? aim.picks.some((k) => k.target === uid) : optsFor(uid).length > 0)
   const energy = (uid: number, a: number) => { const c = m.rl(uid).attacks[a].costs.find((k) => k.k === 'energy'); return c && c.k === 'energy' ? [...c.c].map((l) => `[${l}]`).join('') : '' }
@@ -104,13 +106,41 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
         const at = m.rl(uid).attacks[o.a!]
         out.push({ label: <>Attack{at.name ? `: ${at.name}` : ''} ({m.damage(uid, o.a!, o.target!)}) <small><Rich text={energy(uid, o.a!)} /></small></>, run: () => { setMenu(null); setAim({ uid, picks }) } })
       } else {
-        const text = o.t === 'skill' ? `Use skill: ${m.rl(uid).skills[o.a!].text.replace(/^(\[[^\]]+\]\s*)+/, '')}` : mine?.kind === 'support' ? 'Place as support' : o.t === 'play' ? 'Play' : o.label
+        const text = o.t === 'skill' ? `Use skill: ${m.rl(uid).skills[o.a!].text.replace(/^(\[[^\]]+\]\s*)+/, '')}` : mine?.kind === 'support' ? 'Place as support' : mine?.kind === 'start' ? 'Start with this Cookie' : mine?.kind === 'replace' ? 'Play to battle' : o.t === 'play' ? 'Play' : o.label
         out.push({ label: <Rich text={text} />, run: () => start(i) })
       }
     }
     return out
   }
+  // Dragging does the same as the menu: a hand card onto your side of the mat plays it, a Cookie onto an enemy Cookie attacks it.
+  const drop = (uid: number, x: number, y: number) => {
+    const zone = (document.elementFromPoint(x, y) as HTMLElement | null)?.closest<HTMLElement>('[data-drop]')?.dataset.drop
+    if (!zone) return
+    const os = optsFor(uid)
+    const hits = zone.startsWith('c:') ? os.filter((k) => k.o.t === 'attack' && k.o.target === +zone.slice(2)) : zone === 'mine' ? os.filter((k) => k.o.t !== 'attack') : []
+    if (hits.length === 1) start(hits[0].i)
+    else if (hits.length > 1) setMenu({ x, y, title: name(uid), cardId: id(uid), items: hits.map(({ o, i }) => ({ label: o.t === 'attack' ? <>Attack{m.rl(uid).attacks[o.a!].name ? `: ${m.rl(uid).attacks[o.a!].name}` : ''} ({m.damage(uid, o.a!, o.target!)}) <small><Rich text={energy(uid, o.a!)} /></small></> : <Rich text={o.t === 'skill' ? `Use skill: ${m.rl(uid).skills[o.a!].text}` : o.label} />, run: () => start(i) })) })
+  }
+  const grab = (uid: number, e: RPointerEvent) => {
+    if (e.button !== 0 || aim || !optsFor(uid).length || !(P.hand.includes(uid) || m.find(uid)?.p === me)) return
+    const sx = e.clientX, sy = e.clientY
+    let on = false
+    const move = (ev: PointerEvent) => {
+      if (!on && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 10) return
+      on = true; dragged.current = true
+      setDrag({ uid, x: ev.clientX, y: ev.clientY })
+    }
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up)
+      if (!on) return
+      setDrag(null)
+      if (ev.type === 'pointerup') drop(uid, ev.clientX, ev.clientY)
+      setTimeout(() => { dragged.current = false }, 0)
+    }
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up)
+  }
   const click = (uid: number, e: MouseEvent) => {
+    if (dragged.current) return
     if (aim) { const k = aim.picks.find((x) => x.target === uid); if (k) start(k.i); return }
     const os = optsFor(uid)
     if (!os.length) { setRead(id(uid)); return }
@@ -123,7 +153,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const endIdx = loose.find(({ o }) => o.t === 'end')
 
   const Face = ({ uid, cls = '' }: { uid: number; cls?: string }) => (
-    <img className={`cd ${cls} ${hot(uid) ? 'hot' : ''}`} src={pic(id(uid))} alt={name(uid)} draggable={false} loading="lazy" onClick={(e) => { e.stopPropagation(); click(uid, e) }} onMouseEnter={() => setZoom(id(uid))} onMouseLeave={() => setZoom(null)} />
+    <img className={`cd ${cls} ${hot(uid) ? 'hot' : ''} ${drag?.uid === uid ? 'lifted' : ''}`} src={pic(id(uid))} alt={name(uid)} draggable={false} loading="lazy" onPointerDown={(e) => grab(uid, e)} onClick={(e) => { e.stopPropagation(); click(uid, e) }} onMouseEnter={() => setZoom(id(uid))} onMouseLeave={() => setZoom(null)} />
   )
   const Count = ({ k, v }: { k: string; v: ReactNode }) => <div className="cnt"><span>{k}</span><b>{v}</b></div>
 
@@ -131,7 +161,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     const hp = <div className="zn hpz"><label>HP</label>{c ? <><div className="hpp">{c.hp.slice(0, 8).map((h, i) => (h.up ? <img key={i} className="cd tiny" src={pic(id(h.uid))} alt="" style={{ top: i * 4 }} /> : <i key={i} className="cback" style={{ top: i * 4 }} />))}</div><div className="heart">{c.hp.length}</div></> : null}</div>
     const fighting = !!c && !!m.fight && (m.fight.att === c.uid || m.fight.target === c.uid)
     const card = (
-      <div className={`zn cz ${c?.rested ? 'rested' : ''} ${fighting ? 'fighting' : ''}`}>
+      <div className={`zn cz ${c?.rested ? 'rested' : ''} ${fighting ? 'fighting' : ''} ${c && drag && optsFor(drag.uid).some((k) => k.o.t === 'attack' && k.o.target === c.uid) ? 'lit' : ''}`} data-drop={c ? `c:${c.uid}` : undefined}>
         {c ? <><Face uid={c.uid} />{c.rested ? <em>Rested</em> : null}{c.equip ? <button className="eq" onClick={() => setRead(id(c.equip!.uid))}>{name(c.equip.uid)}</button> : null}</> : null}
       </div>
     )
@@ -145,7 +175,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     const openBrk = () => setPile({ title: `${who} break area (LV.${lv} of 10)`, uids: [...S.brk] })
     const openTrash = () => setPile({ title: `${who} trash`, uids: [...S.trash].reverse() })
     return (
-      <section className={`pside ${p === me ? 'mine' : 'opp'}`}>
+      <section className={`pside ${p === me ? 'mine' : 'opp'} ${p === me && drag && optsFor(drag.uid).some((k) => k.o.t !== 'attack') ? 'droppable' : ''}`} data-drop={p === me ? 'mine' : undefined}>
         <button className="zn zbrk" style={{ gridArea: 'brk' }} onClick={openBrk} title="See the cards in the break area">
           <label>Break area</label>
           <div className="fan">{S.brk.slice(-12).map((u) => <img key={u} className="cd small" src={pic(id(u))} alt={name(u)} loading="lazy" onMouseEnter={() => setZoom(id(u))} onMouseLeave={() => setZoom(null)} />)}</div>
@@ -206,7 +236,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     const tiles = single ? [] : cardOpts
     return (
       <div className="veil">
-        <div className={`dlg ${single ? 'one' : big ? 'wide' : ''}`}>
+        <div className={`dlg ${mine.kind === 'mulligan' ? 'six' : single ? 'one' : big ? 'wide' : ''}`}>
           <h2>{TITLE[mine.kind] || 'Your decision'}</h2>
           <p><Rich text={mine.text} /></p>
           {mine.kind === 'mulligan' ? <p className="note">{m.s.first === me ? 'You go first: you skip your first draw and cannot attack on your first turn.' : 'You go second: you may attack on your first turn.'}</p> : null}
@@ -227,7 +257,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
           <div className="btns">
             {single ? <button className="dbtn" onClick={() => act(cardOpts[0].i)}>{cardOpts[0].o.label}</button> : null}
             {plain.map(({ o, i }) => <button key={i} className={`dbtn ${single || ['none', 'no', 'redraw'].includes(o.t) ? 'alt' : ''}`} onClick={() => act(i)}>{o.label}</button>)}
-            {mine.kind !== 'mulligan' ? <button className="dbtn alt see" onClick={() => setPeek(true)}>View board</button> : null}
+            <button className="dbtn alt see" onClick={() => setPeek(true)}>View board</button>
           </div>
         </div>
       </div>
@@ -267,6 +297,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
           <p className="phint">{paid.length < need ? `Choose ${need - paid.length} more.` : way < 0 ? 'These cards cannot pay this cost. The colors must match.' : 'Ready to pay.'}</p>
           <div className="btns">
             {anchor.current != null ? <button className="dbtn alt" onClick={rewind}>Cancel</button> : null}
+            <button className="dbtn alt" onClick={() => setPeek(true)}>View board</button>
             <button className="dbtn alt see" onClick={() => setPaid(mine.opts[0].uids!)}>Auto-select</button>
             <button className="dbtn" disabled={way < 0} onClick={() => act(way)}>Confirm payment</button>
           </div>
@@ -276,7 +307,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   }
 
   return (
-    <main className={`crt ${aim || (onBoard && !isMain && mine?.kind !== 'support') ? 'picking' : ''}`}>
+    <main className={`crt ${drag ? 'dragging' : ''} ${aim || (onBoard && !isMain && mine?.kind !== 'support') ? 'picking' : ''}`}>
       <header className="crt-top">
         <div className="vs"><span>CPU's hand</span><div className="backs">{m.P(1).hand.slice(0, 10).map((u) => <i key={u} className="cback" />)}</div><b>{m.P(1).hand.length}</b></div>
         <div className="track">
@@ -289,7 +320,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
         </div>
       </header>
       {peek ? (
-        <div className="say on"><span>You are looking at the board.</span><button className="tbtn" onClick={() => setPeek(false)}>Back to your decision</button></div>
+        <div className="say on"><span>You are looking at the board.</span><button className="tbtn" onClick={() => setPeek(false)}>{over ? 'Back to the result' : 'Back to your decision'}</button></div>
       ) : line || (loose.length && !isMain) ? (
         <div className="say on">
           <span><Rich text={line} /></span>
@@ -358,12 +389,14 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
         </div>
       ) : null}
 
-      {over ? (
+      {drag ? <img className="ghost" src={pic(id(drag.uid))} alt="" style={{ left: drag.x, top: drag.y }} /> : null}
+
+      {over && !peek ? (
         <div className="veil">
           <div className="dlg">
             <h2>{m.s.winner === me ? 'You win!' : 'CPU wins'}</h2>
             <p>{m.s.reason}</p>
-            <div className="btns"><button className="dbtn" onClick={onAgain}>Play again</button><button className="dbtn alt" onClick={onMenu}>Back to menu</button></div>
+            <div className="btns"><button className="dbtn" onClick={onAgain}>Play again</button><button className="dbtn alt" onClick={onMenu}>Back to menu</button><button className="dbtn alt see" onClick={() => setPeek(true)}>View board</button></div>
           </div>
         </div>
       ) : null}
