@@ -5,7 +5,7 @@ import { LEVELS, type Level } from '../../sim/cr/ai'
 import Table, { type Save } from './Table'
 import { STARTERS, expandDeck } from '../../sim/cr/decks'
 import { authReady, currentAccount } from '../../auth'
-import { listDecks, listPublicDecks, type CloudDeck, type PublicDeck } from '../../cloud'
+import { listDecks, listPublicDecks, listReports, markReport, type CloudDeck, type PublicDeck, type Report } from '../../cloud'
 import AccountChip from '../../AccountChip'
 import { LangPicker } from '../../LangPicker'
 import { GamesBar, SiteMenu, store } from '../../game'
@@ -39,7 +39,19 @@ export default function CRPlay() {
   })
   const [playing, setPlaying] = useState(false)
   const [matchId, setMatchId] = useState(0)
-  const keep = (s: Save | null) => { store.set(SAVE_KEY, s); setSave(s) }
+  // A match opened from a problem report is looked at without touching the player's own saved match.
+  const [borrowed, setBorrowed] = useState(false)
+  const keep = (s: Save | null) => { if (!borrowed) store.set(SAVE_KEY, s); setSave(s) }
+  const giveBack = () => {
+    if (borrowed) { const s = store.get<Save | null>(SAVE_KEY, null); setSave(s && s.v === SAVE_VERSION ? s : null); setBorrowed(false) }
+    setPlaying(false)
+  }
+  const openReport = (r: Report) => {
+    setBorrowed(true)
+    setSave({ v: SAVE_VERSION, setup: r.match.setup as Save['setup'], answers: r.match.answers, level: (LEVELS.find((l) => l.id === r.match.level)?.id || 'normal') as Level })
+    setMatchId((n) => n + 1)
+    setPlaying(true)
+  }
   const start = (mine: string[], theirs: string[], level: Level, extra: string[] = [], cpuExtra: string[] = []) => {
     keep({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [mine, theirs], extras: [extra, cpuExtra], names: ['You', 'CPU'], manualPay: [true, false] }, answers: [], level })
     setMatchId((n) => n + 1)
@@ -59,17 +71,21 @@ export default function CRPlay() {
       </header>
       {inMatch ? null : <SiteMenu game="cookierun" current="/cookierun/play" />}
       {inMatch ? (
-        <Table key={matchId} save={save!} onSave={keep} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level, save!.setup.extras?.[0], save!.setup.extras?.[1])} onMenu={() => { keep(null); setPlaying(false) }} onLeave={() => setPlaying(false)} />
+        <Table key={matchId} save={save!} onSave={keep} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level, save!.setup.extras?.[0], save!.setup.extras?.[1])} onMenu={() => { if (borrowed) giveBack(); else { keep(null); setPlaying(false) } }} onLeave={giveBack} />
       ) : (
-        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} />
+        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} />
       )}
     </div>
   )
 }
 
-function Lobby({ save, onResume, onStart }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void }) {
+function Lobby({ save, onResume, onStart, onReport }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void; onReport: (r: Report) => void }) {
   const [account, setAccount] = useState<CloudDeck[]>([])
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
+  // Problem reports, for the site owner only. Null means this account is not an admin, so nothing is shown.
+  const [reports, setReports] = useState<Report[] | null>(null)
+  const [older, setOlder] = useState(false)
+  const mark = (r: Report, done: boolean) => { setReports((list) => (list || []).map((x) => (x.id === r.id ? { ...x, done } : x))); markReport(r.id, done).catch(() => {}) }
   useEffect(() => {
     if (!authReady) return
     let live = true
@@ -77,6 +93,7 @@ function Lobby({ save, onResume, onStart }: { save: Save | null; onResume: () =>
       if (!live) return
       setSignedIn(!!a)
       if (a) listDecks('cookierun').then((r) => { if (live) setAccount(r.decks) }).catch(() => {})
+      if (a) listReports().then((r) => { if (live && r.admin) setReports(r.reports || []) }).catch(() => {})
     }).catch(() => {})
     return () => { live = false }
   }, [])
@@ -148,6 +165,22 @@ function Lobby({ save, onResume, onStart }: { save: Save | null; onResume: () =>
           </section>
         </div>
       </div>
+      {reports ? (
+        <section className="reports">
+          <h2>Problem reports <small>{reports.filter((r) => !r.done).length} new</small></h2>
+          {reports.filter((r) => older || !r.done).filter((r) => r.game === 'cookierun').map((r) => (
+            <article key={r.id} className={r.done ? 'done' : ''}>
+              <header><b>Report {r.id}</b><span>{new Date(r.createdAt).toLocaleString()}</span>{r.match.turn != null ? <span>Turn {r.match.turn}</span> : null}{r.done ? <span>Handled</span> : null}</header>
+              <p>{r.note}</p>
+              {r.match.waiting ? <p className="fine">The game was asking: {r.match.waiting.text}</p> : null}
+              {r.match.lastLog?.length ? <details><summary>Last lines of the game log</summary><ol>{r.match.lastLog.map((l, i) => <li key={i}>{l}</li>)}</ol></details> : null}
+              <div className="acts"><button className="btn" onClick={() => onReport(r)}>Open this match</button><button className="ghost" onClick={() => mark(r, !r.done)}>{r.done ? 'Mark as new again' : 'Mark as handled'}</button></div>
+            </article>
+          ))}
+          {!reports.some((r) => !r.done) ? <p className="fine">No new reports.</p> : null}
+          {reports.some((r) => r.done) ? <button className="ghost" onClick={() => setOlder(!older)}>{older ? 'Hide handled reports' : `Show handled reports (${reports.filter((r) => r.done).length})`}</button> : null}
+        </section>
+      ) : null}
     </main>
   )
 }

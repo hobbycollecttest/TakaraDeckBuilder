@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { cleanLabel, gameOf, sql, withTable } from '../lib/server.js'
+import { cleanLabel, gameOf, isAdmin, signedIn, sql, withTable } from '../lib/server.js'
 
 // A player reports a problem from the simulator. The report carries what they wrote and the match so far
 // (the setup and the list of choices), which is enough to replay it step by step. No account is needed.
@@ -8,11 +8,29 @@ const MAX_OPEN = 3000
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store')
+  if (!sql) return res.status(503).json({ error: 'Reports are not set up yet.' })
+  // Reading reports and marking them handled is for the site owner only. Everyone else is simply told they are not an admin.
+  if (req.method === 'GET' || req.method === 'PATCH') {
+    const user = await signedIn(req.headers.authorization)
+    if (!isAdmin(user)) return res.status(200).json({ admin: false })
+    try {
+      if (req.method === 'PATCH') {
+        const b = (req.body || {}) as Record<string, unknown>
+        if (!Number.isInteger(b.id) || typeof b.done !== 'boolean') return res.status(400).json({ error: 'Unknown report.' })
+        await withTable(() => sql!`UPDATE takaradecks_reports SET done = ${b.done as boolean} WHERE id = ${b.id as number}`)
+        return res.status(200).json({ admin: true, ok: true })
+      }
+      const rows = await withTable(() => sql!`SELECT id, game, note, match, created_at, done FROM takaradecks_reports ORDER BY done, id DESC LIMIT 200`)
+      return res.status(200).json({ admin: true, reports: rows.map((r) => ({ id: Number(r.id), game: r.game, note: r.note, match: r.match, createdAt: r.created_at, done: r.done })) })
+    } catch (err) {
+      console.error(err)
+      return res.status(500).json({ error: 'The reports could not be loaded. Please try again.' })
+    }
+  }
   if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST')
+    res.setHeader('Allow', 'GET, POST, PATCH')
     return res.status(405).json({ error: 'Method not allowed' })
   }
-  if (!sql) return res.status(503).json({ error: 'Reports are not set up yet.' })
   const body = (req.body || {}) as Record<string, unknown>
   const game = gameOf(body.game)
   const note = typeof body.note === 'string' ? body.note.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, 1500) : ''

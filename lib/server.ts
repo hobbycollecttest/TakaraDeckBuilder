@@ -85,4 +85,7 @@ export async function usernameOf(userId: string) {
   const rows = await withTable(() => sql!`SELECT username FROM takaradecks_users WHERE user_id = ${userId}`)
   return rows.length ? (rows[0].username as string) : ''
 }
+// Who may read problem reports: the site owner's account (EcoEco). More ids can be added with ADMIN_USER_IDS, comma separated.
+const ADMINS = new Set(['4eed4a2b-da3c-4917-9f44-0ea1e41d2265', ...(process.env.ADMIN_USER_IDS || '').split(',').map((x) => x.trim()).filter(Boolean)])
+export const isAdmin = (user: { id: string } | null) => !!user && ADMINS.has(user.id)
 export const isUuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
