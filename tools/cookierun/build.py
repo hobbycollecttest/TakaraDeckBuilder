@@ -52,9 +52,9 @@ def main():
     flip = {(c['no'], c['name']) for c in cards if c['type'] == 'Flip' or re.search(r'(^|\n)FLIP:', c['text'])}
     for c in cards:
         if c['type'] in ('Flip', 'Cookie') and (c['no'], c['name']) in flip:
-            c['type'] = 'FLIP Cookie'
+            c['type'] = 'FLIP'
         elif c['type'] == 'Flip':
-            c['type'] = 'FLIP Cookie'
+            c['type'] = 'FLIP'
     order = lambda c: (re.sub(r'\d+', lambda m: m.group(0).zfill(4), c['no']), c['alt'])
     cards.sort(key=order)
     (ROOT / 'src' / 'cookierun.json').write_text(json.dumps(cards, ensure_ascii=False, separators=(',', ':')))
