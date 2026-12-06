@@ -4,7 +4,7 @@
 # Add an entry to MAP for new records: <engine commit>:<records file>:<ids>. Always pin the commit the game was played on (card data and rules change), never "main".
 set -e
 R=$(pwd); T=${TMPDIR:-/tmp}/tcgsimu-shadow; mkdir -p $T; rm -f $T/shadow_*.jsonl
-MAP="c88b382:tools/cookierun/records/2026-12-06.json:3,5,6,7 a588349:tools/cookierun/records/2026-12-06b.json:13 9e83a24:tools/cookierun/records/2026-12-06b.json:14,15 f5e6b39:tools/cookierun/records/2026-12-06b.json:30"
+MAP="c88b382:tools/cookierun/records/2026-12-06.json:3,5,6,7 a588349:tools/cookierun/records/2026-12-06b.json:13 9e83a24:tools/cookierun/records/2026-12-06b.json:14,15 f5e6b39:tools/cookierun/records/2026-12-06b.json:30 6ce4576:tools/cookierun/records/2026-12-07.json:44"
 W=""; FULL=""; for a in "$@"; do case $a in --w=*) W=$a;; full) FULL=1;; esac; done
 for e in $MAP; do
   h=${e%%:*}; rest=${e#*:}; f=${rest%%:*}; ids=${rest##*:}

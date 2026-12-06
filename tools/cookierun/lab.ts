@@ -1,6 +1,6 @@
 // CookieRun bot lab: one kind of player against another, on the test decks in tools/bot-lab/decks/cookierun.
 // Run: npx tsx tools/cookierun/lab.ts <A> <B> <games> [seed] [--decks=name,name]
-// A player is level[@old|@prev][:sims], for example  normal  normal@old  hard:24  expert@prev:60  (@old: before any training, @prev: the bot published 2026-12-06 18:33, @pub: the one published 19:34)
+// A player is level[@old|@prev][:sims], for example  normal  normal@old  hard:24  expert@prev:60  (@old: before any training, @prev: the bot published 2026-12-06 18:33, @pub: the bot on main at the last publish, ai-2026-12-06c.ts; refresh that file after each publish)
 // Every pairing of decks is played from both seats, so decks and going first cancel out.
 import { readdirSync, readFileSync } from 'node:fs'
 import { Match } from '../../src/sim/cr/engine.js'
