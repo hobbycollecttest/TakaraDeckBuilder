@@ -6,18 +6,22 @@
 // A match is its setup (seed and both decks) plus the list of answers, so it can be replayed anywhere.
 import raw from '../../cookierun.json' with { type: 'json' }
 import tags from './tags.json' with { type: 'json' }
+import hold from './hold.json' with { type: 'json' }
 import { compile, type Ability, type Compiled, type Cond, type Cost, type Dur, type Filt, type Sel, type Step, type Tgt } from './text.js'
 
 export type Side = 0 | 1
 export type Def = { id: string; pic: string; no: string; name: string; type: string; color: string; lv: number; hp: number; text: string; set: string }
 type RawCard = { id: string; pic: string; no: string; name: string; type: string; color: string; lv: number | null; hp: number | null; text: string; set: string }
 export const DEFS = new Map<string, Def>((raw as RawCard[]).map((c) => [c.id, { ...c, lv: c.lv ?? 0, hp: c.hp ?? 0 }]))
+const HOLD = new Set(hold as string[])
 const compiled = new Map<string, Compiled>()
 export function rules(id: string): Compiled {
   let c = compiled.get(id)
   if (!c) {
     const d = DEFS.get(id)!
     c = compile(d.type, d.text)
+    // Cards whose text in our database does not match the official card list are kept out until they are corrected.
+    if (HOLD.has(d.no)) { c.ok = false; c.why.push('text needs checking against the official card') }
     compiled.set(id, c)
   }
   return c
@@ -211,7 +215,7 @@ export class Match {
     let n = r.attacks[a].dmg
     let mult = 1
     const x: Ctx = { p: f.p, self: att, sel: [] }
-    for (const st of r.statics) if (st.k === 'atk' && (!st.c || this.holds(st.c, x))) { if (st.mult) mult *= st.n; else n += st.n }
+    for (const st of r.statics) if (st.k === 'atk' && (!st.yourTurn || this.s.active === f.p) && (!st.c || this.holds(st.c, x))) { if (st.mult) mult *= st.n; else n += st.n }
     for (const m of this.s.mods) if (m.k === 'atk' && m.on === att) n += m.n
     for (const m of this.s.mods) if (m.k === 'def' && m.on === target) n -= m.n
     for (const st of this.rl(target).statics) if (st.k === 'defLv' && this.def(att).lv === st.lv) n -= st.n
@@ -232,13 +236,18 @@ export class Match {
     }
   }
   /** 9-3: the deck ran out. One Cookie from the trash goes to the break area, the rest becomes the new deck. */
-  private refresh(p: Side) {
+  private *refresh(p: Side): Gen {
     const P = this.P(p)
     if (P.deck.length) return
     const cookies = P.trash.filter((u) => isCookie(this.def(u)) && this.def(u).lv >= 1)
     if (!cookies.length) throw new Over(other(p), `${this.sv(p, 'ran')} out of cards with no Cookie in the trash to pay for a Refresh.`)
-    // The lowest level costs the least, so the game picks it.
-    const pay = cookies.reduce((a, b) => (this.def(b).lv < this.def(a).lv ? b : a))
+    // The player chooses which Cookie pays for the Refresh. With only one level to choose from there is nothing to ask.
+    let pay = cookies[0]
+    if (new Set(cookies.map((u) => this.def(u).lv)).size > 1) {
+      const kinds = [...new Map(cookies.map((u) => [this.s.cards[u], u])).values()].sort((a, b) => this.def(a).lv - this.def(b).lv)
+      const a = yield { p, kind: 'refresh', text: 'Your deck is empty. Choose one Cookie from your trash to place in your break area. The rest of your trash becomes your new deck.', opts: kinds.map((u) => ({ t: 'pick', label: `${this.name(u)} (LV.${this.def(u).lv})`, uid: u })), show: kinds }
+      pay = kinds[a]
+    }
     P.trash.splice(P.trash.indexOf(pay), 1)
     this.toBrk(pay, p)
     P.refreshed = true
@@ -256,19 +265,19 @@ export class Match {
     if (this.breakLv(p) >= 10) throw new Over(other(p), `${this.poss(p)} break area reached LV.${this.breakLv(p)}.`)
   }
   /** Takes the top card of the deck. Refreshes first if the deck is empty, and again right after the last card leaves. */
-  private takeTop(p: Side): number {
+  private *takeTop(p: Side): Gen<number> {
     const P = this.P(p)
-    if (!P.deck.length) this.refresh(p)
+    if (!P.deck.length) yield* this.refresh(p)
     const u = P.deck.pop()!
-    if (!P.deck.length) this.refresh(p)
+    if (!P.deck.length) yield* this.refresh(p)
     return u
   }
-  draw(p: Side, n: number) {
-    for (let i = 0; i < n; i++) this.P(p).hand.push(this.takeTop(p))
+  *draw(p: Side, n: number): Gen {
+    for (let i = 0; i < n; i++) this.P(p).hand.push(yield* this.takeTop(p))
     if (n) this.say(`${this.sv(p, 'draws')} ${n} card${n === 1 ? '' : 's'}.`, { t: 'draw', p, n })
   }
-  private addHp(c: Cookie, p: Side, n: number, gain = false) {
-    for (let i = 0; i < n; i++) c.hp.push({ uid: this.takeTop(p), up: false })
+  private *addHp(c: Cookie, p: Side, n: number, gain = false): Gen {
+    for (let i = 0; i < n; i++) c.hp.push({ uid: yield* this.takeTop(p), up: false })
     if (gain && n > 0) this.s.seen.healed[p] = true
   }
   private toTrash(uid: number, owner: Side) { this.P(owner).trash.push(uid) }
@@ -419,7 +428,7 @@ export class Match {
         for (let i = 0; i < c.n; i++) this.toTrash(f.c.hp.pop()!.uid, x.p)
         if (!f.c.hp.length) this.faint(x.self)
       } else if (c.k === 'mill') {
-        for (let i = 0; i < c.n; i++) this.toTrash(this.takeTop(x.p), x.p)
+        for (let i = 0; i < c.n; i++) this.toTrash(yield* this.takeTop(x.p), x.p)
       } else if (c.k === 'trashThis') {
         if (this.leave(x.self)) this.toTrash(x.self, x.p)
       } else if (c.k === 'thisToDeckBottom') {
@@ -481,8 +490,21 @@ export class Match {
           yield* this.exec(st.steps, x)
           break
         }
-        case 'dmg': for (const u of this.aim(st.t, x)) yield* this.hurt(u, st.n, ` from ${this.name(x.self)}`); break
-        case 'heal': for (const u of this.aim(st.t, x)) { const f = this.find(u)!; this.addHp(f.c, f.p, st.n, true); this.say(`${this.name(u)} gains +${st.n} HP.`, { t: 'heal', p: f.p, uid: u, n: st.n }) } break
+        case 'dmg': {
+          // Several Cookies hit at once: the player whose effect it is chooses the order.
+          let left = this.aim(st.t, x)
+          while (left.length) {
+            let u = left[0]
+            if (left.length > 1) {
+              const a = yield { p: x.p, kind: 'order', text: `${this.name(x.self)}: choose which Cookie takes the ${st.n} damage first.`, opts: left.map((v) => ({ t: 'pick', label: this.name(v), uid: v })), show: left }
+              u = left[a]
+            }
+            left = left.filter((v) => v !== u)
+            yield* this.hurt(u, st.n, ` from ${this.name(x.self)}`)
+          }
+          break
+        }
+        case 'heal': for (const u of this.aim(st.t, x)) { const f = this.find(u)!; yield* this.addHp(f.c, f.p, st.n, true); this.say(`${this.name(u)} gains +${st.n} HP.`, { t: 'heal', p: f.p, uid: u, n: st.n }) } break
         case 'atk': case 'def':
           for (const u of this.aim(st.t, x)) {
             this.s.mods.push({ on: u, k: st.k, n: st.n, dur: st.dur, by: x.p })
@@ -495,7 +517,7 @@ export class Match {
             const a = yield { p: x.p, kind: 'draw', text: `${this.name(x.self)}: draw up to ${st.n}.`, opts: [...Array(st.n + 1).keys()].reverse().map((k) => ({ t: 'n', label: k ? `Draw ${k}` : 'Draw none' })) }
             n = st.n - a
           }
-          this.draw(x.p, n)
+          yield* this.draw(x.p, n)
           break
         }
         case 'discard': {
@@ -504,7 +526,7 @@ export class Match {
           for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); this.toTrash(u, x.p) }
           break
         }
-        case 'mill': for (let i = 0; i < st.n; i++) this.toTrash(this.takeTop(x.p), x.p); break
+        case 'mill': for (let i = 0; i < st.n; i++) this.toTrash(yield* this.takeTop(x.p), x.p); break
         case 'trashStage': {
           const O = this.P(other(x.p))
           if (O.stage) { this.say(`${this.name(O.stage.uid)} is placed in the trash.`, { t: 'stageOut', p: other(x.p), uid: O.stage.uid }); this.toTrash(O.stage.uid, other(x.p)); O.stage = null }
@@ -538,7 +560,7 @@ export class Match {
             const a = yield { p: x.p, kind: 'draw', text: `${this.name(x.self)}: place up to ${st.n} from the top of your deck in your support area.`, opts: [...Array(st.n + 1).keys()].reverse().map((k) => ({ t: 'n', label: k ? `Place ${k}` : 'Place none' })) }
             n = st.n - a
           }
-          for (let i = 0; i < n; i++) this.P(x.p).support.push({ uid: this.takeTop(x.p), rested: st.rested })
+          for (let i = 0; i < n; i++) this.P(x.p).support.push({ uid: yield* this.takeTop(x.p), rested: st.rested })
           break
         }
         case 'recover': {
@@ -569,8 +591,8 @@ export class Match {
           for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); P.support.push({ uid: u, rested: st.rested }) }
           break
         }
-        case 'millBoth': for (const p of [this.s.active, other(this.s.active)]) for (let i = 0; i < st.n; i++) this.toTrash(this.takeTop(p), p); break
-        case 'oppMill': for (let i = 0; i < st.n; i++) this.toTrash(this.takeTop(other(x.p)), other(x.p)); break
+        case 'millBoth': for (const p of [this.s.active, other(this.s.active)]) for (let i = 0; i < st.n; i++) this.toTrash(yield* this.takeTop(p), p); break
+        case 'oppMill': for (let i = 0; i < st.n; i++) this.toTrash(yield* this.takeTop(other(x.p)), other(x.p)); break
         case 'freeze': for (const u of this.aim(st.t, x)) this.find(u)!.c.frozen = true; break
         case 'toBreak': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { this.toBrk(u, f.p); this.say(`${this.name(u)} is placed in ${this.poss(f.p)} break area (LV.${this.breakLv(f.p)}).`, { t: 'faint', p: f.p, uid: u }); this.checkBreak(f.p) } } break
         case 'toDeckTop': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) this.P(f.p).deck.push(u) } break
@@ -605,12 +627,12 @@ export class Match {
     P.hand.splice(P.hand.indexOf(uid), 1)
     const c: Cookie = { uid, rested: false, hp: [], once: [] }
     P.battle[P.battle.findIndex((k) => !k)] = c
-    this.addHp(c, p, this.def(uid).hp)
+    yield* this.addHp(c, p, this.def(uid).hp)
     this.say(`${this.sv(p, 'plays')} ${this.name(uid)} (LV.${this.def(uid).lv}, ${this.def(uid).hp} HP).`, { t: 'play', p, uid })
     if (!onPlay) return
     for (const ab of this.rl(uid).onPlay) {
       const x: Ctx = { p, self: uid, sel: [] }
-      if (!this.find(uid) || !this.canPay(ab.costs, x)) continue
+      if (!this.find(uid) || !this.canPay(ab.costs, x) || (ab.yourTurn && this.s.active !== p)) continue
       if (ab.costs.length) {
         this.offer = { costs: ab.costs, steps: ab.steps }
         const a = yield { p, kind: 'optional', text: `${this.name(uid)}: use its On Play effect? ${ab.text}`, opts: [{ t: 'yes', label: 'Use', uid }, { t: 'no', label: 'Skip' }], show: [uid] }
@@ -628,8 +650,14 @@ export class Match {
   private *settle(): Gen {
     for (let guard = 0; guard < 40; guard++) {
       const order = [this.s.active, other(this.s.active)]
-      const next = order.map((p) => this.pendingFaint.find((f) => f.p === p)).find(Boolean)
+      let next = order.map((p) => this.pendingFaint.find((f) => f.p === p)).find(Boolean)
       if (next) {
+        // A player with several "when this Cookie faints" effects waiting chooses their order.
+        const mine = this.pendingFaint.filter((f) => f.p === next!.p)
+        if (mine.length > 1) {
+          const a = yield { p: next.p, kind: 'order', text: 'Several of your Cookies fainted. Choose whose effect goes first.', opts: mine.map((f) => ({ t: 'pick', label: this.name(f.uid), uid: f.uid })), show: mine.map((f) => f.uid) }
+          next = mine[a]
+        }
         this.pendingFaint.splice(this.pendingFaint.indexOf(next), 1)
         for (const ab of this.rl(next.uid).onFaint) {
           const x: Ctx = { p: next.p, self: next.uid, sel: [] }
@@ -673,7 +701,7 @@ export class Match {
     // 5-2-1-5: six cards each, one optional redraw; a hand with no Cookie to start with must be redrawn.
     for (const p of order) {
       const P = this.P(p)
-      this.draw(p, 6)
+      yield* this.draw(p, 6)
       let redraws = 0
       for (let i = 0; i < 6; i++) {
         const none = !this.startable(p).length
@@ -684,10 +712,10 @@ export class Match {
         }
         P.deck.push(...P.hand.splice(0))
         this.shuffle(P.deck)
-        this.draw(p, 6)
+        yield* this.draw(p, 6)
         redraws++
         this.say(`${this.sv(p, 'redraws')}${none ? ' (no Cookie to start with)' : ''}.`, { t: 'mulligan', p })
-        if (redraws >= 2) this.draw(other(p), 1)
+        if (redraws >= 2) yield* this.draw(other(p), 1)
       }
       if (!this.startable(p).length) throw new Over(other(p), `${this.nm(p)} could not draw a Cookie to start with.`)
     }
@@ -716,7 +744,7 @@ export class Match {
     for (const x of P.support) x.rested = false
     if (P.stage) { P.stage.rested = false; P.stage.once = [] }
     // 6-3 Draw Phase
-    if (!(s.turn === 1)) this.draw(p, 2)
+    if (!(s.turn === 1)) yield* this.draw(p, 2)
     // 6-4 Support Phase
     s.phase = 'support'
     if (P.hand.length) {

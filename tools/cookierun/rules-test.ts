@@ -73,5 +73,35 @@ const plain = () => deck([G, G, G, G, G, G, C, G])
   support(m); endTurn(m); support(m); endTurn(m)
   check(P0.refreshed && m.breakLv(0) === 1 && P0.deck.length > 40, '9-3: drawing the last card refreshes: one Cookie goes to the break area and the trash becomes the deck')
 }
+// Icons on older cards: On Play happens once when the Cookie is played; Activate with Once Per Turn can be used once each turn.
+{
+  const N2 = id('ST1-002') // Ninja Cookie: [On Play] <R> ...
+  const D = id('ST1-003') // Dino-Sour Cookie: [Activate] [Once Per Turn] <RRNN> 2 damage to up to 2 Cookies
+  const m = new Match({ seed: 5, decks: [deck([G, N2, D, G, G, G]), plain()], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.label === 'GingerBrave'); m.answer(0)
+  const P0 = m.P(0)
+  // Give A five Red support cards so costs can be paid.
+  for (let i = 0; i < 5; i++) P0.support.push({ uid: P0.deck.shift()!, rested: false })
+  pick(m, (o) => o.t === 'none')
+  pick(m, (o) => o.t === 'play' && o.label.includes('Dino'))
+  const skills = () => m.req!.opts.filter((o) => o.t === 'skill').length
+  check(m.req!.kind === 'main' && skills() === 1, 'Activate: the skill is offered in the Main Phase')
+  pick(m, (o) => o.t === 'skill')
+  while (m.req!.kind !== 'main') m.answer(0)
+  check(skills() === 0 && hp(m, 1) === 0 + (m.cookies(1)[0]?.hp.length ?? 0), 'Once Per Turn: the skill is not offered again this turn')
+  check(m.log.some((l) => /takes 2 damage from Dino-Sour/.test(l.text)), 'the skill dealt its 2 damage')
+}
+{
+  const N2 = id('ST1-002')
+  const m = new Match({ seed: 6, decks: [deck([G, N2, G, G, G, G]), plain()], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.label === 'GingerBrave'); m.answer(0)
+  const P0 = m.P(0)
+  for (let i = 0; i < 3; i++) P0.support.push({ uid: P0.deck.shift()!, rested: false })
+  pick(m, (o) => o.t === 'none')
+  pick(m, (o) => o.t === 'play' && o.label.includes('Ninja'))
+  check(m.req!.kind === 'optional', 'On Play: the effect is offered once, at the moment the Cookie is played')
+  pick(m, (o) => o.t === 'no')
+  check(m.req!.kind === 'main' && !m.req!.opts.some((o) => o.t === 'skill'), 'On Play: it cannot be used again later like an Activate skill')
+}
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)

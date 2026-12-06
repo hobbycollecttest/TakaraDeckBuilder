@@ -78,10 +78,10 @@ export type Step =
   | { k: 'oppRandomDiscard'; n: number }
   | { k: 'if'; c: Cond; steps: Step[] }
   | { k: 'opt'; costs: Cost[]; steps: Step[] }
-export type Ability = { costs: Cost[]; steps: Step[]; once?: boolean; text: string }
+export type Ability = { costs: Cost[]; steps: Step[]; once?: boolean; yourTurn?: boolean; text: string }
 export type Attack = { costs: Cost[]; name: string; dmg: number; then: Step[]; text: string }
 export type Static =
-  | { k: 'atk'; n: number; c?: Cond; mult?: boolean }
+  | { k: 'atk'; n: number; c?: Cond; mult?: boolean; yourTurn?: boolean }
   | { k: 'defLv'; n: number; lv: number }
 export type Compiled = {
   ok: boolean
@@ -334,7 +334,7 @@ export function compile(type: string, text: string): Compiled {
       const tags = new Set<string>()
       let m: RegExpExecArray | null
       while ((m = TAG.exec(s))) { tags.add(m[1]); s = s.slice(m[0].length) }
-      for (const t of ['EXTRA', 'Special Play', 'Awaken', 'Equip', 'Skill', 'Your Turn']) if (tags.has(t)) miss(`[${t}]`)
+      for (const t of ['EXTRA', 'Special Play', 'Awaken', 'Equip', 'Skill']) if (tags.has(t)) miss(`[${t}]`)
       if (/^FLIP:\s*/.test(s)) {
         s = s.replace(/^FLIP:\s*/, '')
         const costs: Cost[] = []
@@ -352,14 +352,15 @@ export function compile(type: string, text: string): Compiled {
       if (cookie && !tags.size && !/[<[\d]/.test(s) && (!/\.$/.test(s) || /\.\.\.$/.test(s)) && s.length <= 48) continue
       const costs: Cost[] = []
       while ((m = /^<([^>]+)>\s*/.exec(s))) { costs.push(cost(m[1])); s = s.slice(m[0].length) }
-      const ab = (): Ability => ({ costs, steps: steps(s, false), once: tags.has('Once Per Turn'), text: line })
+      const ab = (): Ability => ({ costs, steps: steps(s, false), once: tags.has('Once Per Turn'), yourTurn: tags.has('Your Turn'), text: line })
       if (!cookie) {
         if (type === 'Stage') {
           if (first) {
             if (!/^Place in your stage area\.$/.test(s)) miss(s)
             c.play = { costs, steps: [], text: line }
           } else {
-            if (/^Both players/.test(s)) miss(s)
+            // Only an effect printed with Activate can be used at will. Anything else on a Stage is not read yet.
+            if (/^Both players/.test(s) || !tags.has('Activate')) miss(s)
             c.skills.push(ab())
           }
         } else {
@@ -389,9 +390,13 @@ export function compile(type: string, text: string): Compiled {
           continue
         }
       }
-      if (costs.length || tags.has('Activate')) { c.skills.push(ab()); continue }
+      if (tags.has('Activate')) { c.skills.push(ab()); continue }
+      // A cost with no label could be On Play or Activate. Guessing would play the card wrongly, so it stays out.
+      if (costs.length) miss(`no label: ${s}`)
+      if (tags.has('Once Per Turn')) miss(`[Once Per Turn] ${s}`)
       // No cost and no label: a rule that is always on.
-      if ((m = /^If (.*?), this Cookie gains ([+x])(\d+) attack damage\.$/.exec(s))) { c.statics.push({ k: 'atk', n: N(m[3]), c: cond(m[1]), mult: m[2] === 'x' }); continue }
+      if ((m = /^If (.*?), this Cookie gains ([+x])(\d+) attack damage\.$/.exec(s))) { c.statics.push({ k: 'atk', n: N(m[3]), c: cond(m[1]), mult: m[2] === 'x', yourTurn: tags.has('Your Turn') }); continue }
+      if (tags.has('Your Turn')) miss(`[Your Turn] ${s}`)
       if ((m = /^This Cookie receives -(\d+) attack damage from LV\.(\d+) Cookies\.$/.exec(s))) { c.statics.push({ k: 'defLv', n: N(m[1]), lv: N(m[2]) }); continue }
       miss(s)
     } catch (e) {
