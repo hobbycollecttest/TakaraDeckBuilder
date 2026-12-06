@@ -20,7 +20,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         await withTable(() => sql!`UPDATE takaradecks_reports SET done = ${b.done as boolean} WHERE id = ${b.id as number}`)
         return res.status(200).json({ admin: true, ok: true })
       }
-      const rows = await withTable(() => sql!`SELECT id, game, note, match, created_at, done FROM takaradecks_reports ORDER BY done, id DESC LIMIT 200`)
+      // Recorded games (see below) are kept out of the list of problem reports.
+      const rows = await withTable(() => sql!`SELECT id, game, note, match, created_at, done FROM takaradecks_reports WHERE note NOT LIKE '[record]%' ORDER BY done, id DESC LIMIT 200`)
       return res.status(200).json({ admin: true, reports: rows.map((r) => ({ id: Number(r.id), game: r.game, note: r.note, match: r.match, createdAt: r.created_at, done: r.done })) })
     } catch (err) {
       console.error(err)
@@ -38,6 +39,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!game || !note || !match || typeof match.setup !== 'object' || !Array.isArray(match.answers) || !match.answers.every((a) => Number.isInteger(a))) return res.status(400).json({ error: 'The report is not complete.' })
   const json = JSON.stringify(match)
   if (json.length > MAX_BYTES) return res.status(413).json({ error: 'This match is too long to send.' })
+  // A finished game recorded for study: only the site owner's own games, saved as already handled so they never show up as problems.
+  if (body.record === true) {
+    const user = await signedIn(req.headers.authorization)
+    if (!isAdmin(user)) return res.status(200).json({ recorded: false })
+    try {
+      const rows = await withTable(() => sql!`INSERT INTO takaradecks_reports (game, note, match, build, done) VALUES (${game}, ${'[record] ' + note.replace(/^\[record\]\s*/, '')}, ${json}::jsonb, ${cleanLabel(body.build, 40)}, true) RETURNING id`)
+      return res.status(200).json({ recorded: true, id: Number(rows[0].id) })
+    } catch (err) {
+      console.error(err)
+      return res.status(500).json({ error: 'The game could not be recorded.' })
+    }
+  }
   try {
     // A ceiling on unread reports keeps the table small if someone sends rubbish.
     const open = await withTable(() => sql!`SELECT count(*)::int AS n FROM takaradecks_reports WHERE NOT done`)

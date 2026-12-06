@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { DEFS, Match, isCookie, type Cookie, type Ev, type Opt, type Req, type Setup, type Side } from '../../sim/cr/engine'
 import { cpuChoice, type Level } from '../../sim/cr/ai'
+import { recordGame } from '../../cloud'
 import { store } from '../../game'
 import { sfx } from './sfx'
 import './table.css'
@@ -41,7 +42,7 @@ const fresh = (setup: Setup, answers: number[]) => {
   return m
 }
 
-export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save: Save; onSave: (s: Save) => void; onAgain: () => void; onMenu: () => void; onLeave: () => void }) {
+export default function Table({ save, onSave, onAgain, onMenu, onLeave, record }: { save: Save; onSave: (s: Save) => void; onAgain: () => void; onMenu: () => void; onLeave: () => void; /** Send the finished game to the site owner's records (only switched on for the owner's own games). */ record?: boolean }) {
   const [m, setM] = useState(() => fresh(save.setup, save.answers))
   const [, setTick] = useState(0)
   const [zoom, setZoom] = useState<string | null>(null)
@@ -163,6 +164,14 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const name = (uid: number) => DEFS.get(id(uid))?.name || ''
   const P = m.P(me)
   const over = m.s.phase === 'over' && !busy
+  // A finished game is recorded once, so the winner's play can be studied later.
+  const recorded = useRef(false)
+  useEffect(() => {
+    if (!record || recorded.current || m.s.phase !== 'over' || m.s.winner == null) return
+    recorded.current = true
+    const who = m.s.winner === me ? 'player' : 'cpu'
+    recordGame('cookierun', `winner=${who} level=${save.level} turns=${m.s.turn} ${m.s.reason}`.slice(0, 300), { setup: save.setup, answers: m.answers, level: save.level, winner: m.s.winner, me, turn: m.s.turn }).catch(() => {})
+  })
   const all = mine ? mine.opts.map((o, i) => ({ o, i })) : []
 
   // Where a card that can be chosen sits: in my hand, on the mat as a Cookie, or as a Stage.
