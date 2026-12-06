@@ -55,6 +55,33 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'recover': v += st.n * 5; break
       case 'revive': v += 8; break
       case 'freeze': v += 6; break
+      case 'scry': v += 1; break
+      case 'hpArrange': v += 0.5; break
+      case 'supportKeep': v += 0; break
+      case 'supportToHp': v += 3; break
+      case 'restSupport': v += 0; break
+      case 'oppTrashToBreak': v += 6; break
+      case 'ward': v += 4; break
+      case 'handToHp': v += 2; break
+      case 'hpToDeck': v += st.n * 6; break
+      case 'oppSupportFreeze': v += 3; break
+      case 'splitDmg': v += (st.a + st.b) * 6; break
+      case 'noFlip': v += 1; break
+      case 'eitherMill': v += 1; break
+      case 'oppBrkToTrash': v -= 4; break
+      case 'defFx': v += 2; break
+      case 'capAtk': v += 3; break
+      case 'noHeal': v += 2; break
+      case 'atTurnEnd': v += worth(m, p, st.steps, spend, self) * 0.8; break
+      case 'oppHandToBottom': v += st.n * 4; break
+      case 'oppSupportSelfTrash': v += st.n * 7; break
+      case 'handToDeckAll': v -= 6; break
+      case 'peekHand': v += 0.5; break
+      case 'recycleBoth': v += 1; break
+      case 'revealBottom': v += 3 + worth(m, p, st.steps, spend, self) * 0.4; break
+      case 'oppSupport': v += st.n * (st.act === 'trash' ? 7 : 3); break
+      case 'recycle': v += 2; break
+      case 'cost': v += st.n < 0 ? 4 : 4; break
       case 'redirect': v += 6; break
       case 'topOrBottom': v -= 8; break
       case 'toBreak': v += st.t === 'that' ? 14 : -20; break
@@ -90,6 +117,10 @@ function price(costs: Cost[]): number {
       case 'trashSupport': v += c.n * 12; break
       case 'bounceSupport': v += c.n * 9; break
       case 'hpTop': case 'hpTopAny': v += c.n * 7; break
+      case 'brkThisToTrash': v -= 6; break
+      case 'recycle': v += 2; break
+      case 'hpTopToHand': v += 1; break
+      case 'restSupport': break
       case 'restThis': v += 6; break
       case 'handToBreak': v += 14; break
       case 'mill': v += c.n * 2; break
@@ -123,6 +154,7 @@ function score(m: Match, x: Opt, i: number): number {
       if (x.t === 'end') return 0
       if (x.t === 'play') { const d = m.def(x.uid!); return 60 + d.hp * 2 - d.lv }
       if (x.t === 'extra') return 70
+      if (x.t === 'awaken') return 75
       if (x.t === 'stage') return P.stage ? -5 : 40
       if (x.t === 'item' || x.t === 'skill') {
         const ab = x.t === 'item' ? m.rl(x.uid!).play! : m.rl(x.uid!).skills[x.a!]
