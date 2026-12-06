@@ -641,3 +641,8 @@ button.under:hover, button.under:focus-visible { background: var(--cream); color
 .table[data-board='3']:not(.hq-table) .cell .card { box-shadow: 0 9px 14px rgba(0, 0, 0, 0.7); }
 .table[data-board='3']:not(.hq-table) .zone-ena { border-radius: 9px; border: 2px solid rgba(233, 200, 119, 0.3); background: rgba(0, 0, 0, 0.2); }
 .table[data-board='3']:not(.hq-table) .mid { color: #f3dfae; border-color: rgba(233, 200, 119, 0.5); }
+/* Battle choices: show as many Waza and Boost cards as the screen allows before the list has to scroll (it used to stop after two or three). */
+.battle-pop ul { max-height: max(calc(var(--ch) * 1.5), calc(100vh - 340px)); scrollbar-width: thin; scrollbar-color: #e9c877 rgba(255, 255, 255, 0.08); }
+.battle-pop li { padding: 5px 0; gap: 10px; grid-template-columns: 36px minmax(0, 1fr) auto; }
+.battle-pop .bp-card img { width: 36px; }
+.battle-pop .btn { padding: 7px 12px; }
