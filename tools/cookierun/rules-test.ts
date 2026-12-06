@@ -533,5 +533,21 @@ for (const [no, what, test] of [
   const g = m.exec(hit, { p: 1, self: m.cookies(1)[0].uid, sel: [] }); let r = g.next(); while (!r.done) r = g.next(0)
   check(test(m, hand, hpWas), what)
 }
+// Jeff's rulings, 2026-12-06 11:03.
+eff('"1 less card": exactly 1 less', "If there is 1 less card in your support area than your opponent's support area, draw 1 card from your deck.", (m) => m.P(0).hand.length === 6, (m) => { m.P(0).support.pop() })
+eff('"1 less card": 2 less does not count', "If there is 1 less card in your support area than your opponent's support area, draw 1 card from your deck.", (m) => m.P(0).hand.length === 5, (m) => { m.P(0).support.pop(); m.P(0).support.pop() })
+{
+  const m = board()
+  run(m, "Select up to 1 of your opponent's Cookies. That Cookie cannot attack during the next turn.")
+  while (m.req!.kind !== 'main') m.answer(m.req!.opts.length - 1)
+  pick(m, (o) => o.t === 'end')
+  while (m.req!.kind !== 'main') m.answer(m.req!.opts.length - 1)
+  check(m.s.active === 1 && !m.req!.opts.some((o) => o.t === 'attack'), "the chosen Cookie cannot attack on the opponent's next turn")
+  pick(m, (o) => o.t === 'end')
+  while (m.req!.kind !== 'main') m.answer(m.req!.opts.length - 1)
+  pick(m, (o) => o.t === 'end')
+  while (m.req!.kind !== 'main') m.answer(m.req!.opts.length - 1)
+  check(m.s.active === 1 && m.req!.opts.some((o) => o.t === 'attack'), 'it can attack again the turn after')
+}
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)

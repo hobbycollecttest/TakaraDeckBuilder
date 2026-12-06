@@ -17,7 +17,7 @@ export type Cond =
   | { k: 'hand'; who: 'you' | 'opp'; op: '>=' | '<='; n: number }
   | { k: 'support'; who: 'you' | 'opp'; op: '>=' | '<='; n: number }
   | { k: 'trash'; who: 'you' | 'opp'; op: '>=' | '<='; n: number }
-  | { k: 'supportLess'; by: number }
+  | { k: 'supportLess'; by: number; exact?: boolean }
   | { k: 'count'; who: 'you' | 'opp'; zone: Zone; f: Filt; op: '>=' | '<=' | '='; n: number; active?: boolean }
   | { k: 'refreshed' }
   | { k: 'brkHigher'; by: number }
@@ -130,6 +130,7 @@ export type Step =
   | { k: 'handSteal'; n: number }
   | { k: 'shownToBreak' }
   | { k: 'shownFlip' }
+  | { k: 'noAttack'; t: Tgt }
   | { k: 'hpMove'; from: 'that' | 'this' | 'choose'; to: 'this' | 'other'; n: number; upto?: boolean }
   | { k: 'handToBreak'; n: number; f: Filt }
   | { k: 'oppDraw'; n: number }
@@ -434,6 +435,7 @@ function cond(src: string): Cond {
   if ((m = /^there (?:is|are) (\d+) cards? or (less|more) in your( opponent's)? (hand|support area|trash)$/.exec(s))) {
     return { k: m[4] === 'hand' ? 'hand' : m[4] === 'trash' ? 'trash' : 'support', who: m[3] ? 'opp' : 'you', op: cmp(m[2]) as '>=' | '<=', n: N(m[1]) }
   }
+  if ((m = /^there is (\d+) less cards? in your support area than your opponent's support area$/.exec(s))) return { k: 'supportLess', by: N(m[1]), exact: true }
   if (/^there are less cards in your support area than your opponent's support area$/.test(s)) return { k: 'supportLess', by: 1 }
   if ((m = /^your support area has (\d+) or more cards less than your opponent's support area$/.exec(s))) return { k: 'supportLess', by: N(m[1]) }
   if (/^you refreshed during this game$/.test(s)) return { k: 'refreshed' }
@@ -533,6 +535,7 @@ function act(src: string, attack: boolean): Step {
   if ((m = /^Place up to (\d+) cards? from the top of either player's deck into the trash\.$/i.exec(s))) return { k: 'eitherMill', n: N(m[1]) }
   if ((m = /^Place (\d+) Cookies? from your opponent's break area into the trash\.$/i.exec(s))) return { k: 'oppBrkToTrash', n: N(m[1]) }
   if (/^Rest this Cookie\.$/i.test(s)) return { k: 'rest', t: 'this' }
+  if (/^That Cookie cannot attack (?:until the start of the next turn|during the next turn)\.$/i.test(s)) return { k: 'noAttack', t: 'that' }
   if ((m = /^Gain \+(\d+) HP\.$/i.exec(s))) return { k: 'heal', t: 'this', n: N(m[1]) }
   if ((m = /^During this turn, that Cookie gains \+(\d+) attack damage for every (\d+) (.*?) in your break area\.$/i.exec(s))) return { k: 'atk', t: 'that', n: N(m[1]), dur: 'turn', per: cardFilter(m[3]), every: N(m[2]) }
   if ((m = /^During this turn, that Cookie gains \+(\d+) attack damage for each (.*?) in your break area\.$/i.exec(s))) return { k: 'atk', t: 'that', n: N(m[1]), dur: 'turn', per: cardFilter(m[2]) }

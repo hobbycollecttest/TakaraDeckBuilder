@@ -41,7 +41,7 @@ export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: num
 export type HP = { uid: number; up: boolean }
 /** A Cookie in the battle area. The last HP card is the top one. */
 export type Cookie = { uid: number; rested: boolean; hp: HP[]; once: string[]; frozen?: boolean; /** The turn an effect last set it as active. */ woke?: number; /** Where it was played from and on which turn, for Awaken conditions. */ from?: string; at?: number; /** The Cookie under an Awakened Cookie (4-9). */ under?: number[]; /** Cards the controller may discard at the Active Phase to set it active anyway. */ thaw?: number; /** The card equipped to it and what that gives (10-1-7). */ equip?: { uid: number; owner: Side; grant: Grant }; /** The turn its once-a-turn damage reduction was last used. */ shielded?: number }
-export type Mod = { on: number; k: 'atk' | 'def' | 'floor' | 'cost' | 'wardFx' | 'wardCap' | 'noFlip' | 'defFx' | 'capAtk' | 'noHeal'; n: number; dur: Dur; by: Side; color?: string; min?: number; f?: Filt }
+export type Mod = { on: number; k: 'atk' | 'def' | 'floor' | 'cost' | 'wardFx' | 'wardCap' | 'noFlip' | 'defFx' | 'capAtk' | 'noHeal' | 'noAttack'; n: number; dur: Dur; by: Side; color?: string; min?: number; f?: Filt }
 export type PlayerState = {
   deck: number[] // the last card is the top of the deck
   hand: number[]
@@ -218,7 +218,7 @@ export class Match {
       case 'hand': return test(this.P(side(c.who)).hand.length, [c.op, c.n])
       case 'support': return test(this.P(side(c.who)).support.length, [c.op, c.n])
       case 'trash': return test(this.P(side(c.who)).trash.length, [c.op, c.n])
-      case 'supportLess': return this.P(x.p).support.length + c.by <= this.P(other(x.p)).support.length
+      case 'supportLess': return c.exact ? this.P(x.p).support.length + c.by === this.P(other(x.p)).support.length : this.P(x.p).support.length + c.by <= this.P(other(x.p)).support.length
       case 'count': {
         const S = this.P(side(c.who))
         const list = c.zone === 'hand' ? S.hand : c.zone === 'trash' ? S.trash : c.zone === 'brk' ? S.brk : S.support.filter((v) => !c.active || !v.rested).map((v) => v.uid)
@@ -908,6 +908,8 @@ export class Match {
         case 'peekHp':
           for (const u of this.aim(st.t, x)) { const hp = this.find(u)!.c.hp.map((h) => h.uid); if (hp.length) yield { p: x.p, kind: 'look', text: `${this.name(u)}: its HP cards, top first.`, opts: [{ t: 'ok', label: 'Done' }], show: [...hp].reverse() } }
           break
+        // Jeff's ruling: "the next turn" is the opponent's next turn.
+        case 'noAttack': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'noAttack', n: 0, dur: 'oppTurn', by: x.p }); break
         case 'scry': {
           const P = this.P(st.opp ? other(x.p) : x.p)
           if (!P.deck.length) break
@@ -1629,7 +1631,7 @@ export class Match {
       r.skills.forEach((ab, a) => {
         if ((!ab.once || !c.once.includes(String(a))) && this.canPay(ab.costs, x)) opts.push({ t: 'skill', label: `${this.name(c.uid)}: skill`, uid: c.uid, a })
       })
-      if (!canFight || c.rested || r.statics.some((st) => st.k === 'cantAttack' && this.holds(st.c, x))) continue
+      if (!canFight || c.rested || this.s.mods.some((m) => m.k === 'noAttack' && m.on === c.uid) || r.statics.some((st) => st.k === 'cantAttack' && this.holds(st.c, x))) continue
       if (P.hand.length < this.attackTax(p)) continue
       r.attacks.forEach((at, a) => {
         if (!this.canPay(this.atkCosts(p, c.uid, a), x)) return
