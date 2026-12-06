@@ -306,3 +306,11 @@ Jeff: the bot keeps putting two Cookies down early when one of them is useless.
 - A slip of mine in the Normal habits: with the Stadium ready, a Cookie from hand scored 5 instead of below "End turn", so it was played on turn 1 next to the first Cookie. Now -1.
 - Hard and Expert overruled the habits with their sample games. `doubtBad` is now on and also covers the replacement choice: a move the habits reject (a Cookie with nothing to do, a Cookie in a fainted one's place when the habits would leave it empty) is taken only when the sample games show it clearly ahead.
 `two-count.ts` (Hard, 24 sample games, Arena Green mirror, its own turns up to turn 8): two Cookies at the end of the turn 23 of 24 before, 7 of 24 now.
+
+### Wasted Stage use, Strawberry Crepe's skill, one command for the shadow score (2026-12-06 23:30)
+
+Jeff: the bot uses the Stage with no free place, and plays Strawberry Crepe early without using its skill. His Arena Green games are the baseline for Arena Green.
+- `wasted()`: an effect that only brings a Cookie into the battle area, used with both places full, is strictly dominated. Hard and Expert never take it, whatever the sample games say (the Normal habits already scored it below "End turn").
+- `swapSup` 4: a skill that trashes a support card and puts a new one there (Strawberry Crepe Cookie: also draws 1) is a swap, not a loss. Used while the support area has 4 cards or fewer, as Jeff does in the early turns.
+- `bash tools/cookierun/shadow-all.sh [--w=...] [full]` runs the shadow test over every record on the right engine (it makes the worktrees itself; new records are added to MAP in the script).
+Shadow score now: 483 of 714 = 67.6% (main 69%, replace 93%, target 82%, flip 72%, optional 63%, trap 62%, discard 59%, take 49%, support 33%). Weakest: which card goes to the support area.

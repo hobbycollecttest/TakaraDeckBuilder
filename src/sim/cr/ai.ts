@@ -9,7 +9,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 0, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 6, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5 }
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 0, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 6, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -377,7 +377,10 @@ function score(m: Match, x: Opt, i: number): number {
       if (x.t === 'stage') return P.stage ? -5 : playsFromSupport(m, p) ? 80 : 40
       if (x.t === 'item' || x.t === 'skill') {
         const ab = x.t === 'item' ? m.rl(x.uid!).play! : m.rl(x.uid!).skills[x.a!]
-        const v = worth(m, p, ab.steps, energy(ab.costs), x.uid!) * W.fx - price(ab.costs, m, p, x.uid!)
+        let v = worth(m, p, ab.steps, energy(ab.costs), x.uid!) * W.fx - price(ab.costs, m, p, x.uid!)
+        // A support card paid and a support card gained is a swap, not a loss, and the card drawn on top is profit. Jeff uses such skills (Strawberry Crepe Cookie) in the early turns,
+        // while the support area is still being built; later the energy is for attacks.
+        if (W.swapSup && P.support.length <= W.swapSup && ab.costs.some((c) => c.k === 'trashSupport') && ab.steps.some((st) => st.k === 'deckToSupport' || (st.k === 'if' && st.steps.some((y) => y.k === 'deckToSupport')))) v += 12
         if (v <= 0) return -5
         // Boosts go before the attack they help; everything else waits until the attacks are done, so it never takes their energy.
         // An effect that brings a Cookie into the battle area also goes first: that Cookie can still attack this turn.
@@ -599,5 +602,17 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   if (!e) return fav
   // The hidden opening choices are not worth sample games. Which support cards to rest is settled by habit: sample games never showed a difference worth the time.
   if (m.req!.kind === 'mulligan' || m.req!.kind === 'start' || m.req!.kind === 'pay') return fav
-  return searchChoice(searchGame(m), n, fav, e, rnd)
+  const pick = searchChoice(searchGame(m), n, fav, e, rnd)
+  // A move that cannot do anything (the Stage used to bring a Cookie out with no free place in the battle area) is never taken, whatever the sample games say.
+  return wasted(m, m.req!.opts[pick]) ? fav : pick
+}
+/** Strictly dominated: an effect whose only point is to bring a Cookie into the battle area, used with no free place there. It only rests the card. */
+function wasted(m: Match, o: Opt): boolean {
+  const q = m.req!
+  if (q.kind !== 'main' || o.t !== 'skill' || o.uid == null) return false
+  const ab = m.rl(o.uid).skills[o.a!]
+  if (!ab) return false
+  const brings = ab.steps.filter((st) => st.k === 'revive' || st.k === 'playShown')
+  const self = ab.costs.some((c) => c.k === 'trashThis' || c.k === 'faintThis' || c.k === 'thisToBreak')
+  return brings.length > 0 && m.cookies(q.p).length >= 2 && !self && ab.steps.every((st) => st.k === 'revive' || st.k === 'playShown' || st.k === 'if' || st.k === 'draw')
 }

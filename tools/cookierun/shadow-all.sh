@@ -1,0 +1,20 @@
+#!/bin/bash
+# Shadow score over every recorded game of Jeff's, each on the engine it was played on, with the current bot.
+# Run from the repo root:  bash tools/cookierun/shadow-all.sh [--w=k:v,...] [full]
+# Add a line to MAP for new records: <engine commit>:<records file>:<ids>. A record that replays on main uses "main".
+set -e
+R=$(pwd); T=${TMPDIR:-/tmp}/tcgsimu-shadow; mkdir -p $T; rm -f $T/shadow_*.jsonl
+MAP="c88b382:tools/cookierun/records/2026-12-06.json:3,5,6,7 a588349:tools/cookierun/records/2026-12-06b.json:13 9e83a24:tools/cookierun/records/2026-12-06b.json:14,15 main:tools/cookierun/records/2026-12-06b.json:30"
+W=""; FULL=""; for a in "$@"; do case $a in --w=*) W=$a;; full) FULL=1;; esac; done
+for e in $MAP; do
+  h=${e%%:*}; rest=${e#*:}; f=${rest%%:*}; ids=${rest##*:}
+  if [ "$h" = main ]; then D=$R; else
+    D=$T/w$h
+    [ -d $D ] || git worktree add -q --detach $D $h
+    ln -sfn $R/node_modules $D/node_modules
+    cp $R/src/sim/cr/ai.ts $D/src/sim/cr/ai.ts; cp $R/src/sim/search.ts $D/src/sim/search.ts; cp $R/tools/cookierun/shadow.ts $D/tools/cookierun/shadow.ts
+  fi
+  (cd $D && npx tsx tools/cookierun/shadow.ts $R/$f $ids $W > $T/shadow_${h}_${ids//,/_}.jsonl 2>/dev/null) &
+done
+wait
+if [ -n "$FULL" ]; then python3 $R/tools/cookierun/shadow-sum.py $T/shadow_*.jsonl; else python3 $R/tools/cookierun/shadow-sum.py $T/shadow_*.jsonl 2>/dev/null | head -14; fi
