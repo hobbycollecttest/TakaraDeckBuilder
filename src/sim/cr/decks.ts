@@ -1,5 +1,6 @@
 // Practice decks for the CookieRun simulator: one per color, built only from cards the simulator can read.
 import { DEFS, isCookie, playable, rules, type Def } from './engine.js'
+import starters from './starters.json' with { type: 'json' }
 
 export type DeckList = { name: string; color: string; ids: string[] }
 const COLORS = ['Red', 'Yellow', 'Green', 'Blue', 'Purple']
@@ -53,3 +54,15 @@ export function expandDeck(deck: Record<string, number>): { ids: string[]; extra
   if (missing.length) return { ids, extra, error: `Not in the simulator yet: ${[...new Set(missing)].slice(0, 6).join(', ')}${new Set(missing).size > 6 ? ' and more' : ''}.`, missing }
   return { ids, extra, error: '', missing }
 }
+
+/** The official starter decks, ST1 to ST11, by card number and count (lists as shown on CookieRift, 2026-12-06). */
+export type Starter = { key: string; name: string; ids: string[]; extra: string[]; error: string }
+export const STARTERS: Starter[] = Object.entries(starters as Record<string, { name: string; cards: Record<string, number> }>).map(([key, st]) => {
+  const byNo = new Map<string, string>()
+  for (const d of DEFS.values()) if (!byNo.has(d.no)) byNo.set(d.no, d.id)
+  const deck: Record<string, number> = {}
+  let lost = ''
+  for (const [no, n] of Object.entries(st.cards)) { const id = byNo.get(no); if (id) deck[id] = n; else lost = no }
+  const { ids, extra, error } = expandDeck(deck)
+  return { key, name: `${st.name} (${key})`, ids, extra, error: lost ? `Card ${lost} is missing.` : error }
+})
