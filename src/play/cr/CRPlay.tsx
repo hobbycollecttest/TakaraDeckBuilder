@@ -239,7 +239,7 @@ function Table({ save, onSave, onAgain, onMenu }: { save: Save; onSave: (s: Save
   const cardKinds = ['support', 'start', 'replace', 'discard', 'target']
   const buttons: { o: Opt; i: number }[] = !mine ? [] : mine.opts.map((o, i) => ({ o, i })).filter(({ o }) => {
     if (cardKinds.includes(mine.kind)) return o.uid == null
-    if (mine.kind === 'main') return o.t === 'end' || o.t === 'extra' || ((o.t === 'attack' || o.t === 'skill') && (pickedCookie == null ? m.find(o.uid!) == null : o.uid === pickedCookie))
+    if (mine.kind === 'main') return o.t === 'end' || o.t === 'extra' || o.t === 'awaken' || ((o.t === 'attack' || o.t === 'skill') && (pickedCookie == null ? m.find(o.uid!) == null : o.uid === pickedCookie))
     if (mine.kind === 'trap') return o.t !== 'block'
     return true
   })

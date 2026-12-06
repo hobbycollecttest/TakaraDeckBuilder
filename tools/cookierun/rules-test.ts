@@ -266,5 +266,37 @@ eff('"if you did": it happened', 'Take 1 card from your support area to your han
 eff('"if you did": it could not happen', 'Take 1 card from your support area to your hand. If you did, you can draw 1 card from your deck.', (m) => m.P(0).hand.length === 5, (m) => { m.P(0).support.length = 0 })
 eff('freeze that can be bought off', "Select up to 1 of your opponent's Cookies. During your opponent's next Active Phase, that Cookie is not set as active unless your opponent discards 2 cards from their hand.", (m) => m.cookies(1)[0].frozen === true && m.cookies(1)[0].thaw === 2)
 eff('set your Cookie as active', 'Set up to 1 of your Cookies as active.', (m) => !m.cookies(0)[0].rested, (m) => { m.cookies(0)[0].rested = true })
+// Cake Hounds: when it faints on your turn you may move it from the break area to the trash for an effect.
+{
+  const m = board()
+  const HOUND = id('BS8-012') // [Your Turn] When this Cookie faints, <place this Cookie from the break area into the trash.> Draw up to 1 card.
+  const me = m.cookies(0)[0].uid
+  m.s.cards[me] = HOUND
+  let g: Gen = m.exec([{ k: 'faint', t: 'this' }], { p: 0, self: me, sel: [] })
+  let r = g.next(); while (!r.done) r = g.next(0)
+  check(m.breakLv(0) === 1, 'the Cake Hound fainted and counts LV.1 in the break area')
+  g = (m as unknown as { settle: () => Gen }).settle()
+  r = g.next(); while (!r.done) r = g.next(0)
+  check(m.breakLv(0) === 0 && m.P(0).trash.includes(me) && m.P(0).hand.length === 5, 'paying its cost moved it to the trash (break area back to LV.0) and drew 1; a new Cookie was played from hand')
+}
+// Awaken (4-9): the Awakened Cookie goes on top, keeps the HP cards, comes in active, and uses the turn's one Extra Deck play.
+{
+  const AW = id('BS8-104') // Dark Cacao Cookie: if [Dark Cacao Cookie] was played from your trash this turn, you can Awaken that Cookie
+  const BASE = [...DEFS.values()].find((d) => d.name === 'Dark Cacao Cookie' && d.type === 'Cookie')!.id
+  const m = new Match({ seed: 21, decks: [plain(), plain()], extras: [[AW], []], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); m.answer(0); m.answer(0)
+  const c = m.cookies(0)[0]
+  const old = c.uid
+  m.s.cards[old] = BASE
+  check(!m.mainOpts(0).some((o) => o.t === 'awaken'), 'Awaken is not offered for a Cookie that was not played from the trash this turn')
+  c.from = 'trash'; c.at = m.s.turn; c.rested = true
+  pick(m, (o) => o.t === 'none')
+  pick(m, (o) => o.t === 'awaken')
+  while (m.req!.kind !== 'main') pick(m, (o) => o.t === 'no' || o.t === 'none' || true)
+  check(c.uid !== old && m.name(c.uid) === 'Dark Cacao Cookie' && c.under?.[0] === old && c.hp.length === 2 && !c.rested && m.P(0).extra.length === 0, 'the Awakened Cookie is on top, kept the 2 HP cards and is active')
+  check(!m.mainOpts(0).some((o) => o.t === 'awaken' || o.t === 'extra'), 'no second Extra Deck play this turn, and an Awakened Cookie cannot be awakened again')
+}
+eff('looks back: an Item was used this turn', "During this turn, if an Item card was activated, draw up to 1 card from your deck.", (m) => m.P(0).hand.length === 6, (m) => { m.s.seen.n[0].item = 1 })
+eff('looks back: no Item was used', "During this turn, if an Item card was activated, draw up to 1 card from your deck.", (m) => m.P(0).hand.length === 5)
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)

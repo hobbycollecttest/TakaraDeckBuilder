@@ -90,6 +90,7 @@ function price(costs: Cost[]): number {
       case 'trashSupport': v += c.n * 12; break
       case 'bounceSupport': v += c.n * 9; break
       case 'hpTop': case 'hpTopAny': v += c.n * 7; break
+      case 'brkThisToTrash': v -= 6; break
       case 'restThis': v += 6; break
       case 'handToBreak': v += 14; break
       case 'mill': v += c.n * 2; break
@@ -123,6 +124,7 @@ function score(m: Match, x: Opt, i: number): number {
       if (x.t === 'end') return 0
       if (x.t === 'play') { const d = m.def(x.uid!); return 60 + d.hp * 2 - d.lv }
       if (x.t === 'extra') return 70
+      if (x.t === 'awaken') return 75
       if (x.t === 'stage') return P.stage ? -5 : 40
       if (x.t === 'item' || x.t === 'skill') {
         const ab = x.t === 'item' ? m.rl(x.uid!).play! : m.rl(x.uid!).skills[x.a!]
