@@ -1011,10 +1011,17 @@ function steps(src: string, attack: boolean): Step[] {
       into = rv.steps
       continue
     }
+    let home = out
     if (/^Then,\s*/i.test(s)) {
       s = s.replace(/^Then,\s*/i, '')
       s = s[0].toUpperCase() + s.slice(1)
-      if (!locked) into = out
+      // Jeff's ruling 2026-12-06: in "If X, do A. Then, do B." the "Then" part also depends on X. So it goes inside the last "If", along with anything written after that "If".
+      let li = -1
+      for (let i = out.length - 1; i >= 0; i--) if (out[i].k === 'if') { li = i; break }
+      if (li >= 0) { const host = out[li] as Extract<Step, { k: 'if' }>; host.steps.push(...out.splice(li + 1)); home = host.steps }
+      // The same for a cost paid in the middle: "<cost> Do A. Then, do B." B is part of what was paid for.
+      for (let last = home[home.length - 1]; last && last.k === 'opt' && last.costs.length; last = home[home.length - 1]) home = last.steps
+      if (!locked) into = home
     }
     // A cost in the middle of the text is optional and covers the rest of that thought.
     const costs: Cost[] = []
@@ -1022,7 +1029,7 @@ function steps(src: string, attack: boolean): Step[] {
     while ((m = /^<([^>]+)>\s*/.exec(s))) { costs.push(cost(m[1])); s = s.slice(m[0].length) }
     if (costs.length) {
       const o: Step = { k: 'opt', costs, steps: [] }
-      out.push(o)
+      home.push(o)
       into = o.steps
       if (!s) continue
       s = s.replace(/^Then,\s*/i, '')

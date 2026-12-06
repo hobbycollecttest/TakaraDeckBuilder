@@ -750,7 +750,8 @@ export class Match {
         while (f.c.hp.length > 1) this.toTrash(f.c.hp.pop()!.uid, x.p)
       } else if (c.k === 'wakeCookies') {
         const got = yield* this.choose(x.p, 'discard', `Set ${c.n} of your rested Cookies as active to pay.`, this.cookies(x.p).filter((k) => k.rested && this.fits(k.uid, c.f)).map((k) => k.uid), c.n, false)
-        for (const u of got) this.find(u)!.c.rested = false
+        // Jeff's ruling 2026-12-06: being set as active to pay a cost counts as "set as active by an effect" (Strawberry Mochi Cookie).
+        for (const u of got) { const k = this.find(u)!.c; k.rested = false; k.woke = this.s.turn }
       } else if (c.k === 'restCookies') {
         const got = yield* this.choose(x.p, 'discard', `Rest ${c.n} of your Cookies to pay.`, this.cookies(x.p).filter((k) => !k.rested && this.fits(k.uid, c.f)).map((k) => k.uid), c.n, false)
         for (const u of got) this.find(u)!.c.rested = true
@@ -1317,8 +1318,7 @@ export class Match {
             const b = yield { p: x.p, kind: 'optional', text: `${this.name(x.self)}: pay to play ${this.name(u)}?`, opts: [{ t: 'yes', label: 'Play it', uid: u }, { t: 'no', label: 'Skip' }], show: [u] }
             if (b !== 0) break
             yield* this.pay(st.play, x)
-            // Official FAQ: with no Cookie left in the battle area, one must be played from the hand first (or the game is lost) before a Cookie can come from anywhere else.
-            yield* this.settle()
+            // Jeff's ruling 2026-12-06 (Ice Pop Cookie): no rule check in between. Even if the Cookie that paid was the only one in the battle area, the revealed Cookie simply comes into play.
             if (!P.battle.some((k) => !k) || P.deck[0] !== u) break
             P.deck.shift()
             P.hand.push(u)
@@ -2181,6 +2181,8 @@ export class Match {
     for (const w of this.fight?.after || []) {
       if (this.s.faintLog.slice(w.from).some((e) => e.p === w.p && this.fits(e.uid, w.f))) { yield* this.exec(w.steps, { p: w.p, self: w.self, sel: [] }); yield* this.settle() }
     }
+    // 7-1-3-2: effects that are still waiting ("when this Cookie faints") are carried out before the End Battle Step, so "during this battle" effects such as Divine Light Crystal still count for them.
+    yield* this.settle()
     this.s.mods = this.s.mods.filter((m) => m.dur !== 'battle')
     this.fight = null
     this.s.phase = 'main'

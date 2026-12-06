@@ -156,11 +156,13 @@ Bugs found and fixed (all were "nothing happens" bugs, which mass play cannot se
 - BS3-016 Tarte Tatin Cookie: its skill never worked. Now it works used before the attack (it waits) or after it.
 - BS11-054 Net Cookie played as a replacement in the opponent's turn now lasts through the opponent's next turn.
 
-Left as they are, waiting for Jeff's rulings:
-- "If X, do A. Then, do B." The simulator does B even when X is false (BS4-031, BS10-107, BS3-113, BS8-114, BS1-053, BS6-045, ST8-015, ST9-015, BS8-002, P-011).
-- BS9-096 Nosy Wizard against BS9-111 Everything Pie Cookie: the simulator lets Nosy Wizard win (0 Cookies placed).
-- BS12-016 and the other "set as active by an effect" cards: being set as active as the COST of BS12-006 does not count today.
-- P-010 "cannot attack until the start of the next turn" is played as "during your opponent's next turn", like ST2-015.
-- BS12-071 Ice Pop Cookie alone in the battle area: after it trashes itself, a Cookie must first be played from hand (official FAQ on empty battle areas) or the game is lost.
+Jeff's rulings 2026-12-06 16:43, all applied:
+- "If X, do A. Then, do B.": B does not happen when X is false. The compiler now puts every later "Then," part inside the last "If" (31 cards changed, e.g. BS10-107, BS4-031, BS3-113, BS8-114). The same for a cost in the middle: "<cost> Do A. Then, do B." B is part of what was paid for (BS8-032, BS8-078, BS11-052, P-015, ST11-009).
+- BS9-096 Nosy Wizard against BS9-111 Everything Pie Cookie: Nosy Wizard wins, no Cookie is placed.
+- Being set as active to pay a cost (BS12-006) counts as "set as active by an effect" (BS12-016 and the like).
+- P-010 "cannot attack until the start of the next turn" = during the opponent's next turn.
+- BS12-071 Ice Pop Cookie alone in the battle area: the revealed Cookie simply comes into play, no rule check in between.
+
+Judge test (private, scratchpad only, never in the repo): 13 scenarios set up on the board. One real difference found and fixed: effects waiting at the end of a battle ("when this Cookie faints") were carried out after "during this battle" effects had been removed. By 7-1-3-2 they come before the End Battle Step, so Divine Light Crystal still protects. Two places where the old test and the current sources disagree, simulator follows the current sources: an Item or Trap is in the trash while its own effect is carried out (2-5-3, 8-3-2, official FAQ on Yew Village Scroll), and the attack's "Then" effect comes before faint effects (9-6-1).
 
 Still not proven by a test: what a "live" step does is only proven for the cards in cards-test.ts and the effect texts in rules-test.ts. The sweep proves that every other step does something, not that it is the right thing.

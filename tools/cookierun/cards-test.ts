@@ -207,7 +207,7 @@ const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) =
   const nosy = mk(['BS9-096'], [PEP]); nosy.pick((o) => o.t === 'item').till()
   check(nosy.m.breakLv(0) === 0 && nosy.m.P(0).refreshed, 'BS9-096 Nosy Wizard: its owner refreshes without placing a Cookie in the break area')
   const both = mk(['BS9-096'], ['BS9-111']); both.pick((o) => o.t === 'item').till()
-  console.log('   (Nosy Wizard against Everything Pie Cookie: break area LV.' + both.m.breakLv(0) + ')')
+  check(both.m.breakLv(0) === 0 && both.m.P(0).refreshed, "BS9-096 Nosy Wizard against BS9-111 Everything Pie Cookie: Nosy Wizard wins, no Cookie is placed (Jeff's ruling)")
 }
 {
   const t = new T({ a: ['BS12-071', R1], b: [PEP], deckA: ['BS7-070'] })
@@ -227,8 +227,8 @@ const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) =
   const t = new T({ a: ['BS12-006', { no: 'BS12-016', rested: true }], b: [PEP], supA: 'RRRRR' })
   t.pick((o) => o.t === 'skill' && o.uid === t.uid('BS12-006')).till()
   check(!t.ck('BS12-016')!.rested && t.hp(PEP, 1) === 5, 'BS12-006 Pastel Meringue Cookie: pays by setting a rested [Arena] Cookie as active, then 1 damage')
-  t.attack('BS12-016', PEP).till()
-  console.log('   (Strawberry Mochi Cookie after being set as active by Pastel Meringue\'s cost: Peperoncino has ' + t.hp(PEP, 1) + ' HP left; 2 would mean the cost does not count as an effect)')
+  t.attack('BS12-016', PEP).till('main', (r) => (r.kind === 'replace' ? r.opts.findIndex((o) => o.t === 'none') : undefined))
+  check(t.uid(PEP, 1) < 0, "BS12-016 Strawberry Mochi Cookie: 3 damage and 2 more after Pastel Meringue's cost set it as active (Jeff's ruling)")
   const u = new T({ a: ['BS12-006', 'BS12-016'], b: [PEP], supA: 'RRRRR' })
   check(!u.has((o) => o.t === 'skill' && o.uid === u.uid('BS12-006')), 'BS12-006 Pastel Meringue Cookie: cannot pay with a Cookie that is already active')
   u.attack('BS12-016', PEP).till()
@@ -476,5 +476,35 @@ const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) =
   check(t.has((o) => o.t === 'brkPlay'), 'BS11-034 Golden Cheese Cookie: can be played from the break area by revealing Cookies with a LV. sum of 3')
   t.pick((o) => o.t === 'brkPlay').till()
   check(t.uid('BS11-034', 0) >= 0 && t.m.breakLv(0) === 3 && !t.m.P(0).brk.some((u) => t.m.def(u).no === 'BS11-034'), 'BS11-034 Golden Cheese Cookie: it is played and the revealed Cookies (LV. sum 3) take its place in the break area')
+}
+// ---- Jeff's rulings 2026-12-06 16:43 ----
+{
+  const t = new T({ a: [PEP], b: [PEP], handA: ['BS10-107'], handB: [R1, Y1] })
+  t.pick((o) => o.t === 'play').till()
+  check(t.m.P(1).hand.length === 2 && t.m.P(0).hand.length === 0, 'BS10-107 White Ghost Cookie: without a refresh there is no draw and the opponent does not discard either ("Then" depends on the "If")')
+  const u = new T({ a: [PEP], b: [PEP], handA: ['BS10-107'], handB: [R1, Y1] })
+  u.m.P(0).refreshed = true
+  u.pick((o) => o.t === 'play').till()
+  check(u.m.P(1).hand.length === 1 && u.m.P(0).hand.length === 2, 'BS10-107 White Ghost Cookie: after a refresh, draw up to 2 and the opponent discards 1')
+}
+{
+  const t = new T({ a: [{ no: 'BS8-114', hp: 0 }], b: [PEP], handA: ['BS8-114'] })
+  t.m.P(0).battle[0] = { uid: t.m.P(0).deck.pop()!, rested: false, hp: [{ uid: t.m.P(0).deck.pop()!, up: false }], once: [] }
+  t.req.opts.splice(0, t.req.opts.length, ...t.m.mainOpts(0))
+  t.pick((o) => o.t === 'play').till()
+  const c = t.ck('BS8-114', 0)!
+  check(c.hp.length === t.m.def(c.uid).hp, 'BS8-114 Old Milk Villager Cookie: no +1 HP with fewer than 30 cards in the trash')
+}
+{
+  const t = new T({ a: ['BS12-071'], b: [PEP], deckA: ['BS7-070'] })
+  const P = t.m.P(0); P.deck.unshift(P.deck.pop()!)
+  t.pick((o) => o.t === 'skill').till('main', yes)
+  check(t.m.s.winner == null && t.uid('BS7-070', 0) >= 0 && t.m.cookies(0).length === 1, 'BS12-071 Ice Pop Cookie alone in the battle area: the revealed Cookie simply comes into play')
+}
+// ---- 7-1-3-2: faint effects are carried out before the End Battle Step ----
+{
+  const t = new T({ a: [PEP], b: [{ no: 'BS1-058', hp: 1 }, { no: R1, hp: 1 }], handB: ['ST3-020'], supA: 'RRR', supB: 'GGG' })
+  t.attack(PEP, 'BS1-058').till('main', (r) => (r.kind === 'trap' ? r.opts.findIndex((o) => o.t === 'trap') : r.kind === 'target' && r.p === 1 ? r.opts.findIndex((o) => o.label.includes('Melon')) : r.kind === 'replace' ? r.opts.findIndex((o) => o.t === 'none') : yes(r)))
+  check(t.uid('BS1-058', 1) < 0 && t.hp(R1, 1) === 1 && t.hp(PEP, 0) === 5, 'ST3-020 Divine Light Crystal: "during this battle" still protects when a faint effect from the same battle deals damage')
 }
 done()
