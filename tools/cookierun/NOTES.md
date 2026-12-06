@@ -197,3 +197,12 @@ Measured:
 Not measured: Expert against Expert (too slow for a large sample here), and play against a person.
 Known weak spot: Arena Green and Black Arena win least when both sides are bots. The habit still does not plan the Arena Green engine (Stadium, Cookies played from the support area) more than one step ahead.
 - Hard (24 sample games a choice) against the new Normal: 87 of 120 games, 72.5% (margin 9 points), so the levels still stand in order.
+
+### Arena Green, after Jeff described how he plays it (2026-12-06 18:08)
+
+Jeff: Cookie Games Stadium is the key piece, down on turn 1 or 2. The deck runs either the promo Green Tea Mousse Cookie (P-104) with Moon Rabbit Cookie as a loop, or Choco Drizzle Cookie with any LV.2 [Arena] Cookie, always with the Stage and Traps. Traps stay in hand. Draw as much as possible to find the pieces early.
+
+Kept (always on): the Stage of a deck that plays Cookies out of the support area is never placed as support or discarded and is played first; an effect that brings a Cookie into the battle area is only counted when there is a free place and a Cookie to bring; when one of my own Cookies is moved off the table the bot picks one that has already attacked or is about to faint (the engine now tells a player what a selection is for, `Match.after`).
+
+Tried and switched off (`W.engine`, `W.supFrom`, both 0): keeping a place free for the Stage, putting the "played from the support area" Cookies in the support area first, playing Moon Rabbit Cookie only after an attack. With these on, Arena Green in bot hands went from about 50% to about 35% against the old bot (8,000 games a try, three tries). Reading the games: the deck's attacks cost 3 energy and it gets one support card a turn, so the bot sits with one Cookie and no attack for the first three turns, and it does not use its Traps well enough to live through that. The loop needs energy and Trap play planned together over several turns, which one-move rules of thumb do not do.
+Final check of what is kept: Normal new against old 62.5% of 10,000 games, Arena Green 51%.

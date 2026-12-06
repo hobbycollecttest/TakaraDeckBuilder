@@ -847,9 +847,12 @@ export class Match {
       case 'allOther': return ([0, 1] as Side[]).flatMap((p) => this.cookies(p)).map((c) => c.uid).filter((u) => u !== x.self)
     }
   }
+  /** While a "select" is being asked: the step that will use the selection, so a player can tell what the choice is for. */
+  after: Step | null = null;
   *exec(steps: Step[], x: Ctx): Gen {
-    for (const st of steps) {
+    for (const [si, st] of steps.entries()) {
       if (x.stop) return
+      if (st.k === 'select') this.after = steps[si + 1] ?? null
       this.moving = MOVES.has(st.k) ? x.p : null
       this.actor = x.p
       this.watch()
