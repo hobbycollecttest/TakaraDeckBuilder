@@ -1308,6 +1308,26 @@ export function compile(type: string, text: string): Compiled {
     }
   }
   if (kill.length) for (const a of c.attacks) a.then.push({ k: 'if', c: { k: 'killed' }, steps: kill })
+  // "If the attacked Cookie is LV.1, that Cookie receives 1 damage": with nothing selected, "that Cookie" is the attacked one.
+  const onBattle = (q: Cond): boolean => q.k === 'battleLv' || q.k === 'battleHp' || ((q.k === 'and' || q.k === 'or') && (onBattle(q.a) || onBattle(q.b)))
+  const retarget = (list: Step[], inside: boolean) => {
+    for (const st of list) {
+      if (st.k === 'select') return
+      if (inside && 't' in st && st.t === 'that') (st as { t: string }).t = 'battle'
+      if (st.k === 'if') retarget(st.steps, inside || onBattle(st.c))
+      else if (st.k === 'opt') retarget(st.steps, inside)
+    }
+  }
+  for (const a of c.attacks) retarget(a.then, false)
+  // On an Item, Trap or Stage, "this Cookie" can only be the Cookie selected just before (Ring of Eternal Flame, Passionate Hollyberry Kingdom).
+  const selected = (v: unknown) => {
+    if (Array.isArray(v)) v.forEach(selected)
+    else if (v && typeof v === 'object') { const o = v as Record<string, unknown>; if (o.t === 'this' && typeof o.k === 'string') o.t = 'that'; Object.values(o).forEach(selected) }
+  }
+  const afterSelect = (list?: Step[]) => { const i = (list || []).findIndex((st) => st.k === 'select'); if (i >= 0) selected(list!.slice(i + 1)) }
+  if (!cookie) { afterSelect(c.play?.steps); for (const ab of c.skills) afterSelect(ab.steps) }
+  // "If one of your Cookies faints during this battle, select ... That Cookie receives 2 damage": everything after the condition waits for the faint (Battle on the Edge).
+  if (c.play) { const i = c.play.steps.findIndex((st) => st.k === 'afterBattle'); if (i >= 0 && i < c.play.steps.length - 1) { const w = c.play.steps[i] as Extract<Step, { k: 'afterBattle' }>; w.steps.push(...c.play.steps.splice(i + 1)) } }
   if (cookie && !c.attacks.length) { c.ok = false; c.why.push('no attack found') }
   if (type === 'Extra' && !c.extra && !c.awaken && c.ok) { c.ok = false; c.why.push('no Extra Deck condition found') }
   return c
