@@ -264,3 +264,15 @@ Jeff, more than half of the time:
 - Traps: used on 17 of 34 chances.
 Not different from the bot: support cards by turn (5.1 against 4.8 in turns 9-12), attacks a turn (1.12 against 1.16), printed damage a turn (3.0 against 2.9). The difference is that damage on Jeff's Cookies is wiped when they go to the support area and come back, while the bot's two hurt Cookies stay and are finished off.
 Taught behind weights (all 0 = off): loopHold, loopHand, enginePlay, takeHit, takeSmall, bounceBack, loopTrap, startBig, with tuckSwap/tuckLoop/supFrom. Arena Green mirror against the published bot, 4,000 games each (margin 1.5): everything on 33-34%; loopHand alone 43%; loopTrap alone 44%; bounceBack alone 49%. Not published: in the bot's hands the pieces still do not make the full turn (Moon Rabbit stays in hand; with 3-5 support cards it cannot pay for it), so it only gives up its second attacker.
+
+### Rulebook, first rules in the code (2026-12-06 22:00)
+
+RULEBOOK.md holds Jeff's answers to 50 questions. Normal follows the rules; Hard and Expert may break one when the sample games clearly say so. Switched on (`rules: 1`):
+- A Cookie fainted and one is still out: not replaced right away (`soloReplace` 25). In my own turn the place I emptied stays empty too. Not for decks with 4 or more Blockers, decks that pay with their own Cookies, Red decks, Yellow decks in the opponent's turn.
+- First Cookie is not a LV.3 (`startBig` 6).
+- A support card that must be trashed: a rested FLIP card first.
+Measured against the published bot, Normal, mirror games of 2,000 (margin 2.2): Arena Blue 54.4%, Arena Yellow 54.1%, Black Arena 49.6%, Black DEC 49.1%, Purple Arena 49.3%, Purple 48-50%, Red Arena 51.6%. All decks together: 51.6% of 10,000 (margin 1).
+Two rules that did NOT go in as given, with the numbers:
+- Red Arena wants two Cookies (Jeff). Letting Red fill the table from hand measured 45.8% of 2,000 against holding back, so Red keeps the hold-back rule for plays from hand and only replaces freely.
+- One Cookie in Arena Green. With one Cookie and without the whole loop the bot wins 28% of 4,000 mirrors against its two-Cookie self. So decks that play Cookies out of the support area are left out of the one-Cookie replacement rule until the loop is built as one planned turn (end of turn: full-HP Green Tea Mousse out, Moon Rabbit in hand, Traps payable).
+Still to build from the rulebook: the planned loop turn, replacing the last Cookie by the opponent's energy left, FLIP cards as Cookies only when tucked the same turn, heal FLIPs kept out of support in Refresh decks, Traps to drain the opponent, not attacking into a Cookie that will be tucked, Truffle as a second Stage, the one-line plans of the other decks.
