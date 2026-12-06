@@ -500,7 +500,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
         <h3>Trap step</h3>
         {strip(att, target, +dmg || 0, 'Attack')}
         <div className="nums"><div><small>Incoming damage</small><b>{dmg}</b></div><div><small>Your HP</small><b>{hp}</b></div></div>
-        {cardOpts.map(({ o, i }) => <button key={i} className="dbtn alt" onClick={() => start(i)} onMouseEnter={() => setZoom(id(o.uid!))} onMouseLeave={() => setZoom(null)}>{o.label}</button>)}
+        {cardOpts.map(({ o, i }) => <button key={i} className="useit" onClick={() => start(i)} onMouseEnter={() => setZoom(id(o.uid!))} onMouseLeave={() => setZoom(null)}><img className="cd" src={pic(id(o.uid!))} alt="" /><span><b>{o.label}</b><small>{kindLine(id(o.uid!))}</small></span></button>)}
         {all.filter(({ o }) => o.uid == null).map(({ i }) => <button key={i} className="dbtn" onClick={() => act(i)}>Pass</button>)}
       </aside>
     )
