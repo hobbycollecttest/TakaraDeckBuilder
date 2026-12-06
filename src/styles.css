@@ -455,3 +455,7 @@ select, .toolbar input, .namebox input { border-radius: 12px; padding: 9px 12px;
 .pubview .toolbar input { flex: 1 1 260px; }
 .pubview .pcolors { flex-wrap: wrap; }
 .chip i, .dot { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.28); }
+
+/* Page buttons stay on one line */
+.pager .gap { align-self: center; padding: 0 2px; color: var(--ink-2); }
+@media (max-width: 520px) { .pager { gap: 3px; } .pager button { min-width: 30px; padding: 7px 5px; } }
