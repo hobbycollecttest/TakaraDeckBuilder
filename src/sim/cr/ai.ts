@@ -55,6 +55,17 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'recover': v += st.n * 5; break
       case 'revive': v += 8; break
       case 'freeze': v += 6; break
+      case 'scry': v += 1; break
+      case 'hpArrange': v += 0.5; break
+      case 'supportKeep': v += 0; break
+      case 'supportToHp': v += 3; break
+      case 'restSupport': v += 0; break
+      case 'oppTrashToBreak': v += 6; break
+      case 'ward': v += 4; break
+      case 'revealBottom': v += 3 + worth(m, p, st.steps, spend, self) * 0.4; break
+      case 'oppSupport': v += st.n * (st.act === 'trash' ? 7 : 3); break
+      case 'recycle': v += 2; break
+      case 'cost': v += st.n < 0 ? 4 : 4; break
       case 'redirect': v += 6; break
       case 'topOrBottom': v -= 8; break
       case 'toBreak': v += st.t === 'that' ? 14 : -20; break
@@ -91,6 +102,9 @@ function price(costs: Cost[]): number {
       case 'bounceSupport': v += c.n * 9; break
       case 'hpTop': case 'hpTopAny': v += c.n * 7; break
       case 'brkThisToTrash': v -= 6; break
+      case 'recycle': v += 2; break
+      case 'hpTopToHand': v += 1; break
+      case 'restSupport': break
       case 'restThis': v += 6; break
       case 'handToBreak': v += 14; break
       case 'mill': v += c.n * 2; break
