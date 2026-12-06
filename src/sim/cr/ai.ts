@@ -94,6 +94,12 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'noOnPlay': v += 1; break
       case 'stageToBottom': v -= 3; break
       case 'massMove': v += 4; break
+      case 'afterBattle': v += worth(m, p, st.steps, spend, self) * 0.5; break
+      case 'atkUntilMyNext': v += st.n * 3; break
+      case 'attackPrice': v += 5; break
+      case 'costAnyTurn': v += 1; break
+      case 'deckSplit': v += st.n * 4; break
+      case 'playShown': v += 6; break
       case 'revealBottom': v += 3 + worth(m, p, st.steps, spend, self) * 0.4; break
       case 'oppSupport': v += st.n * (st.act === 'trash' ? 7 : 3); break
       case 'recycle': v += 2; break

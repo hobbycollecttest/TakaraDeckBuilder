@@ -567,5 +567,42 @@ eff('refresh count', 'If you refreshed 2 or more times during this game, draw 1 
   check(e.ok && e.statics[0]?.k === 'oppRefresh', 'Everything Pie Cookie is read')
   check([...DEFS.values()].filter((d) => d.no === 'BS4-032').every((d) => d.type === 'FLIP' && /FLIP: Draw up to 1/.test(d.text)), 'every printing of a card plays by the same text')
 }
+// Batch 11.
+eff('put back as many support cards as you took', 'Return up to 2 cards from your support area to your hand. Then, place the same number of [R] cards from your hand into your support area as rested.', (m) => m.P(0).support.length === 3 && m.P(0).support.filter((v) => v.rested).length === 2 && m.P(0).hand.length === 5)
+cst('pay HP cards spread over your Cookies', "<Place a total of 2 cards from the top of your [R] Cookies' HP into your trash.> Draw up to 1 card from your deck.", (m) => m.P(0).trash.length === 2 && m.P(0).hand.length >= 6, undefined, (r) => (r.kind === 'start' || r.kind === 'replace' ? last(r) : 0))
+cst('not enough HP in total: cannot pay', "<Place a total of 3 cards from the top of your [R] Cookies' HP into your trash.> Draw up to 1 card from your deck.", (m) => m.P(0).hand.length === 5 && hp(m, 0) === 2)
+eff('reveal two for the support area, one active', 'Reveal up to 2 cards from the top of your deck, place up to 1 of them in your support area as active, and place the rest in your support area as rested.', (m) => m.P(0).support.length === 5 && m.P(0).support.filter((v) => v.rested).length === 1)
+{
+  const m = board()
+  run(m, "Select up to 1 of your opponent's Cookies. Until the end of your opponent's next turn, that Cookie cannot attack unless your opponent discards 2 cards from their hand.")
+  check(m.attackTax(1, m.cookies(1)[0].uid) === 2 && m.attackTax(0, m.cookies(0)[0].uid) === 0, 'a price to attack is put on one Cookie')
+  const e = compile('Item', "<[N]> [Equip] this card to one of your [Dragon] Cookies. If that Cookie's remaining HP is 3 or less, that Cookie gains +1 attack damage and receives -1 attack damage.")
+  check(e.ok && JSON.stringify(e.play).includes('"low"'), 'Wrath of the Dragons is read')
+  const r = compile('Item', "<[P][P][P]> Draw 1 card from your deck. Then, you can [Equip] this card to your [Dark Cacao Cookie]. That Cookie cannot be selected by your opponent's effects and cannot be trashed.")
+  check(r.ok && JSON.stringify(r.play).includes('"noSelect":true'), 'Light of Resolution is read')
+  const t = compile('Trap', '<[R][R]> If one of your [R] LV.1 Cookies faints during this battle, draw 1 card from your deck.')
+  check(t.ok && t.play!.steps[0].k === 'afterBattle', 'a Trap that waits for a faint in this battle is read')
+  // The waiting Trap: nothing happens unless the Cookie faints in that battle.
+  const b = board()
+  b.fight = { att: b.cookies(1)[0].uid, target: b.cookies(0)[0].uid, p: 1 }
+  const g = b.exec(t.play!.steps, { p: 0, self: b.P(0).hand[0], sel: [] }); let q = g.next(); while (!q.done) q = g.next(0)
+  check(b.fight.after?.length === 1 && b.P(0).hand.length === 5, 'the Trap waits and does nothing yet')
+}
+for (const [lose, gain, what, ff] of [[1, 1, 'the waiting Trap happens when the Cookie faints in that battle', {}], [1, 0, 'and does not when a different kind of Cookie fainted', { lv: ['=', 3] }]] as const) {
+  const m = board()
+  while (m.req!.kind !== 'main') m.answer(m.req!.opts.length - 1)
+  pick(m, (o) => o.t === 'end')
+  while (m.req!.kind !== 'main') m.answer(m.req!.opts.length - 1)
+  const d = m.cookies(0)[0]
+  for (let i = 0; i < lose; i++) m.P(0).trash.push(d.hp.pop()!.uid)
+  const hand = m.P(0).hand.length
+  pick(m, (o) => o.t === 'attack')
+  let armed = false
+  for (let i = 0; i < 30 && m.req && !(m.req.kind === 'main' && armed); i++) {
+    if (m.fight && !armed) { armed = true; m.fight.after = [{ p: 0, self: d.uid, f: ff as any, steps: compile('Item', 'Draw 1 card from your deck.').play!.steps, from: m.s.faintLog.length }] }
+    m.answer(m.req.opts.length - 1)
+  }
+  check(armed && m.P(0).hand.length - hand === gain - (lose && m.cookies(0).length ? 1 : 0), what)
+}
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)
