@@ -356,3 +356,11 @@
 .crt .fxcard p { max-height: none; padding: 12px 14px; border-radius: 12px; background: rgba(255, 210, 87, 0.1); color: #ffe7a3; }
 .crt .fxcard .dbtn { display: block; margin: 12px 0 0 auto; }
 @media (max-width: 900px) { .crt .fxcard { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; grid-template-columns: 96px 1fr; justify-items: start; } .crt .fxcard img { width: 100%; } .crt .fxcard small, .crt .fxcard b { text-align: left; } }
+.crt .dlg .sub { margin: -2px 0 10px; opacity: 0.85; font-weight: 600; }
+.crt .nums { grid-template-columns: repeat(2, 1fr); }
+.crt .ctile.can .cd { box-shadow: 0 0 0 3px var(--gold), 0 0 16px 4px rgba(255, 210, 87, 0.7); }
+.crt .useit { display: grid; grid-template-columns: 78px 1fr; gap: 12px; align-items: center; padding: 8px; border-radius: 14px; border: 1.5px solid rgba(255, 210, 87, 0.6); background: rgba(255, 210, 87, 0.08); text-align: left; }
+.crt .useit:hover { background: rgba(255, 210, 87, 0.22); }
+.crt .useit .cd { width: 78px; }
+.crt .useit span { display: grid; gap: 3px; }
+.crt .useit small { opacity: 0.7; font-size: 11.5px; }
