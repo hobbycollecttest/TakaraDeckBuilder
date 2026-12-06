@@ -61,6 +61,17 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   prefsRef.current = prefs
   const pref = (p: Partial<Prefs>) => { const n = { ...prefs, ...p }; store.set('cookierun.table', n); setPrefs(n) }
   const [panel, setPanel] = useState(false)
+  // Reporting a problem: what the player writes is sent with the match so far, so it can be replayed exactly.
+  const [report, setReport] = useState<{ note: string; state: 'write' | 'sending' | 'sent' | 'failed'; id?: number } | null>(null)
+  const sendReport = async () => {
+    if (!report || !report.note.trim()) return
+    setReport({ ...report, state: 'sending' })
+    try {
+      const res = await fetch('/api/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: 'cookierun', note: report.note, match: { setup: save.setup, answers: m.answers, level: save.level, turn: m.s.turn, waiting: m.req ? { kind: m.req.kind, text: m.req.text } : null, lastLog: m.log.slice(-12).map((l) => l.text) } }) })
+      const data = (await res.json().catch(() => ({}))) as { id?: number }
+      setReport({ ...report, state: res.ok ? 'sent' : 'failed', id: data.id })
+    } catch { setReport({ ...report, state: 'failed' }) }
+  }
   const [logOpen, setLogOpen] = useState(() => window.innerWidth > 900)
   const logRef = useRef<HTMLOListElement>(null)
   const root = useRef<HTMLElement>(null)
@@ -589,9 +600,28 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
             <label>Auto-pay costs {seg(autoPay ? 'on' : 'off', [['on', 'On'], ['off', 'Off']], (x) => { store.set('cookierun.autopay', x === 'on'); setAutoPay(x === 'on') })}</label>
             <label>Card preview {seg(prefs.preview, [['standard', 'Standard'], ['large', 'Large']], (x) => pref({ preview: x }))}</label>
             <button onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.() }}>Full screen on or off</button>
+            <button onClick={() => { setPanel(false); setReport({ note: '', state: 'write' }) }}>Report a problem</button>
             <button onClick={() => { setPanel(false); onAgain() }}>New game with the same decks</button>
             <button onClick={onLeave}>Leave table (the match is kept)</button>
             <button className="warn" onClick={onMenu}>Concede and leave</button>
+          </div>
+        </div>
+      ) : null}
+
+      {report ? (
+        <div className="veil ovr">
+          <div className="dlg">
+            <h2>Report a problem</h2>
+            {report.state === 'sent' ? (
+              <><p>Thank you! Your report{report.id ? ` (number ${report.id})` : ''} was sent with this match, so we can replay exactly what happened.</p><div className="btns"><button className="dbtn" onClick={() => setReport(null)}>Back to the match</button></div></>
+            ) : (
+              <>
+                <p>Tell us what went wrong: a card that did the wrong thing, a rule that was not followed, or anything that looked off. The match up to this point is sent along with it.</p>
+                <textarea className="rnote" rows={5} maxLength={1500} autoFocus placeholder="For example: Mala Sauce Cookie should have dealt 1 damage after it was hit, but nothing happened." value={report.note} onChange={(e) => setReport({ ...report, note: e.target.value, state: 'write' })} />
+                {report.state === 'failed' ? <p className="phint">The report could not be sent. Please check your connection and try again.</p> : null}
+                <div className="btns"><button className="dbtn" disabled={!report.note.trim() || report.state === 'sending'} onClick={sendReport}>{report.state === 'sending' ? 'Sending' : 'Send report'}</button><button className="dbtn alt" onClick={() => setReport(null)}>Cancel</button></div>
+              </>
+            )}
           </div>
         </div>
       ) : null}

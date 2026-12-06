@@ -35,6 +35,8 @@ async function setup() {
   await sql!`CREATE INDEX IF NOT EXISTS takaradecks_likes_user ON takaradecks_likes (user_id)`
   await sql!`CREATE INDEX IF NOT EXISTS takaradecks_decks_user ON takaradecks_decks (user_id, updated_at DESC)`
   await sql!`CREATE INDEX IF NOT EXISTS takaradecks_decks_public ON takaradecks_decks (game, updated_at DESC) WHERE is_public`
+  // Problem reports from the simulators: what the player wrote and the match up to that point, so it can be replayed.
+  await sql!`CREATE TABLE IF NOT EXISTS takaradecks_reports (id bigserial PRIMARY KEY, game text NOT NULL, note text NOT NULL, match jsonb NOT NULL, build text NOT NULL DEFAULT '', created_at timestamptz NOT NULL DEFAULT now(), done boolean NOT NULL DEFAULT false)`
 }
 
 const missing = (err: unknown) => {
