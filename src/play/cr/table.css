@@ -347,3 +347,12 @@
 .crt .cd.tiny.turned { animation: crt-turned 0.4s ease-out forwards; z-index: 5; }
 .crt .fxcard { cursor: default; }
 .crt .fxcard .dbtn { margin-top: 12px; }
+
+/* the effect pop up sits at the side like the other pop ups */
+.crt .fxcard { left: auto; right: 14px; top: 76px; transform: none; grid-template-columns: 1fr; justify-items: center; gap: 12px; width: min(350px, 26vw); padding: 18px; background: rgba(24, 12, 40, 0.72); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); animation: crt-slide 0.22s ease-out; z-index: 19; }
+.crt .fxcard img { width: 62%; }
+.crt .fxcard > div { width: 100%; }
+.crt .fxcard small, .crt .fxcard b { text-align: center; display: block; }
+.crt .fxcard p { max-height: none; padding: 12px 14px; border-radius: 12px; background: rgba(255, 210, 87, 0.1); color: #ffe7a3; }
+.crt .fxcard .dbtn { display: block; margin: 12px 0 0 auto; }
+@media (max-width: 900px) { .crt .fxcard { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; grid-template-columns: 96px 1fr; justify-items: start; } .crt .fxcard img { width: 100%; } .crt .fxcard small, .crt .fxcard b { text-align: left; } }

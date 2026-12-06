@@ -505,7 +505,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const seg = <T extends string>(val: T, list: [T, string][], set: (x: T) => void) => <span className="pseg">{list.map(([k, l]) => <button key={k} className={k === val ? 'on' : ''} onClick={() => set(k)}>{l}</button>)}</span>
 
   return (
-    <main ref={root} className={`crt ${!peek && !over && (isTrap || isPay || (inDialog && mine?.kind !== 'mulligan' && (cardOpts.length === 1 || (cardOpts.length === 0 && !mine?.show?.length)))) ? 'sided' : ''} ${drag ? 'dragging' : ''} ${busy ? 'busy' : ''} ${prefs.preview === 'large' ? 'bigzoom' : ''} ${aim || (onBoard && !isMain && !isTrap && mine?.kind !== 'support') ? 'picking' : ''}`}>
+    <main ref={root} className={`crt ${banner || (!peek && !over && (isTrap || isPay || (inDialog && mine?.kind !== 'mulligan' && (cardOpts.length === 1 || (cardOpts.length === 0 && !mine?.show?.length))))) ? 'sided' : ''} ${drag ? 'dragging' : ''} ${busy ? 'busy' : ''} ${prefs.preview === 'large' ? 'bigzoom' : ''} ${aim || (onBoard && !isMain && !isTrap && mine?.kind !== 'support') ? 'picking' : ''}`}>
       <header className="crt-top">
         <div className="track">
           <div className="turn"><small>{v.s.turn ? `Turn ${v.s.turn}` : 'Setting up'}</small><b>{over ? 'Match over' : v.s.active === me ? 'Your turn' : "CPU's turn"}</b><em className={mine ? 'go' : ''}>{status}</em></div>
