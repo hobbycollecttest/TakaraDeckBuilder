@@ -134,3 +134,39 @@ Engine: `beat()` pushes a muted event (shown, not logged): `draw1` per card draw
 - The crash (game 182983): Nosy Wizard (BS9-096, refresh without placing a Cookie) with an empty deck AND an empty trash drew a card that did not exist. Now the player loses for running out of cards. Jeff asked to confirm.
 - Never played in mass play: BS12-036 Clotted Cream Cookie, BS11-116 Dark Enchantress Cookie (Extra cards with conditions random play does not meet). They need a written check in step 3.
 - Jeff allowed using the judge test in his Drive as private checks. Do not copy it into the repo.
+
+## Card audit, 2026-12-06 (testing plan step 3)
+
+How the cards were checked this time:
+1. Every one of the 129 cards that use a one-of-a-kind or two-of-a-kind effect was read next to its compiled reading.
+2. A "dead step" sweep (scratch tool, not in the repo): every effect of every card (2,442 steps on 1,694 card numbers) was carried out on ten different arranged boards, with cards added to fit each cost and each "select" filter, and with conditions forced true on two of the boards. A step that never changed anything on any board was looked at by hand. Costs that could never be paid were looked at the same way.
+3. `tools/cookierun/cards-test.ts` (new, 116 checks) plays real cards through the real game flow on an arranged board (`card-board.ts`). Every bug below has a check there, and so do the two cards mass play never reached (BS12-036, BS11-116).
+
+Bugs found and fixed (all were "nothing happens" bugs, which mass play cannot see because nothing crashes):
+- "that Cookie" after "if the attacked Cookie is ...": no extra damage was dealt. BS3-087, BS4-009, BS5-008, BS5-012, BS5-024, BS5-098.
+- "Play up to 1 Cookie ... Then, that Cookie gains +1 HP": the played Cookie was not remembered. BS3-029, BS7-105, BS8-078, BS9-015, BS11-024.
+- "<Place 1 HP card of your Cookie into the trash.> That Cookie gains ...": the paying Cookie was not remembered. BS5-022, BS7-012, BS10-040.
+- BS8-043 Fettuccine Cookie: the LV.3 Cookie played from the break area was not found.
+- "this Cookie" written on an Item or Stage after a select (BS4-019 Ring of Eternal Flame, BS3-023 second choice) pointed at the Item itself.
+- BS4-021 Battle on the Edge: only the selection waited for the faint, the 2 damage was lost.
+- BS8-047 Puny Strength: the revealed LV.3 Cookie never went to the break area.
+- Stages paid for by "<Place this card in the trash.>" could never be used: BS2-081, BS8-100, BS11-062, BS11-083, ST8-020, and the second half of BS10-115.
+- A Cookie that places itself in the support area did nothing: BS7-057 Pudding a la Mode Cookie, P-132 Matcha Cookie.
+- BS5-026 DJ Cookie: it stayed in the break area instead of returning to hand.
+- BS3-016 Tarte Tatin Cookie: its skill never worked. Now it works used before the attack (it waits) or after it.
+- BS11-054 Net Cookie played as a replacement in the opponent's turn now lasts through the opponent's next turn.
+
+Jeff's rulings 2026-12-06 16:43, all applied:
+- "If X, do A. Then, do B.": B does not happen when X is false. The compiler now puts every later "Then," part inside the last "If" (31 cards changed, e.g. BS10-107, BS4-031, BS3-113, BS8-114). The same for a cost in the middle: "<cost> Do A. Then, do B." B is part of what was paid for (BS8-032, BS8-078, BS11-052, P-015, ST11-009).
+- BS9-096 Nosy Wizard against BS9-111 Everything Pie Cookie: Nosy Wizard wins, no Cookie is placed.
+- Being set as active to pay a cost (BS12-006) counts as "set as active by an effect" (BS12-016 and the like).
+- P-010 "cannot attack until the start of the next turn" = during the opponent's next turn.
+- BS12-071 Ice Pop Cookie alone in the battle area: the revealed Cookie simply comes into play, no rule check in between.
+
+Judge test (private, scratchpad only, never in the repo): 13 scenarios set up on the board. One real difference found and fixed: effects waiting at the end of a battle ("when this Cookie faints") were carried out after "during this battle" effects had been removed. By 7-1-3-2 they come before the End Battle Step, so Divine Light Crystal still protects. Two places where the old test and the current sources disagree, simulator follows the current sources: an Item or Trap is in the trash while its own effect is carried out (2-5-3, 8-3-2, official FAQ on Yew Village Scroll), and the attack's "Then" effect comes before faint effects (9-6-1).
+
+Still not proven by a test: what a "live" step does is only proven for the cards in cards-test.ts and the effect texts in rules-test.ts. The sweep proves that every other step does something, not that it is the right thing.
+
+Complex scenarios, 2026-12-06 17:05 (about 25 set up by hand and read against rules 1.8). Jeff confirmed: an Item or Trap is in the trash while its effect happens, and the attack's "Then" comes before faint effects. One fix: a FLIP card that is already face up as an HP card (Licorice Cookie BS12-109 putting a Special Play Cookie there) can be activated (2-8-1-1); before, face-up HP cards never offered their FLIP. Cards taken from the opponent still do not, pending a ruling. Matched the rules with no change: Awakened Cookie comes in active and leaves only itself in the break area, an Extra Deck Cookie that is returned goes back to the Extra Deck, one Extra play a turn, refresh in the middle of placing HP cards, both battle areas emptied (turn player replaces first), owner chooses the order of their own faint and end-of-turn effects, one action only in the Trap Step, Once Per Turn starts over when a Cookie leaves and comes back.
+
+Jeff's rulings 2026-12-06 17:16, applied: a FLIP card taken from the opponent as HP can be activated, by the player whose Cookie took the damage. Timekeeper Cookie (BS6-010) also stops the opponent from paying costs that move a Cookie, but not a Special Play (the costs of Special Play, Extra Deck plays and Awaken are rule procedures, 6-5-2-2-1, `byRule`). An equipped Soul Jam stays on a Cookie that is Awakened. With both players at LV.9 and damage to every Cookie, the first break area to reach LV.10 loses, no draw. Open: can a rested Cookie use [Blocker] (today yes), and where the Cookie under an Awakened Cookie goes when the Awakened Cookie is returned to hand or deck (today the trash).

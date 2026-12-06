@@ -1,0 +1,541 @@
+// Card tests for the CookieRun engine: one real card at a time on an arranged board, played through the real game flow.
+// Run: npx tsx tools/cookierun/cards-test.ts   (add -v to list every check; each check names the card it is about)
+import { T, check, done } from './card-board.js'
+const PEP = 'ST1-014' // Peperoncino Cookie: LV.3, 6 HP, no effect
+const R1 = 'BS1-007', Y1 = 'BS1-032', B1 = 'BS2-032' // plain LV.1 Cookies (4 HP, 4 HP, ? HP)
+const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) => o.t === 'yes'); return i < 0 ? undefined : i }
+
+// ---- "that Cookie" when nothing was selected: the attacked Cookie ----
+{
+  const t = new T({ a: ['BS5-008'], b: [PEP], supA: 'RRR' })
+  t.attack('BS5-008', PEP).till()
+  check(t.hp(PEP) === 4, 'BS5-008 Chestnut Cookie: 1 damage, then 1 more because the attacked Cookie still has 3 HP or more')
+  const u = new T({ a: ['BS5-008'], b: [{ no: PEP, hp: 3 }], supA: 'RRR' })
+  u.attack('BS5-008', PEP).till()
+  check(u.hp(PEP) === 2, 'BS5-008 Chestnut Cookie: no extra damage when the attacked Cookie is left with 2 HP')
+}
+{
+  const t = new T({ a: ['BS5-024'], b: [{ no: PEP, hp: 3 }], supA: 'YYY' })
+  t.attack('BS5-024', PEP).till()
+  check(t.hp(PEP) === 1, 'BS5-024 Dr. Wasabi Cookie: 1 damage, then 1 more because the attacked Cookie has 2 HP or less')
+  const u = new T({ a: ['BS5-024'], b: [PEP], supA: 'YYY' })
+  u.attack('BS5-024', PEP).till()
+  check(u.hp(PEP) === 5, 'BS5-024 Dr. Wasabi Cookie: no extra damage on a Cookie left with 5 HP')
+}
+{
+  const t = new T({ a: ['BS4-009'], b: [R1, PEP], supA: 'RRR' })
+  t.attack('BS4-009', R1).till()
+  check(t.hp(R1) === 0 || t.hp(R1) === -1, 'BS4-009 Espresso Cookie: 3 damage and 1 more on a LV.2 or lower Cookie (a 4 HP LV.1 faints)')
+  const u = new T({ a: ['BS4-009'], b: [PEP], supA: 'RRR' })
+  u.attack('BS4-009', PEP).till()
+  check(u.hp(PEP) === 3, 'BS4-009 Espresso Cookie: only 3 damage on a LV.3 Cookie')
+}
+{
+  const t = new T({ a: ['BS5-012'], b: [PEP], supA: 'RRR' })
+  t.attack('BS5-012', PEP).till()
+  check(t.hp(PEP) === 4, 'BS5-012 Eggnog Cookie: 1 damage and 1 more on a LV.3 Cookie')
+}
+{
+  const t = new T({ a: [{ no: 'BS5-098', hp: 3 }], b: [R1, PEP], supA: 'PPP' })
+  t.attack('BS5-098', R1).till('main', yes)
+  check(t.uid(R1, 1) < 0 && t.m.P(1).trash.some((u) => t.m.def(u).no === R1) && t.m.breakLv(1) === 0 && t.hp('BS5-098') === 2, 'BS5-098 Centipede Cookie: pays 1 HP and the attacked LV.1 Cookie goes to the trash, not the break area')
+}
+// ---- "that Cookie" after playing a Cookie ----
+{
+  const t = new T({ a: [PEP], b: [PEP], supA: 'PPP', handA: ['BS7-105'], trashA: ['BS7-104'] })
+  t.pick((o) => o.t === 'item').till()
+  check(t.hp('BS7-104') === 5, 'BS7-105 Golem Core: the [Arena] Cookie played from the trash gains +1 HP (4 becomes 5)')
+}
+{
+  const t = new T({ a: [{ no: 'BS11-024', hp: 1 }], b: [PEP], supB: 'RRR', handA: [PEP, R1], turn: 1 })
+  t.attack(PEP, 'BS11-024').till('main', (r) => (r.kind === 'take' || r.kind === 'replace' ? r.opts.findIndex((o) => o.label.includes('Peperoncino')) : undefined))
+  check(t.hp(PEP, 0) === 7, 'BS11-024 Smoked Cheese Cookie: when it faints, the LV.3 Cookie played from hand gains +1 HP (6 becomes 7)')
+}
+// ---- "that Cookie" is the one that paid the cost ----
+{
+  const t = new T({ a: [Y1], b: [PEP], supA: 'YYY', stageA: 'BS10-040' })
+  const before = t.hp(Y1)
+  t.pick((o) => o.t === 'skill').till()
+  check(t.hp(Y1) === before && t.m.P(0).trash.length === 1, 'BS10-040 Sugar Paradise: the Cookie that paid 1 HP gains +1 HP back (a new top HP card)')
+}
+{
+  const t = new T({ a: ['BS7-012'], b: [PEP], supA: 'RRR' })
+  t.pick((o) => o.t === 'skill').till()
+  check(t.has((o) => o.t === 'attack' && / for 3$/.test(o.label)) && t.hp('BS7-012') === 4, 'BS7-012 Sachertorte Cookie: the Cookie that paid 1 HP gains +1 attack damage this turn')
+}
+{
+  const t = new T({ a: [PEP], b: [PEP], supA: 'RRRR', stageA: 'BS5-022' })
+  t.pick((o) => o.t === 'skill').till()
+  check(t.has((o) => o.t === 'attack' && / for 4$/.test(o.label)) && t.hp(PEP, 0) === 5, "BS5-022 Pitaya Dragon Cookie's Nest: the LV.2 or higher Cookie that paid 1 HP gains +1 attack damage")
+}
+{
+  const t = new T({ a: ['BS8-043', { no: PEP, hp: 2 }], b: [PEP], supA: 'YYY' })
+  const c = t.ck(PEP, 0)!
+  c.from = 'brk'; c.at = t.m.s.turn
+  ;(t.m.s.seen.n[0] as Record<string, number>)['from:brk'] = 1; (t.m.s.seen.n[0] as Record<string, number>)['from:brk:3'] = 1
+  t.req.opts.splice(0, t.req.opts.length, ...t.m.mainOpts(0))
+  t.pick((o) => o.t === 'skill').till()
+  check(t.hp(PEP, 0) === 3, 'BS8-043 Fettuccine Cookie: the LV.3 Cookie played from the break area this turn gains +1 HP')
+}
+// ---- "this Cookie" on an Item or Stage is the selected Cookie ----
+{
+  const t = new T({ a: [R1], b: [PEP], supA: 'RRR', handA: ['BS4-019'] })
+  const before = t.hp(R1)
+  t.pick((o) => o.t === 'item').till()
+  check(t.hp(R1) === before - 1 && t.hp(PEP) === 5, 'BS4-019 Ring of Eternal Flame: the selected [R] Cookie loses 1 HP card, then an opposing Cookie takes 1 damage')
+}
+{
+  const t = new T({ a: [R1], b: [PEP], supA: 'RRR', stageA: 'BS3-023' })
+  const before = t.hp(R1), hand = t.m.P(0).hand.length
+  t.pick((o) => o.t === 'skill').till('main', (r) => (r.kind === 'mode' ? 1 : undefined))
+  check(t.hp(R1) === before - 1 && t.m.P(0).hand.length === hand + 1, 'BS3-023 Passionate Hollyberry Kingdom, second choice: the top HP card of the selected Cookie returns to hand')
+}
+// ---- Net Cookie played as a replacement in the opponent's turn ----
+{
+  const t = new T({ a: [{ no: R1, hp: 1 }], b: [PEP], supB: 'RRRR', handA: ['BS11-054'], handB: [R1, R1, R1], turn: 1 })
+  t.attack(PEP, R1).till('main', (r) => (r.kind === 'replace' ? 0 : undefined))
+  check(t.uid('BS11-054', 0) >= 0 && t.m.s.mods.some((m) => m.k === 'noAttack' && m.n === 2), 'BS11-054 Net Cookie: its On Play works when it is played as a replacement')
+  t.pick((o) => o.t === 'end').till().pick((o) => o.t === 'end').till()
+  check(t.req.p === 1 && t.m.s.turn === 6 && t.m.attackTax(1, t.uid(PEP, 1)) === 2, "BS11-054 Net Cookie: played in the opponent's turn, it still holds through the opponent's next turn")
+  t.pick((o) => o.t === 'end').till()
+  check(!t.m.s.mods.some((m) => m.k === 'noAttack'), "BS11-054 Net Cookie: it ends with that turn")
+}
+// ---- Extra Deck Cookies that mass play never reached ----
+{
+  const brk4 = ['BS7-026', 'BS7-034', 'BS7-031', 'BS7-037'] // four [Y] [Arena] LV.1 Cookies
+  const t = new T({ a: [PEP], b: ['BS7-027'], brkB: brk4, extraB: ['BS12-036'], supB: 'YYYY', turn: 1 })
+  check(t.has((o) => o.t === 'extra'), 'BS12-036 Clotted Cream Cookie: can be played with 4 [Y] [Arena] Cookies in the break area')
+  t.pick((o) => o.t === 'extra').till()
+  check(t.hp('BS12-036', 1) === 6, 'BS12-036 Clotted Cream Cookie: the player who went second gets +2 HP on play (4 becomes 6)')
+  t.attack('BS12-036', PEP).till('take', yes)
+  check(t.hp(PEP, 0) === 3 && t.req.kind === 'take' && t.req.p === 1 && !t.req.opts.some((o) => o.label.includes('Lemon')) && t.req.opts.filter((o) => o.t !== 'none').length === 4, 'BS12-036 Clotted Cream Cookie: after the attack, Lemon Cookie goes to the break area and any LV.1 [Arena] Cookie there except another Lemon Cookie can be played')
+  t.pick((o) => o.label.includes('Twisted')).till()
+  check(t.uid('BS7-026', 1) >= 0 && t.uid('BS7-027', 1) < 0 && t.m.breakLv(1) === 4, 'BS12-036 Clotted Cream Cookie: the chosen Cookie comes back from the break area')
+  const u = new T({ a: [PEP], b: ['BS7-027'], brkB: brk4.slice(0, 3), extraB: ['BS12-036'], supB: 'YYYY', turn: 1 })
+  check(!u.has((o) => o.t === 'extra'), 'BS12-036 Clotted Cream Cookie: cannot be played with only 3')
+  const w = new T({ a: ['BS7-027'], b: [PEP], brkA: brk4, extraA: ['BS12-036'], supA: 'YYYY' })
+  w.pick((o) => o.t === 'extra').till()
+  check(w.hp('BS12-036', 0) === 4, 'BS12-036 Clotted Cream Cookie: no bonus HP for the player who went first')
+}
+{
+  const t = new T({ a: ['BS11-115'], b: [PEP], brkA: [PEP, PEP, R1], stageA: 'BS11-108', extraA: ['BS11-116'], supA: 'KKKK' })
+  check(t.has((o) => o.t === 'awaken'), "BS11-116 Dark Enchantress Cookie: Awaken is offered at break area LV.7 with Dark Enchantress's Castle in the stage area")
+  t.pick((o) => o.t === 'awaken').till()
+  const u = t.uid('BS11-116', 0)
+  check(u >= 0 && t.uid('BS11-115', 0) < 0 && t.hp('BS11-116') === 6, 'BS11-116 Dark Enchantress Cookie: it takes the place of the LV.3 Dark Enchantress Cookie and keeps its HP cards')
+  check(!t.m.canMove(u, 1) && t.m.canMove(u, 0), "BS11-116 Dark Enchantress Cookie: the opponent's effects cannot move it, its owner's can")
+  check(t.has((o) => o.t === 'attack' && / for 7$/.test(o.label)), 'BS11-116 Dark Enchantress Cookie: attacks for 7')
+  const n = new T({ a: ['BS11-115'], b: [PEP], brkA: [PEP, PEP, R1], extraA: ['BS11-116'], supA: 'KKKK' })
+  check(!n.has((o) => o.t === 'awaken'), 'BS11-116 Dark Enchantress Cookie: not offered without the Castle')
+  const l = new T({ a: ['BS11-115'], b: [PEP], brkA: [PEP, PEP], stageA: 'BS11-108', extraA: ['BS11-116'], supA: 'KKKK' })
+  check(!l.has((o) => o.t === 'awaken'), 'BS11-116 Dark Enchantress Cookie: not offered at break area LV.6')
+}
+// ---- one-of-a-kind effects ----
+{
+  const t = new T({ a: ['BS5-059'], b: ['BS12-089', R1], supA: 'GGGG' })
+  t.attack('BS5-059', 'BS12-089').till('main', (r) => { if (r.kind === 'optional') throw new Error('asked'); return undefined })
+  check(t.hp('BS12-089') === 2, "BS12-089 Werewolf Cookie: a LV.3 Cookie's attack effect is not offered in a battle against it")
+  const u = new T({ a: ['BS5-059'], b: ['BS12-089', R1], supA: 'GGGG' })
+  let asked = false
+  u.attack('BS5-059', R1).till('main', (r) => { if (r.kind === 'optional') asked = true; return undefined })
+  check(asked, 'BS12-089 Werewolf Cookie: the attack effect is offered when another Cookie is attacked')
+}
+{
+  const t = new T({ a: [{ no: R1, hp: 2 }], b: [PEP], handA: ['ST3-020'], supA: 'GG', supB: 'RRR', turn: 1 })
+  t.attack(PEP, R1).till('main', (r) => (r.kind === 'trap' ? r.opts.findIndex((o) => o.t === 'trap') : undefined))
+  check(t.hp(R1, 0) === 1 && t.m.breakLv(0) === 0, 'ST3-020 Divine Light Crystal: 3 damage on a 2 HP Cookie stops at 1 HP')
+}
+{
+  const t = new T({ a: [PEP], b: [PEP, R1], handA: ['ST6-016', Y1], supA: 'RRR' })
+  t.pick((o) => o.t === 'item').till('main', (r) => (r.kind === 'order' ? r.opts.findIndex((o) => o.label.includes('Peperoncino')) : undefined))
+  check(t.hp(PEP, 1) === 4 && t.hp(R1, 1) === 3 && t.m.P(0).hand.length === 0, "ST6-016 Dragon's Breath: discard 1, then 2 damage to one chosen Cookie and 1 to the other")
+}
+{
+  const t = new T({ a: ['BS9-036'], b: [PEP] })
+  t.pick((o) => o.t === 'end').till()
+  check(t.hp('BS9-036') === 2, 'BS9-036 Bookseller: with no FLIP Cookie in hand it loses 1 HP card when its turn ends')
+  const u = new T({ a: ['BS9-036'], b: [PEP], handA: ['ST1-004'] })
+  u.pick((o) => o.t === 'end').till('main', (r) => (r.kind === 'mode' ? 0 : undefined))
+  check(u.hp('BS9-036') === 3 && u.m.P(0).trash.some((c) => u.m.def(c).no === 'ST1-004'), 'BS9-036 Bookseller: a FLIP Cookie can be discarded instead')
+}
+{
+  const t = new T({ a: [PEP], b: ['BS12-082'], handA: ['ST2-018'], supA: 'YY' })
+  check(!t.has((o) => o.t === 'item'), 'BS12-082 DJ Cookie: an Item cannot be used with no other card to discard')
+  const u = new T({ a: [PEP], b: ['BS12-082'], handA: ['ST2-018', R1], supA: 'YY' })
+  u.pick((o) => o.t === 'item').till()
+  check(u.m.P(0).hand.length === 1 && u.m.P(0).trash.some((c) => u.m.def(c).no === R1), 'BS12-082 DJ Cookie: the opponent discards 1 card to use an Item')
+}
+{
+  const t = new T({ a: [{ no: 'BS10-021', hp: 3 }], b: [PEP], supA: 'RRR' })
+  check(!t.has((o) => o.t === 'attack'), 'BS10-021 Hollyberry Cookie: cannot attack at 3 HP or less')
+  const u = new T({ a: [{ no: 'BS10-021', hp: 4 }], b: [PEP], supA: 'RRR' })
+  check(u.has((o) => o.t === 'attack'), 'BS10-021 Hollyberry Cookie: can attack at 4 HP')
+}
+{
+  const t = new T({ a: [PEP], b: ['BS9-082', 'BS9-079'], supA: 'RRR' })
+  check(t.opts((o) => o.t === 'attack').length === 1 && t.has((o) => o.t === 'attack' && o.target === t.uid('BS9-082')), 'BS9-082 Animatronic of Deceit: with Shadow Milk Cookie beside it, it is the only Cookie that can be attacked')
+  const u = new T({ a: [PEP], b: ['BS9-082', R1], supA: 'RRR' })
+  check(u.opts((o) => o.t === 'attack').length === 2, 'BS9-082 Animatronic of Deceit: without Shadow Milk Cookie either Cookie can be attacked')
+}
+{
+  const t = new T({ a: [PEP], b: ['BS12-063', 'P-069'], supA: 'RRR' })
+  t.attack(PEP, 'BS12-063').till()
+  check(t.hp('BS12-063') === 1, 'BS12-063 CAKE POPs: 3 damage becomes 1 while Popping Candy Cookie is in the battle area')
+  const u = new T({ a: [PEP], b: ['BS12-063', R1], supA: 'RRR' })
+  u.attack(PEP, 'BS12-063').till()
+  check(u.uid('BS12-063') < 0, 'BS12-063 CAKE POPs: full damage without Popping Candy Cookie')
+}
+{
+  const t = new T({ a: ['BS11-016', R1], b: [PEP, Y1] })
+  t.pick((o) => o.t === 'skill').till()
+  check(t.hp('BS11-016') + t.hp(R1, 0) === 4 + 4 - 2 && t.hp(PEP, 1) === 5 && t.hp(Y1, 1) === 3, "BS11-016 Fire Spirit Cookie: 2 HP cards in total from [R] Cookies, then 1 damage to every opposing Cookie")
+}
+{
+  const t = new T({ a: [{ no: 'BS12-014', rested: true }], b: [PEP] })
+  t.pick((o) => o.t === 'end').till().pick((o) => o.t === 'end').till()
+  check(t.m.s.turn === 5 && t.ck('BS12-014')!.rested, 'BS12-014 Strawberry Crepe Cookie: alone, it is not set as active in the Active Phase')
+  const u = new T({ a: [{ no: 'BS12-014', rested: true }, 'BS12-015'], b: [PEP] })
+  u.pick((o) => o.t === 'end').till().pick((o) => o.t === 'end').till()
+  check(u.m.s.turn === 5 && !u.ck('BS12-014')!.rested, 'BS12-014 Strawberry Crepe Cookie: with another [Arena] Cookie it is set as active')
+}
+{
+  const mk = (a: string[], b: string[]) => { const t = new T({ a, b, handA: ['ST2-018'], supA: 'YY', trashA: [R1, R1, R1] }); const P = t.m.P(0); P.trash.push(...P.deck.splice(0)); return t }
+  const plain = mk([PEP], [PEP]); plain.pick((o) => o.t === 'item').till()
+  check(plain.m.breakLv(0) === 1, 'refresh: normally 1 Cookie goes from the trash to the break area')
+  const pie = mk([PEP], ['BS9-111']); pie.pick((o) => o.t === 'item').till()
+  check(pie.m.breakLv(0) === 2, 'BS9-111 Everything Pie Cookie: the opponent places 2 Cookies in the break area when refreshing')
+  const nosy = mk(['BS9-096'], [PEP]); nosy.pick((o) => o.t === 'item').till()
+  check(nosy.m.breakLv(0) === 0 && nosy.m.P(0).refreshed, 'BS9-096 Nosy Wizard: its owner refreshes without placing a Cookie in the break area')
+  const both = mk(['BS9-096'], ['BS9-111']); both.pick((o) => o.t === 'item').till()
+  check(both.m.breakLv(0) === 0 && both.m.P(0).refreshed, "BS9-096 Nosy Wizard against BS9-111 Everything Pie Cookie: Nosy Wizard wins, no Cookie is placed (Jeff's ruling)")
+}
+{
+  const t = new T({ a: ['BS12-071', R1], b: [PEP], deckA: ['BS7-070'] })
+  const P = t.m.P(0); P.deck.unshift(P.deck.pop()!)
+  t.pick((o) => o.t === 'skill').till('main', yes)
+  check(t.uid('BS7-070', 0) >= 0 && t.uid('BS12-071', 0) < 0 && P.trash.some((c) => t.m.def(c).no === 'BS12-071'), 'BS12-071 Ice Pop Cookie: a LV.2 [Arena] Cookie on the bottom of the deck is played and Ice Pop Cookie goes to the trash')
+  const u = new T({ a: ['BS12-071', R1], b: [PEP] })
+  u.pick((o) => o.t === 'skill').till('main', yes)
+  check(u.uid('BS12-071', 0) >= 0, 'BS12-071 Ice Pop Cookie: any other card on the bottom and nothing happens')
+}
+{
+  const t = new T({ a: ['ST8-005'], b: [PEP, R1], supA: 'GGGGG' })
+  t.attack('ST8-005', PEP).till('main', yes)
+  check(t.hp(PEP, 1) === 6 - 3 - 2 || (t.hp(PEP, 1) === 3 && t.hp(R1, 1) === 2), 'ST8-005 Wind Archer Cookie: resting 2 more support cards deals 2 damage to a chosen Cookie')
+}
+{
+  const t = new T({ a: ['BS12-006', { no: 'BS12-016', rested: true }], b: [PEP], supA: 'RRRRR' })
+  t.pick((o) => o.t === 'skill' && o.uid === t.uid('BS12-006')).till()
+  check(!t.ck('BS12-016')!.rested && t.hp(PEP, 1) === 5, 'BS12-006 Pastel Meringue Cookie: pays by setting a rested [Arena] Cookie as active, then 1 damage')
+  t.attack('BS12-016', PEP).till('main', (r) => (r.kind === 'replace' ? r.opts.findIndex((o) => o.t === 'none') : undefined))
+  check(t.uid(PEP, 1) < 0, "BS12-016 Strawberry Mochi Cookie: 3 damage and 2 more after Pastel Meringue's cost set it as active (Jeff's ruling)")
+  const u = new T({ a: ['BS12-006', 'BS12-016'], b: [PEP], supA: 'RRRRR' })
+  check(!u.has((o) => o.t === 'skill' && o.uid === u.uid('BS12-006')), 'BS12-006 Pastel Meringue Cookie: cannot pay with a Cookie that is already active')
+  u.attack('BS12-016', PEP).till()
+  check(u.hp(PEP, 1) === 3, 'BS12-016 Strawberry Mochi Cookie: only 3 damage when no effect set it as active')
+  const w = new T({ a: [{ no: 'BS12-017', rested: false }, { no: 'BS12-016', rested: true }], b: [PEP], handA: [R1], supA: 'RRRRR' })
+  w.pick((o) => o.t === 'skill' && o.uid === w.uid('BS12-017')).till()
+  w.attack('BS12-016', PEP).till()
+  check(w.hp(PEP, 1) === 1, "BS12-016 Strawberry Mochi Cookie: 3 damage and 2 more after Candy Apple Cookie's effect set it as active")
+}
+{
+  const t = new T({ a: [PEP], b: ['BS11-102'], handB: ['BS11-112'], stageA: 'ST5-022', supB: 'KKK', turn: 1 })
+  const hand = t.m.P(0).hand.length
+  let asked = false
+  t.pick((o) => o.label.includes('Pom-pom')).till('main', (r) => { if (r.kind === 'optional' && r.p === 0) { asked = true; return r.opts.findIndex((o) => o.t === 'yes') } return undefined })
+  check(asked && t.m.P(0).hand.length === hand + 1 && t.m.P(0).stage!.rested, "ST5-022 Windswept Valley: when the opponent trashes their own Cookie for a Special Play, its owner may rest it to draw 1")
+}
+// ---- effects that need one particular kind of card on the table ----
+{
+  const t = new T({ a: [PEP], b: [PEP], handA: ['BS8-047', 'BS1-045'], brkA: ['BS1-037'], supA: 'YY' })
+  t.pick((o) => o.t === 'item').till()
+  check(t.uid('BS1-037', 0) >= 0 && t.m.P(0).brk.some((u) => t.m.def(u).no === 'BS1-045') && t.m.breakLv(0) === 3, 'BS8-047 Puny Strength: a [Y] LV.3 Cookie is played from the break area and the revealed LV.3 Cookie takes its place there')
+}
+{
+  const t = new T({ a: ['BS8-043', { no: 'BS1-045', hp: 1 }], b: [PEP], stageA: 'BS8-050' })
+  const c = t.ck('BS1-045', 0)!
+  c.from = 'brk'; c.at = t.m.s.turn
+  t.req.opts.splice(0, t.req.opts.length, ...t.m.mainOpts(0))
+  t.pick((o) => o.t === 'skill' && o.uid === t.m.P(0).stage!.uid).till()
+  check(t.hp('BS1-045', 0) === 3, 'BS8-050 City of Eternal Gold: +1 HP to a LV.3 Cookie played from the break area this turn, and 1 more because that leaves it at 2 HP')
+}
+{
+  const t = new T({ a: ['BS12-089'], b: [PEP], handA: ['BS12-086'], supA: 'PPPP', supB: 'RRR', turn: 1 })
+  t.attack(PEP, 'BS12-089').till('main', (r) => (r.kind === 'trap' ? r.opts.findIndex((o) => o.t === 'trap') : undefined))
+  t.pick((o) => o.t === 'end').till()
+  check(t.req.p === 0 && t.has((o) => o.t === 'attack' && / for 4$/.test(o.label)), 'BS12-086 True Rock Spirit: the [Blocker] Cookie has +2 attack damage in its owner\'s next turn')
+  t.pick((o) => o.t === 'end').till()
+  check(!t.m.s.mods.some((m) => m.k === 'atk'), 'BS12-086 True Rock Spirit: it ends with that turn')
+}
+{
+  const t = new T({ a: ['BS11-112'], b: [PEP], handA: ['BS12-104'], supA: 'KKKK' })
+  t.pick((o) => o.t === 'item').till()
+  check(t.has((o) => o.t === 'attack' && / for 4$/.test(o.label)) && t.m.P(0).hand.length === 1, 'BS12-104 Recipe For Acting Success: draw 1, and a Cookie that has Special Play gains +1 attack damage')
+}
+{
+  const t = new T({ a: ['BS12-109'], b: [PEP], handA: ['BS11-112'], supA: 'KK', supB: 'RRR' })
+  const before = t.hp('BS12-109')
+  t.attack('BS12-109', PEP).till()
+  const top = t.ck('BS12-109')!.hp.at(-1)!
+  check(t.hp('BS12-109') === before + 1 && t.m.def(top.uid).no === 'BS11-112' && top.up, 'BS12-109 Licorice Cookie: a Special Play Cookie from hand becomes its top HP card, face up')
+}
+{
+  const t = new T({ a: ['P-178', 'BS7-070'], b: [PEP], handA: [R1], supA: 'BBB' })
+  t.attack('P-178', PEP).till('main', yes)
+  check(t.uid('BS7-070', 0) < 0 && t.m.def(t.m.P(0).deck[0]).no === 'BS7-070', 'P-178 Mozzarella Cookie: discard 1 and another [B] [Arena] Cookie goes to the bottom of the deck')
+}
+{
+  const t = new T({ a: [{ no: PEP, hp: 1 }], b: ['BS1-045', Y1], handA: ['BS4-021'], supA: 'RR', supB: 'YYY', turn: 1 })
+  t.attack('BS1-045', PEP).till('main', (r) => (r.kind === 'trap' ? r.opts.findIndex((o) => o.t === 'trap') : r.kind === 'target' ? r.opts.findIndex((o) => o.label.includes('Firecracker')) : r.kind === 'replace' ? r.opts.findIndex((o) => o.t === 'none') : undefined))
+  check(t.hp('BS1-045', 1) === 2, 'BS4-021 Battle on the Edge: when the [R] LV.3 Cookie faints in this battle, an opposing Cookie takes 2 damage')
+}
+{
+  const t = new T({ a: [R1, PEP], b: [PEP], stageA: 'BS3-024', supA: 'RRRRR' })
+  t.pick((o) => o.t === 'skill').till('main', (r) => (r.text.includes('faint') || r.kind === 'discard' ? r.opts.findIndex((o) => o.label.includes('Melon')) : undefined))
+  check(t.uid(R1, 0) < 0 && t.m.breakLv(0) === 1 && t.has((o) => o.t === 'attack' && / for 5$/.test(o.label)), "BS3-024 Dragon's Valley: one [R] Cookie faints and another gains +2 attack damage")
+}
+{
+  const t = new T({ a: ['BS5-014'], b: ['BS3-010', PEP] })
+  t.pick((o) => o.t === 'skill').till()
+  check(t.hp('BS3-010') === 3 && t.hp(PEP, 1) === 6, 'BS5-014 Knight Cookie: 2 damage to a Pitaya Dragon Cookie only')
+  const u = new T({ a: ['BS5-014'], b: [PEP] })
+  u.pick((o) => o.t === 'skill').till()
+  check(u.hp(PEP, 1) === 6, 'BS5-014 Knight Cookie: nothing to select without a Pitaya Dragon Cookie')
+}
+{
+  const t = new T({ a: [PEP, R1], b: [PEP, Y1], stageA: 'BS4-111', supA: 'RRRRR' })
+  t.pick((o) => o.t === 'skill').till()
+  check(t.uid(R1, 0) < 0 && t.uid(Y1, 1) < 0 && t.hp(PEP, 0) === 7 && t.hp(PEP, 1) === 6 && t.m.def(t.m.P(1).deck[0]).no === Y1, 'BS4-111 Cookies of Legend: every LV.2 or lower Cookie goes to the bottom of its deck, then one of your LV.3 Cookies gains +1 HP')
+}
+{
+  const t = new T({ a: ['BS7-001', PEP], b: [PEP], supA: 'RRR' })
+  t.pick((o) => o.t === 'skill').till()
+  check(t.hp('BS7-001') === 1 && t.has((o) => o.t === 'attack' && / for 4$/.test(o.label)), 'BS7-001 Nutmeg Tiger Cookie: pays 1 HP and a LV.3 Cookie gains +1 attack damage')
+}
+{
+  const arena4 = ['BS7-026', 'BS7-034', 'BS7-031', 'BS7-037']
+  const t = new T({ a: ['BS12-037'], b: [PEP], brkA: arena4, supA: 'YYY' })
+  t.pick((o) => o.t === 'skill').till()
+  check(t.hp(PEP, 1) === 5, 'BS12-037 Financier Cookie: 1 damage for 4 [Arena] Cookies in the break area')
+  const u = new T({ a: ['BS12-037'], b: [PEP], brkA: arena4.slice(0, 3), supA: 'YYY' })
+  u.pick((o) => o.t === 'skill').till()
+  check(u.hp(PEP, 1) === 6, 'BS12-037 Financier Cookie: no damage with only 3')
+}
+{
+  const t = new T({ a: [{ no: PEP, hp: 2 }], b: [PEP], handA: ['BS4-041'], brkA: ['BS1-045', 'BS1-037'], supA: 'YY' })
+  t.pick((o) => o.t === 'item').till()
+  check(t.hp(PEP, 0) === 4, 'BS4-041 Millennial Twig: +1 HP for each [Y] LV.3 Cookie in the break area (2 of them)')
+}
+{
+  const t = new T({ a: ['BS1-045'], b: [PEP], handA: ['P-043'] })
+  t.pick((o) => o.t === 'play').till()
+  check(t.hp('BS1-045', 0) === 5, 'P-043 Cotton Cookie: on play, a [Y] LV.3 Cookie gains +1 HP')
+}
+// ---- more one-of-a-kind effects ----
+{
+  const t = new T({ a: ['BS3-016'], b: [{ no: R1, hp: 1 }, PEP], supA: 'RR' })
+  t.pick((o) => o.t === 'skill').till()
+  t.attack('BS3-016', R1).till('main', (r) => (r.kind === 'replace' ? r.opts.findIndex((o) => o.t === 'none') : undefined))
+  check(t.uid(R1, 1) < 0 && !t.ck('BS3-016')!.rested && t.req.p === 0, 'BS3-016 Tarte Tatin Cookie: skill first, then its attack makes a Cookie faint, and it is set as active again')
+  const u = new T({ a: ['BS3-016'], b: [{ no: R1, hp: 1 }, PEP], supA: 'RR' })
+  u.attack('BS3-016', R1).till('main', (r) => (r.kind === 'replace' ? r.opts.findIndex((o) => o.t === 'none') : undefined))
+  check(u.ck('BS3-016')!.rested, 'BS3-016 Tarte Tatin Cookie: rested after the attack while the skill has not been used')
+  u.pick((o) => o.t === 'skill').till()
+  check(!u.ck('BS3-016')!.rested, 'BS3-016 Tarte Tatin Cookie: the skill used after such an attack sets it as active')
+  const w = new T({ a: ['BS3-016'], b: [PEP], supA: 'RR' })
+  w.pick((o) => o.t === 'skill').till(); w.attack('BS3-016', PEP).till()
+  check(w.ck('BS3-016')!.rested, 'BS3-016 Tarte Tatin Cookie: stays rested when nothing fainted')
+}
+{
+  const t = new T({ a: ['BS11-092'], b: [PEP] })
+  t.pick((o) => o.t === 'skill').till()
+  check(t.m.lvOf(t.uid('BS11-092')) === 1, 'BS11-092 Licorice Cookie: its LV. becomes 1 for the turn')
+  t.pick((o) => o.t === 'end').till()
+  check(t.m.lvOf(t.uid('BS11-092')) === 2, 'BS11-092 Licorice Cookie: back to LV.2 after the turn')
+}
+{
+  const t = new T({ a: [PEP], b: [PEP], handA: ['BS1-075'], supA: 'GG' })
+  t.pick((o) => o.t === 'item').till()
+  const sup = t.m.P(0).support
+  check(sup.length === 3 && t.m.def(sup[2].uid).no === 'BS1-075' && sup[2].rested && !t.m.P(0).trash.length, "BS1-075 Wanderer's Apple Pie: the Item itself becomes a rested support card")
+  const u = new T({ a: [PEP], b: [PEP], handA: ['P-012'], supA: 'GGG' })
+  u.pick((o) => o.t === 'item').till()
+  check(u.hp(PEP, 1) === 5 && u.m.P(0).support.length === 4 && u.m.P(0).support[3].rested, 'P-012 Mischievous Ladybug: 1 damage, then the Item becomes a rested support card')
+}
+{
+  const t = new T({ a: ['P-132', R1], b: [PEP], supA: 'GGG' })
+  t.pick((o) => o.t === 'skill').till('main', (r) => (r.kind === 'replace' ? r.opts.findIndex((o) => o.t === 'none') : undefined))
+  const sup = t.m.P(0).support
+  check(t.uid('P-132', 0) < 0 && sup.length === 4 && t.m.def(sup[3].uid).no === 'P-132' && sup[3].rested && t.m.P(0).trash.length === 3 && t.m.breakLv(0) === 0, 'P-132 Matcha Cookie: it leaves the battle area to become a rested support card, and its HP cards go to the trash')
+  const u = new T({ a: ['BS7-057', R1], b: [PEP], supA: 'GGG', supCardsA: ['BS7-070'] })
+  u.pick((o) => o.t === 'skill').till()
+  check(u.uid('BS7-057', 0) < 0 && u.uid('BS7-070', 0) >= 0 && u.m.P(0).support.some((v) => u.m.def(v.uid).no === 'BS7-057' && v.rested), 'BS7-057 Pudding à la Mode Cookie: it becomes a rested support card and the chosen LV.2 [Arena] Cookie is played from the support area')
+}
+{
+  for (const st of ['BS11-062', 'BS2-081', 'BS8-100', 'BS11-083']) {
+    const t = new T({ a: [PEP], b: [PEP], stageA: st, supA: 'PPBB', handB: [R1, Y1], handA: [B1, B1] })
+    const name = t.m.def(t.m.P(0).stage!.uid).name
+    check(t.has((o) => o.t === 'skill'), `${st} ${name}: its skill (paid by placing the Stage in the trash) is offered`)
+    if (t.has((o) => o.t === 'skill')) { t.pick((o) => o.t === 'skill').till(); check(!t.m.P(0).stage && t.m.P(0).trash.some((u) => t.m.def(u).no === st), `${st} ${name}: the Stage goes to the trash`) }
+  }
+  const e = new T({ a: [PEP], b: [PEP], stageA: 'ST8-020', supA: 'GGG' })
+  for (const v of e.m.P(0).support) v.rested = true
+  e.pick((o) => o.t === 'end').till('main', yes)
+  check(!e.m.P(0).stage && e.m.P(0).support.filter((v) => !v.rested).length >= 2, 'ST8-020 Dark Enchantress Laboratory: at the end of the turn it can go to the trash to set 2 support cards as active')
+}
+{
+  const t = new T({ a: [{ no: 'BS5-026', hp: 1 }], b: [PEP], handA: [Y1, PEP], supB: 'RRR', turn: 1 })
+  t.attack(PEP, 'BS5-026').till('main', (r) => (r.kind === 'optional' && r.p === 0 ? r.opts.findIndex((o) => o.t === 'yes') : undefined))
+  check(t.m.P(0).hand.some((u) => t.m.def(u).no === 'BS5-026') || t.uid('BS5-026', 0) >= 0, 'BS5-026 DJ Cookie: when it faints, a [Y] Cookie from hand goes to the break area and DJ Cookie returns to hand (or is played again as the replacement)')
+  check(t.m.P(0).brk.length === 1 && t.m.def(t.m.P(0).brk[0]).no === Y1, 'BS5-026 DJ Cookie: only the Cookie that paid is left in the break area')
+}
+{
+  const t = new T({ a: ['BS11-053'], b: [PEP, R1], supA: 'G' })
+  t.pick((o) => o.t === 'skill').till()
+  check(t.hp(PEP, 1) === 5 && t.hp(R1, 1) === 4 && t.m.P(1).trash.length === 1, 'BS11-053 Mystic Flour Cookie: only Cookies with 5 HP or more lose their top HP card')
+}
+{
+  const t = new T({ a: [{ no: 'BS12-023', hp: 0 }], b: [PEP], handA: ['BS12-023'], brkA: ['BS7-026', 'BS7-034', 'BS7-031'] })
+  t.m.P(0).battle = [null, null]; t.m.P(0).battle[0] = { uid: t.m.P(0).deck.pop()!, rested: false, hp: [{ uid: t.m.P(0).deck.pop()!, up: false }], once: [] }
+  t.req.opts.splice(0, t.req.opts.length, ...t.m.mainOpts(0))
+  t.pick((o) => o.t === 'play').till()
+  check(t.hp('BS12-023', 0) === 5, 'BS12-023 Chocolate Bonbon Cookie: +1 HP on play for 3 [Arena] Cookies in the break area (4 becomes 5)')
+}
+{
+  const t = new T({ a: ['BS2-002'.replace('BS2-002', PEP)], b: [PEP], handA: ['BS2-002'], supA: 'R', stageB: 'BS11-062' })
+  t.pick((o) => o.t === 'play').till('main', yes)
+  check(!t.m.P(1).stage && t.m.P(1).trash.some((u) => t.m.def(u).no === 'BS11-062'), "BS2-002 Macaron Cookie: on play, the opponent's Stage goes to the trash")
+}
+{
+  const t = new T({ a: [{ no: 'BS2-033', rested: true }], b: [PEP], handA: [R1] })
+  t.pick((o) => o.t === 'skill').till()
+  check(!t.ck('BS2-033')!.rested && !t.m.P(0).hand.length, 'BS2-033 Sorbet Shark Cookie: discard 1 to set it as active')
+}
+{
+  const t = new T({ a: [PEP], b: [PEP], handA: ['BS4-020'], brkA: [PEP, PEP], supA: 'RRRRR' })
+  t.pick((o) => o.t === 'item').till()
+  check(t.has((o) => o.t === 'attack' && / for 6$/.test(o.label)), 'BS4-020 Essence of Conflagration: +3 attack damage for a [R] LV.3 Cookie at break area LV.6')
+  const u = new T({ a: [PEP], b: [PEP], handA: ['BS4-020'], brkA: [PEP], supA: 'RRRRR' })
+  u.pick((o) => o.t === 'item').till()
+  check(u.has((o) => o.t === 'attack' && / for 3$/.test(o.label)), 'BS4-020 Essence of Conflagration: nothing at break area LV.3')
+}
+{
+  const t = new T({ a: [{ no: 'BS6-008', hp: 4 }], b: [PEP], handB: ['ST3-020'], supA: 'RRR', supB: 'GG' })
+  let trap = false
+  t.attack('BS6-008', PEP).till('main', (r) => { if (r.kind === 'trap' && r.opts.some((o) => o.t === 'trap')) trap = true; return undefined })
+  check(!trap, 'BS6-008 Sugar Swan Cookie: at 4 HP or less, the opponent is not offered Traps against its attack')
+  const u = new T({ a: [{ no: 'BS6-008', hp: 5 }], b: [PEP], handB: ['ST3-020'], supA: 'RRR', supB: 'GG' })
+  u.attack('BS6-008', PEP).till('main', (r) => { if (r.kind === 'trap' && r.opts.some((o) => o.t === 'trap')) trap = true; return undefined })
+  check(trap, 'BS6-008 Sugar Swan Cookie: at 5 HP the opponent can use a Trap')
+}
+{
+  const t = new T({ a: [R1, Y1], b: [PEP], handA: ['BS1-050'], supA: 'Y', supB: 'RRR', turn: 1 })
+  t.attack(PEP, R1).till('main', (r) => (r.kind === 'trap' ? r.opts.findIndex((o) => o.t === 'trap') : undefined))
+  check(t.hp(R1, 0) === 4 && t.hp(Y1, 0) === 1, 'BS1-050 Broken Signpost: the attack is redirected to the other Cookie')
+}
+{
+  const t = new T({ a: [PEP], b: [PEP], handA: ['BS8-083'], supA: 'BBBB' })
+  t.pick((o) => o.t === 'play').till('main', yes)
+  check(t.ck(PEP, 1)!.frozen === true, 'BS8-083 Frost Queen Cookie: on play, the chosen Cookie is marked to stay rested in the next Active Phase')
+  t.attack('BS8-083', PEP).till('main', yes)
+  check(t.m.P(0).hand.length === 3, 'BS8-083 Frost Queen Cookie: after its attack, its owner may draw up to 3 cards in hand')
+}
+{
+  const t = new T({ a: [{ no: 'BS8-088', rested: true }], b: [PEP], supA: 'B' })
+  t.pick((o) => o.t === 'skill').till()
+  check(!t.ck('BS8-088')!.rested, 'BS8-088 Milk Cookie: with 5 cards or less in hand, pays [B] to be set as active')
+}
+{
+  const t = new T({ a: [{ no: 'BS1-057', hp: 1 }], b: [PEP], handA: ['ST3-021', R1], supA: 'G', supB: 'RRR', turn: 1 })
+  t.attack(PEP, 'BS1-057').till('main', (r) => (r.kind === 'trap' ? r.opts.findIndex((o) => o.t === 'trap') : undefined))
+  check(t.m.P(0).support.length === 2 && t.m.P(0).support[1].rested, 'ST3-021 Breath of the Flute: when the [G] Cookie faints in this battle, the top card of the deck becomes a rested support card')
+}
+{
+  const t = new T({ a: ['BS10-021'], b: [PEP], handA: ['BS3-019'], handB: ['BS9-043'], brkB: [PEP, R1], supA: 'RRR', supB: 'Y' })
+  t.pick((o) => o.t === 'item').till('main', yes)
+  const holly = t.ck('BS10-021')!
+  check(!!holly.equip && t.hp(PEP, 1) === 4, 'BS3-019 Soul Jam: Light of Passion: 2 damage, then it is equipped to Hollyberry Cookie')
+  t.pick((o) => o.t === 'end').till()
+  const before = holly.hp.length
+  t.pick((o) => o.t === 'item').till()
+  check(!holly.equip && holly.hp.length === before + 1 && t.m.def(holly.hp.at(-1)!.uid).no === 'BS3-019', "BS9-043 Heart Stained With Lies: the opponent's equipped Soul Jam becomes the top HP card of its Cookie")
+}
+{
+  const t = new T({ a: [B1, PEP], b: [PEP], handA: [R1], stageA: 'BS4-088', supA: 'B' })
+  const full = t.hp(B1, 0)
+  t.pick((o) => o.t === 'skill').till('main', (r) => (r.kind === 'replace' ? r.opts.findIndex((o) => o.t === 'none') : undefined))
+  check(full >= 4 ? t.uid(B1, 0) < 0 && t.m.P(0).hand.some((u) => t.m.def(u).no === B1) : t.uid(B1, 0) >= 0, 'BS4-088 Tower of Frozen Waves: a [B] LV.2 or lower Cookie with 4 HP or more returns to hand')
+}
+{
+  const t = new T({ a: [PEP], b: [PEP], stageA: 'BS3-048', brkA: ['BS1-045', 'BS1-037'], supA: 'YYRRR' })
+  t.pick((o) => o.t === 'skill').till()
+  check(t.has((o) => o.t === 'attack' && / for 5$/.test(o.label)), "BS3-048 Golden City's Control Chamber: +1 attack damage for each [Y] LV.3 Cookie in the break area (2 of them)")
+}
+{
+  const t = new T({ a: [PEP], b: [PEP], handA: [R1, 'BS7-023', Y1], brkA: ['BS11-034'], supA: 'YYYY' })
+  check(t.has((o) => o.t === 'brkPlay'), 'BS11-034 Golden Cheese Cookie: can be played from the break area by revealing Cookies with a LV. sum of 3')
+  t.pick((o) => o.t === 'brkPlay').till()
+  check(t.uid('BS11-034', 0) >= 0 && t.m.breakLv(0) === 3 && !t.m.P(0).brk.some((u) => t.m.def(u).no === 'BS11-034'), 'BS11-034 Golden Cheese Cookie: it is played and the revealed Cookies (LV. sum 3) take its place in the break area')
+}
+// ---- Jeff's rulings 2026-12-06 16:43 ----
+{
+  const t = new T({ a: [PEP], b: [PEP], handA: ['BS10-107'], handB: [R1, Y1] })
+  t.pick((o) => o.t === 'play').till()
+  check(t.m.P(1).hand.length === 2 && t.m.P(0).hand.length === 0, 'BS10-107 White Ghost Cookie: without a refresh there is no draw and the opponent does not discard either ("Then" depends on the "If")')
+  const u = new T({ a: [PEP], b: [PEP], handA: ['BS10-107'], handB: [R1, Y1] })
+  u.m.P(0).refreshed = true
+  u.pick((o) => o.t === 'play').till()
+  check(u.m.P(1).hand.length === 1 && u.m.P(0).hand.length === 2, 'BS10-107 White Ghost Cookie: after a refresh, draw up to 2 and the opponent discards 1')
+}
+{
+  const t = new T({ a: [{ no: 'BS8-114', hp: 0 }], b: [PEP], handA: ['BS8-114'] })
+  t.m.P(0).battle[0] = { uid: t.m.P(0).deck.pop()!, rested: false, hp: [{ uid: t.m.P(0).deck.pop()!, up: false }], once: [] }
+  t.req.opts.splice(0, t.req.opts.length, ...t.m.mainOpts(0))
+  t.pick((o) => o.t === 'play').till()
+  const c = t.ck('BS8-114', 0)!
+  check(c.hp.length === t.m.def(c.uid).hp, 'BS8-114 Old Milk Villager Cookie: no +1 HP with fewer than 30 cards in the trash')
+}
+{
+  const t = new T({ a: ['BS12-071'], b: [PEP], deckA: ['BS7-070'] })
+  const P = t.m.P(0); P.deck.unshift(P.deck.pop()!)
+  t.pick((o) => o.t === 'skill').till('main', yes)
+  check(t.m.s.winner == null && t.uid('BS7-070', 0) >= 0 && t.m.cookies(0).length === 1, 'BS12-071 Ice Pop Cookie alone in the battle area: the revealed Cookie simply comes into play')
+}
+// ---- 7-1-3-2: faint effects are carried out before the End Battle Step ----
+{
+  const t = new T({ a: [PEP], b: [{ no: 'BS1-058', hp: 1 }, { no: R1, hp: 1 }], handB: ['ST3-020'], supA: 'RRR', supB: 'GGG' })
+  t.attack(PEP, 'BS1-058').till('main', (r) => (r.kind === 'trap' ? r.opts.findIndex((o) => o.t === 'trap') : r.kind === 'target' && r.p === 1 ? r.opts.findIndex((o) => o.label.includes('Melon')) : r.kind === 'replace' ? r.opts.findIndex((o) => o.t === 'none') : yes(r)))
+  check(t.uid('BS1-058', 1) < 0 && t.hp(R1, 1) === 1 && t.hp(PEP, 0) === 5, 'ST3-020 Divine Light Crystal: "during this battle" still protects when a faint effect from the same battle deals damage')
+}
+// ---- 2-8-1-1: a FLIP card that is already face up as HP can still be activated ----
+{
+  const t = new T({ a: ['BS12-109', 'BS12-097'], b: [PEP], handA: ['BS12-095', R1], supA: 'KK', supB: 'RRR' })
+  t.attack('BS12-109', PEP).till()
+  t.pick((o) => o.t === 'end').till()
+  t.attack(PEP, 'BS12-109').till('main', yes)
+  check(t.hp('BS12-109') === 1, 'BS12-109 Licorice Cookie with BS12-095 Blueberry Cake Hound face up on its HP: the FLIP is offered when damage takes that card (3 damage on 3 HP, +1 HP, 1 left)')
+}
+// ---- Jeff's rulings 2026-12-06 17:16 ----
+{
+  const t = new T({ a: ['BS6-010'], b: ['BS7-076', 'BS7-070'], turn: 1 })
+  if (t.has((o) => o.t === 'skill')) t.pick((o) => o.t === 'skill').till('main', yes)
+  check(t.uid('BS7-076', 1) >= 0, "BS6-010 Timekeeper Cookie: the opponent cannot pay a cost that moves their own Cookie (Cherry Cola Cookie stays)")
+  const u = new T({ a: [PEP], b: ['BS7-076', 'BS7-070'], turn: 1 })
+  u.pick((o) => o.t === 'skill').till('main', yes)
+  check(u.uid('BS7-076', 1) < 0, 'BS7-076 Cherry Cola Cookie: without Timekeeper Cookie it goes to the bottom of the deck')
+  const w = new T({ a: ['BS6-010'], b: ['BS11-102'], handB: ['BS11-112'], supB: 'KKK', turn: 1 })
+  check(w.has((o) => o.label.includes('Pom-pom')), 'BS6-010 Timekeeper Cookie: it does not stop a Special Play')
+  w.pick((o) => o.label.includes('Pom-pom')).till()
+  check(w.uid('BS11-112', 1) >= 0 && w.m.P(1).trash.length >= 1, 'BS6-010 Timekeeper Cookie: the Special Play goes through')
+}
+{
+  const t = new T({ a: ['BS9-010'], b: [Y1], handB: ['ST1-004', R1], handA: [R1], supB: 'YYY', turn: 1 })
+  const c = t.ck('BS9-010')!, P1 = t.m.P(1)
+  const stolen = P1.hand.splice(P1.hand.findIndex((x) => t.m.def(x).no === 'ST1-004'), 1)[0]
+  while (c.hp.length > 1) t.m.P(0).deck.push(c.hp.pop()!.uid)
+  c.hp.unshift({ uid: stolen, up: true })
+  let who = -1
+  t.attack(Y1, 'BS9-010').till('main', (r) => { if (r.kind === 'flip') { who = r.p; return r.opts.findIndex((o) => o.t === 'yes') } return undefined })
+  check(who === 0 && t.hp('BS9-010') === 1 && P1.trash.includes(stolen), "BS9-010 Shadow Milk Cookie: a FLIP card taken from the opponent is used by the player whose Cookie took the damage, and the card goes to its owner's trash")
+}
+done()
