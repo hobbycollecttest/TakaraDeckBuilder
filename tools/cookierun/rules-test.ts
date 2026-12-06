@@ -448,5 +448,124 @@ cst('down to 1 HP as a cost', "<Place 1 of your Cookies' HP cards in the trash u
 cst('a Cookie already at 1 HP cannot pay it', "<Place 1 of your Cookies' HP cards in the trash until the Cookie's HP reaches 1.> Draw up to 1 card from your deck.", (m) => m.P(0).hand.length === 5, (m) => { const c = m.cookies(0)[0]; m.P(0).trash.push(c.hp.pop()!.uid) })
 cst('"set as active" cost needs a rested Cookie', '<Set 1 [R] Cookie in your battle area as active.> Draw up to 1 card from your deck.', (m) => m.P(0).hand.length === 5)
 cst('"set as active" cost with a rested Cookie', '<Set 1 [R] Cookie in your battle area as active.> Draw up to 1 card from your deck.', (m) => m.P(0).hand.length === 6 && !m.cookies(0)[0].rested, (m) => { m.cookies(0)[0].rested = true })
+// Batch 8: HP cards taken from the opponent, and Cookies that effects cannot move.
+{
+  const m = board()
+  run(m, "Select up to 1 of your opponent's Cookies. Add 1 card from the top of that Cookie's HP face-up to the bottom of your Cookie's HP.")
+  const mine = m.cookies(0)[0]
+  check(hp(m, 0) === 3 && hp(m, 1) === 1 && mine.hp[0].up && m.own(mine.hp[0].uid) === 1, "an opponent's HP card goes face-up under your Cookie's HP")
+  check(m.holds({ k: 'stolenHp' }, { p: 0, self: mine.uid, sel: [] }), '"your Cookie has an opponent\'s card as HP" is seen')
+  run(m, "This Cookie receives 3 damage.", last)
+  check(m.P(1).trash.length === 1 && m.P(0).trash.length === 2, "a taken HP card goes to its owner's trash (9-5-1)")
+  const m2 = board()
+  const tk = compile('Cookie', "If this Cookie is in the battle area, your opponent cannot use effects to move either player's Cookies from the battle area.\n<[R]> Deals 1 damage.")
+  check(tk.ok && tk.statics[0]?.k === 'noMove', 'Timekeeper Cookie\'s protection is read')
+  const h = compile('Item', "Add up to 1 card from your opponent's hand face-up to the bottom of this Cookie's HP.")
+  const g = m2.exec(h.play!.steps, { p: 0, self: m2.cookies(0)[0].uid, sel: [] }); let r = g.next(); while (!r.done) r = g.next(0)
+  check(hp(m2, 0) === 3 && m2.P(1).hand.length === 4, "a card from the opponent's hand becomes HP, chosen unseen")
+}
+{
+  // Timekeeper Cookie (BS6-010) in play: the opponent's effects cannot move Cookies; its owner's effects still can.
+  const TK = id('BS6-010')
+  const m = new Match({ seed: 11, decks: [deck([TK, G, G, G, G, G]), plain()], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.label.includes('Timekeeper')); m.answer(0)
+  const tk = m.cookies(0)[0].uid
+  const bounce = compile('Item', "Select up to 1 of your opponent's Cookies. Return that Cookie to its owner's hand.").play!.steps
+  let g = m.exec(bounce, { p: 1, self: m.cookies(1)[0].uid, sel: [] }); let r = g.next(); while (!r.done) r = g.next(0)
+  check(!!m.find(tk), "the opponent's effect cannot return a Cookie to hand while Timekeeper Cookie is out")
+  const hit = compile('Item', "Select up to 1 of your opponent's Cookies. That Cookie receives 1 damage.").play!.steps
+  const before = m.cookies(0)[0].hp.length
+  g = m.exec(hit, { p: 1, self: m.cookies(1)[0].uid, sel: [] }); r = g.next(); while (!r.done) r = g.next(0)
+  check(m.cookies(0)[0].hp.length === before - 1, 'damage still gets through')
+  g = m.exec(bounce, { p: 0, self: tk, sel: [] }); r = g.next(); while (!r.done) r = g.next(0)
+  check(m.cookies(1).length === 0, "Timekeeper Cookie's owner can still move the opponent's Cookies")
+}
+{
+  // Chess Piece Strawberry Cookie (BS9-106): discarded by a Shadow Milk Cookie, even as a cost (Jeff's ruling), it draws up to 2.
+  const CP = id('BS9-106'), SM = id('BS9-079')
+  for (const [src, want, what] of [[SM, 2, 'a discard paid as a Shadow Milk Cookie cost sets off the Chess Piece Cookie'], [G, 0, 'a discard for any other Cookie does not']] as const) {
+    const m = new Match({ seed: 12, decks: [deck([G, CP, G, G, G, G, src]), plain()], names: ['A', 'B'], fixed: 0 })
+    pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); m.answer(0); m.answer(0)
+    const P = m.P(0)
+    const cp = P.hand.find((u) => m.def(u).no === 'BS9-106')!
+    const self = m.s.cards.findIndex((c, u) => c === src && u !== cp && u < 60)
+    const hand = P.hand.length
+    const run2 = (g: Generator<Req, unknown, number>) => { let r = g.next(); while (!r.done) r = g.next(r.value.kind === 'discard' ? r.value.opts.findIndex((o) => o.uid === cp) : 0) }
+    run2(m.pay([{ k: 'discard', n: 1, f: {} }], { p: 0, self, sel: [] }))
+    run2((m as any).settle())
+    check(P.hand.length === hand - 1 + want, what)
+  }
+  // Shadow Milk Cookie (BS9-030): a discarded FLIP is used with no Cookie attached, so "the Cookie with this card attached" parts do nothing (Jeff's ruling).
+  const m = board()
+  const flip = compile('FLIP', '<[R]> Deals 1 damage.\nFLIP: The Cookie with this card attached for HP gains +1 HP.')
+  check(flip.ok && !!flip.flip, 'test FLIP reads')
+  const g = m.exec(flip.flip!.steps, { p: 0, self: m.P(0).hand[0], sel: [] }); let r = g.next(); while (!r.done) r = g.next(0)
+  check(hp(m, 0) === 2, 'a FLIP with no Cookie attached heals nobody')
+}
+// Batch 9.
+eff('HP card moves from your other Cookie to this one', "Select up to 1 of your other Cookies. Take 1 card from the top of that Cookie's HP and place it to the top of this Cookie's HP.", (m) => m.cookies(0)[0].hp.length === 3 && m.cookies(0)[1].hp.length === 1, (m) => { const P = m.P(0); P.battle[1] = { uid: P.deck.shift()!, rested: false, hp: [{ uid: P.deck.shift()!, up: false }, { uid: P.deck.shift()!, up: false }], once: [] } })
+eff('one Cookie from each player', 'Select 1 Cookie from each player. Those Cookies gain +2 HP.', (m) => hp(m, 0) === 4 && hp(m, 1) === 4)
+eff('"if you did" fails when nothing came back from the break area', 'You can return 1 LV.1 Cookie from your break area to your hand. If you did, place 1 Cookie from your hand into your break area.', (m) => m.breakLv(0) === 0 && m.P(0).hand.length === 5)
+eff('swap a break area Cookie with one from the hand', 'You can return 1 LV.1 Cookie from your break area to your hand. If you did, place 1 Cookie from your hand into your break area.', (m) => m.breakLv(0) === 1 && m.P(0).hand.length === 5, (m) => { m.P(0).brk.push(m.P(0).deck.shift()!) })
+eff('no play from the break area into an empty battle area (official FAQ)', 'Place 1 Cookie from your battle area into your break area, then play up to 1 LV.1 Cookie from your break area.', (m) => m.breakLv(0) === 1, undefined, (r) => (r.kind === 'start' || r.kind === 'replace' ? last(r) : 0))
+eff('draw as many as went back into the deck', 'Return all cards in your hand to your deck and shuffle it. Then, draw the same number of cards you returned to your deck.', (m) => m.P(0).hand.length === 5 && m.P(0).deck.length === 49)
+eff('the opponent draws', 'Your opponent draws 2 cards from their deck.', (m) => m.P(1).hand.length === 7)
+eff('draw for each Cookie in either battle area', 'Draw up to 1 card from your deck for each LV.1 Cookie in either battle area.', (m) => m.P(0).hand.length === 7)
+{
+  const c = compile('Cookie', "If this Cookie remains in the battle area after receiving damage, draw up to 1 card from your deck.\n<[B]> Deals 1 damage.")
+  check(c.ok && !!c.onHurt, '"remains in the battle area after receiving damage" is read')
+  const k = compile('Cookie', "If your opponent's Cookie faints from this Cookie's attack, draw 1 card from your deck and discard 1 card.\n<[R][R]> Deals 2 damage.")
+  check(k.ok && k.attacks[0].then[0]?.k === 'if', 'a "when it makes a Cookie faint" line is tied to the attack')
+  const i = compile('Cookie', "If your hand contains 5 cards or less, this Cookie takes no damage from effects.\n<[B]> Deals 1 damage.")
+  check(i.ok && i.statics[0]?.k === 'immune', '"takes no damage from effects" is read')
+}
+for (const [no, what, test] of [
+  ['BS5-068', 'GingerBright draws after surviving damage', (m: Match, hand: number, hpWas: number) => m.P(0).hand.length === hand + 1 && m.cookies(0)[0].hp.length === hpWas - 1],
+  ['BS3-082', 'GingerBrave (BS3-082) takes no effect damage with 5 cards or less in hand', (m: Match, hand: number, hpWas: number) => m.cookies(0)[0].hp.length === hpWas],
+] as const) {
+  const C = id(no)
+  const m = new Match({ seed: 13, decks: [deck([C, G, G, G, G, G]), plain()], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); pick(m, (o) => !o.label.includes('GingerBrave (Red)') || no === 'BS3-082' && /Blue|GingerBrave$/.test(o.label)); m.answer(0)
+  const me = m.cookies(0)[0]
+  if (m.def(me.uid).no !== no) { check(false, `${what}: wrong starting Cookie ${m.def(me.uid).no}`); continue }
+  const hand = m.P(0).hand.length, hpWas = me.hp.length
+  const hit = compile('Item', "Select up to 1 of your opponent's Cookies. That Cookie receives 1 damage.").play!.steps
+  const g = m.exec(hit, { p: 1, self: m.cookies(1)[0].uid, sel: [] }); let r = g.next(); while (!r.done) r = g.next(0)
+  check(test(m, hand, hpWas), what)
+}
+// Jeff's rulings, 2026-12-06 11:03.
+eff('"1 less card": exactly 1 less', "If there is 1 less card in your support area than your opponent's support area, draw 1 card from your deck.", (m) => m.P(0).hand.length === 6, (m) => { m.P(0).support.pop() })
+eff('"1 less card": 2 less does not count', "If there is 1 less card in your support area than your opponent's support area, draw 1 card from your deck.", (m) => m.P(0).hand.length === 5, (m) => { m.P(0).support.pop(); m.P(0).support.pop() })
+{
+  const m = board()
+  run(m, "Select up to 1 of your opponent's Cookies. That Cookie cannot attack during the next turn.")
+  while (m.req!.kind !== 'main') m.answer(m.req!.opts.length - 1)
+  pick(m, (o) => o.t === 'end')
+  while (m.req!.kind !== 'main') m.answer(m.req!.opts.length - 1)
+  check(m.s.active === 1 && !m.req!.opts.some((o) => o.t === 'attack'), "the chosen Cookie cannot attack on the opponent's next turn")
+  pick(m, (o) => o.t === 'end')
+  while (m.req!.kind !== 'main') m.answer(m.req!.opts.length - 1)
+  pick(m, (o) => o.t === 'end')
+  while (m.req!.kind !== 'main') m.answer(m.req!.opts.length - 1)
+  check(m.s.active === 1 && m.req!.opts.some((o) => o.t === 'attack'), 'it can attack again the turn after')
+}
+// Batch 10.
+eff("an opponent's Cookie or their stage card: the Cookie", "Place 1 of your opponent's LV.1 Cookies from their battle area or 1 stage card from their stage area into the trash.", (m) => m.cookies(1).length === 0 && m.s.seen.fainted[1] === 0, undefined, (r) => (r.kind === 'target' ? 0 : last(r)))
+eff('an HP card becomes a support card', 'Select up to 1 of your [R] Cookies. Place 1 of their attached HP cards in your support area as rested.', (m) => hp(m, 0) === 1 && m.P(0).support.length === 4 && m.P(0).support[3].rested)
+eff('every small Cookie on both sides goes to the trash', 'Place all LV.2 or lower Cookies from both battle areas into the trash.', (m) => m.cookies(1).length === 0, undefined, last)
+eff('rested Cookies anywhere are counted', 'If there are 2 rested Cookies or more in the battle area, draw 1 card from your deck.', (m) => m.P(0).hand.length === 6, (m) => { m.cookies(0)[0].rested = true; m.cookies(1)[0].rested = true })
+eff('"HP was reduced this turn" is remembered', "This Cookie receives 1 damage. If during this turn, this Cookie's HP was reduced, draw 1 card from your deck.", (m) => m.P(0).hand.length === 6)
+eff('"HP was reduced": it was not', "If during this turn, this Cookie's HP was reduced, draw 1 card from your deck.", (m) => m.P(0).hand.length === 5)
+eff('refresh count', 'If you refreshed 2 or more times during this game, draw 1 card from your deck.', (m) => m.P(0).hand.length === 6, (m) => { m.P(0).refreshes = 2 })
+{
+  const m = board()
+  run(m, 'During this turn, your opponent cannot activate [On Play].')
+  check(m.s.mods.some((x) => x.k === 'noOnPlay' && x.by === 0), 'On Play is switched off for the opponent this turn')
+  const h = compile('Cookie', "[Your Turn] If this Cookie is in your battle area, your Cookies take no damage from your opponent.\n<[R][R]> Deals 2 damage.")
+  check(h.ok && h.statics[0]?.k === 'guard', 'Hero Cookie\'s protection is read')
+  const e = compile('Cookie', "If this Cookie is in your battle area, your opponent must place 2 Cookies in their break area when refreshing.\n<[P]> Deals 1 damage.")
+  check(e.ok && e.statics[0]?.k === 'oppRefresh', 'Everything Pie Cookie is read')
+  check([...DEFS.values()].filter((d) => d.no === 'BS4-032').every((d) => d.type === 'FLIP' && /FLIP: Draw up to 1/.test(d.text)), 'every printing of a card plays by the same text')
+}
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)
