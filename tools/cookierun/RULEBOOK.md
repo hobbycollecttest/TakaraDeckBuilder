@@ -23,6 +23,7 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - A Cookie fainted and I still have one out: almost never replace it right away. Wait for my turn and see what the better play is. Exceptions: Yellow decks, or a Cookie whose On Play can change the outcome.
 - My last Cookie fainted: depends on the opponent's energy. If they have none left, do my set-up combo. If they have a lot, play safe: a low level with high HP (a LV.2 with 5 HP), or a LV.1 as bait if it can be tucked later and will not be dead weight.
 - FLIP cards as Cookies: only when it will be tucked the same turn, or to end the game.
+- (2026-12-07) My last Cookie fainted at LV.8 or LV.9: put down the big body, not a LV.1 as bait.
 - LV.3 from hand: when it can attack that turn, when the opponent cannot faint it next turn, or late as a big body.
 
 ## Attacking
@@ -45,6 +46,7 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 ## Hand and deck
 - A big hand is not a goal, it just happens.
 - Discard first: FLIP cards, a second Stage, Cookies I want in the trash.
+- (2026-12-07) Shine Muscat Cookie (3 HP, hits for 3) stays in hand rather than going to the support area: it can be played in the most dire situations. (It can still be the card discarded.)
 - A draw is refused only when the deck is nearly empty and the Refresh would lose the game.
 - Stage: early, turn 1 to 4, above all with spare support.
 
@@ -55,6 +57,7 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - Both Green Tea Mousse cards belong in support, the promo (P-104) mostly; the SR (BS7-046) can sometimes stay in hand. The SR's effect when played from support (discard 1, top card to support) is always used.
 - The Stadium brings Choco Drizzle instead of Green Tea Mousse when its 2 damage finishes a Cookie, or late for the big body. Choco Drizzle from hand only in specific situations. It is not a first Cookie: it cannot be tucked. Start with a LV.2 with high HP that can take early damage and be tucked later.
 - Green Tea Mousse's "take a card back, 1 damage" without Moon Rabbit in support: only if the 1 damage finishes a Cookie.
+- (2026-12-07) In general: skip it when the extra 1 damage will not faint the Cookie. (His recorded games: with Moon Rabbit in support he still pays 16 of 22 times, to take Moon Rabbit back to hand.)
 - Strawberry Crepe's skill: early turns only; in the middle of the game only when things are dire.
 - Truffle is another Stage: it brings Cookies out of support and almost never attacks. With no Stadium, Truffle stands in, and the Moon Rabbit and Green Tea Mousse loop deals damage and stalls.
 - Mystic Flour: late, to strip HP and finish, or when they have 2 Cookies that will both faint and no big comeback.

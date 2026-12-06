@@ -9,4 +9,6 @@ tot=sum(v[1] for v in by.values()); ok=sum(v[0] for v in by.values())
 print(f"SAME AS JEFF: {ok} of {tot} choices = {100*ok/tot:.1f}%  ({len(set(e['g'] for e in ev))} games)")
 for k,(a,b) in sorted(by.items(), key=lambda x:-x[1][1]): print(f"  {k:9} {a:3} of {b:3} = {100*a/b:3.0f}%")
 print('most common differences (kind | Jeff | bot):')
-for (k,j,b),n in diff.most_common(int(40)): print(f"  {n:2}  {k:8} | {j} | {b}")
+for (k,j,b),n in diff.most_common(int(40)):
+    try: print(f"  {n:2}  {k:8} | {j} | {b}")
+    except BrokenPipeError: break
