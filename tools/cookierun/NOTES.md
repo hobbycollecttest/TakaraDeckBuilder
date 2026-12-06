@@ -90,3 +90,4 @@ Looked at cookierift.com/play as a guest (Practice vs bot), through the toss, mu
 - Cards slide from hand to zone; starting Cookies go face down then flip.
 Not seen yet: attack targeting, Trap Step, FLIP prompt, end of game. Play further before building those.
 Admin data fix for hobbycollect.co: 32 rows prepared (scratchpad hc/rows.json, CSV sent to Jeff). The built-in browser is not signed in to the admin; waiting for Jeff to sign in or upload the CSV.
+Hobby Collect singles data fixed 2026-12-06 11:52 through the admin import (32 rows, effect text only, 0 added; admin version saved as "Before uploading CookieRun card text fixes 2026-12-06 (32 cards)"). Jeff: redesign the table like CookieRift but NO number keys.
