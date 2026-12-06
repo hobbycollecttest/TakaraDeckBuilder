@@ -637,5 +637,18 @@ cst('a different card number than the Cookie that paid', '<Place 1 [R] Cookie fr
   const pr = compile('Cookie', "During this turn, when this Cookie attacks your opponent's Cookie whose remaining HP is 4 or more, this Cookie gains +1 attack damage.\n<[R][R]> Deals 1 damage.")
   check(pr.ok && pr.statics[0]?.k === 'atkVsHp', 'Princess Cookie is read')
 }
+// Jeff's ruling 2026-12-06 11:27: "until their total LV. sum reaches LV.3" means exactly 3.
+eff('levels must add up to exactly 3', 'Select [R] Cookies from your break area until their total LV. sum reaches LV.3. Return those Cookies to your hand.', (m) => m.P(0).hand.length === 8 && m.breakLv(0) === 1, (m) => { const P = m.P(0); P.brk.push(P.deck.shift()!, P.deck.shift()!, P.deck.shift()!, P.deck.shift()!) })
+eff('cannot reach exactly 3: nothing happens', 'Select [R] Cookies from your break area until their total LV. sum reaches LV.3. Return those Cookies to your hand.', (m) => m.P(0).hand.length === 5 && m.breakLv(0) === 2, (m) => { const P = m.P(0); P.brk.push(P.deck.shift()!, P.deck.shift()!) })
+eff('hand Cookies to the break area, then play one from there', 'Select [R] cards from your hand until their total LV. sum reaches LV.3. Place those Cookies in your break area. Then, play 1 [R] LV.1 Cookie from your break area.', (m) => m.P(0).hand.length === 2 && m.cookies(0).length === 2 && m.breakLv(0) === 2)
+{
+  const m = board()
+  run(m, 'During this turn, your opponent\'s Cookies\' [On Play] become "<[N]> Draw up to 1 card from your deck".')
+  check(m.s.mods.some((x) => x.k === 'onPlaySwap' && x.steps?.[0].k === 'draw'), "the opponent's On Play is replaced for the turn")
+  const m2 = board()
+  m2.P(1).brk.push(m2.P(1).deck.shift()!)
+  run(m2, "Place 1 Cookie from your opponent's break area into the trash. Then, select up to 1 Cookie in your opponent's battle area that is 1 LV. higher than that Cookie. Place the selected Cookie in your opponent's break area.")
+  check(m2.breakLv(1) === 0 && m2.cookies(1).length === 1, 'no Cookie exactly 1 level higher: only the break area card moves')
+}
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)

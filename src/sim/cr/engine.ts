@@ -45,7 +45,7 @@ export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: num
 export type HP = { uid: number; up: boolean }
 /** A Cookie in the battle area. The last HP card is the top one. */
 export type Cookie = { uid: number; rested: boolean; hp: HP[]; once: string[]; frozen?: boolean; /** HP count when last looked at, and the turn it last went down. */ seenHp?: number; lost?: number; /** The turn an effect last set it as active. */ woke?: number; /** Where it was played from and on which turn, for Awaken conditions. */ from?: string; at?: number; /** The Cookie under an Awakened Cookie (4-9). */ under?: number[]; /** Cards the controller may discard at the Active Phase to set it active anyway. */ thaw?: number; /** The card equipped to it and what that gives (10-1-7). */ equip?: { uid: number; owner: Side; grant: Grant }; /** The turn its once-a-turn damage reduction was last used. */ shielded?: number }
-export type Mod = { /** Lasts until the end of this turn number, whoever's turn it is. */ until?: number; on: number; k: 'atk' | 'def' | 'floor' | 'cost' | 'wardFx' | 'wardCap' | 'noFlip' | 'defFx' | 'capAtk' | 'noHeal' | 'noAttack' | 'noOnPlay' | 'costAny'; n: number; dur: Dur; by: Side; color?: string; min?: number; f?: Filt }
+export type Mod = { steps?: Step[]; text?: string; /** Lasts until the end of this turn number, whoever's turn it is. */ until?: number; on: number; k: 'atk' | 'def' | 'floor' | 'cost' | 'wardFx' | 'wardCap' | 'noFlip' | 'defFx' | 'capAtk' | 'noHeal' | 'noAttack' | 'noOnPlay' | 'costAny' | 'onPlaySwap'; n: number; dur: Dur; by: Side; color?: string; min?: number; f?: Filt }
 export type PlayerState = {
   deck: number[] // the last card is the top of the deck
   hand: number[]
@@ -1099,6 +1099,38 @@ export class Match {
           else if (me) { this.toTrash(me.c.hp.pop()!.uid, x.p); if (!me.c.hp.length) this.faint(x.self) }
           break
         }
+        case 'sumPick': {
+          const P = this.P(x.p)
+          const zone = st.zone === 'hand' ? P.hand : P.brk
+          const lv = (u: number) => this.def(u).lv
+          // Jeff's ruling: the levels must add up to exactly the number. Each pick has to leave a way to get there.
+          const reach = (ls: number[], t: number): boolean => t === 0 || (t > 0 && ls.some((l, i) => reach(ls.slice(i + 1), t - l)))
+          const got: number[] = []
+          let left = st.sum
+          while (left > 0) {
+            const pool = zone.filter((u) => !got.includes(u) && u !== x.self && this.fits(u, st.f))
+            const can = pool.filter((u) => lv(u) <= left && reach(pool.filter((v) => v !== u).map(lv), left - lv(u)))
+            if (!can.length) break
+            const a = yield* this.choose(x.p, 'take', `${this.name(x.self)}: choose Cookies whose levels add up to exactly ${st.sum} (${left} to go).`, can, 1, false)
+            got.push(a[0]); left -= lv(a[0])
+          }
+          if (left !== 0) { x.stop = true; break }
+          for (const u of got) { zone.splice(zone.indexOf(u), 1); if (st.to === 'hand') this.toPrivate(u, x.p, 'hand'); else this.toBrk(u, x.p, x) }
+          if (st.to === 'brk') this.checkBreak(x.p)
+          break
+        }
+        case 'onPlaySwap': this.s.mods.push({ on: -1, k: 'onPlaySwap', n: 0, dur: 'turn', by: x.p, steps: st.steps, text: st.text }); break
+        case 'unequip': {
+          const worn = this.cookies(other(x.p)).filter((k) => k.equip && this.def(k.equip.uid).name.startsWith('Soul Jam') && !k.equip.grant.noSelect)
+          const got = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose an equipped Soul Jam. It becomes the top HP card of its Cookie.`, worn.map((k) => k.uid), 1, true)
+          for (const u of got) { const k = this.find(u)!.c; k.hp.push({ uid: k.equip!.uid, up: false }); k.equip = undefined }
+          break
+        }
+        case 'selectLvAbove': {
+          const want = (x.shown || []).map((u) => this.def(u).lv + st.by)
+          x.sel = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose up to 1 of your opponent's Cookies.`, this.cookies(other(x.p)).filter((k) => want.includes(this.def(k.uid).lv)).map((k) => k.uid), 1, true)
+          break
+        }
         case 'scry': {
           const P = this.P(st.opp ? other(x.p) : x.p)
           if (!P.deck.length) break
@@ -1256,6 +1288,7 @@ export class Match {
           const o = other(x.p)
           const O = this.P(o)
           const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: choose ${st.n} Cookie in your opponent's break area to place in their trash.`, [...O.brk], st.n, false)
+          x.shown = got
           for (const u of got) { O.brk.splice(O.brk.indexOf(u), 1); this.toTrash(u, o) }
           break
         }
@@ -1488,6 +1521,18 @@ export class Match {
     yield* this.addHp(c, p, this.def(uid).hp)
     this.say(`${this.sv(p, 'plays')} ${this.name(uid)} (LV.${this.def(uid).lv}, ${this.def(uid).hp} HP).`, { t: 'play', p, uid })
     if (!onPlay) return
+    const swap = this.s.mods.find((m) => m.k === 'onPlaySwap' && m.by === other(p))
+    if (swap && this.rl(uid).onPlay.some((ab) => !ab.from)) {
+      // The Cookie's own On Play is replaced for this turn by a fixed effect that costs 1 energy of any color.
+      const sx: Ctx = { p, self: uid, sel: [] }
+      const costs: Cost[] = [{ k: 'energy', c: 'N' }]
+      if (this.canPay(costs, sx)) {
+        this.offer = { costs, steps: swap.steps! }
+        const a = yield { p, kind: 'optional', text: `${this.name(uid)}: its On Play is now "${swap.text}". Pay 1 energy to use it?`, opts: [{ t: 'yes', label: 'Pay', uid }, { t: 'no', label: 'Skip' }], show: [uid] }
+        if (a === 0) { yield* this.pay(costs, sx); yield* this.exec(swap.steps!, sx) }
+      }
+      return
+    }
     if (this.s.mods.some((m) => m.k === 'noOnPlay' && m.by === other(p) && this.def(uid).lv >= m.n)) { this.say(`${this.name(uid)}'s On Play cannot be used this turn.`, { t: 'mod', uid }); return }
     for (const ab of this.rl(uid).onPlay) {
       const x: Ctx = { p, self: uid, sel: [] }

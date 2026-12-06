@@ -141,6 +141,10 @@ export type Step =
   | { k: 'handSteal'; n: number }
   | { k: 'shownToBreak' }
   | { k: 'shownFlip' }
+  | { k: 'sumPick'; zone: 'brk' | 'hand'; f: Filt; sum: number; to: 'hand' | 'brk' }
+  | { k: 'onPlaySwap'; steps: Step[]; text: string }
+  | { k: 'unequip' }
+  | { k: 'selectLvAbove'; by: number }
   | { k: 'branch'; c: Cond; a: Step[]; b: Step[] }
   | { k: 'revealBranch'; a: Step[]; b: Step[] }
   | { k: 'discardAny'; f: Filt }
@@ -550,7 +554,7 @@ function cond(src: string): Cond {
 }
 
 const who = (s: string): Tgt | null =>
-  /^th(at|ose) Cookies?$/i.test(s) ? 'that' : /^this Cookie$/i.test(s) ? 'this' : /^the (?:LV\.\d+ or higher )?Cookie with this card attached for HP$/i.test(s) ? 'attached' : null
+  /^th(at|ose) Cookies?$/i.test(s) ? 'that' : /^this Cookie$/i.test(s) ? 'this' : /^the (?:LV\.\d+ or higher )?Cookie (?:with this card attached for HP|that used this card as HP)$/i.test(s) ? 'attached' : null
 
 /** One sentence, without its "Then," or "If ..., " opening. */
 function act(src: string, attack: boolean): Step {
@@ -591,6 +595,12 @@ function act(src: string, attack: boolean): Step {
   if ((m = /^Place up to (\d+) cards? from the top of either player's deck into the trash\.$/i.exec(s))) return { k: 'eitherMill', n: N(m[1]) }
   if ((m = /^Place (\d+) Cookies? from your opponent's break area into the trash\.$/i.exec(s))) return { k: 'oppBrkToTrash', n: N(m[1]) }
   if (/^Rest this Cookie\.$/i.test(s)) return { k: 'rest', t: 'this' }
+  if ((m = /^Select (.*?) from your (break area|hand) until their total LV\. sum reaches LV\.(\d+)\. (Return those Cookies to your hand|Place those Cookies in your break area)\.$/i.exec(s))) return { k: 'sumPick', zone: m[2] === 'hand' ? 'hand' : 'brk', f: { ...cardFilter(m[1]), type: 'Cookie' }, sum: N(m[3]), to: /hand/.test(m[4]) ? 'hand' : 'brk' }
+  if (/^Place this Cookie into your break area\.$/i.test(s)) return { k: 'toBreak', t: 'this' }
+  if ((m = /^During this turn, your opponent's Cookies' \[On Play\] become "<\[N\]> (.*?)"\.$/i.exec(s))) return { k: 'onPlaySwap', steps: steps(m[1] + '.', false), text: m[1] }
+  if (/^Select up to 1 of your opponent's Equipped \[Soul Jam\]\. Place that card on top of the Equipped Cookie's HP\.$/i.test(s)) return { k: 'unequip' }
+  if ((m = /^Select up to 1 Cookie in your opponent's battle area that is (\d+) LV\. higher than that Cookie\.$/i.exec(s))) return { k: 'selectLvAbove', by: N(m[1]) }
+  if (/^Place the selected Cookie in your opponent's break area\.$/i.test(s)) return { k: 'toBreak', t: 'that' }
   if ((m = /^Play up to (\d+) (.*?) with a different card number than the Cookie placed in your break area\.$/i.exec(s))) return { k: 'revive', n: N(m[1]), f: { type: 'Cookie', ...cardFilter(m[2]) }, from: 'brk', diffShown: true }
   if ((m = /^Discard any number of (.*?) from your hand\.$/i.exec(s))) return { k: 'discardAny', f: cardFilter(m[1]) }
   if (/^Draw as many cards from your deck as you discarded\.$/i.test(s)) return { k: 'draw', n: 0, upto: false, byCount: true }
@@ -910,6 +920,8 @@ function steps(src: string, attack: boolean): Step[] {
   src = src.replace(/(from the viewed cards)\. (Play that Cookie with \+\d+ HP)\./gi, '$1§ $2.')
   src = src.replace(/View (\d+) cards from the top of your deck\. Add up to (\d+) of them to your hand and return the remaining cards to the top of your deck in any order\./gi, 'View $1 cards from the top of your deck, reveal up to $2 card from the viewed cards, and add it to your hand. Return the remaining cards to the top of your deck in any order.')
   src = src.replace(/place the remaining cards and this card in the trash\./gi, 'place the remaining cards in the trash. Place this card in the trash.')
+  src = src.replace(/(until their total LV\. sum reaches LV\.\d+)\. (Return those Cookies to your hand|Place those Cookies in your break area)( and place this Cookie into your break area)?\./gi, (_, a, b, c) => `${a}§ ${b}.${c ? ' Place this Cookie into your break area.' : ''}`)
+  src = src.replace(/(of your opponent's Equipped \[Soul Jam\])\. (Place that card on top of the Equipped Cookie's HP)\./gi, '$1§ $2.')
   const out: Step[] = []
   let into = out
   let revealing = false
@@ -1150,6 +1162,7 @@ export function compile(type: string, text: string): Compiled {
       if ((m = /^When one of your Cookies faints, (.*)$/.exec(s)) && cookie && !tags.size) { c.onAllyFaint = steps(m[1][0].toUpperCase() + m[1].slice(1), false); continue }
       if ((m = /^When a card is placed from your support area into your trash, (.*)$/.exec(s)) && cookie && [...tags].every((t) => t === 'Your Turn' || t === 'Once Per Turn')) { c.onSupTrashed = steps(m[1][0].toUpperCase() + m[1].slice(1), false); continue }
       if ((m = /^During this turn, when this Cookie attacks your opponent's Cookie whose remaining HP is (\d+) or more, this Cookie gains \+(\d+) attack damage\.$/.exec(s)) && cookie && !tags.size) { c.statics.push({ k: 'atkVsHp', min: N(m[1]), n: N(m[2]) }); continue }
+      if ((m = /^Can be activated when your turn ends\. During this turn, if (.*?), (.*)$/.exec(s)) && cookie && !tags.size) { c.onTurnEnd.push({ costs: [], steps: [{ k: 'if', c: cond('during this turn, ' + m[1]), steps: steps(m[2][0].toUpperCase() + m[2].slice(1), false) }], may: true, text: line }); continue }
       if ((m = /^When this Cookie attacks, (.*)$/.exec(s)) && cookie && !tags.size) { c.onAttack = steps(m[1][0].toUpperCase() + m[1].slice(1), false); continue }
       if ((m = /^At the end of your opponent's turn, (.*)$/.exec(s)) && cookie && !tags.size) { c.onOppTurnEnd = steps(m[1][0].toUpperCase() + m[1].slice(1), false); continue }
       const react = /^When your opponent attacks this Cookie, (.*)$/.exec(s) || /^When (?:one of )?your opponent's Cookies? attacks, (.*)$/.exec(s)
