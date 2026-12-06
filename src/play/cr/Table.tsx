@@ -42,7 +42,7 @@ const fresh = (setup: Setup, answers: number[]) => {
   return m
 }
 
-export default function Table({ save, onSave, onAgain, onMenu, onLeave, record }: { save: Save; onSave: (s: Save) => void; onAgain: () => void; onMenu: () => void; onLeave: () => void; /** Send the finished game to the site owner's records (only switched on for the owner's own games). */ record?: boolean }) {
+export default function Table({ save, onSave, onAgain, onMenu, onLeave, record }: { save: Save; onSave: (s: Save) => void; onAgain: () => void; onMenu: () => void; onLeave: () => void; /** Record the finished game for study (off when an old report is being replayed). */ record?: boolean }) {
   const [m, setM] = useState(() => fresh(save.setup, save.answers))
   const [, setTick] = useState(0)
   const [zoom, setZoom] = useState<string | null>(null)

@@ -5,6 +5,7 @@ import { cleanLabel, gameOf, isAdmin, signedIn, sql, withTable } from '../lib/se
 // (the setup and the list of choices), which is enough to replay it step by step. No account is needed.
 const MAX_BYTES = 60_000
 const MAX_OPEN = 3000
+const MAX_RECORDS = 4000
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store')
@@ -39,13 +40,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!game || !note || !match || typeof match.setup !== 'object' || !Array.isArray(match.answers) || !match.answers.every((a) => Number.isInteger(a))) return res.status(400).json({ error: 'The report is not complete.' })
   const json = JSON.stringify(match)
   if (json.length > MAX_BYTES) return res.status(413).json({ error: 'This match is too long to send.' })
-  // A finished game recorded for study: only the site owner's own games, saved as already handled so they never show up as problems.
+  // A finished game recorded for study, from any player. It holds the setup and every choice, so the whole game can be replayed with all cards open.
+  // Saved as already handled so it never shows up as a problem, and the oldest records make room once there are MAX_RECORDS of them.
   if (body.record === true) {
-    const user = await signedIn(req.headers.authorization)
-    if (!isAdmin(user)) return res.status(200).json({ recorded: false })
     try {
       const rows = await withTable(() => sql!`INSERT INTO takaradecks_reports (game, note, match, build, done) VALUES (${game}, ${'[record] ' + note.replace(/^\[record\]\s*/, '')}, ${json}::jsonb, ${cleanLabel(body.build, 40)}, true) RETURNING id`)
-      return res.status(200).json({ recorded: true, id: Number(rows[0].id) })
+      const id = Number(rows[0].id)
+      if (id % 50 === 0) await sql!`DELETE FROM takaradecks_reports WHERE note LIKE '[record]%' AND id NOT IN (SELECT id FROM takaradecks_reports WHERE note LIKE '[record]%' ORDER BY id DESC LIMIT ${MAX_RECORDS})`
+      return res.status(200).json({ recorded: true, id })
     } catch (err) {
       console.error(err)
       return res.status(500).json({ error: 'The game could not be recorded.' })

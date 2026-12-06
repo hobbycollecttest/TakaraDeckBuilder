@@ -71,7 +71,7 @@ export default function CRPlay() {
       </header>
       {inMatch ? null : <SiteMenu game="cookierun" current="/cookierun/play" />}
       {inMatch ? (
-        <Table key={matchId} save={save!} onSave={keep} record={!borrowed && store.get('cookierun.owner', false)} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level, save!.setup.extras?.[0], save!.setup.extras?.[1])} onMenu={() => { if (borrowed) giveBack(); else { keep(null); setPlaying(false) } }} onLeave={giveBack} />
+        <Table key={matchId} save={save!} onSave={keep} record={!borrowed} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level, save!.setup.extras?.[0], save!.setup.extras?.[1])} onMenu={() => { if (borrowed) giveBack(); else { keep(null); setPlaying(false) } }} onLeave={giveBack} />
       ) : (
         <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} />
       )}
@@ -93,9 +93,7 @@ function Lobby({ save, onResume, onStart, onReport }: { save: Save | null; onRes
       if (!live) return
       setSignedIn(!!a)
       if (a) listDecks('cookierun').then((r) => { if (live) setAccount(r.decks) }).catch(() => {})
-      // The owner's own finished games are recorded for study (see Table); remember on this device that this is the owner.
-      if (a) listReports().then((r) => { store.set('cookierun.owner', !!r.admin); if (live && r.admin) setReports(r.reports || []) }).catch(() => {})
-      else store.set('cookierun.owner', false)
+      if (a) listReports().then((r) => { if (live && r.admin) setReports(r.reports || []) }).catch(() => {})
     }).catch(() => {})
     return () => { live = false }
   }, [])
