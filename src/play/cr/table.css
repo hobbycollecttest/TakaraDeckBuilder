@@ -366,3 +366,11 @@
 .crt .useit small { opacity: 0.7; font-size: 11.5px; }
 .crt .rnote { width: 100%; box-sizing: border-box; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid rgba(255, 255, 255, 0.3); background: rgba(0, 0, 0, 0.35); color: inherit; font: inherit; resize: vertical; }
 .crt .rnote:focus { outline: none; border-color: var(--gold); }
+/* Trap step: small pictures so every answer and Pass fit on the screen; the list scrolls if there are still too many, and Pass stays in view. */
+.crt .trapbox { gap: 7px; box-sizing: border-box; max-height: calc(100vh - 90px); overflow-y: auto; overscroll-behavior: contain; }
+.crt .trapbox .useit { grid-template-columns: 40px 1fr; gap: 9px; padding: 5px 8px; border-radius: 11px; }
+.crt .trapbox .useit .cd { width: 40px; }
+.crt .trapbox .useit b { font-size: 13.5px; line-height: 1.2; }
+.crt .trapbox .strip .cd { width: 56px; }
+.crt .trapbox .nums b { font-size: 20px; }
+.crt .trapbox .dbtn { position: sticky; bottom: 0; box-shadow: 0 -8px 12px rgba(22, 11, 36, 0.9), 0 12px 0 6px rgba(22, 11, 36, 0.96); }
