@@ -299,3 +299,10 @@ Biggest differences left: draw FLIP used with a full hand (7), Stadium brings Ch
 ### The effect box is finished first (2026-12-06 23:00)
 
 Jeff's ruling: Truffle Cookie alone in the battle area uses its skill (place itself in the trash, draw, play an Arena Cookie from the support area). The engine stopped the play from the support area because the battle area was empty (the official FAQ line "with no Cookie in the battle area a Cookie can only be played from the hand") and asked for a Cookie from hand first. Ruling: an effect is finished as written; the only times it is not are a Refresh and placing Cookies in the break area. So the FAQ line now applies only when the battle area was already empty before the effect began (`Ctx.began`, set in `use()`). The replacement from hand is offered afterwards, as a choice. Card check added (133).
+
+### Two Cookies early (2026-12-06 23:15)
+
+Jeff: the bot keeps putting two Cookies down early when one of them is useless.
+- A slip of mine in the Normal habits: with the Stadium ready, a Cookie from hand scored 5 instead of below "End turn", so it was played on turn 1 next to the first Cookie. Now -1.
+- Hard and Expert overruled the habits with their sample games. `doubtBad` is now on and also covers the replacement choice: a move the habits reject (a Cookie with nothing to do, a Cookie in a fainted one's place when the habits would leave it empty) is taken only when the sample games show it clearly ahead.
+`two-count.ts` (Hard, 24 sample games, Arena Green mirror, its own turns up to turn 8): two Cookies at the end of the turn 23 of 24 before, 7 of 24 now.
