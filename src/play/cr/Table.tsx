@@ -265,7 +265,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const loose = onBoard ? all.filter(({ o }) => o.uid == null || !onMat(o.uid)) : []
   const endIdx = loose.find(({ o }) => o.t === 'end')
   // Cards that can be played from a pile (the Extra Deck, the break area) are lit when that pile is opened.
-  const pileOpts = (uid: number) => (isMain ? loose.filter(({ o }) => o.uid === uid) : [])
+  // The game offers one copy of each card. Every copy in the pile is lit and plays the same way.
+  const pileOpts = (uid: number) => (isMain ? loose.filter(({ o }) => o.uid != null && (o.uid === uid || (id(o.uid) === id(uid) && !!pile?.uids.includes(o.uid) && pile.uids.includes(uid)))) : [])
 
   // What the step on screen does to one card: the attacker leans in, a damaged Cookie shakes, a healed one glows.
   const fxOf = (uid: number) => (!frame || frame.uid !== uid ? '' : frame.t === 'attack' ? 'lunge' : frame.t === 'damage' ? 'struck' : frame.t === 'heal' ? 'mended' : frame.t === 'block' ? 'guard' : ['play', 'support', 'stage'].includes(frame.t) ? 'landed' : '')
