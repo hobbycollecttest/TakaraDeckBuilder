@@ -8,7 +8,7 @@
 .crt .cd.tiny { position: absolute; left: 0; width: calc(var(--cw) * 0.7); }
 .crt .cd.big { width: clamp(80px, 7.2vw, 104px); }
 .crt .cd.hot { box-shadow: 0 0 0 3px var(--gold), 0 0 18px 5px rgba(255, 210, 87, 0.75); }
-.crt .cd.used { transform: rotate(90deg) scale(0.9); filter: brightness(0.55) saturate(0.6); }
+.crt .cd.used { transform: rotate(90deg) scale(0.9); filter: brightness(0.82); }
 .crt .cback { display: block; width: var(--cw); aspect-ratio: 5 / 7; border-radius: calc(var(--cw) * 0.06); background: #141c5c url('https://cookierunbraverse.com/images/card/card-back.png') center / cover; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
 /* while a target is being chosen, everything that cannot be chosen steps back */
 .crt.picking .pmat .cd:not(.hot), .crt.picking .myhand .cd:not(.hot), .crt.picking .pmat .cback { filter: brightness(0.45); }
@@ -83,10 +83,10 @@
 .crt .sups .cd.used { margin: 0 calc(var(--cw) * 0.1); }
 
 /* my hand */
-.crt .myhand { position: absolute; z-index: 5; bottom: calc(var(--u) * -0.2); display: flex; justify-content: center; }
+.crt .myhand { position: absolute; z-index: 5; bottom: 8px; display: flex; justify-content: center; }
 .crt .myhand span { --w: calc(var(--u) * 1.25); margin: 0 calc(var(--w) * -0.14); transform: rotate(calc(var(--i) * 2.2deg)) translateY(calc(var(--i) * var(--i) * 0.9px)); transition: transform 0.15s; }
 .crt .myhand .cd { width: var(--w); }
-.crt .myhand span:hover { z-index: 6; transform: translateY(calc(var(--u) * -0.7)) scale(1.12); }
+.crt .myhand span:hover { z-index: 6; transform: translateY(calc(var(--u) * -0.3)) scale(1.12); }
 
 /* side panels */
 .crt-log { position: absolute; z-index: 6; left: 14px; bottom: 14px; width: min(236px, 16vw); display: grid; gap: 6px; justify-items: start; }

@@ -103,3 +103,17 @@ Played a practice match further. What they do, and what our table now copies:
 - "Effect triggered" banner with the card and text after a play. (Not built.)
 - Card back: official picture https://cookierunbraverse.com/images/card/card-back.png. Costs drawn as colored dots.
 - Class names in table.css must not reuse names from play.css or styles.css (zone, top, mid, side, chip, hand... all collided once).
+
+## 2026-12-06 13:30: side by side playtest, ours (preview) against CookieRift, in the built-in browser
+Fixed the same day: stuck card preview after a click, "Main Phase" pop up when only End turn was left, hand cards half off screen, late-loading hand pictures, rested supports too dark, payment box now says what is being paid for.
+Still missing compared with CookieRift (ordered by how much it hurts):
+1. Nothing shows an attack or damage: no arrow, no hit, no "-1" on the HP chip, the flipped HP card goes to trash unseen. CPU turns go by too fast to follow.
+2. "Effect triggered" banner (card + text) when a card or skill resolves, with an option to turn it off.
+3. Trap step panel (attacker, defender, incoming damage, your HP, Pass) even when you have no Trap.
+4. Menu shows why a card cannot act ("Not enough ready energy. Cost: 2. Ready: none").
+5. HP chip as "2 /3" plus ATK +1 / damage badges on the Cookie.
+6. Prompts say which effect is asking ("Read X effect" above the instruction, "Paying for X: discarding 0/1").
+7. Undo, New game, Concede; table menu with animation speed, card preview size, full screen, sound.
+8. Log with icons and card names you can click.
+9. The first Cookie goes down face down and flips when both are chosen.
+10. Phone layout.

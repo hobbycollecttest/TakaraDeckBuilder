@@ -47,11 +47,18 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const me: Side = 0
   const act = (i: number) => {
     m.answer(i)
-    setMenu(null); setAim(null); setPaid([]); setPeek(false); setLook(null)
+    setMenu(null); setAim(null); setPaid([]); setPeek(false); setLook(null); setZoom(null)
     onSave({ ...save, answers: [...m.answers] })
     setTick((n) => n + 1)
   }
-  const start = (i: number) => { anchor.current = m.answers.length; act(i) }
+  // What the player is in the middle of doing, so the payment box can say what is being paid for.
+  const doing = useRef('')
+  const start = (i: number) => {
+    const o = m.req?.opts[i]
+    doing.current = !o || o.uid == null ? '' : o.t === 'attack' && o.target != null ? `${DEFS.get(m.s.cards[o.uid])?.name}'s attack on ${DEFS.get(m.s.cards[o.target])?.name}` : o.t === 'skill' ? `${DEFS.get(m.s.cards[o.uid])?.name}'s skill` : DEFS.get(m.s.cards[o.uid])?.name || ''
+    anchor.current = m.answers.length
+    act(i)
+  }
   const rewind = () => {
     if (anchor.current == null) return
     const back = Match.replay(save.setup, m.answers.slice(0, anchor.current))
@@ -141,6 +148,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   }
   const click = (uid: number, e: MouseEvent) => {
     if (dragged.current) return
+    setZoom(null)
     if (aim) { const k = aim.picks.find((x) => x.target === uid); if (k) start(k.i); return }
     const os = optsFor(uid)
     if (!os.length) { setRead(id(uid)); return }
@@ -152,8 +160,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const loose = onBoard ? all.filter(({ o }) => o.uid == null || !onMat(o.uid)) : []
   const endIdx = loose.find(({ o }) => o.t === 'end')
 
-  const Face = ({ uid, cls = '' }: { uid: number; cls?: string }) => (
-    <img className={`cd ${cls} ${hot(uid) ? 'hot' : ''} ${drag?.uid === uid ? 'lifted' : ''}`} src={pic(id(uid))} alt={name(uid)} draggable={false} loading="lazy" onPointerDown={(e) => grab(uid, e)} onClick={(e) => { e.stopPropagation(); click(uid, e) }} onMouseEnter={() => setZoom(id(uid))} onMouseLeave={() => setZoom(null)} />
+  const Face = ({ uid, cls = '', eager = false }: { uid: number; cls?: string; eager?: boolean }) => (
+    <img className={`cd ${cls} ${hot(uid) ? 'hot' : ''} ${drag?.uid === uid ? 'lifted' : ''}`} src={pic(id(uid))} alt={name(uid)} draggable={false} loading={eager ? 'eager' : 'lazy'} onPointerDown={(e) => grab(uid, e)} onClick={(e) => { e.stopPropagation(); click(uid, e) }} onMouseEnter={() => setZoom(id(uid))} onMouseLeave={() => setZoom(null)} />
   )
   const Count = ({ k, v }: { k: string; v: ReactNode }) => <div className="cnt"><span>{k}</span><b>{v}</b></div>
 
@@ -205,7 +213,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
 
   const phase = over ? -1 : m.s.phase === 'support' ? 2 : m.s.phase === 'main' || m.s.phase === 'battle' ? 3 : m.s.phase === 'end' ? 4 : -1
   const status = over ? 'Match over' : !req ? '' : mine ? 'Your decision' : 'CPU is thinking'
-  const line = over ? '' : aim ? `Choose a target for ${name(aim.uid)}'s attack.` : mine ? (isMain ? 'Click a glowing card to play it, or a glowing Cookie to attack. End your turn when you are done.' : onBoard ? mine.text : '') : m.s.phase === 'battle' ? 'Battle!' : ''
+  const line = over ? '' : aim ? `Choose a target for ${name(aim.uid)}'s attack.` : mine ? (isMain ? (cardOpts.length ? 'Click or drag a glowing card to play it, or a glowing Cookie to attack. End your turn when you are done.' : 'Nothing else can be played or attack right now. End your turn.') : onBoard ? mine.text : '') : m.s.phase === 'battle' ? 'Battle!' : ''
   const shown = (r: Req) => (r.show || []).filter((u) => !r.opts.some((o) => o.uid === u))
 
   // The card shown large beside a dialog: the one under the pointer, or the first one in it.
@@ -277,7 +285,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
       <div className="veil">
         <div className="dlg pay">
           <h2>Choose supports to rest</h2>
-          <p>Select {need} active support card{need === 1 ? '' : 's'} to pay for {mine.show?.length ? name(mine.show[0]) : 'this'}.</p>
+          <p>Select {need} active support card{need === 1 ? '' : 's'} to pay for {doing.current || (mine.show?.length ? name(mine.show[0]) : 'this')}.</p>
           <div className="payhead">
             <span>Cost {parts.map(({ l, n }) => <b key={l} className="costchip"><i className={`epip epip-${l}`} /> {n} {COLOR[l]}</b>)}</span>
             <span><b>{paid.length} / {need}</b> selected</span>
@@ -335,7 +343,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
           {side(0)}
         </div>
         <div className="myhand">
-          {P.hand.map((u, i) => <span key={u} style={{ ['--i' as string]: i - (P.hand.length - 1) / 2 }}><Face uid={u} /></span>)}
+          {P.hand.map((u, i) => <span key={u} style={{ ['--i' as string]: i - (P.hand.length - 1) / 2 }}>{Face({ uid: u, eager: true })}</span>)}
         </div>
       </div>
 
