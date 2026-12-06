@@ -1,6 +1,7 @@
 // Rule tests for the CookieRun engine: small arranged matches that check one rule each.
 // Run: npx tsx tools/cookierun/rules-test.ts   (rule numbers are from Comprehensive Rules 1.8)
-import { DEFS, Match, type Opt, type Side } from '../../src/sim/cr/engine.js'
+import { DEFS, Match, type Ctx, type Gen, type Opt, type Req, type Side } from '../../src/sim/cr/engine.js'
+import { compile } from '../../src/sim/cr/text.js'
 const id = (no: string) => [...DEFS.values()].find((d) => d.no === no)!.id
 const G = id('ST1-011') // GingerBrave: LV.1, 2 HP, <N> 1 damage
 const C = id('ST1-004') // Carrot Cookie: FLIP, LV.1, 1 HP; FLIP: <Discard 1 card.> +1 HP
@@ -167,5 +168,56 @@ const plain = () => deck([G, G, G, G, G, G, C, G])
   pick(m, (o) => o.t === 'none'); endTurn(m)
   check(m.log.filter((l) => /end-of-turn effect of Lillybell/.test(l.text)).length === 1 && m.s.turn === 3, 'it does not happen at the end of the opponent\'s turn')
 }
+// ---------- one effect at a time ----------
+// A quiet board: each side has a GingerBrave with 2 HP, five cards in hand and three active support cards.
+function board() {
+  const m = new Match({ seed: 20, decks: [plain(), plain()], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); m.answer(0); m.answer(0)
+  for (const p of [0, 1] as Side[]) for (let i = 0; i < 3; i++) m.P(p).support.push({ uid: m.P(p).deck.shift()!, rested: false })
+  return m
+}
+/** Carries out one card text for player A. `choose` answers the questions it asks (default: the first option). */
+function run(m: Match, text: string, choose: (r: Req) => number = () => 0) {
+  const c = compile('Item', text)
+  if (!c.ok) throw new Error(`not understood: ${text}: ${c.why.join(' | ')}`)
+  const x: Ctx = { p: 0, self: m.cookies(0)[0].uid, sel: [] }
+  const g: Gen = m.exec(c.play!.steps, x)
+  let r = g.next()
+  while (!r.done) r = g.next(choose(r.value))
+}
+const eff = (what: string, text: string, test: (m: Match) => boolean, prep?: (m: Match) => void, choose?: (r: Req) => number) => {
+  const m = board()
+  prep?.(m)
+  let ok = false
+  try { run(m, text, choose); ok = test(m) } catch (e) { console.log('   ', String(e)) }
+  check(ok, `${what}: "${text.replace(/¶/g, ' / ')}"`)
+}
+const last = (r: Req) => r.opts.length - 1
+eff('draw to a hand size', 'Draw cards from your deck until there are 7 cards in your hand.', (m) => m.P(0).hand.length === 7)
+eff('heal all your Cookies', 'All of your Cookies gain +1 HP.', (m) => hp(m, 0) === 3 && hp(m, 1) === 2)
+eff('draw then discard', 'Draw up to 2 cards from your deck and discard 1 card.', (m) => m.P(0).hand.length === 6 && m.P(0).trash.length === 1)
+eff('choose one (second choice)', 'Select 1 of the following.¶Draw up to 1 card from your deck.¶All of your Cookies gain +1 HP.', (m) => hp(m, 0) === 3 && m.P(0).hand.length === 5, undefined, (r) => (r.kind === 'mode' ? 1 : 0))
+eff('break area to trash lowers the level', 'Place up to 1 LV.1 Cookie from your break area into your trash.', (m) => m.breakLv(0) === 0 && m.P(0).trash.length === 1, (m) => { m.P(0).brk.push(m.P(0).deck.shift()!) })
+eff('return a Cookie from the trash', 'Return up to 1 Cookie from your trash to your hand.', (m) => m.P(0).hand.length === 6 && m.P(0).trash.length === 0, (m) => { m.P(0).trash.push(m.P(0).deck.shift()!) })
+eff('play a Cookie from the trash', 'Play up to 1 Cookie from your trash.', (m) => m.cookies(0).length === 2 && m.cookies(0)[1].hp.length === 2, (m) => { m.P(0).trash.push(m.P(0).deck.shift()!) })
+eff('no third Cookie', 'Play up to 1 Cookie from your trash.', (m) => m.cookies(0).length === 2 && m.P(0).trash.length === 1, (m) => { const P = m.P(0); P.trash.push(P.deck.shift()!); P.battle[1] = { uid: P.deck.shift()!, rested: false, hp: [], once: [] } })
+eff('freeze', "Select up to 1 of your opponent's Cookies. That Cookie is not set as active during your opponent's next Active Phase.", (m) => m.cookies(1)[0].frozen === true)
+eff('placed in the break area is not a faint', "Select up to 1 of your opponent's Cookies. Place that Cookie in your opponent's break area.", (m) => m.breakLv(1) === 1 && m.cookies(1).length === 0 && m.s.seen.fainted[1] === 0 && m.P(1).owed === 1)
+eff('both players mill', 'Both players place 2 cards from the top of their decks into the trash.', (m) => m.P(0).trash.length === 2 && m.P(1).trash.length === 2)
+eff('a required choice that cannot be made stops the rest', 'Select 1 of your Cookies whose remaining HP is 9 or more. Draw 2 cards from your deck.', (m) => m.P(0).hand.length === 5)
+eff('an "up to" choice of none lets the rest happen', "Select up to 1 of your opponent's Cookies whose remaining HP is 9 or more. Draw 2 cards from your deck.", (m) => m.P(0).hand.length === 7)
+eff('each player trashes a support card', "Place 1 card from each player's support area into their trash.", (m) => m.P(0).support.length === 2 && m.P(1).support.length === 2)
+eff('damage to every Cookie', 'All Cookies receive 1 damage.', (m) => hp(m, 0) === 1 && hp(m, 1) === 1)
+eff('damage that empties the HP pile makes the Cookie faint', "All of your opponent's Cookies receive 2 damage.", (m) => m.cookies(1).length === 0 && m.breakLv(1) === 1 && m.s.seen.fainted[1] === 1, undefined, last)
+eff('attack damage up for the turn', 'Select up to 1 of your Cookies. During this turn, that Cookie gains +2 attack damage.', (m) => m.damage(m.cookies(0)[0].uid, 0, m.cookies(1)[0].uid) === 3)
+eff('attack damage never goes below 0', "Select up to 1 of your opponent's Cookies. During this turn, that Cookie deals -3 attack damage.", (m) => m.damage(m.cookies(1)[0].uid, 0, m.cookies(0)[0].uid) === 0)
+eff('HP card to hand', "Select up to 1 of your Cookies. Return 1 card from the top of that Cookie's HP to your hand.", (m) => hp(m, 0) === 1 && m.P(0).hand.length === 6)
+eff('trashing HP cards is not damage (no FLIP)', "Select up to 1 of your opponent's Cookies. Place 1 card from the top of that Cookie's HP into the trash.", (m) => hp(m, 1) === 1 && m.P(1).trash.length === 1)
+eff('opponent discards by their own choice', 'Your opponent places 1 card from their hand into their trash.', (m) => m.P(1).hand.length === 4)
+eff('random discard', "Place 1 random card from your opponent's hand into the trash.", (m) => m.P(1).hand.length === 4 && m.P(1).trash.length === 1)
+eff('support from the deck', 'Take 1 card from the top of your deck and place it in your support area as rested.', (m) => m.P(0).support.length === 4 && m.P(0).support[3].rested)
+eff('looks back: nobody fainted yet', "During this turn, if your opponent's Cookie fainted, draw up to 1 card from your deck.", (m) => m.P(0).hand.length === 5)
+eff('looks back: a Cookie fainted', "During this turn, if your opponent's Cookie fainted, draw up to 1 card from your deck.", (m) => m.P(0).hand.length === 6, (m) => { m.s.seen.fainted[1] = 1 })
+eff('bounce', "Select up to 1 of your opponent's Cookies. Return that Cookie to its owner's hand.", (m) => m.cookies(1).length === 0 && m.P(1).hand.length === 6 && m.P(1).trash.length === 2)
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)
