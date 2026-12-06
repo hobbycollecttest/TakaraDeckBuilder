@@ -248,3 +248,19 @@ Jeff 20:37:
 - The bot plays FLIP cards as if they were Cookies. They have less HP for their level. `flipBody` 25: a FLIP card scores that much lower when played from hand, as the first Cookie, or to replace a fainted one, so other Cookies come first and the smallest FLIP cards stay in hand next to a Cookie. A first version that never played a FLIP card next to a Cookie made Hard pass turns again (bot-test: 7 of 20), so it is a weight, not a rule. Against the published bot: 50.2% of 8,000 (margin 1.1), no measurable change in bot against bot; done on Jeff's judgment.
 - `doubtBad` measured for Hard: 107 of 200 against the published bot (53.5%, margin 7). Not proven, stays off.
 - bot-test.ts now tries the Hard position 20 times (needs 15) and takes --w= weights.
+
+### What Jeff does in Arena Green, counted (2026-12-06 21:20)
+
+Six recorded Arena Green mirrors against Expert (games 5, 6, 7, 13, 14, 15), all won by Jeff. Counted with events.ts + green-stats.py. A record replays only on the engine it was played on: 5-7 on c88b382, 13 on a588349, 14-15 on 9e83a24.
+Jeff, more than half of the time:
+- One Cookie in the battle area at the end of his turn: 47 of 52 turns (bot: two Cookies, 48 of 48).
+- Starts with a LV.2: Green Tea Mousse 3, Strawberry Crepe 2, Truffle 1. Never Choco Drizzle.
+- Support area gets Cookies and FLIP cards: 46 of 51 (Green Tea Mousse 15). Traps 1, Items 1. Bot: 9 Traps and Items of 48.
+- After moving a Cookie out in his own turn he leaves the place empty: 33 of 38. The bot refills from hand 22 of 24.
+- Pays Choco Drizzle Cookie's move to the support area: 10 of 11 (bot: 1 of 18).
+- From hand he plays Moon Rabbit Cookie (9 of 15 plays) and always uses its On Play (9 of 9), on the Cookie that has just attacked.
+- The Stadium brings Green Tea Mousse Cookie 20 of 26 times, Choco Drizzle 6. P-104 then moves Moon Rabbit to the support area (9), attacks, and its Then takes Moon Rabbit back to hand (17 of 23 yes).
+- The full turn, seen 8 times in whole or part: Green Tea Mousse attacks > Moon Rabbit from hand moves it to support > Moon Rabbit attacks > Stadium brings the other Green Tea Mousse > it moves Moon Rabbit to support > it attacks > Moon Rabbit returns to hand.
+- Traps: used on 17 of 34 chances.
+Not different from the bot: support cards by turn (5.1 against 4.8 in turns 9-12), attacks a turn (1.12 against 1.16), printed damage a turn (3.0 against 2.9). The difference is that damage on Jeff's Cookies is wiped when they go to the support area and come back, while the bot's two hurt Cookies stay and are finished off.
+Taught behind weights (all 0 = off): loopHold, loopHand, enginePlay, takeHit, takeSmall, bounceBack, loopTrap, startBig, with tuckSwap/tuckLoop/supFrom. Arena Green mirror against the published bot, 4,000 games each (margin 1.5): everything on 33-34%; loopHand alone 43%; loopTrap alone 44%; bounceBack alone 49%. Not published: in the bot's hands the pieces still do not make the full turn (Moon Rabbit stays in hand; with 3-5 support cards it cannot pay for it), so it only gives up its second attacker.
