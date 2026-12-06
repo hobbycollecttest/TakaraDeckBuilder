@@ -443,5 +443,10 @@ eff('looks back: a Cookie was played from the trash', 'Play up to 1 Cookie from 
 eff('looks back: no Cookie was played from the trash', 'During this turn, if a Cookie was played from your trash, draw 1 card from your deck.', (m) => m.P(0).hand.length === 5)
 eff('exactly one Cookie in your battle area', 'If there is 1 Cookie in your battle area, draw 1 card from your deck.', (m) => m.P(0).hand.length === 6)
 eff('a mandatory return from the break area', 'Return 1 LV.1 Cookie from your break area to your hand.', (m) => m.P(0).hand.length === 6 && m.breakLv(0) === 0, (m) => { m.P(0).brk.push(m.P(0).deck.shift()!) })
+// Jeff's rulings, 2026-12-06.
+cst('down to 1 HP as a cost', "<Place 1 of your Cookies' HP cards in the trash until the Cookie's HP reaches 1.> Draw up to 1 card from your deck.", (m) => hp(m, 0) === 1 && m.P(0).hand.length === 6)
+cst('a Cookie already at 1 HP cannot pay it', "<Place 1 of your Cookies' HP cards in the trash until the Cookie's HP reaches 1.> Draw up to 1 card from your deck.", (m) => m.P(0).hand.length === 5, (m) => { const c = m.cookies(0)[0]; m.P(0).trash.push(c.hp.pop()!.uid) })
+cst('"set as active" cost needs a rested Cookie', '<Set 1 [R] Cookie in your battle area as active.> Draw up to 1 card from your deck.', (m) => m.P(0).hand.length === 5)
+cst('"set as active" cost with a rested Cookie', '<Set 1 [R] Cookie in your battle area as active.> Draw up to 1 card from your deck.', (m) => m.P(0).hand.length === 6 && !m.cookies(0)[0].rested, (m) => { m.cookies(0)[0].rested = true })
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)

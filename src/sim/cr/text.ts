@@ -65,6 +65,8 @@ export type Cost =
   | { k: 'discardAll' }
   | { k: 'ownCookie'; n: number; f: Filt; to: 'trash' | 'hand' | 'faint' | 'bottom' | 'brk'; other?: boolean; upto?: boolean }
   | { k: 'both'; a: Cost; b: Cost }
+  | { k: 'hpDownTo1' }
+  | { k: 'wakeCookies'; n: number; f: Filt }
   | { k: 'trashToBreak'; n: number; f: Filt }
   | { k: 'show'; n: number; f: Filt }
   | { k: 'handToDeckBottom'; n: number; f: Filt }
@@ -305,6 +307,8 @@ function cost(src: string): Cost {
   if ((m = /^place (\d+) cards? from the top of one of your other Cookies' HP into (?:the|your) trash$/i.exec(s))) return { k: 'hpTopAny', n: N(m[1]), other: true }
   if ((m = /^place (\d+) (.*?) from your trash on the bottom of your deck in any order$/i.exec(s))) return { k: 'recycle', n: N(m[1]), f: cardFilter(m[2]), bottom: true }
   if (/^card rests$/i.test(s)) return { k: 'restThis' }
+  if (/^place 1 of your Cookies' HP cards in the trash until the Cookie's HP reaches 1$/i.test(s)) return { k: 'hpDownTo1' }
+  if ((m = /^set (\d+) (.*?) in your battle area as active$/i.exec(s))) return { k: 'wakeCookies', n: N(m[1]), f: cardFilter(m[2]) }
   if ((m = /^place (\d+) (.*?) from your battle area in your break area$/i.exec(s))) return { k: 'ownCookie', n: N(m[1]), f: cardFilter(m[2].replace(/\bof your\b|\bother\b/g, ' ')), to: 'brk', other: /\bother\b/.test(m[2]) }
   if ((m = /^place (\d+) (.*?) from your trash into the break area$/i.exec(s))) return { k: 'trashToBreak', n: N(m[1]), f: { type: 'Cookie', ...cardFilter(m[2]) } }
   if ((m = /^discard an? (.*?) from your hand$/i.exec(s))) return { k: 'discard', n: 1, f: cardFilter(m[1]) }
@@ -370,6 +374,7 @@ function cond(src: string): Cond {
   if ((m = /^your( opponent's)? break area is LV\.(\d+) or (higher|lower)$/.exec(s))) return { k: 'breakLv', who: m[1] ? 'opp' : 'you', op: cmp(m[3]) as '>=' | '<=', n: N(m[2]) }
   if (/^all cards in your opponent's support area are rested$/.test(s)) return { k: 'oppAllRested' }
   if (/^all cards in your support area are rested$/.test(s)) return { k: 'youAllRested' }
+  if (/^the number of cards in your support area has decreased during this turn$/.test(s)) return { k: 'seen', key: 'supDown', n: 1 }
   if ((m = /^your break area is LV\.(\d+) or higher$/i.exec(s)) && /Break Area/.test(s)) return { k: 'breakLv', who: 'you', op: '>=', n: N(m[1]) }
   if ((m = /^the attacked Cookie is LV\.(\d+) or (lower|higher)$/.exec(s))) return { k: 'battleLv', n: N(m[1]), op: cmp(m[2]) as '>=' | '<=' }
   if ((m = /^the attacked Cookie's remaining HP is (\d+) or (more|less)$/.exec(s))) return { k: 'battleHp', n: N(m[1]), op: cmp(m[2]) as '>=' | '<=' }

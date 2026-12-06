@@ -481,6 +481,12 @@ export class Match {
         const ok = hand.filter((u) => this.fits(u, c.f))
         if (ok.length < c.n) return false
         if (c.k === 'handToDeckBottom') hand = hand.filter((u) => !ok.slice(0, c.n).includes(u))
+      } else if (c.k === 'hpDownTo1') {
+        // Jeff's ruling: at least 1 card must be trashed, so a Cookie already at 1 HP cannot pay.
+        if (!this.cookies(x.p).some((k) => k.hp.length >= 2)) return false
+      } else if (c.k === 'wakeCookies') {
+        // Jeff's ruling: it cannot be paid with a Cookie that is already active.
+        if (this.cookies(x.p).filter((k) => k.rested && this.fits(k.uid, c.f)).length < c.n) return false
       } else if (c.k === 'restCookies') {
         if (this.cookies(x.p).filter((k) => !k.rested && this.fits(k.uid, c.f)).length < c.n) return false
       } else if (c.k === 'hpTopAny') {
@@ -595,6 +601,13 @@ export class Match {
         const got = yield* this.choose(x.p, 'discard', c.k === 'show' ? `Reveal ${c.n} card from your hand to pay.` : `Reveal ${c.n} card from your hand and place it on the bottom of your deck to pay.`, P.hand.filter((u) => u !== x.self && this.fits(u, c.f)), c.n, false)
         this.say(`${this.sv(x.p, 'reveals')} ${got.map((u) => this.name(u)).join(', ')}.`, { t: 'reveal', p: x.p, uid: got[0] })
         if (c.k === 'handToDeckBottom') for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); P.deck.unshift(u) }
+      } else if (c.k === 'hpDownTo1') {
+        const got = yield* this.choose(x.p, 'discard', 'Choose the Cookie that goes down to 1 HP.', this.cookies(x.p).filter((k) => k.hp.length >= 2).map((k) => k.uid), 1, false)
+        const f = this.find(got[0])!
+        while (f.c.hp.length > 1) this.toTrash(f.c.hp.pop()!.uid, x.p)
+      } else if (c.k === 'wakeCookies') {
+        const got = yield* this.choose(x.p, 'discard', `Set ${c.n} of your rested Cookies as active to pay.`, this.cookies(x.p).filter((k) => k.rested && this.fits(k.uid, c.f)).map((k) => k.uid), c.n, false)
+        for (const u of got) this.find(u)!.c.rested = false
       } else if (c.k === 'restCookies') {
         const got = yield* this.choose(x.p, 'discard', `Rest ${c.n} of your Cookies to pay.`, this.cookies(x.p).filter((k) => !k.rested && this.fits(k.uid, c.f)).map((k) => k.uid), c.n, false)
         for (const u of got) this.find(u)!.c.rested = true
@@ -1286,7 +1299,11 @@ export class Match {
     yield* this.settle()
     // 6-5 Main Phase
     s.phase = 'main'
+    // Official FAQ (Awakening Ancient Forest): the support area "decreased" if it is smaller after an effect has fully resolved.
+    let sup = P.support.length
     for (let guard = 0; guard < 200; guard++) {
+      if (P.support.length < sup) this.note(p, 'supDown')
+      sup = P.support.length
       const opts = this.mainOpts(p)
       const a = yield { p, kind: 'main', text: 'Main Phase: play cards, use effects and attack in any order.', opts }
       const o = opts[a]
