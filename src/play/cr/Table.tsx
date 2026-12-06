@@ -17,8 +17,8 @@ const PHASES = ['Active', 'Draw', 'Support', 'Main', 'End']
 const COLOR: Record<string, string> = { R: 'Red', Y: 'Yellow', G: 'Green', B: 'Blue', P: 'Purple', K: 'Black', N: 'Any color' }
 const TITLE: Record<string, string> = { mulligan: 'Keep this hand?', flip: 'FLIP revealed!', trap: 'Trap step', order: 'Choose the order', look: 'Look at these cards', take: 'Choose cards', discard: 'Choose cards', target: 'Choose a target', refresh: 'Refresh', draw: 'Draw cards' }
 // How long each step of the playback stays on screen, and the sound it makes.
-const HOLD: Record<string, number> = { turn: 1100, draw: 160, draw1: 190, hp: 330, attack: 720, damage: 620, heal: 600, play: 650, support: 600, stage: 650, item: 1300, effect: 1300, trap: 1400, flip: 1300, block: 1200, faint: 800, victory: 500, note: 280 }
-const SOUND: Record<string, string> = { turn: 'turn', draw1: 'draw', attack: 'attack', damage: 'hit', hp: 'discard', heal: 'heal', play: 'place', support: 'place', stage: 'place', item: 'effect', effect: 'effect', trap: 'trap', flip: 'flip', block: 'block', faint: 'faint', discard: 'discard', trashed: 'discard', equip: 'place', reveal: 'flip', recover: 'draw' }
+const HOLD: Record<string, number> = { turn: 1100, draw: 160, draw1: 190, hpshow: 430, hp: 300, attack: 720, damage: 620, heal: 600, play: 650, support: 600, stage: 650, item: 1300, effect: 1300, trap: 1400, flip: 1300, block: 1200, faint: 800, victory: 500, note: 280 }
+const SOUND: Record<string, string> = { turn: 'turn', draw1: 'draw', attack: 'attack', damage: 'hit', hpshow: 'draw', hp: 'discard', heal: 'heal', play: 'place', support: 'place', stage: 'place', item: 'effect', effect: 'effect', trap: 'trap', flip: 'flip', block: 'block', faint: 'faint', discard: 'discard', trashed: 'discard', equip: 'place', reveal: 'flip', recover: 'draw' }
 const BANNER: Record<string, string> = { item: 'Item played', effect: 'Effect triggered', trap: 'Trap!', flip: 'FLIP!', block: 'Blocked!', stage: 'Stage placed' }
 type Item = { label: ReactNode; run?: () => void }
 type Menu = { x: number; y: number; title: string; cardId: string; items: Item[] }
@@ -102,9 +102,11 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   }
   // What the player is in the middle of doing, so the payment box can say what is being paid for.
   const doing = useRef('')
+  const deed = useRef<{ uid: number; target?: number; dmg?: number; what: string } | null>(null)
   const start = (i: number) => {
     const o = m.req?.opts[i]
     doing.current = !o || o.uid == null ? '' : o.t === 'attack' && o.target != null ? `${DEFS.get(m.s.cards[o.uid])?.name}'s attack on ${DEFS.get(m.s.cards[o.target])?.name}` : o.t === 'skill' ? `${DEFS.get(m.s.cards[o.uid])?.name}'s skill` : DEFS.get(m.s.cards[o.uid])?.name || ''
+    deed.current = !o || o.uid == null ? null : o.t === 'attack' && o.target != null ? { uid: o.uid, target: o.target, dmg: m.damage(o.uid, o.a!, o.target), what: 'Attack' } : { uid: o.uid, what: o.t === 'skill' ? 'Skill' : ['support', 'start', 'replace'].includes(m.req?.kind || '') ? '' : 'Play' }
     anchor.current = m.answers.length
     act(i)
   }
@@ -261,7 +263,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     const hidden = !!c && v.s.turn === 0 && p !== me
     const atk = c ? v.s.mods.filter((k) => k.k === 'atk' && k.on === c.uid).reduce((n, k) => n + k.n, 0) : 0
     const max = c ? Math.max(DEFS.get(id(c.uid))?.hp || 0, c.hp.length) : 0
-    const hp = <div className="zn hpz"><label>HP</label>{c ? <><div className="hpp">{c.hp.slice(0, 8).map((h, i) => (h.up ? <img key={h.uid} data-uid={h.uid} className="cd tiny" src={pic(id(h.uid))} alt="" style={{ top: i * 4 }} /> : <i key={h.uid} data-uid={h.uid} className="cback" style={{ top: i * 4 }} />))}</div><div className="heart" data-hp={c.uid}>{c.hp.length}<small>/{max}</small></div></> : null}</div>
+    const hp = <div className="zn hpz"><label>HP</label>{c ? <><div className="hpp">{c.hp.slice(0, 8).map((h, i) => (h.up ? <img key={h.uid} data-uid={h.uid} className={`cd tiny ${frame?.t === 'hpshow' && frame.target === h.uid ? 'turned' : ''}`} src={pic(id(h.uid))} alt="" style={{ top: i * 4 }} /> : <i key={h.uid} data-uid={h.uid} className="cback" style={{ top: i * 4 }} />))}</div><div className="heart" data-hp={c.uid}>{c.hp.length}<small>/{max}</small></div></> : null}</div>
     const fighting = !!c && !!clash && (clash.att === c.uid || clash.target === c.uid)
     const card = (
       <div className={`zn cz ${c?.rested ? 'rested' : ''} ${fighting ? 'fighting' : ''} ${c && drag && optsFor(drag.uid).some((k) => k.o.t === 'attack' && k.o.target === c.uid) ? 'lit' : ''}`} data-drop={c ? `c:${c.uid}` : undefined}>
@@ -431,6 +433,14 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     )
   }
 
+  // What is happening, in pictures: the card, and for an attack an arrow with the damage to its target.
+  const strip = (uid: number, target?: number, dmg?: number, what?: string) => (
+    <div className="strip">
+      <img className="cd" src={pic(id(uid))} alt={name(uid)} title={name(uid)} onMouseEnter={() => setZoom(id(uid))} onMouseLeave={() => setZoom(null)} />
+      {target != null ? <><span className="shot"><b>-{dmg}</b><i /></span><img className="cd" src={pic(id(target))} alt={name(target)} title={name(target)} onMouseEnter={() => setZoom(id(target))} onMouseLeave={() => setZoom(null)} /></> : <span className="does"><b>{name(uid)}</b>{what ? <small>{what}</small> : null}</span>}
+    </div>
+  )
+
   // Paying energy: the active support cards are listed, the player ticks the ones to rest and confirms.
   const payDialog = () => {
     if (!mine || !isPay) return null
@@ -444,7 +454,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
       <div className="veil aside">
         <div className="dlg pay">
           <h2>Choose supports to rest</h2>
-          <p>Select {need} active support card{need === 1 ? '' : 's'} to pay for {doing.current || (mine.show?.length ? name(mine.show[0]) : 'this')}.</p>
+          {deed.current ? strip(deed.current.uid, deed.current.target, deed.current.dmg, deed.current.what) : <p>Select {need} active support card{need === 1 ? '' : 's'} to pay for {doing.current || (mine.show?.length ? name(mine.show[0]) : 'this')}.</p>}
           <div className="payhead">
             <span>Cost {parts.map(({ l, n }) => <b key={l} className="costchip"><i className={`epip epip-${l}`} /> {n} {COLOR[l]}</b>)}</span>
             <span><b>{paid.length} / {need}</b> selected</span>
@@ -482,10 +492,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     return (
       <aside className="trapbox">
         <h3>Trap step</h3>
-        <div className="duel">
-          <button onClick={() => setRead(id(att))}><img className="cd" src={pic(id(att))} alt="" /><span><small>Attacking</small><b>{name(att)}</b></span></button>
-          <button onClick={() => setRead(id(target))}><img className="cd" src={pic(id(target))} alt="" /><span><small>Defending</small><b>{name(target)}</b></span></button>
-        </div>
+        {strip(att, target, +dmg || 0, 'Attack')}
         <div className="nums"><div><small>Incoming damage</small><b>{dmg}</b></div><div><small>Your HP</small><b>{hp}</b></div><div><small>Ready energy</small><b>{m.active(me).length}</b></div></div>
         {cardOpts.map(({ o, i }) => <button key={i} className="dbtn alt" onClick={() => start(i)} onMouseEnter={() => setZoom(id(o.uid!))} onMouseLeave={() => setZoom(null)}>{o.label}</button>)}
         {all.filter(({ o }) => o.uid == null).map(({ i }) => <button key={i} className="dbtn" onClick={() => act(i)}>Pass</button>)}

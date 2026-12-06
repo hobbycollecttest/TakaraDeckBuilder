@@ -481,10 +481,14 @@ export class Match {
       if (!c || !c.hp.length) break
       // Divine Light Crystal: the Cookie soaks up damage down to its last HP card and no further.
       if (c.hp.length === 1 && this.s.mods.some((m) => m.k === 'floor' && m.on === uid)) { this.say(`${this.name(uid)} cannot go below 1 HP this battle.`, { t: 'mod', uid }); break }
+      // The HP card is turned face up where it lies, then goes to the trash.
+      const down = !c.hp[c.hp.length - 1].up
+      c.hp[c.hp.length - 1].up = true
+      this.beat(`${this.name(uid)} loses an HP card.`, { t: 'hpshow', p: f.p, uid, target: c.hp[c.hp.length - 1].uid })
       const h = c.hp.pop()!
       this.toTrash(h.uid, f.p)
       this.beat(`${this.name(uid)} loses an HP card.`, { t: 'hp', p: f.p, uid, target: h.uid, n: 1 })
-      const fl = this.def(h.uid).type === 'FLIP' && !h.up && !this.fight?.ban?.includes('flip') && !this.s.mods.some((m) => m.k === 'noFlip' && m.on === uid) ? this.rl(h.uid).flip : null
+      const fl = this.def(h.uid).type === 'FLIP' && down && !this.fight?.ban?.includes('flip') && !this.s.mods.some((m) => m.k === 'noFlip' && m.on === uid) ? this.rl(h.uid).flip : null
       if (fl) yield* this.useFlip(f.p, h.uid, uid, fl)
     }
     const c = this.find(uid)?.c
