@@ -10,7 +10,7 @@ import AccountChip from '../../AccountChip'
 import { LangPicker } from '../../LangPicker'
 import { GamesBar, SiteMenu, store } from '../../game'
 
-const SAVE_VERSION = 1
+const SAVE_VERSION = 2
 const SAVE_KEY = 'cookierun.play'
 type Deck = Record<string, number>
 const pic = (id: string) => `https://cookierunbraverse.com/data/en_storage/${DEFS.get(id)?.pic}.webp`
@@ -41,7 +41,7 @@ export default function CRPlay() {
   const [matchId, setMatchId] = useState(0)
   const keep = (s: Save | null) => { store.set(SAVE_KEY, s); setSave(s) }
   const start = (mine: string[], theirs: string[], level: Level, extra: string[] = []) => {
-    keep({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [mine, theirs], extras: [extra, []], names: ['You', 'CPU'] }, answers: [], level })
+    keep({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [mine, theirs], extras: [extra, []], names: ['You', 'CPU'], manualPay: [true, false] }, answers: [], level })
     setMatchId((n) => n + 1)
     setPlaying(true)
   }

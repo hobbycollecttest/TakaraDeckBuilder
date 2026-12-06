@@ -92,3 +92,28 @@ Not seen yet: attack targeting, Trap Step, FLIP prompt, end of game. Play furthe
 Admin data fix for hobbycollect.co: 32 rows prepared (scratchpad hc/rows.json, CSV sent to Jeff). The built-in browser is not signed in to the admin; waiting for Jeff to sign in or upload the CSV.
 Hobby Collect singles data fixed 2026-12-06 11:52 through the admin import (32 rows, effect text only, 0 added; admin version saved as "Before uploading CookieRun card text fixes 2026-12-06 (32 cards)"). Jeff: redesign the table like CookieRift but NO number keys.
 2026-12-06 noon, FLIP audit from official card pictures: BS8-028, BS8-029, BS8-033, BS4-004, BS4-080, BS5-089 have no FLIP bar (now Cookie). BS2-042 FLIP: discard 1, +1 HP. P-047 FLIP: draw up to 1. In the simulator no card is now typed FLIP without a FLIP effect, or the other way round. Site fixed too (16 rows, then Captain Ice's 3 printings): unlabeled FLIP lines labelled, types corrected, BS4-004 On Play label and cost, BS5-089@2 text. P-099 and P-100 were labelled by the same pattern, not from their pictures.
+
+## Jeff, 2026-12-06 12:33: second CookieRift study (menus, payment, popups)
+Played a practice match further. What they do, and what our table now copies:
+- Clicking a card always opens a small menu beside it (Place as support / Play / Attack (N) with cost / Inspect). Targets and discards are one click on a glowing card while everything else dims.
+- Attack: menu, then "Choose a target" with Cancel, then payment.
+- Payment with Auto-pay off: "Choose supports to rest" dialog listing active supports with their color, a cost chip, n / N selected, Cancel, Auto-select, Confirm payment. Ours: engine request kind `pay` (only when `setup.manualPay[p]`), every valid set is an option, option 0 is the automatic choice. Cancel replays the match up to the click that started the action.
+- FLIP: dialog with the card, its effect in a box, Activate / Decline, View board.
+- Trap step: side panel with attacker, defender, incoming damage, your HP, Pass. (Ours still uses the instruction line.)
+- "Effect triggered" banner with the card and text after a play. (Not built.)
+- Card back: official picture https://cookierunbraverse.com/images/card/card-back.png. Costs drawn as colored dots.
+- Class names in table.css must not reuse names from play.css or styles.css (zone, top, mid, side, chip, hand... all collided once).
+
+## 2026-12-06 13:30: side by side playtest, ours (preview) against CookieRift, in the built-in browser
+Fixed the same day: stuck card preview after a click, "Main Phase" pop up when only End turn was left, hand cards half off screen, late-loading hand pictures, rested supports too dark, payment box now says what is being paid for.
+Still missing compared with CookieRift (ordered by how much it hurts):
+1. Nothing shows an attack or damage: no arrow, no hit, no "-1" on the HP chip, the flipped HP card goes to trash unseen. CPU turns go by too fast to follow.
+2. "Effect triggered" banner (card + text) when a card or skill resolves, with an option to turn it off.
+3. Trap step panel (attacker, defender, incoming damage, your HP, Pass) even when you have no Trap.
+4. Menu shows why a card cannot act ("Not enough ready energy. Cost: 2. Ready: none").
+5. HP chip as "2 /3" plus ATK +1 / damage badges on the Cookie.
+6. Prompts say which effect is asking ("Read X effect" above the instruction, "Paying for X: discarding 0/1").
+7. Undo, New game, Concede; table menu with animation speed, card preview size, full screen, sound.
+8. Log with icons and card names you can click.
+9. The first Cookie goes down face down and flips when both are chosen.
+10. Phone layout.

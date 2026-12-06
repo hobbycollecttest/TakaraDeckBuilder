@@ -251,6 +251,8 @@ function score(m: Match, x: Opt, i: number): number {
 export function habit(m: Match, level: Level, rnd: () => number): number {
   const opts = m.req!.opts
   if (opts.length <= 1) return 0
+  // Which support cards to rest: the first way is the one the game would pick itself.
+  if (m.req!.kind === 'pay') return 0
   // Beginner plays at random half the time; Easy misjudges a little.
   if (level === 'beginner' && rnd() < 0.5) return Math.floor(rnd() * opts.length)
   const noise = level === 'beginner' ? 30 : level === 'easy' ? 12 : 0.01
