@@ -806,7 +806,16 @@ export class Match {
     }
   }
   /** Notes which Cookies have fewer HP cards than when last looked at ("if this Cookie's HP was reduced"). */
+  /** 9-4-1, Jeff's ruling 2026-12-06: an Extra Deck Cookie stays wherever it is placed (support area, trash, break area, HP) and goes back to the Extra Deck only when it would go to a hand or a deck. */
+  private home() {
+    for (const q of [0, 1] as Side[]) {
+      const Q = this.P(q)
+      if (Q.hand.some((u) => isExtra(this.def(u)))) { Q.extra.push(...Q.hand.filter((u) => isExtra(this.def(u)))); Q.hand = Q.hand.filter((u) => !isExtra(this.def(u))) }
+      if (Q.deck.some((u) => isExtra(this.def(u)))) { Q.extra.push(...Q.deck.filter((u) => isExtra(this.def(u)))); Q.deck = Q.deck.filter((u) => !isExtra(this.def(u))) }
+    }
+  }
   private watch() {
+    this.home()
     for (const q of [0, 1] as Side[]) for (const k of this.cookies(q)) { if (k.seenHp != null && k.hp.length < k.seenHp) k.lost = this.s.turn; k.seenHp = k.hp.length }
   }
   /** Can this player's effect take that Cookie out of the battle area? (Timekeeper Cookie, Warped Timeline.) */
@@ -1520,7 +1529,7 @@ export class Match {
         }
         case 'trashToSupport': {
           const P = this.P(x.p)
-          const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: place up to ${st.n} from your trash in your support area.`, P.trash.filter((u) => this.fits(u, st.f) && !isExtra(this.def(u))), st.n, !st.must)
+          const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: place up to ${st.n} from your trash in your support area.`, P.trash.filter((u) => this.fits(u, st.f)), st.n, !st.must)
           for (const u of got) { P.trash.splice(P.trash.indexOf(u), 1); P.support.push({ uid: u, rested: st.rested }) }
           break
         }
@@ -1581,7 +1590,7 @@ export class Match {
             for (const u of got) { S.support.splice(S.support.findIndex((v) => v.uid === u), 1); this.toTrash(u, p); this.note(p, 'supTrashed') }
           }
           break
-        case 'toSupport': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { if (isExtra(this.def(u))) this.P(f.p).extra.push(u); else this.P(f.p).support.push({ uid: u, rested: st.rested }) } } break
+        case 'toSupport': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) this.P(f.p).support.push({ uid: u, rested: st.rested }) } break
         case 'selfToSupport': {
           const P = this.P(x.p)
           const i = P.trash.lastIndexOf(x.self)
@@ -1701,6 +1710,7 @@ export class Match {
     if (d && this.own(uid) === x.p && this.def(x.self)?.name === d.name) this.thrownFx.push({ p: x.p, uid })
   }
   private *settle(): Gen {
+    this.home()
     while (this.thrownFx.length) {
       const t = this.thrownFx.shift()!
       this.say(`${this.name(t.uid)} was discarded and its effect happens.`, { t: 'flip', p: t.p, uid: t.uid })

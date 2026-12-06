@@ -232,3 +232,7 @@ Measured against the bot published at 18:33 (`@prev`, frozen as ai-2026-12-06b.t
 - Hard, 24 sample games a choice: 169 of 300 games, 56% (margin 5.7 points).
 - bot-test.ts: turn 6 of recorded game 3 (the pass with an attack available) is now answered with the attack by Normal and by Hard.
 Still weak: Arena Green. The bot does not put Green Tea Mousse Cookie in the support area or run the Moon Rabbit loop; putting those Cookies in support by rule still loses games (`W.supFrom` stays 0).
+
+### Extra Deck Cookies in the support area (2026-12-06 19:55)
+
+Jeff's ruling, found while playing: an Extra Deck Cookie placed in the support area (Moon Rabbit Cookie, Choco Drizzle Cookie moving Apple Faerie Cookie) stays in the support area. It goes back to the Extra Deck only when it would go to a hand or a deck. Before, the engine sent it straight back to the Extra Deck. `home()` now moves any Extra Deck Cookie found in a hand or deck to the Extra Deck, so every return path is covered. Two card checks added (131).

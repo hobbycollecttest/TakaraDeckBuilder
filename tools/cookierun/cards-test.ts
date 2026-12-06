@@ -538,4 +538,16 @@ const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) =
   t.attack(Y1, 'BS9-010').till('main', (r) => { if (r.kind === 'flip') { who = r.p; return r.opts.findIndex((o) => o.t === 'yes') } return undefined })
   check(who === 0 && t.hp('BS9-010') === 1 && P1.trash.includes(stolen), "BS9-010 Shadow Milk Cookie: a FLIP card taken from the opponent is used by the player whose Cookie took the damage, and the card goes to its owner's trash")
 }
+// ---- An Extra Deck Cookie placed in the support area stays there (Jeff's ruling 2026-12-06) ----
+{
+  const t = new T({ a: ['BS12-056'], b: [PEP], handA: ['BS1-056'], supA: 'GG' })
+  const ex = t.uid('BS12-056')
+  t.pick((o) => o.t === 'play' && t.m.def(o.uid!).no === 'BS1-056').till('main', (r) => { const i = r.opts.findIndex((o) => o.t === 'yes' || o.uid === ex); return i < 0 ? undefined : i })
+  const P = t.m.P(0)
+  check(P.support.some((v) => v.uid === ex) && !P.trash.includes(ex) && !P.extra.includes(ex), 'BS12-056 Apple Faerie Cookie: placed in the support area by Moon Rabbit Cookie, it stays in the support area')
+  P.support.splice(P.support.findIndex((v) => v.uid === ex), 1); P.hand.push(ex)
+  t.pick((o) => o.t === 'end').till('main')
+  check(P.extra.includes(ex) && !P.hand.includes(ex), 'BS12-056 Apple Faerie Cookie: returned to the hand from the support area, it goes back to the Extra Deck')
+}
+
 done()

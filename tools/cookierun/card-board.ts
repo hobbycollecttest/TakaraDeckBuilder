@@ -25,7 +25,7 @@ export class T {
       for (const c of P.battle) if (c) { P.deck.push(c.uid, ...c.hp.map((h) => h.uid)) }
       P.battle = P.battle.map(() => null)
       P.deck.push(...P.hand.splice(0), ...P.trash.splice(0), ...P.support.splice(0).map((v) => v.uid))
-      const pull = (no: string) => { const i = P.deck.findIndex((u) => m.def(u).no === no); if (i < 0) throw new Error(`${no} is not in the deck`); return P.deck.splice(i, 1)[0] }
+      const pull = (no: string) => { for (const z of [P.deck, P.extra]) { const i = z.findIndex((u) => m.def(u).no === no); if (i >= 0) return z.splice(i, 1)[0] } throw new Error(`${no} is not in the deck`) }
       const filler = (cid = FILL.R) => { const i = P.deck.findIndex((u) => m.def(u).id === cid); return P.deck.splice(i, 1)[0] }
       ;((p ? b.b : b.a) || []).forEach((s, slot) => { const sp = typeof s === 'string' ? { no: s } : s; const uid = pull(sp.no); const n = sp.hp ?? m.def(uid).hp; P.battle[slot] = { uid, rested: !!sp.rested, hp: Array.from({ length: n }, () => ({ uid: filler(), up: false })), once: [], from: 'hand', at: 1 } as Cookie })
       for (const no of (g['hand' + k] as string[]) || []) P.hand.push(pull(no))
