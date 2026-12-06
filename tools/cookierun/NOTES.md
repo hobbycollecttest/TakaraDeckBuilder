@@ -73,3 +73,20 @@ Added: Awaken with a cost or a condition, break area plays (`brkPlay`: Golden Ch
 Left: BS9-079, BS11-071 (use another Shadow Milk Cookie's effect from the Extra Deck), BS11-090 (play Avatar of Destiny from the Extra Deck). Need Jeff's rulings.
 Jeff's rulings 2026-12-06 11:36: BS9-079 and BS11-071 borrow a Shadow Milk Cookie's effect from the Extra Deck with "this Cookie" = the attacker and the borrowed effect's cost still paid; BS11-090 may play Avatar of Destiny into an empty battle area and it does not use the turn's Extra play. ALL 1,698 cards are taught. 251 rule checks.
 Still not done (Jeff said rulings first): animations, online play, replays, tutorial, a hand check of the board with real card pictures and on a phone.
+
+## Published 2026-12-06 about 11:40 (PR 37): all 1,698 cards live.
+
+## Jeff, 11:40: "study and play a game in cookierift, they have a much better UI and flow, use that or make it better. ours just sucks"
+Looked at cookierift.com/play as a guest (Practice vs bot), through the toss, mulligan, starting Cookie, Support Phase and the start of Main. What their table does:
+- Dark table with a tilted playmat laid out like the official mat, both sides mirrored: Deck, Stage, Support area, Break area, Battle area with an HP pile beside each Cookie, Extra, Trash. Every zone is labelled and has a small counter chip (Deck 54, Break 0/10, Trash 0, Extra 0, Ready 1/1 = active support energy, Hand 5 for the opponent).
+- Top centre: turn number, "Your turn", a phase tracker (Active, Draw, Support, Main, End) with the current one lit, and "Your decision" / "Resolving" status. A "Skip" button there skips animations or the optional step.
+- One line of instruction right under the tracker ("Select a glowing hand card to place it as support, or choose Skip."). Playable cards glow. The zone a card will go to lights up with its phase name.
+- Hand fanned at the bottom, opponent's hand as card backs at the top with a count.
+- Click a card: a small menu with numbered actions (1 Place as support / Play to battle, Move left, Move right, Inspect). Number keys work everywhere.
+- Big "End main" button bottom right in the Main Phase.
+- Dialogs for the toss (go first / second with what each means) and mulligan (all cards large, big preview of the hovered one, Keep / Redraw).
+- Game log bottom left with icons and card names as links; collapsible. HP shown as a heart chip "3 /3" next to the HP pile.
+- Undo (practice), Auto-pay toggle (choose which support cards rest, or let it pick), Menu.
+- Cards slide from hand to zone; starting Cookies go face down then flip.
+Not seen yet: attack targeting, Trap Step, FLIP prompt, end of game. Play further before building those.
+Admin data fix for hobbycollect.co: 32 rows prepared (scratchpad hc/rows.json, CSV sent to Jeff). The built-in browser is not signed in to the admin; waiting for Jeff to sign in or upload the CSV.
