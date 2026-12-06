@@ -646,3 +646,5 @@ button.under:hover, button.under:focus-visible { background: var(--cream); color
 .battle-pop li { padding: 5px 0; gap: 10px; grid-template-columns: 36px minmax(0, 1fr) auto; }
 .battle-pop .bp-card img { width: 36px; }
 .battle-pop .btn { padding: 7px 12px; }
+/* The row of cards to pick from (trash, deck) never grows past the screen: it wraps and scrolls inside the bar. */
+.tray { flex-wrap: wrap; max-height: 38vh; overflow-y: auto; }

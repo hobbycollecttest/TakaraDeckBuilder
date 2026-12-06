@@ -9,7 +9,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 0, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 6, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5 }
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 0, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -317,6 +317,7 @@ function score(m: Match, x: Opt, i: number): number {
   switch (r.kind) {
     case 'mulligan': return x.t === 'keep' ? 1 : P.hand.filter((u) => isCookie(m.def(u))).length <= 1 ? 2 : 0
     case 'start': { const d = m.def(x.uid!); return d.hp * 2 - d.lv * W.startLv - (d.type === 'FLIP' ? W.flipBody : 0) - (d.lv >= 3 ? W.startBig : 0) }
+    // Jeff 2026-12-06: with only a LV.3 and FLIP cards to start with, the FLIP card is the smaller commitment (it can be tucked later); a LV.3 on turn 1 is the worst start.
     case 'support': {
       if (x.t === 'none') return P.support.length >= W.supMax ? 6 : 0
       // The first color placed should be the color the Cookies in hand attack with.
@@ -481,7 +482,9 @@ function score(m: Match, x: Opt, i: number): number {
       const hit = Math.max(0, ...m.rl(x.uid!).attacks.map((at) => at.dmg))
       // Rulebook: a LV.3 is not the Cookie that takes a fainted one's place. It cannot be tucked and gives up 3 levels. A LV.2 with high HP comes first;
       // the LV.3 only late in the game as a big body, or with nothing smaller in hand.
-      if (W.bigLate && d.lv >= 3 && m.breakLv(p) < 6 && P.hand.some((u) => m.def(u).type === 'Cookie' && m.def(u).lv <= 2)) return m.cookies(p).length ? -1 : 1
+      if (W.bigLate && d.lv >= 3 && m.breakLv(p) < 6 && P.hand.some((u) => isCookie(m.def(u)) && m.def(u).lv <= 2)) return m.cookies(p).length ? -1 : 1
+      // With no Cookie left and only FLIP cards and a LV.3 to choose from, the FLIP card with the most HP comes down before the LV.3.
+      if (W.bigLate && d.type === 'FLIP' && !m.cookies(p).length && m.breakLv(p) < 6 && !P.hand.some((u) => m.def(u).type === 'Cookie' && m.def(u).lv <= 2)) return 2 + d.hp
       // A FLIP card takes the place only when there is no Cookie left at all.
       if (W.flipStrict && d.type === 'FLIP' && m.cookies(p).length) return -1
       return 6 + hit * 2 + d.hp - risk * W.riskReplace - deckRisk(m, p, d.hp) * W.deckOut - (d.type === 'FLIP' ? W.flipBody : 0)

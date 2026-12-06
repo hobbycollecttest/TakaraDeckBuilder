@@ -8,6 +8,8 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - First Cookie: LV.1 or LV.2 depending on the deck. LV.3 only for very specific decks.
 - Mulligan: too many FLIP cards, not enough Cookies, or no good opening Cookie.
 
+- (23:30) With only a LV.3 and FLIP cards in the opening hand, start with the FLIP card: less commitment, and it can be tucked later. A LV.3 (Mystic Flour) on turn 1 is the worst start.
+
 ## Support area
 - Almost every turn a card goes there. Exception: when Purple or Blue is keeping my hand small on purpose, think first.
 - In decks that Refresh, FLIP cards that heal are usually NOT put there. FLIP cards that draw or deal damage can be.
@@ -31,6 +33,8 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - Against a deck that heals or tucks: all damage on the Cookie that cannot be tucked. If both can be, make sure the faint is certain before going all out; if it is not, make them use up their Traps. And do not forget to protect myself.
 - Finishing (opponent one faint from LV.10): all in only when it is sure to work.
 - Playing safe is the default. Always read the situation.
+
+- (23:30) Do not overcommit to a faint when it leaves me exposed: count my own position first. Example from a game: a LV.1 with 1 HP left on the table, 7 cards in the deck before the Refresh, and the Refresh plus that faint adding up to exactly LV.10.
 
 ## Traps, FLIP, heals
 - A Trap is for wasting as much of the opponent's resources as possible.
