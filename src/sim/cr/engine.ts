@@ -38,7 +38,7 @@ export type Opt = { t: string; label: string; uid?: number; a?: number; target?:
 export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: number[] }
 export type HP = { uid: number; up: boolean }
 /** A Cookie in the battle area. The last HP card is the top one. */
-export type Cookie = { uid: number; rested: boolean; hp: HP[]; once: string[]; frozen?: boolean }
+export type Cookie = { uid: number; rested: boolean; hp: HP[]; once: string[]; frozen?: boolean; /** The turn its once-a-turn damage reduction was last used. */ shielded?: number }
 export type Mod = { on: number; k: 'atk' | 'def'; n: number; dur: Dur; by: Side }
 export type PlayerState = {
   deck: number[] // the last card is the top of the deck
@@ -218,7 +218,7 @@ export class Match {
     for (const st of r.statics) if (st.k === 'atk' && (!st.yourTurn || this.s.active === f.p) && (!st.c || this.holds(st.c, x))) { if (st.mult) mult *= st.n; else n += st.n }
     for (const m of this.s.mods) if (m.k === 'atk' && m.on === att) n += m.n
     for (const m of this.s.mods) if (m.k === 'def' && m.on === target) n -= m.n
-    for (const st of this.rl(target).statics) if (st.k === 'defLv' && this.def(att).lv === st.lv) n -= st.n
+    for (const st of this.rl(target).statics) if (st.k === 'defLv' && this.def(att).lv === st.lv && !(st.once && this.find(target)?.c.shielded === this.s.turn)) n -= st.n
     return Math.max(0, n) * mult
   }
 
@@ -443,7 +443,7 @@ export class Match {
         const got = yield* this.choose(x.p, 'discard', `Choose ${c.n} of your Cookies to pay.`, this.cookies(x.p).filter((k) => this.fits(k.uid, c.f)).map((k) => k.uid), c.n, false)
         for (const u of got) {
           if (c.to === 'faint') this.faint(u)
-          else if (this.leave(u)) { if (c.to === 'trash') this.toTrash(u, x.p); else P.hand.push(u) }
+          else if (this.leave(u)) { if (c.to === 'trash') this.toTrash(u, x.p); else if (c.to === 'bottom') P.deck.unshift(u); else P.hand.push(u) }
         }
       } else if (c.k === 'hpTopAny') {
         const got = yield* this.choose(x.p, 'discard', 'Choose one of your Cookies to pay HP from.', this.cookies(x.p).filter((k) => k.hp.length >= c.n).map((k) => k.uid), 1, false)
@@ -875,6 +875,8 @@ export class Match {
     if (here()) {
       const tg = this.fight.target
       const n = this.damage(att, a, tg)
+      // A once-a-turn reduction is used up by this attack.
+      if (this.rl(tg).statics.some((st) => st.k === 'defLv' && st.once && this.def(att).lv === st.lv)) this.find(tg)!.c.shielded = this.s.turn
       yield* this.hurt(tg, n, '')
       x.killed = !this.find(tg) && this.P(o).brk.includes(tg)
       // 7-1-3-2-2: the attack's "Then" effect comes after all the damage is done.

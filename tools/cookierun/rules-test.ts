@@ -103,5 +103,23 @@ const plain = () => deck([G, G, G, G, G, G, C, G])
   pick(m, (o) => o.t === 'no')
   check(m.req!.kind === 'main' && !m.req!.opts.some((o) => o.t === 'skill'), 'On Play: it cannot be used again later like an Activate skill')
 }
+// Captain Ice Cookie: once per turn it takes 1 less attack damage from LV.1 Cookies (ruling from Jeff, 2026-12-06).
+{
+  const ICE = id('BS4-080')
+  const m = new Match({ seed: 7, decks: [plain(), deck([ICE, G, G, G, G, G])], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); m.answer(0); pick(m, (o) => o.label.includes('Captain Ice'))
+  const P0 = m.P(0)
+  for (let i = 0; i < 3; i++) P0.support.push({ uid: P0.deck.shift()!, rested: false })
+  pick(m, (o) => o.t === 'none'); pick(m, (o) => o.t === 'play'); endTurn(m)
+  pick(m, (o) => o.t === 'none'); endTurn(m)
+  pick(m, (o) => o.t === 'none')
+  const before = hp(m, 1)!
+  attack(m)
+  while (m.req!.kind !== 'main') pick(m, (o) => o.t === 'none' || o.t === 'no')
+  check(hp(m, 1) === before, 'once per turn: the first attack from a LV.1 Cookie is reduced by 1 (to 0)')
+  attack(m)
+  while (m.req && m.req.kind !== 'main') pick(m, (o) => o.t === 'none' || o.t === 'no')
+  check(hp(m, 1) === before - 1, 'once per turn: the second attack that turn deals its full damage')
+}
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)

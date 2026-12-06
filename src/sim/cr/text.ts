@@ -42,7 +42,7 @@ export type Cost =
   | { k: 'faintThis' }
   | { k: 'thisToBreak' }
   | { k: 'discardAll' }
-  | { k: 'ownCookie'; n: number; f: Filt; to: 'trash' | 'hand' | 'faint' }
+  | { k: 'ownCookie'; n: number; f: Filt; to: 'trash' | 'hand' | 'faint' | 'bottom' }
   | { k: 'hpTopAny'; n: number }
 export type Dur = 'turn' | 'battle' | 'oppTurn'
 export type Step =
@@ -82,7 +82,7 @@ export type Ability = { costs: Cost[]; steps: Step[]; once?: boolean; yourTurn?:
 export type Attack = { costs: Cost[]; name: string; dmg: number; then: Step[]; text: string }
 export type Static =
   | { k: 'atk'; n: number; c?: Cond; mult?: boolean; yourTurn?: boolean }
-  | { k: 'defLv'; n: number; lv: number }
+  | { k: 'defLv'; n: number; lv: number; once?: boolean }
 export type Compiled = {
   ok: boolean
   /** The sentences that were not understood, for the coverage report. */
@@ -155,7 +155,7 @@ function cost(src: string): Cost {
   if ((m = new RegExp(`^can be used as ((?:\\[${LETTER}\\])+)$`, 'i').exec(s))) return { k: 'energy', c: m[1].replace(/[[\]]/g, '') }
   if (/^rest this (card|cookie)$/i.test(s)) return { k: 'restThis' }
   if ((m = /^discard (\d+) (.*?)(?: from your hand)?$/i.exec(s))) return { k: 'discard', n: N(m[1]), f: cardFilter(m[2]) }
-  if ((m = /^place (\d+) (.*?) from your support area into (?:the|your) trash$/i.exec(s))) return { k: 'trashSupport', n: N(m[1]), f: cardFilter(m[2]) }
+  if ((m = /^place (\d+) (.*?) from your support area in(?:to)? (?:the|your) trash$/i.exec(s))) return { k: 'trashSupport', n: N(m[1]), f: cardFilter(m[2]) }
   if ((m = /^return (\d+) (.*?) from your support area to your hand$/i.exec(s))) return { k: 'bounceSupport', n: N(m[1]), f: cardFilter(m[2]) }
   if ((m = /^place (\d+) cards? from the top of this Cookie's HP into (?:the|your) trash$/i.exec(s))) return { k: 'hpTop', n: N(m[1]) }
   if ((m = /^place (\d+) cards? from the top of your deck into (?:the|your) trash$/i.exec(s))) return { k: 'mill', n: N(m[1]) }
@@ -166,6 +166,7 @@ function cost(src: string): Cost {
   if (/^place this Cookie in your break area$/i.test(s)) return { k: 'thisToBreak' }
   if (/^discard your entire hand$/i.test(s)) return { k: 'discardAll' }
   if ((m = /^place (\d+) (.*?) from your battle area into (?:the|your) trash$/i.exec(s))) return { k: 'ownCookie', n: N(m[1]), f: cardFilter(m[2]), to: 'trash' }
+  if ((m = /^place (\d+) (.*?) from your battle area on the bottom of your deck$/i.exec(s))) return { k: 'ownCookie', n: N(m[1]), f: cardFilter(m[2]), to: 'bottom' }
   if ((m = /^return (\d+) (.*?) from your battle area to your hand$/i.exec(s))) return { k: 'ownCookie', n: N(m[1]), f: cardFilter(m[2]), to: 'hand' }
   if ((m = /^make (\d+) of your (.*?)Cookies faint$/i.exec(s))) return { k: 'ownCookie', n: N(m[1]), f: cardFilter(m[2] + 'Cookie'), to: 'faint' }
   if ((m = /^place (\d+) cards? from the top of 1 of your Cookies' HP into (?:the|your) trash$/i.exec(s))) return { k: 'hpTopAny', n: N(m[1]) }
@@ -224,6 +225,7 @@ function act(src: string, attack: boolean): Step {
   if ((m = /^Deals (\d+) damage to each of those Cookies\.$/i.exec(s))) return { k: 'dmg', t: 'that', n: N(m[1]) }
   if ((m = /^All of your opponent's Cookies receive (\d+) damage\.$/i.exec(s))) return { k: 'dmg', t: 'allOpp', n: N(m[1]) }
   if ((m = /^Deals (\d+) damage to all of your opponent's Cookies\.$/i.exec(s))) return { k: 'dmg', t: 'allOpp', n: N(m[1]) }
+  if ((m = /^Deals (\d+) damage to all Cookies other than this Cookie\.$/i.exec(s))) return { k: 'dmg', t: 'allOther', n: N(m[1]) }
   if ((m = /^All other Cookies receive (\d+) damage\.$/i.exec(s))) return { k: 'dmg', t: 'allOther', n: N(m[1]) }
   if (attack && (m = /^Deals (\d+) damage\.$/i.exec(s))) return { k: 'dmg', t: 'battle', n: N(m[1]) }
   if ((m = /^(.*?) gains? \+(\d+) HP\.$/i.exec(s)) && (t = who(m[1]))) return { k: 'heal', t, n: N(m[2]) }
@@ -393,11 +395,11 @@ export function compile(type: string, text: string): Compiled {
       if (tags.has('Activate')) { c.skills.push(ab()); continue }
       // A cost with no label could be On Play or Activate. Guessing would play the card wrongly, so it stays out.
       if (costs.length) miss(`no label: ${s}`)
-      if (tags.has('Once Per Turn')) miss(`[Once Per Turn] ${s}`)
+      if (tags.has('Once Per Turn') && !/^This Cookie receives -\d+ attack damage from LV\.\d+ Cookies\.$/.test(s)) miss(`[Once Per Turn] ${s}`)
       // No cost and no label: a rule that is always on.
       if ((m = /^If (.*?), this Cookie gains ([+x])(\d+) attack damage\.$/.exec(s))) { c.statics.push({ k: 'atk', n: N(m[3]), c: cond(m[1]), mult: m[2] === 'x', yourTurn: tags.has('Your Turn') }); continue }
       if (tags.has('Your Turn')) miss(`[Your Turn] ${s}`)
-      if ((m = /^This Cookie receives -(\d+) attack damage from LV\.(\d+) Cookies\.$/.exec(s))) { c.statics.push({ k: 'defLv', n: N(m[1]), lv: N(m[2]) }); continue }
+      if ((m = /^This Cookie receives -(\d+) attack damage from LV\.(\d+) Cookies\.$/.exec(s))) { c.statics.push({ k: 'defLv', n: N(m[1]), lv: N(m[2]), once: tags.has('Once Per Turn') }); continue }
       miss(s)
     } catch (e) {
       if (!(e instanceof Miss)) throw e
