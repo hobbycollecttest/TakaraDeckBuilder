@@ -1,0 +1,54 @@
+// Practice decks for the CookieRun simulator: one per color, built only from cards the simulator can read.
+import { DEFS, isCookie, playable, type Def } from './engine.js'
+
+export type DeckList = { name: string; color: string; ids: string[] }
+const COLORS = ['Red', 'Yellow', 'Green', 'Blue', 'Purple']
+
+/** A steady 60: mostly Cookies across the three levels, a few Items, Traps and one kind of Stage, at most 16 FLIP cards. */
+function build(color: string): string[] {
+  const seen = new Set<string>()
+  const pool: Def[] = []
+  for (const d of DEFS.values()) {
+    if (d.color !== color || !playable(d.id) || seen.has(d.no) || d.set === 'Promo Card') continue
+    seen.add(d.no)
+    pool.push(d)
+  }
+  pool.sort((a, b) => a.no.localeCompare(b.no, undefined, { numeric: true }))
+  const ids: string[] = []
+  let flips = 0
+  const take = (list: Def[], kinds: number, copies: number) => {
+    for (const d of list.slice(0, kinds)) for (let i = 0; i < copies && ids.length < 60; i++) {
+      if (d.type === 'FLIP') { if (flips >= 16) break; flips++ }
+      ids.push(d.id)
+    }
+  }
+  const lv = (n: number) => pool.filter((d) => d.type === 'Cookie' && d.lv === n)
+  take(pool.filter((d) => d.type === 'FLIP'), 4, 4)
+  take(lv(1), 4, 4)
+  take(lv(2), 3, 4)
+  take(lv(3), 2, 4)
+  take(pool.filter((d) => d.type === 'Item'), 2, 2)
+  take(pool.filter((d) => d.type === 'Trap'), 2, 3)
+  take(pool.filter((d) => d.type === 'Stage'), 1, 2)
+  // Top up with more Cookies if the color was short of something.
+  for (const d of pool.filter((x) => x.type === 'Cookie')) for (let i = ids.filter((x) => x === d.id).length; i < 4 && ids.length < 60; i++) ids.push(d.id)
+  return ids
+}
+export const PRACTICE: DeckList[] = COLORS.map((color) => ({ name: `${color} practice deck`, color, ids: build(color) }))
+
+/** Checks a saved deck for the simulator. Extra Deck cards are set aside for now. */
+export function expandDeck(deck: Record<string, number>): { ids: string[]; error: string; missing: string[] } {
+  const ids: string[] = []
+  const missing: string[] = []
+  for (const [id, n] of Object.entries(deck)) {
+    const d = DEFS.get(id)
+    if (!d) return { ids: [], error: 'This deck has a card the simulator does not know.', missing }
+    if (d.type === 'Extra') continue
+    if (!playable(id)) missing.push(d.name)
+    for (let i = 0; i < n; i++) ids.push(id)
+  }
+  if (ids.length !== 60) return { ids, error: `A deck needs exactly 60 cards (this one has ${ids.length}).`, missing }
+  if (!ids.some((id) => isCookie(DEFS.get(id)!))) return { ids, error: 'A deck needs at least one Cookie.', missing }
+  if (missing.length) return { ids, error: `Not in the simulator yet: ${[...new Set(missing)].slice(0, 6).join(', ')}${new Set(missing).size > 6 ? ' and more' : ''}.`, missing }
+  return { ids, error: '', missing }
+}
