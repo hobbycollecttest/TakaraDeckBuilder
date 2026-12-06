@@ -49,8 +49,8 @@ export type Cost =
 export type Dur = 'turn' | 'battle' | 'oppTurn'
 export type Step =
   | { k: 'select'; sel: Sel }
-  | { k: 'dmg'; t: Tgt; n: number }
-  | { k: 'heal'; t: Tgt; n: number }
+  | { k: 'dmg'; t: Tgt; n: number; per?: Filt }
+  | { k: 'heal'; t: Tgt; n: number; per?: Filt }
   | { k: 'atk'; t: Tgt; n: number; dur: Dur }
   | { k: 'def'; t: Tgt; n: number; dur: Dur }
   | { k: 'draw'; n: number; upto: boolean }
@@ -76,7 +76,7 @@ export type Step =
   | { k: 'freeze'; t: Tgt }
   | { k: 'toBreak'; t: Tgt }
   | { k: 'toDeckTop'; t: Tgt }
-  | { k: 'supportOut'; n: number; to: 'hand' | 'trash' }
+  | { k: 'supportOut'; n: number; to: 'hand' | 'trash'; f?: Filt }
   | { k: 'oppRandomDiscard'; n: number }
   | { k: 'drawTo'; n: number }
   | { k: 'toDeckBottom'; t: Tgt }
@@ -89,6 +89,7 @@ export type Step =
   | { k: 'reveal'; f: Filt; steps: Step[] }
   | { k: 'equip'; f: Filt; grant: Grant }
   | { k: 'ban'; what: 'trap' | 'flip' | 'blocker' }
+  | { k: 'banTurn'; what: 'blocker' }
   | { k: 'reorderTop'; n: number }
   | { k: 'dig'; n: number; take: number; f: Filt; to: 'hand' | 'support' }
   | { k: 'digRest'; to: 'trash' | 'bottom' | 'top' }
@@ -129,6 +130,7 @@ export type Compiled = {
   play: Ability | null
 }
 
+const ZONE0: Record<string, Zone> = { hand: 'hand', 'support area': 'support', trash: 'trash', 'break area': 'brk' }
 class Miss extends Error {}
 const miss = (s: string): never => { throw new Miss(s) }
 const N = (s: string) => Number(s)
@@ -237,6 +239,8 @@ function cond(src: string): Cond {
   if ((m = /^there are (\d+) (?:or (more|less) )?(.*?)(?: or (more|less))? in your( opponent's)? (hand|support area|trash|break area)$/.exec(s)) && (m[2] || m[4]) && m[3].trim() !== 'cards' && m[3].trim() !== 'card') return { k: 'count', who: m[5] ? 'opp' : 'you', zone: ZONE[m[6]], f: cardFilter(m[3]), op: cmp(m[2] || m[4]), n: N(m[1]) }
   if ((m = /^there is an? (.*?) in your break area$/.exec(s))) return { k: 'count', who: 'you', zone: 'brk', f: cardFilter(m[1]), op: '>=', n: 1 }
   if ((m = /^(another )?\[([^\]]+)\] is in your battle area$/.exec(s))) return { k: 'has', who: 'you', other: !!m[1], f: { name: m[2] } }
+  if ((m = /^this Cookie has (\d+) or (less|more) HP remaining$/.exec(s))) return { k: 'thisHp', op: cmp(m[2]), n: N(m[1]) }
+  if ((m = /^there are (\d+) or (less|more) cards in your( opponent's)? (hand|support area|trash)$/.exec(s))) return { k: 'count', who: m[3] ? 'opp' : 'you', zone: ZONE0[m[4]], f: {}, op: cmp(m[2]), n: N(m[1]) }
   if ((m = /^this Cookie's remaining HP is (\d+)(?: or (less|more))?$/.exec(s))) return { k: 'thisHp', op: cmp(m[2]), n: N(m[1]) }
   if ((m = /^there is (a|an|another) (.*?) in your( opponent's)? battle area$/.exec(s))) {
     const t = target(m[2])
@@ -290,6 +294,14 @@ function act(src: string, attack: boolean): Step {
   if ((m = /^Set up to (\d+) cards? (?:from|in) your support area as active\.$/i.exec(s))) return { k: 'activeSupport', n: N(m[1]) }
   if ((m = /^Take (\d+) cards? from the top of your deck and place (?:it|them) in your support area as (rested|active)\.$/i.exec(s))) return { k: 'deckToSupport', n: N(m[1]), rested: m[2] === 'rested' }
   if (/^Return this Cookie to your hand\.$/i.test(s)) return { k: 'bounce', t: 'this' }
+  if ((m = /^(That Cookie|This Cookie) receives (\d+) damage for each (.*?) in your break area\.$/i.exec(s))) return { k: 'dmg', t: who(m[1])!, n: N(m[2]), per: cardFilter(m[3]) }
+  if ((m = /^(That Cookie|This Cookie) gains \+(\d+) HP for each (.*?) in your break area\.$/i.exec(s))) return { k: 'heal', t: who(m[1])!, n: N(m[2]), per: cardFilter(m[3]) }
+  if (/^During this turn, your opponent cannot activate \[Blocker\]\.$/i.test(s)) return { k: 'banTurn', what: 'blocker' }
+  if (/^Place that Cookie in the break area\.$/i.test(s)) return { k: 'toBreak', t: 'that' }
+  if (/^Place that Cookie on the bottom of (?:the|its owner's|their) deck\.$/i.test(s)) return { k: 'toDeckBottom', t: 'that' }
+  if ((m = /^Those Cookies deal -(\d+) attack damage each during your opponent's next turn\.$/i.exec(s))) return { k: 'atk', t: 'that', n: -N(m[1]), dur: 'oppTurn' }
+  if ((m = /^Rest up to (\d+) cards? in your opponent's support area\.$/i.exec(s))) return { k: 'oppRestSupport', n: N(m[1]) }
+  if ((m = /^Return (\d+) (.*?) from your support area to your hand\.$/i.exec(s))) return { k: 'supportOut', n: N(m[1]), to: 'hand', f: cardFilter(m[2]) }
   if ((m = /^View (\d+) cards? from the top of your deck(?:;| and) (?:place|return) them (?:back )?(?:to|on) the top of (?:your|the) deck in any order\.$/i.exec(s))) return { k: 'reorderTop', n: N(m[1]) }
   if ((m = /^View (\d+) cards? from the top of your deck, reveal up to (\d+) (.*?)(?: from the viewed cards)?,? and add (?:it|that card|those|them) to your hand\.$/i.exec(s))) return { k: 'dig', n: N(m[1]), take: N(m[2]), f: cardFilter(m[3]), to: 'hand' }
   if ((m = /^View (\d+) cards? from the top of your deck and place up to (\d+) (?:of them|(.*?) from those) in your support area as rested\.$/i.exec(s))) return { k: 'dig', n: N(m[1]), take: N(m[2]), f: m[3] ? cardFilter(m[3]) : {}, to: 'support' }
@@ -329,6 +341,10 @@ function act(src: string, attack: boolean): Step {
 /** One sentence that does two things in a row. */
 function many(s: string, attack: boolean): Step[] {
   let m: RegExpExecArray | null
+  if (/^You can (?!draw)/i.test(s)) { const rest = s.replace(/^You can /i, ''); return [{ k: 'opt', costs: [], steps: many(rest[0].toUpperCase() + rest.slice(1), attack) }] }
+  if ((m = /^Select up to (\d+) (.*?) from your break area and place it in the trash\.$/i.exec(s))) return [{ k: 'brkToTrash', n: N(m[1]), f: cardFilter(m[2]) }]
+  if ((m = /^(\d+) of your other Cookies gains \+(\d+) HP\.$/i.exec(s))) return [{ k: 'select', sel: { who: 'you', other: true, n: N(m[1]), upto: false, f: {} } }, { k: 'heal', t: 'that', n: N(m[2]) }]
+  if ((m = /^Select up to (\d+) cards? in your opponent's support area\. Rest those cards\.$/i.exec(s))) return [{ k: 'oppRestSupport', n: N(m[1]) }]
   if ((m = /^Draw (up to )?(\d+) cards? from your deck and discard (\d+) cards?\.$/i.exec(s))) return [{ k: 'draw', n: N(m[2]), upto: !!m[1] }, { k: 'discard', n: N(m[3]) }]
   if ((m = /^Place (up to )?(\d+) of (your opponent's .*?Cookies.*?)(?: from their battle area)? in(?:to)? the(?:ir)? trash\.$/i.exec(s))) {
     const x = target(m[3])
@@ -349,6 +365,7 @@ function steps(src: string, attack: boolean): Step[] {
     return [...(modal[1].trim() ? steps(modal[1].trim(), attack) : []), { k: 'choose', options: labels.map((l) => steps(l, attack)), labels }]
   }
   src = src.replace(/(View \d+ cards? from the top of your deck)\. Out of the \d+ cards, /gi, '$1, ')
+  src = src.replace(/(from your break area)\. Place that Cookie in the trash\./gi, '$1 and place it in the trash.')
   const out: Step[] = []
   let into = out
   let revealing = false
@@ -443,6 +460,7 @@ export function compile(type: string, text: string): Compiled {
   // attack names sometimes come wrapped as "<Name<", and the Your Turn icon is sometimes written "{mt)" or "[mt]".
   text = text.replace(/(^|\n)((?:<(?:\[[RYGBPKN]\])+>\s*)+)\n/g, '$1$2 ').replace(/<([A-Z][^<>[\]\n]*?)<\s*(\d+)/g, ' $1 $2').replace(/\{mt\)|\[mt\]/g, '[Your Turn]')
   let lines = text.replace(/\n\s*・\s*/g, ' ¶').split('\n').map((l) => l.trim()).filter(Boolean)
+  if (type === 'FLIP' && !lines.some((l) => /^FLIP:/.test(l))) lines = lines.flatMap((l) => { const x = /^(<(?:\[[RYGBPKN]\])+>\s*[^<>]*?\d+)\s+((?:<Discard \d+ cards?\.>\s*)?(?:The Cookie with this card attached for HP gains \+\d+ HP\.|Draw up to \d+ cards? from your deck\.))$/.exec(l); return x ? [x[1], `FLIP: ${x[2]}`] : [l] })
   // A FLIP card always has a FLIP effect. When the list left the label off, it is the one line that is not an attack.
   if (type === 'FLIP' && !lines.some((l) => /^FLIP:/.test(l))) {
     const loose = lines.filter((l) => !/^<(?:\[[RYGBPKN]\])+>\s*(?:Deals \d+ damage|[^<>]*\d+(?:\s|$))/.test(l) && !/^Then,/.test(l) && !/^\[/.test(l))
@@ -548,7 +566,7 @@ export function compile(type: string, text: string): Compiled {
           continue
         }
         // Newer cards name their attacks: "Flying Pick 4".
-        if ((m = /^([^<>]*?[^\d<>\s])\s+(\d+)(?:\s+(Then,.*))?$/.exec(s)) && !/\bdamage\b|^(Select|Draw|Place|Return|If|During)\b/.test(m[1])) {
+        if ((m = /^([^<>]*?[^\d<>\s])\s+(\d+)(?:\s+((?:Then,|If ).*))?$/.exec(s)) && !/\bdamage\b|^(Select|Draw|Place|Return|If|During)\b/.test(m[1])) {
           c.attacks.push({ costs, name: m[1], dmg: N(m[2]), then: m[3] ? steps(m[3], true) : [], text: line })
           continue
         }

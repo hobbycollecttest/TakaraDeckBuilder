@@ -250,5 +250,10 @@ eff('reorder the top of the deck', 'View 3 cards from the top of your deck; plac
   let r = g.next(); while (!r.done) r = g.next(0)
   check(P0.trash.includes(sj), '10-1-7-1: when the Cookie leaves, the equipped card goes to the trash')
 }
+eff('damage for each Cookie in your break area', "Select up to 1 of your opponent's Cookies. That Cookie receives 1 damage for each LV.1 Cookie in your break area.", (m) => hp(m, 1) === 1, (m) => { m.P(0).brk.push(m.P(0).deck.shift()!) })
+eff('damage for each: none in the break area', "Select up to 1 of your opponent's Cookies. That Cookie receives 1 damage for each LV.1 Cookie in your break area.", (m) => hp(m, 1) === 2)
+eff('no Blocker this turn', 'During this turn, your opponent cannot activate [Blocker].', (m) => m.s.seen.noBlock[1] && !m.s.seen.noBlock[0])
+eff('break area Cookie to the trash, two-sentence wording', 'Select up to 1 LV.2 or lower Cookie from your break area. Place that Cookie in the trash.', (m) => m.breakLv(0) === 0, (m) => { m.P(0).brk.push(m.P(0).deck.shift()!) })
+eff('weaker attacks during the opponent\'s next turn', "Select up to 2 of your opponent's Cookies. Those Cookies deal -1 attack damage each during your opponent's next turn.", (m) => m.damage(m.cookies(1)[0].uid, 0, m.cookies(0)[0].uid) === 0)
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)

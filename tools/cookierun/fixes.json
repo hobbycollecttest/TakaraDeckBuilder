@@ -17,5 +17,6 @@
  "BS6-040": "<[N][N]> Always follow your heart! 3",
  "BS6-083": "My only rival is myself!\nWhen this Cookie faints, draw up to 2 cards from your deck and discard 1 card.\n<[B][B]> Continuous Effort 2",
  "BS6-104": "<[P][P]> A sub would be... Terrific! 2\nFLIP: Draw up to 1 card from your deck.",
- "P-123": "<[B][B][B]> Wave Splitter 3\nThen, if there are 5 cards or less in your hand, draw up to 1 card from your deck."
+ "P-123": "<[B][B][B]> Wave Splitter 3\nThen, if there are 5 cards or less in your hand, draw up to 1 card from your deck.",
+ "P-061": "<[P][P]> Blessed Power 1\nThen, <return 2 non-Cookie cards from your trash to your deck and shuffle it.> Place this Cookie in the trash."
 }

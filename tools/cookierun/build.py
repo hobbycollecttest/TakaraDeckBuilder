@@ -59,6 +59,10 @@ def main():
     fixes = json.loads((ROOT / 'tools' / 'cookierun' / 'fixes.json').read_text())
     for c in cards:
         if c['no'] in fixes: c['text'] = fixes[c['no']]
+    # Card types the official list has wrong (a FLIP card always has the FLIP bar at the bottom: ruling from Jeff).
+    types = json.loads((ROOT / 'tools' / 'cookierun' / 'types.json').read_text())
+    for c in cards:
+        if c['no'] in types: c['type'] = types[c['no']]
     import icons
     icons.label(cards)
     order = lambda c: (re.sub(r'\d+', lambda m: m.group(0).zfill(4), c['no']), c['alt'])
