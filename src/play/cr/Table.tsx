@@ -86,29 +86,25 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     const lit = (k: string) => (p === me && mine && ((k === 'support' && mine.kind === 'support') || (k === 'battle' && (mine.kind === 'start' || mine.kind === 'replace'))) ? 'lit' : '')
     return (
       <section className={`half ${p === me ? 'mine' : 'theirs'}`}>
-        <div className="mrow front">
-          <div className="zone brk">
-            <label>Break area</label>
-            <div className="fan">{S.brk.slice(-7).map((u) => <Face key={u} uid={u} cls="small" />)}</div>
-            <Chip k="Break" v={<span className={lv >= 7 ? 'danger' : ''}>{lv}/10</span>} onClick={() => setPile({ title: `${who} break area (LV.${lv} of 10)`, uids: [...S.brk] })} />
-          </div>
-          <div className={`battle ${lit('battle')}`}>
-            <label>Battle area</label>
-            {cookie(S.battle[0], 0, false)}
-            {cookie(S.battle[1], 1, true)}
-          </div>
-          <div className="zone pilez">{S.extra.length ? <i className="back" /> : null}<Chip k="Extra" v={S.extra.length} onClick={p === me && S.extra.length ? () => setPile({ title: 'Your Extra Deck', uids: [...S.extra] }) : undefined} /></div>
-          <div className="zone pilez">{S.trash.length ? <img className="cd" src={pic(id(S.trash[S.trash.length - 1]))} alt="" /> : null}<Chip k="Trash" v={S.trash.length} onClick={() => setPile({ title: `${who} trash`, uids: [...S.trash].reverse() })} /></div>
+        <div className="zone brk" style={{ gridArea: 'brk' }}>
+          <label>Break area</label>
+          <div className="fan">{S.brk.slice(-12).map((u) => <Face key={u} uid={u} cls="small" />)}</div>
+          <Chip k="Break" v={<span className={lv >= 7 ? 'danger' : ''}>{lv}/10</span>} onClick={() => setPile({ title: `${who} break area (LV.${lv} of 10)`, uids: [...S.brk] })} />
         </div>
-        <div className="mrow back-row">
+        <div className={`battle ${lit('battle')}`} style={{ gridArea: 'battle' }}>
+          <label>Battle area</label>
+          {cookie(S.battle[0], 0, false)}
+          {cookie(S.battle[1], 1, true)}
+        </div>
+        <div className={`zone pilez ${S.stage?.rested ? 'rested' : ''}`} style={{ gridArea: 'stage' }}><label>Stage</label>{S.stage ? <Face uid={S.stage.uid} /> : null}</div>
+        <div className="zone pilez" style={{ gridArea: 'trash' }}>{S.trash.length ? <img className="cd" src={pic(id(S.trash[S.trash.length - 1]))} alt="" /> : null}<Chip k="Trash" v={S.trash.length} onClick={() => setPile({ title: `${who} trash`, uids: [...S.trash].reverse() })} /></div>
+        <div className={`zone sup ${lit('support')}`} style={{ gridArea: 'sup' }}>
+          <label>Support area</label>
+          <div className="sups">{S.support.map((x) => <Face key={x.uid} uid={x.uid} cls={`small ${x.rested ? 'used' : ''}`} />)}</div>
           <Chip k="Ready" v={`${S.support.filter((x) => !x.rested).length}/${S.support.length}`} />
-          <div className={`zone sup ${lit('support')}`}>
-            <label>Support area</label>
-            <div className="sups">{S.support.map((x) => <Face key={x.uid} uid={x.uid} cls={`small ${x.rested ? 'used' : ''}`} />)}</div>
-          </div>
-          <div className={`zone pilez ${S.stage?.rested ? 'rested' : ''}`}><label>Stage</label>{S.stage ? <Face uid={S.stage.uid} /> : null}</div>
-          <div className="zone pilez">{S.deck.length ? <i className="back" /> : null}<Chip k="Deck" v={S.deck.length} /></div>
         </div>
+        <div className="zone pilez" style={{ gridArea: 'deck' }}>{S.deck.length ? <i className="back" /> : null}<Chip k="Deck" v={S.deck.length} /></div>
+        <div className="zone pilez" style={{ gridArea: 'extra' }}>{S.extra.length ? <i className="back" /> : null}<Chip k="Extra" v={S.extra.length} onClick={p === me && S.extra.length ? () => setPile({ title: 'Your Extra Deck', uids: [...S.extra] }) : undefined} /></div>
       </section>
     )
   }

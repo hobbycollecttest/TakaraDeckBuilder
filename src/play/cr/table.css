@@ -38,7 +38,7 @@
 .crt .half.theirs { flex-direction: column-reverse; }
 .crt .mrow { display: flex; align-items: stretch; gap: calc(var(--u) * 0.18); }
 .crt .half.theirs .mrow { flex-direction: row-reverse; }
-.crt .zone { position: relative; display: grid; place-items: center; min-width: calc(var(--cw) + 10px); min-height: calc(var(--ch) + 10px); border-radius: calc(var(--u) * 0.14); border: 1.5px solid rgba(255, 255, 255, 0.16); background: rgba(10, 4, 20, 0.28); }
+.crt .zone { position: relative; top: auto; right: auto; z-index: auto; flex-direction: row; gap: 0; display: grid; place-items: center; min-width: calc(var(--cw) + 10px); min-height: calc(var(--ch) + 10px); border-radius: calc(var(--u) * 0.14); border: 1.5px solid rgba(255, 255, 255, 0.16); background: rgba(10, 4, 20, 0.28); }
 .crt .zone > label, .crt .battle > label { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font: 800 calc(var(--u) * 0.13)/1 var(--disp, inherit); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.4; pointer-events: none; }
 .crt .zone.lit, .crt .battle.lit { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255, 210, 87, 0.5), inset 0 0 26px rgba(255, 210, 87, 0.22); }
 .crt .chip { position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; padding: calc(var(--u) * 0.05) calc(var(--u) * 0.11); border-radius: calc(var(--u) * 0.13); border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(12, 6, 22, 0.86); line-height: 1.1; }
@@ -142,3 +142,26 @@
 .crt .cz { min-width: calc(var(--ch) * 0.92); }
 .crt .vs span { font-size: 12px; opacity: 0.7; }
 .crt .sups .cd.used { margin: 0 calc(var(--cw) * 0.1); }
+
+/* board: break area down the left, support along the bottom, deck and extra bottom right with stage and trash above */
+.crt .half { display: grid; grid-template-columns: auto 1fr auto auto; grid-template-areas: 'brk battle stage trash' 'brk sup deck extra'; gap: calc(var(--u) * 0.16); }
+.crt .half.theirs { grid-template-columns: auto auto 1fr auto; grid-template-areas: 'extra deck sup brk' 'trash stage battle brk'; }
+.crt .battle { justify-content: center; }
+.crt .brk { width: calc(var(--cw) * 1.75); padding: calc(var(--u) * 0.5) 6px calc(var(--u) * 0.3); place-items: start center; }
+.crt .brk .chip { left: 50%; right: auto; top: 6px; transform: translateX(-50%); }
+.crt .fan { display: grid; grid-template-columns: repeat(2, auto); gap: 0 4px; padding: 0; align-content: start; }
+.crt .fan .cd { margin-left: 0; margin-top: calc(var(--cw) * -0.52); }
+.crt .fan .cd:nth-child(-n + 2) { margin-top: 0; }
+.crt .sup > .chip { left: auto; right: 8px; top: 6px; transform: none; }
+.crt .sup { min-width: calc(var(--cw) * 5.4); }
+.crt .zone img { outline: none; }
+.crt .zone img.cd:not(.small):not(.tiny):not(.big) { width: var(--cw); border-radius: calc(var(--cw) * 0.06); }
+.crt .zone img.cd.small { width: calc(var(--cw) * 0.62); }
+.crt .zone img.cd.tiny { width: calc(var(--cw) * 0.7); }
+.crt .zone img.cd.hot { box-shadow: 0 0 0 3px var(--gold), 0 0 18px 5px rgba(255, 210, 87, 0.75); }
+.crt .sup > .chip { top: auto; bottom: -8px; right: 10px; }
+.crt .brk { padding-top: calc(var(--u) * 0.66); }
+.crt .sup { min-width: calc(var(--cw) * 4.6); }
+.crt-log { width: min(236px, 16vw); }
+@media (max-width: 900px) { .crt-log { width: min(320px, 80vw); } .crt .sup { min-width: 0; } .crt .brk { width: calc(var(--cw) * 1.5); } }
+@media (max-width: 900px) { .crt { --u: min(7.4vh, 6.7vw); } .crt .half { align-items: stretch; } }
