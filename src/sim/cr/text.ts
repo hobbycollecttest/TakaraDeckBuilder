@@ -86,6 +86,10 @@ export type Step =
   | { k: 'brkToTrash'; n: number; f: Filt }
   | { k: 'selfToSupport'; rested: boolean }
   | { k: 'choose'; options: Step[][]; labels: string[] }
+  | { k: 'reveal'; f: Filt; steps: Step[] }
+  | { k: 'reorderTop'; n: number }
+  | { k: 'dig'; n: number; take: number; f: Filt; to: 'hand' | 'support' }
+  | { k: 'digRest'; to: 'trash' | 'bottom' | 'top' }
   | { k: 'if'; c: Cond; steps: Step[] }
   | { k: 'opt'; costs: Cost[]; steps: Step[] }
 export type Ability = {
@@ -282,6 +286,12 @@ function act(src: string, attack: boolean): Step {
   if ((m = /^Set up to (\d+) cards? (?:from|in) your support area as active\.$/i.exec(s))) return { k: 'activeSupport', n: N(m[1]) }
   if ((m = /^Take (\d+) cards? from the top of your deck and place (?:it|them) in your support area as (rested|active)\.$/i.exec(s))) return { k: 'deckToSupport', n: N(m[1]), rested: m[2] === 'rested' }
   if (/^Return this Cookie to your hand\.$/i.test(s)) return { k: 'bounce', t: 'this' }
+  if ((m = /^View (\d+) cards? from the top of your deck(?:;| and) (?:place|return) them (?:back )?(?:to|on) the top of (?:your|the) deck in any order\.$/i.exec(s))) return { k: 'reorderTop', n: N(m[1]) }
+  if ((m = /^View (\d+) cards? from the top of your deck, reveal up to (\d+) (.*?)(?: from the viewed cards)?,? and add (?:it|that card|those|them) to your hand\.$/i.exec(s))) return { k: 'dig', n: N(m[1]), take: N(m[2]), f: cardFilter(m[3]), to: 'hand' }
+  if ((m = /^View (\d+) cards? from the top of your deck and place up to (\d+) (?:of them|(.*?) from those) in your support area as rested\.$/i.exec(s))) return { k: 'dig', n: N(m[1]), take: N(m[2]), f: m[3] ? cardFilter(m[3]) : {}, to: 'support' }
+  if (/^Place the remaining cards in (?:the|your) trash\.$/i.test(s)) return { k: 'digRest', to: 'trash' }
+  if (/^(?:Place|Return) the remaining cards (?:on|to) the bottom of your deck in any order\.$/i.test(s)) return { k: 'digRest', to: 'bottom' }
+  if (/^(?:Place|Return) the remaining cards (?:on|to) the top of your deck in any order\.$/i.test(s)) return { k: 'digRest', to: 'top' }
   if ((m = /^All of your Cookies gain \+(\d+) HP\.$/i.exec(s))) return { k: 'heal', t: 'allYou', n: N(m[1]) }
   if ((m = /^Draw cards from your deck until there are (\d+) cards in your hand\.$/i.exec(s))) return { k: 'drawTo', n: N(m[1]) }
   if (/^Place this Cookie on the bottom of (?:your|the) deck\.$/i.test(s)) return { k: 'toDeckBottom', t: 'this' }
@@ -334,9 +344,22 @@ function steps(src: string, attack: boolean): Step[] {
     const labels = modal[2].split('¶').map((x) => x.trim()).filter(Boolean)
     return [...(modal[1].trim() ? steps(modal[1].trim(), attack) : []), { k: 'choose', options: labels.map((l) => steps(l, attack)), labels }]
   }
+  src = src.replace(/(View \d+ cards? from the top of your deck)\. Out of the \d+ cards, /gi, '$1, ')
   const out: Step[] = []
   let into = out
+  let revealing = false
   for (let s of sentences(src)) {
+    // "Reveal 1 card from the top of your deck. If that card is a ..., ...": everything up to the next "Then," depends on the card.
+    if (/^(?:Then, )?reveal 1 card from the top of your deck\.$/i.test(s)) { revealing = true; into = out; continue }
+    if (revealing) {
+      const r = /^If that card is an? (.*?), (.*)$/i.exec(s)
+      if (!r) miss(`after a reveal: ${s}`)
+      revealing = false
+      const rv: Step = { k: 'reveal', f: cardFilter(r![1]), steps: many(r![2][0].toUpperCase() + r![2].slice(1), attack) }
+      out.push(rv)
+      into = rv.steps
+      continue
+    }
     if (/^Then,\s*/i.test(s)) {
       s = s.replace(/^Then,\s*/i, '')
       s = s[0].toUpperCase() + s.slice(1)
@@ -375,6 +398,10 @@ function steps(src: string, attack: boolean): Step[] {
       into.push({ k: 'if', c: cond(m[1]), steps: many(rest, attack) })
     } else into.push(...many(s, attack))
   }
+  if (revealing) miss('a reveal with nothing after it')
+  // Cards that were looked at must all be put somewhere.
+  const flat = JSON.stringify(out)
+  if (flat.includes('"k":"dig"') !== flat.includes('"k":"digRest"')) miss('viewed cards with nowhere to go')
   return out
 }
 

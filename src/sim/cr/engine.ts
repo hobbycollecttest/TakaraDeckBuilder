@@ -75,7 +75,7 @@ export type Ev = { t: string; text: string; p?: Side; uid?: number; target?: num
 export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; fixed?: Side; extras?: [string[], string[]] }
 export type Gen<T = void> = Generator<Req, T, number>
 /** What an effect knows while it runs. */
-export type Ctx = { p: Side; self: number; sel: number[]; attached?: number; battle?: number; killed?: boolean; /** A required step could not be done, so the rest of the effect does not happen (official FAQ, Cookies of Legend). */ stop?: boolean }
+export type Ctx = { p: Side; self: number; sel: number[]; attached?: number; battle?: number; killed?: boolean; /** Cards taken off the deck to be looked at, waiting to be put somewhere. */ viewed?: number[]; /** A required step could not be done, so the rest of the effect does not happen (official FAQ, Cookies of Legend). */ stop?: boolean }
 
 class Over {
   constructor(public winner: Side, public reason: string) {}
@@ -416,6 +416,17 @@ export class Match {
     }
     return out
   }
+  /** The player puts cards in an order of their choice; the first one picked is the first in the list. */
+  private *arrange(p: Side, cards: number[], text: string): Gen<number[]> {
+    const out: number[] = []
+    let left = [...cards]
+    while (left.length > 1) {
+      const a = yield { p, kind: 'order', text, opts: left.map((u) => ({ t: 'pick', label: this.name(u), uid: u })), show: left }
+      out.push(left[a])
+      left = left.filter((_, i) => i !== a)
+    }
+    return [...out, ...left]
+  }
   *pay(costs: Cost[], x: Ctx): Gen {
     const P = this.P(x.p)
     const spent: number[] = []
@@ -635,6 +646,42 @@ export class Match {
           this.modes = st.options
           const a = yield { p: x.p, kind: 'mode', text: `${this.name(x.self)}: choose one.`, opts: st.labels.map((l) => ({ t: 'mode', label: l })) }
           yield* this.exec(st.options[a], x)
+          break
+        }
+        case 'reveal': {
+          const P = this.P(x.p)
+          if (!P.deck.length) break
+          const top = P.deck[P.deck.length - 1]
+          this.say(`${this.sv(x.p, 'reveals')} ${this.name(top)} from the top of the deck.`, { t: 'reveal', p: x.p, uid: top })
+          if (this.fits(top, st.f)) yield* this.exec(st.steps, x)
+          else x.sel = []
+          break
+        }
+        case 'reorderTop': {
+          // Official FAQ: with fewer cards than asked for, use what is there, without a Refresh.
+          const P = this.P(x.p)
+          const seen = P.deck.splice(Math.max(0, P.deck.length - st.n))
+          const order = yield* this.arrange(x.p, seen, 'Choose the card that goes on top of your deck.')
+          P.deck.push(...order.reverse())
+          break
+        }
+        case 'dig': {
+          const P = this.P(x.p)
+          x.viewed = P.deck.splice(Math.max(0, P.deck.length - st.n))
+          const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: choose up to ${st.take} of the cards you looked at.`, x.viewed.filter((u) => this.fits(u, st.f)), st.take, true)
+          x.viewed = x.viewed.filter((u) => !got.includes(u))
+          for (const u of got) { if (st.to === 'hand') P.hand.push(u); else P.support.push({ uid: u, rested: true }) }
+          if (got.length && st.to === 'hand') this.say(`${this.sv(x.p, 'reveals')} ${got.map((u) => this.name(u)).join(', ')} and adds ${got.length === 1 ? 'it' : 'them'} to hand.`, { t: 'reveal', p: x.p })
+          break
+        }
+        case 'digRest': {
+          const P = this.P(x.p)
+          const rest = x.viewed ?? []
+          x.viewed = []
+          if (st.to === 'trash') for (const u of rest) this.toTrash(u, x.p)
+          else if (st.to === 'bottom') P.deck.unshift(...rest)
+          else P.deck.push(...(yield* this.arrange(x.p, rest, 'Choose the card that goes on top of your deck.')).reverse())
+          if (!P.deck.length) yield* this.refresh(x.p)
           break
         }
         case 'drawTo': { const n = st.n - this.P(x.p).hand.length; if (n > 0) yield* this.draw(x.p, n); break }
