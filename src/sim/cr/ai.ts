@@ -9,7 +9,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 0, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 0, enginePlay: 0, takeHit: 0, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 0, tuckLoop: 0, tuckSmart: 1, doubtBad: 0, brk: 60, deckOut: 150, then: 0.5 }
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 0, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 0, enginePlay: 0, takeHit: 0, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 0, tuckLoop: 0, tuckSmart: 1, doubtBad: 0, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -19,7 +19,7 @@ function keep(m: Match, p: Side, uid: number): number {
   const cookies = P.hand.filter((u) => isCookie(m.def(u))).length
   const copies = P.hand.filter((u) => m.def(u).name === d.name).length
   let v = 0
-  if (isCookie(d)) v = cookies <= 2 ? 9 : 5 - d.lv * 0.5 + (d.type === 'FLIP' ? -1 : 0)
+  if (isCookie(d)) v = cookies <= 2 ? 9 : 5 - d.lv * 0.5 + (d.type === 'FLIP' ? -1 - W.flipKeep : 0)
   else if (d.type === 'Trap') v = W.trapKeep
   else if (d.type === 'Item') v = 3.5
   // The Stage of a deck that plays Cookies out of the support area is the piece everything turns on: it is never given up.
@@ -296,7 +296,7 @@ function score(m: Match, x: Opt, i: number): number {
   const o = other(p)
   switch (r.kind) {
     case 'mulligan': return x.t === 'keep' ? 1 : P.hand.filter((u) => isCookie(m.def(u))).length <= 1 ? 2 : 0
-    case 'start': { const d = m.def(x.uid!); return d.hp * 2 - d.lv * W.startLv }
+    case 'start': { const d = m.def(x.uid!); return d.hp * 2 - d.lv * W.startLv - (d.type === 'FLIP' ? W.flipBody : 0) }
     case 'support': {
       if (x.t === 'none') return P.support.length >= W.supMax ? 6 : 0
       // The first color placed should be the color the Cookies in hand attack with.
@@ -333,7 +333,9 @@ function score(m: Match, x: Opt, i: number): number {
         const d = m.def(x.uid!)
         const risk = danger(m, p, x.uid!, d.hp) * stake(m, p, d.lv)
         // With no Cookie at all there is no choice; otherwise a Cookie that would likely hand over the game stays in hand.
-        return (m.cookies(p).length ? W.playBase : 500) + d.hp * 2 - d.lv - risk * W.riskPlay - (m.cookies(p).length ? deckRisk(m, p, d.hp) * W.deckOut : 0)
+        // Jeff: a FLIP card is not a real Cookie. It has less HP than other Cookies of its level, so it gives up its level too easily. Other Cookies come first, and the smallest ones stay in hand.
+        const flip = d.type === 'FLIP' ? W.flipBody : 0
+        return (m.cookies(p).length ? W.playBase : 500) + d.hp * 2 - d.lv - risk * W.riskPlay - (m.cookies(p).length ? deckRisk(m, p, d.hp) * W.deckOut : 0) - flip
       }
       if (x.t === 'extra') return 70
       if (x.t === 'awaken') return 75
@@ -427,7 +429,7 @@ function score(m: Match, x: Opt, i: number): number {
       const d = m.def(x.uid!)
       const risk = danger(m, p, x.uid!, d.hp) * stake(m, p, d.lv)
       const hit = Math.max(0, ...m.rl(x.uid!).attacks.map((at) => at.dmg))
-      return 6 + hit * 2 + d.hp - risk * W.riskReplace - deckRisk(m, p, d.hp) * W.deckOut
+      return 6 + hit * 2 + d.hp - risk * W.riskReplace - deckRisk(m, p, d.hp) * W.deckOut - (d.type === 'FLIP' ? W.flipBody : 0)
     }
     case 'discard': {
       if (x.uid == null) return 0

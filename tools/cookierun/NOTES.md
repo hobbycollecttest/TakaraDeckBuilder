@@ -236,3 +236,15 @@ Still weak: Arena Green. The bot does not put Green Tea Mousse Cookie in the sup
 ### Extra Deck Cookies in the support area (2026-12-06 19:55)
 
 Jeff's ruling, found while playing: an Extra Deck Cookie placed in the support area (Moon Rabbit Cookie, Choco Drizzle Cookie moving Apple Faerie Cookie) stays in the support area. It goes back to the Extra Deck only when it would go to a hand or a deck. Before, the engine sent it straight back to the Extra Deck. `home()` now moves any Extra Deck Cookie found in a hand or deck to the Extra Deck, so every return path is covered. Two card checks added (131).
+
+### Recorded games 13 and 14, and two fixes from Jeff (2026-12-06 20:45)
+
+Games 13 and 14: Arena Green mirrors, Jeff beat Expert 10:3 and 11:3 on break level. What the bot does not do: keep a place free for the Stadium (it used the Stadium 2 times in 115 turns of test games, because both places are filled from hand), pay Choco Drizzle Cookie's move to the support area, keep energy for Traps, put Green Tea Mousse and Choco Drizzle in the support area instead of Traps and Items.
+Each habit was taught behind a weight and played against the published bot (`@pub`, frozen as ai-2026-12-06c.ts), 4,000 Arena Green mirror games each, margin 1.5: tuckSwap 6 + tuckLoop 4: 47%. engine 40 + enginePlay 1 (+ takeHit 8): 38%. supFrom 3: 34%. soloReplace 30: 29%. All of them lose, so all stay at 0. The loop only pays as a whole cycle with energy left for Traps; one piece at a time costs more than it gives. To be continued with Jeff.
+Kept (neutral, 50.0% of 8,000): `tuckSmart` - the bot no longer pays for a move to the support area and then chooses nobody, the small Cookie attacks before the Cookie whose attack can move it, and a Cookie that cannot afford its attack counts as done for the turn.
+`doubtBad` (Hard and Expert doubt moves the habits score below 0): not measured yet, off.
+Jeff 20:37:
+- P-104 Green Tea Mousse Cookie could move itself to the support area. "other than [P-104]" was read as a name; a card number in the brackets now means the cards with that number.
+- The bot plays FLIP cards as if they were Cookies. They have less HP for their level. `flipBody` 25: a FLIP card scores that much lower when played from hand, as the first Cookie, or to replace a fainted one, so other Cookies come first and the smallest FLIP cards stay in hand next to a Cookie. A first version that never played a FLIP card next to a Cookie made Hard pass turns again (bot-test: 7 of 20), so it is a weight, not a rule. Against the published bot: 50.2% of 8,000 (margin 1.1), no measurable change in bot against bot; done on Jeff's judgment.
+- `doubtBad` measured for Hard: 107 of 200 against the published bot (53.5%, margin 7). Not proven, stays off.
+- bot-test.ts now tries the Hard position 20 times (needs 15) and takes --w= weights.
