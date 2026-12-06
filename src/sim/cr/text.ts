@@ -439,7 +439,15 @@ const TAG = /^\[(Activate|Once Per Turn|On Play|Your Turn|Blocker|EXTRA|Special 
 export function compile(type: string, text: string): Compiled {
   const c: Compiled = { ok: true, why: [], attacks: [], skills: [], onPlay: [], onFaint: [], onTurnEnd: [], onAttacked: [], flip: null, blocker: null, statics: [], play: null, special: null, extra: null }
   const cookie = type === 'Cookie' || type === 'FLIP' || type === 'Extra'
-  const lines = text.replace(/\n\s*・\s*/g, ' ¶').split('\n').map((l) => l.trim()).filter(Boolean)
+  // Tidy up quirks of the official card list before reading: a cost alone on its line belongs to the next line,
+  // attack names sometimes come wrapped as "<Name<", and the Your Turn icon is sometimes written "{mt)" or "[mt]".
+  text = text.replace(/(^|\n)((?:<(?:\[[RYGBPKN]\])+>\s*)+)\n/g, '$1$2 ').replace(/<([A-Z][^<>[\]\n]*?)<\s*(\d+)/g, ' $1 $2').replace(/\{mt\)|\[mt\]/g, '[Your Turn]')
+  let lines = text.replace(/\n\s*・\s*/g, ' ¶').split('\n').map((l) => l.trim()).filter(Boolean)
+  // A FLIP card always has a FLIP effect. When the list left the label off, it is the one line that is not an attack.
+  if (type === 'FLIP' && !lines.some((l) => /^FLIP:/.test(l))) {
+    const loose = lines.filter((l) => !/^<(?:\[[RYGBPKN]\])+>\s*(?:Deals \d+ damage|[^<>]*\d+(?:\s|$))/.test(l) && !/^Then,/.test(l) && !/^\[/.test(l))
+    if (loose.length === 1 && /The Cookie with this card attached for HP|^Draw up to \d+ cards? from your deck\.$/.test(loose[0])) lines = lines.map((l) => (l === loose[0] ? `FLIP: ${l}` : l))
+  }
   let first = true
   for (const line of lines) {
     try {
@@ -475,7 +483,7 @@ export function compile(type: string, text: string): Compiled {
         continue
       }
       // Newer cards print a title above an effect ("Pterosaur Flight"). It has no meaning in play.
-      if (cookie && !tags.size && !/[<[\d]/.test(s) && (!/\.$/.test(s) || /\.\.\.$/.test(s)) && s.length <= 48) continue
+      if (cookie && !tags.size && !/[<[\d]/.test(s) && (!/\.$/.test(s) || /\.\.\.$/.test(s) || (first && lines.length > 1 && s.split(' ').length <= 3)) && s.length <= 48) continue
       // Effects that wait for a moment: the end of your turn, being played from somewhere, fainting under a condition.
       const when = /^When your turn ends, (.*)$/.exec(s) || /^When this Cookie is played from (?:the |your )?(trash|support area|break area), (.*)$/.exec(s) || /^When this Cookie faints and (.*?), (.*)$/.exec(s)
       if (when && !tags.size && (type !== 'Stage' || !first)) {
@@ -523,6 +531,8 @@ export function compile(type: string, text: string): Compiled {
         continue
       }
       if (/^\(When one of your opponent's Cookies attacks, you can redirect the attack to this Cookie\.\)$/.test(s)) { c.blocker = costs; continue }
+      // Newer cards print Blocker with only its cost.
+      if (tags.has('Blocker') && !s && costs.length) { c.blocker = costs; continue }
       if (tags.has('Blocker')) miss(s)
       if (tags.has('On Play')) { c.onPlay.push(ab()); continue }
       if ((m = /^When this Cookie faints, (.*)$/.exec(s))) {

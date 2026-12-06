@@ -21,5 +21,11 @@ Jeff's instruction (2026-12-06): no animations or extras for now, get every ruli
 - Soul Jam: Light of Abundance +2 HP is a one-time gain. Light of Resolution only stops effects that place the Cookie in the trash; it can still faint.
 - Tags are printed in the lower left corner of the card.
 
+## Built since the first notes
+Extra Deck, Special Play, Equip, end-of-turn effects, played-from-trash/support effects, reactions to attacks, choose-one, either-or costs, reveal and look-at-deck effects. `rules-test.ts` has a helper `eff(what, text, test)` that checks one card text against a quiet board: add a line there for every new effect type.
+
+## Known data problems
+The official card list itself has gaps (missing damage numbers, missing FLIP labels, "<Name<"). Read the card picture with the built-in browser (`tab.zoom` on `https://cookierunbraverse.com/data/en_storage/<pic>.webp`) and put the full corrected text in `fixes.json`. Waiting in `hold.json`: P-061 (listed as FLIP but the picture shows no FLIP), P-130 (effect printed under the attack with no "Then"), P-099, P-100, P-024 (need pictures read), BS3-025, BS3-095, BS3-121 (special rules).
+
 ## Not built yet
-Equip, Awaken, "when ..." triggers (turn end, attacks, faints of other Cookies), reveal/view hidden cards, "select 1 of the following", cost reductions, opponent-turn restrictions, online play, replays, tutorial, animations.
+Awaken (4 cards), "when ..." triggers other than the ones above, opponent restrictions ("cannot activate Blocker this turn"), cost reductions, effect-damage bonuses, counting effects ("for each LV.3 Cookie in your break area"), opponent's cards as HP (Shadow Milk), online play, replays, tutorial, animations.
