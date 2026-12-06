@@ -71,7 +71,7 @@ export default function CRPlay() {
       </header>
       {inMatch ? null : <SiteMenu game="cookierun" current="/cookierun/play" />}
       {inMatch ? (
-        <Table key={matchId} save={save!} onSave={keep} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level, save!.setup.extras?.[0], save!.setup.extras?.[1])} onMenu={() => { if (borrowed) giveBack(); else { keep(null); setPlaying(false) } }} onLeave={giveBack} />
+        <Table key={matchId} save={save!} onSave={keep} record={!borrowed} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level, save!.setup.extras?.[0], save!.setup.extras?.[1])} onMenu={() => { if (borrowed) giveBack(); else { keep(null); setPlaying(false) } }} onLeave={giveBack} />
       ) : (
         <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} />
       )}
