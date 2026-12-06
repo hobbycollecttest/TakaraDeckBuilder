@@ -79,7 +79,7 @@ export type Ev = { t: string; text: string; p?: Side; uid?: number; target?: num
 export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; fixed?: Side; extras?: [string[], string[]] }
 export type Gen<T = void> = Generator<Req, T, number>
 /** What an effect knows while it runs. */
-export type Ctx = { p: Side; self: number; sel: number[]; attached?: number; battle?: number; killed?: boolean; /** The last optional or moving step really happened ("if you did"). */ did?: boolean; /** How many cards an effect rested, for damage that depends on it. */ count?: number; /** Cards taken off the deck to be looked at, waiting to be put somewhere. */ viewed?: number[]; /** A required step could not be done, so the rest of the effect does not happen (official FAQ, Cookies of Legend). */ stop?: boolean }
+export type Ctx = { p: Side; self: number; sel: number[]; attached?: number; battle?: number; killed?: boolean; /** The last optional or moving step really happened ("if you did"). */ did?: boolean; /** Cards revealed or discarded to pay, for effects that refer back to them. */ shown?: number[]; /** How many cards an effect rested, for damage that depends on it. */ count?: number; /** Cards taken off the deck to be looked at, waiting to be put somewhere. */ viewed?: number[]; /** A required step could not be done, so the rest of the effect does not happen (official FAQ, Cookies of Legend). */ stop?: boolean }
 
 class Over {
   constructor(public winner: Side, public reason: string) {}
@@ -98,6 +98,7 @@ function mulberry32(seed: number) {
 const other = (p: Side) => (1 - p) as Side
 const test = (v: number, [op, n]: [string, number]) => (op === '=' ? v === n : op === '>=' ? v >= n : v <= n)
 
+const MOVES = new Set(['bounce', 'faint', 'trash', 'toBreak', 'toDeckBottom', 'toDeckTop', 'toSupport', 'topOrBottom'])
 const flat = (costs: Cost[]): Cost[] => costs.flatMap((c) => (c.k === 'both' ? flat([c.a, c.b]) : [c]))
 
 export class Match {
@@ -110,6 +111,10 @@ export class Match {
   events: Ev[] = []
   private gen: Gen
   rand: () => number
+  /** Card numbers below this belong to the first player. */
+  split = 0
+  /** While an effect is moving Cookies: whose effect it is. Protected Cookies are skipped. */
+  moving: Side | null = null
   /** The fight in progress, if any. */
   fight: { att: number; target: number; p: Side; ban?: ('trap' | 'flip' | 'blocker')[] } | null = null
   /** The optional effect being offered right now, so the computer can weigh its price against what it does. */
@@ -124,6 +129,7 @@ export class Match {
       deck: ids.map((id) => cards.push(id) - 1), extra: extra.map((id) => cards.push(id) - 1), extraPlayed: false, hand: [], trash: [], brk: [], support: [], stage: null, battle: [null, null], owed: 0, refreshed: false,
     })
     const a = mk(setup.decks[0], setup.extras?.[0] ?? [])
+    this.split = cards.length
     const b = mk(setup.decks[1], setup.extras?.[1] ?? [])
     this.s = { ps: [a, b], cards, first: 0, turn: 0, active: 0, phase: 'setup', mods: [], later: [], faintLog: [], seen: { fainted: [0, 0], healed: [false, false], arenaBroke: [false, false], noBlock: [false, false], n: [{}, {}] }, winner: null, reason: '' }
     this.gen = this.run()
@@ -192,6 +198,7 @@ export class Match {
     if (f.notName && d.name === f.notName) return false
     if (f.group && !d.name.startsWith(f.group)) return false
     if (f.noFlip && d.type === 'FLIP') return false
+    if (f.fromBrk) { const k = this.find(uid)?.c; if (!k || k.from !== 'brk' || k.at !== this.s.turn) return false }
     if (f.blocker && !this.rl(uid).blocker) return false
     if (f.or && !f.or.some((g) => this.fits(uid, g, hp))) return false
     if (f.nonCookie && (isCookie(d) || isExtra(d))) return false
@@ -223,6 +230,8 @@ export class Match {
       case 'youAllRested': return this.P(x.p).support.every((v) => v.rested)
       case 'battleHp': { const b = x.battle != null ? this.find(x.battle) : null; return !!b && test(b.c.hp.length, [c.op, c.n]) }
       case 'turnFaintedF': return this.s.faintLog.filter((e) => e.turn === this.s.turn && e.p === x.p && this.fits(e.uid, c.f)).length >= c.n
+      case 'stolenHp': return this.cookies(x.p).some((k) => k.hp.some((h) => this.own(h.uid) !== x.p))
+      case 'thatHp': return x.sel.some((u) => this.find(u)?.c.hp.length === c.n)
       case 'oppAllRested': return this.P(other(x.p)).support.every((v) => v.rested)
       case 'supportVs': return c.op === '=' ? this.P(x.p).support.length === this.P(other(x.p)).support.length : this.P(x.p).support.length <= this.P(other(x.p)).support.length
       case 'cookies': { const n = (c.who === 'any' ? [0, 1] as Side[] : [side(c.who)]).flatMap((q) => this.cookies(q)).filter((k) => this.fits(k.uid, c.f, k.hp.length)).length; return c.exact ? n === c.n : n >= c.n }
@@ -332,7 +341,9 @@ export class Match {
     for (let i = 0; i < n; i++) c.hp.push({ uid: yield* this.takeTop(p), up: false })
     if (gain && n > 0) this.s.seen.healed[p] = true
   }
-  private toTrash(uid: number, owner: Side) { this.P(owner).trash.push(uid) }
+  /** Who a card belongs to. A card always goes to its owner's trash, hand or deck, wherever it was (9-5-1). */
+  own(uid: number): Side { return uid < this.split ? 0 : 1 }
+  private toTrash(uid: number, _owner: Side) { this.P(this.own(uid)).trash.push(uid) }
   private note(p: Side, key: string) { this.s.seen.n[p][key] = (this.s.seen.n[p][key] || 0) + 1 }
   /** A Cookie that just left the battle area goes to the bottom of its owner's deck. */
   private toBottom(uid: number, p: Side) {
@@ -341,8 +352,8 @@ export class Match {
     this.toPrivate(uid, p, 'bottom')
   }
   /** A card going to a hand or deck. An Extra Deck Cookie goes back to its Extra Deck instead (9-4-1). */
-  private toPrivate(uid: number, owner: Side, where: 'hand' | 'top' | 'bottom') {
-    const P = this.P(owner)
+  private toPrivate(uid: number, _owner: Side, where: 'hand' | 'top' | 'bottom') {
+    const P = this.P(this.own(uid))
     if (isExtra(this.def(uid))) P.extra.push(uid)
     else if (where === 'hand') P.hand.push(uid)
     else if (where === 'top') P.deck.push(uid)
@@ -409,7 +420,7 @@ export class Match {
       if (c.hp.length === 1 && this.s.mods.some((m) => m.k === 'floor' && m.on === uid)) { this.say(`${this.name(uid)} cannot go below 1 HP this battle.`, { t: 'mod', uid }); break }
       const h = c.hp.pop()!
       this.toTrash(h.uid, f.p)
-      const fl = this.def(h.uid).type === 'FLIP' && !this.fight?.ban?.includes('flip') && !this.s.mods.some((m) => m.k === 'noFlip' && m.on === uid) ? this.rl(h.uid).flip : null
+      const fl = this.def(h.uid).type === 'FLIP' && !h.up && !this.fight?.ban?.includes('flip') && !this.s.mods.some((m) => m.k === 'noFlip' && m.on === uid) ? this.rl(h.uid).flip : null
       if (fl) yield* this.useFlip(f.p, h.uid, uid, fl)
     }
     const c = this.find(uid)?.c
@@ -472,9 +483,9 @@ export class Match {
       } else if (c.k === 'mill') {
         if (P.deck.length + P.trash.length < c.n) return false
       } else if (c.k === 'trashThis' || c.k === 'thisToDeckBottom' || c.k === 'faintThis' || c.k === 'thisToBreak') {
-        if (!this.find(x.self)) return false
+        if (!this.find(x.self) || !this.canMove(x.self, x.p)) return false
       } else if (c.k === 'ownCookie') {
-        if (!c.upto && this.cookies(x.p).filter((k) => (!c.other || k.uid !== x.self) && this.fits(k.uid, c.f)).length < c.n) return false
+        if (!c.upto && this.cookies(x.p).filter((k) => (!c.other || k.uid !== x.self) && this.fits(k.uid, c.f) && this.canMove(k.uid, x.p)).length < c.n) return false
       } else if (c.k === 'trashToBreak') {
         if (P.trash.filter((u) => this.fits(u, c.f)).length < c.n) return false
       } else if (c.k === 'show' || c.k === 'handToDeckBottom') {
@@ -601,6 +612,7 @@ export class Match {
         const got = yield* this.choose(x.p, 'discard', c.k === 'show' ? `Reveal ${c.n} card from your hand to pay.` : `Reveal ${c.n} card from your hand and place it on the bottom of your deck to pay.`, P.hand.filter((u) => u !== x.self && this.fits(u, c.f)), c.n, false)
         this.say(`${this.sv(x.p, 'reveals')} ${got.map((u) => this.name(u)).join(', ')}.`, { t: 'reveal', p: x.p, uid: got[0] })
         if (c.k === 'handToDeckBottom') for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); P.deck.unshift(u) }
+        else x.shown = got
       } else if (c.k === 'hpDownTo1') {
         const got = yield* this.choose(x.p, 'discard', 'Choose the Cookie that goes down to 1 HP.', this.cookies(x.p).filter((k) => k.hp.length >= 2).map((k) => k.uid), 1, false)
         const f = this.find(got[0])!
@@ -618,7 +630,7 @@ export class Match {
       } else if (c.k === 'discardAll') {
         for (const u of P.hand.splice(0)) this.toTrash(u, x.p)
       } else if (c.k === 'ownCookie') {
-        const got = yield* this.choose(x.p, 'discard', `Choose ${c.upto ? 'up to ' : ''}${c.n} of your Cookies to pay.`, this.cookies(x.p).filter((k) => (!c.other || k.uid !== x.self) && this.fits(k.uid, c.f)).map((k) => k.uid), c.n, !!c.upto)
+        const got = yield* this.choose(x.p, 'discard', `Choose ${c.upto ? 'up to ' : ''}${c.n} of your Cookies to pay.`, this.cookies(x.p).filter((k) => (!c.other || k.uid !== x.self) && this.fits(k.uid, c.f) && this.canMove(k.uid, x.p)).map((k) => k.uid), c.n, !!c.upto)
         for (const u of got) {
           if (c.to === 'faint') this.faint(u)
           else if (c.to === 'brk') { const f = this.leave(u); if (f) { this.toBrk(u, f.p); this.say(`${this.name(u)} is placed in ${this.poss(f.p)} break area (LV.${this.breakLv(f.p)}).`, { t: 'faint', p: f.p, uid: u }); this.checkBreak(f.p) } }
@@ -644,7 +656,27 @@ export class Match {
     const sides: Side[] = sel.who === 'opp' ? [other(x.p)] : sel.who === 'you' ? [x.p] : [x.p, other(x.p)]
     return sides.flatMap((p) => this.cookies(p)).filter((c) => (!sel.other || c.uid !== x.self) && this.fits(c.uid, sel.f, c.hp.length)).map((c) => c.uid)
   }
+  /** Can this player's effect take that Cookie out of the battle area? (Timekeeper Cookie, Warped Timeline.) */
+  canMove(uid: number, by: Side): boolean {
+    const f = this.find(uid)
+    if (!f) return true
+    for (const q of [0, 1] as Side[]) {
+      for (const k of this.cookies(q)) for (const st of this.rl(k.uid).statics) {
+        if (st.k !== 'noMove') continue
+        if (st.c && !this.holds(st.c, { p: q, self: k.uid, sel: [] })) continue
+        if (st.scope === 'all' && by !== q) return false
+        if (st.scope === 'this' && k.uid === uid && by !== q) return false
+      }
+      const sg = this.P(q).stage
+      if (sg && q === f.p) for (const st of this.rl(sg.uid).statics) if (st.k === 'noMove' && st.scope === 'name' && this.fits(uid, { name: st.name })) return false
+    }
+    return true
+  }
   private aim(t: Tgt, x: Ctx): number[] {
+    const list = this.aim0(t, x)
+    return this.moving == null ? list : list.filter((u) => this.canMove(u, this.moving!))
+  }
+  private aim0(t: Tgt, x: Ctx): number[] {
     const live = (u: number | undefined) => (u != null && this.find(u) ? [u] : [])
     switch (t) {
       case 'that': return x.sel.filter((u) => this.find(u))
@@ -660,6 +692,7 @@ export class Match {
   *exec(steps: Step[], x: Ctx): Gen {
     for (const st of steps) {
       if (x.stop) return
+      this.moving = MOVES.has(st.k) ? x.p : null
       switch (st.k) {
         case 'select': {
           const who = st.sel.who === 'opp' ? "your opponent's" : 'your'
@@ -782,6 +815,42 @@ export class Match {
         case 'recycleBoth':
           for (const q of [x.p, other(x.p)]) { const Q = this.P(q); const all = Q.trash.splice(0); Q.extra.push(...all.filter((u) => isExtra(this.def(u)))); Q.deck.push(...all.filter((u) => !isExtra(this.def(u)))); this.shuffle(Q.deck) }
           break
+        case 'hpSteal': {
+          let to = this.find(x.self)
+          if (st.to === 'yours') { const got = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose your Cookie that takes the HP card.`, this.cookies(x.p).map((k) => k.uid), 1, false); to = got.length ? this.find(got[0]) : null }
+          if (!to) break
+          for (const u of this.aim('that', x)) {
+            const f = this.find(u)!
+            for (let i = 0; i < st.n && f.c.hp.length; i++) {
+              // Official FAQ: a Cookie whose HP cannot reach 0 keeps its last HP card.
+              if (f.c.hp.length === 1 && this.s.mods.some((m) => m.k === 'floor' && m.on === u)) break
+              to.c.hp.unshift({ uid: f.c.hp.pop()!.uid, up: true })
+              this.say(`${this.name(to.c.uid)} takes an HP card from ${this.name(u)}.`, { t: 'damage', p: f.p, uid: u, n: 1 })
+            }
+            if (!f.c.hp.length) this.faint(u)
+          }
+          break
+        }
+        case 'handSteal': {
+          const O = this.P(other(x.p))
+          const me = this.find(x.self)
+          if (!me || !O.hand.length) break
+          // Official FAQ: the player chooses without looking at the opponent's hand.
+          for (let i = 0; i < st.n && O.hand.length; i++) {
+            const a = yield { p: x.p, kind: 'optional', text: `${this.name(x.self)}: take a card from your opponent's hand, unseen, as HP?`, opts: [{ t: 'yes', label: 'Take one', uid: x.self }, { t: 'no', label: 'Skip' }], show: [x.self] }
+            if (a !== 0) break
+            const u = O.hand.splice(Math.floor(this.rand() * O.hand.length), 1)[0]
+            me.c.hp.unshift({ uid: u, up: true })
+            this.say(`${this.name(x.self)} takes ${this.name(u)} from ${this.poss(other(x.p))} hand as HP.`, { t: 'reveal', p: x.p, uid: u })
+          }
+          break
+        }
+        case 'shownToBreak': {
+          const P = this.P(x.p)
+          for (const u of x.shown || []) if (P.hand.includes(u)) { P.hand.splice(P.hand.indexOf(u), 1); this.toBrk(u, x.p); this.say(`${this.name(u)} is placed in ${this.poss(x.p)} break area (LV.${this.breakLv(x.p)}).`, { t: 'faint', p: x.p, uid: u }) }
+          this.checkBreak(x.p)
+          break
+        }
         case 'scry': {
           const P = this.P(st.opp ? other(x.p) : x.p)
           if (!P.deck.length) break
@@ -973,6 +1042,7 @@ export class Match {
             else P.support.splice(P.support.findIndex((v) => v.uid === got[0]), 1)
             P.hand.push(got[0])
             yield* this.playCookie(x.p, got[0], true, st.from)
+            if (st.setHp != null) { const k = this.find(got[0])?.c; if (k) { while (k.hp.length > st.setHp) this.toTrash(k.hp.pop()!.uid, x.p); if (k.hp.length < st.setHp) yield* this.addHp(k, x.p, st.setHp - k.hp.length) } }
           }
           break
         }
@@ -1085,7 +1155,7 @@ export class Match {
             const f = this.find(u)!
             let n = st.n
             if (st.upto) { const a = yield { p: x.p, kind: 'optional', text: `${this.name(x.self)}: return the top HP card of ${this.name(u)} to your hand?`, opts: [{ t: 'yes', label: 'Return it', uid: u }, { t: 'no', label: 'Skip' }], show: [u] }; if (a !== 0) n = 0 }
-            for (let i = 0; i < n && f.c.hp.length; i++) this.P(f.p).hand.push(f.c.hp.pop()!.uid)
+            for (let i = 0; i < n && f.c.hp.length; i++) this.toPrivate(f.c.hp.pop()!.uid, f.p, 'hand')
             if (!f.c.hp.length) this.faint(u)
           }
           break
@@ -1351,10 +1421,11 @@ export class Match {
         this.note(p, 'item')
         const ab = this.rl(o.uid!).play!
         P.hand.splice(P.hand.indexOf(o.uid!), 1)
-        yield* this.pay(this.playCosts(p, o.uid!), { p, self: o.uid!, sel: [] })
+        const ix: Ctx = { p, self: o.uid!, sel: [] }
+        yield* this.pay(this.playCosts(p, o.uid!), ix)
         this.toTrash(o.uid!, p)
         this.say(`${this.sv(p, 'plays')} ${this.name(o.uid!)}.`, { t: 'item', p, uid: o.uid })
-        yield* this.exec(ab.steps, { p, self: o.uid!, sel: [] })
+        yield* this.exec(ab.steps, ix)
       } else if (o.t === 'stage') {
         // 3-6-4-1: the old Stage goes to the trash before the new one is paid for.
         if (P.stage) { this.toTrash(P.stage.uid, p); P.stage = null }
@@ -1525,6 +1596,8 @@ export class Match {
     if (worn?.grant.onAttack) yield* this.exec(worn.grant.onAttack, { p, self: att, sel: [], battle: target })
     const own = this.rl(att).onAttack
     if (own && this.find(att)) yield* this.exec(own, { p, self: att, sel: [], battle: target })
+    const sg = this.P(p).stage
+    if (sg) for (const st of this.rl(sg.uid).statics) if (st.k === 'allyAttack' && this.fits(att, { name: st.name })) yield* this.exec(st.steps, { p, self: sg.uid, sel: [], battle: target })
     if (here()) {
       // 7-1-2 Trap Step: the defender may do one thing, once.
       const O = this.P(o)

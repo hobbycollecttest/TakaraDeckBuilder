@@ -448,5 +448,37 @@ cst('down to 1 HP as a cost', "<Place 1 of your Cookies' HP cards in the trash u
 cst('a Cookie already at 1 HP cannot pay it', "<Place 1 of your Cookies' HP cards in the trash until the Cookie's HP reaches 1.> Draw up to 1 card from your deck.", (m) => m.P(0).hand.length === 5, (m) => { const c = m.cookies(0)[0]; m.P(0).trash.push(c.hp.pop()!.uid) })
 cst('"set as active" cost needs a rested Cookie', '<Set 1 [R] Cookie in your battle area as active.> Draw up to 1 card from your deck.', (m) => m.P(0).hand.length === 5)
 cst('"set as active" cost with a rested Cookie', '<Set 1 [R] Cookie in your battle area as active.> Draw up to 1 card from your deck.', (m) => m.P(0).hand.length === 6 && !m.cookies(0)[0].rested, (m) => { m.cookies(0)[0].rested = true })
+// Batch 8: HP cards taken from the opponent, and Cookies that effects cannot move.
+{
+  const m = board()
+  run(m, "Select up to 1 of your opponent's Cookies. Add 1 card from the top of that Cookie's HP face-up to the bottom of your Cookie's HP.")
+  const mine = m.cookies(0)[0]
+  check(hp(m, 0) === 3 && hp(m, 1) === 1 && mine.hp[0].up && m.own(mine.hp[0].uid) === 1, "an opponent's HP card goes face-up under your Cookie's HP")
+  check(m.holds({ k: 'stolenHp' }, { p: 0, self: mine.uid, sel: [] }), '"your Cookie has an opponent\'s card as HP" is seen')
+  run(m, "This Cookie receives 3 damage.", last)
+  check(m.P(1).trash.length === 1 && m.P(0).trash.length === 2, "a taken HP card goes to its owner's trash (9-5-1)")
+  const m2 = board()
+  const tk = compile('Cookie', "If this Cookie is in the battle area, your opponent cannot use effects to move either player's Cookies from the battle area.\n<[R]> Deals 1 damage.")
+  check(tk.ok && tk.statics[0]?.k === 'noMove', 'Timekeeper Cookie\'s protection is read')
+  const h = compile('Item', "Add up to 1 card from your opponent's hand face-up to the bottom of this Cookie's HP.")
+  const g = m2.exec(h.play!.steps, { p: 0, self: m2.cookies(0)[0].uid, sel: [] }); let r = g.next(); while (!r.done) r = g.next(0)
+  check(hp(m2, 0) === 3 && m2.P(1).hand.length === 4, "a card from the opponent's hand becomes HP, chosen unseen")
+}
+{
+  // Timekeeper Cookie (BS6-010) in play: the opponent's effects cannot move Cookies; its owner's effects still can.
+  const TK = id('BS6-010')
+  const m = new Match({ seed: 11, decks: [deck([TK, G, G, G, G, G]), plain()], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.label.includes('Timekeeper')); m.answer(0)
+  const tk = m.cookies(0)[0].uid
+  const bounce = compile('Item', "Select up to 1 of your opponent's Cookies. Return that Cookie to its owner's hand.").play!.steps
+  let g = m.exec(bounce, { p: 1, self: m.cookies(1)[0].uid, sel: [] }); let r = g.next(); while (!r.done) r = g.next(0)
+  check(!!m.find(tk), "the opponent's effect cannot return a Cookie to hand while Timekeeper Cookie is out")
+  const hit = compile('Item', "Select up to 1 of your opponent's Cookies. That Cookie receives 1 damage.").play!.steps
+  const before = m.cookies(0)[0].hp.length
+  g = m.exec(hit, { p: 1, self: m.cookies(1)[0].uid, sel: [] }); r = g.next(); while (!r.done) r = g.next(0)
+  check(m.cookies(0)[0].hp.length === before - 1, 'damage still gets through')
+  g = m.exec(bounce, { p: 0, self: tk, sel: [] }); r = g.next(); while (!r.done) r = g.next(0)
+  check(m.cookies(1).length === 0, "Timekeeper Cookie's owner can still move the opponent's Cookies")
+}
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)
