@@ -600,7 +600,7 @@ export class Match {
             if (st.from === 'trash') P.trash.splice(P.trash.indexOf(got[0]), 1)
             else P.support.splice(P.support.findIndex((v) => v.uid === got[0]), 1)
             P.hand.push(got[0])
-            yield* this.playCookie(x.p, got[0])
+            yield* this.playCookie(x.p, got[0], true, st.from)
           }
           break
         }
@@ -642,7 +642,7 @@ export class Match {
     yield* this.exec(ab.steps, x)
   }
   /** 3-5: put a Cookie from hand into an empty slot with HP from the deck, then its On Play effects. */
-  private *playCookie(p: Side, uid: number, onPlay = true): Gen {
+  private *playCookie(p: Side, uid: number, onPlay = true, from: 'hand' | 'trash' | 'support' | 'brk' = 'hand'): Gen {
     const P = this.P(p)
     if (P.hand.includes(uid)) P.hand.splice(P.hand.indexOf(uid), 1)
     else if (P.extra.includes(uid)) P.extra.splice(P.extra.indexOf(uid), 1)
@@ -653,8 +653,8 @@ export class Match {
     if (!onPlay) return
     for (const ab of this.rl(uid).onPlay) {
       const x: Ctx = { p, self: uid, sel: [] }
-      if (!this.find(uid) || !this.canPay(ab.costs, x) || (ab.yourTurn && this.s.active !== p)) continue
-      if (ab.costs.length) {
+      if (!this.find(uid) || !this.canPay(ab.costs, x) || (ab.yourTurn && this.s.active !== p) || (ab.from && ab.from !== from)) continue
+      if (ab.costs.length || ab.may) {
         this.offer = { costs: ab.costs, steps: ab.steps }
         const a = yield { p, kind: 'optional', text: `${this.name(uid)}: use its On Play effect? ${ab.text}`, opts: [{ t: 'yes', label: 'Use', uid }, { t: 'no', label: 'Skip' }], show: [uid] }
         if (a !== 0) continue
@@ -684,7 +684,7 @@ export class Match {
         for (const ab of this.rl(next.uid).onFaint) {
           const x: Ctx = { p: next.p, self: next.uid, sel: [] }
           if (!this.canPay(ab.costs, x)) continue
-          if (ab.costs.length) {
+          if (ab.costs.length || ab.may) {
             this.offer = { costs: ab.costs, steps: ab.steps }
             const a = yield { p: next.p, kind: 'optional', text: `${this.name(next.uid)} fainted. Use its effect? ${ab.text}`, opts: [{ t: 'yes', label: 'Use', uid: next.uid }, { t: 'no', label: 'Skip' }], show: [next.uid] }
             if (a !== 0) continue
@@ -823,6 +823,30 @@ export class Match {
     }
     // 6-6 End Phase
     s.phase = 'end'
+    // 6-6-1-1: "when your turn ends" effects, one card at a time. If a Cookie leaves, its replacement and that
+    // Cookie's On Play come before the next one, and a Cookie played now uses its own end-of-turn effect too (official FAQ).
+    const ended = new Set<number>()
+    for (let guard = 0; guard < 20; guard++) {
+      const srcs = [...this.cookies(p).map((c) => c.uid), ...(P.stage ? [P.stage.uid] : [])].filter((u) => !ended.has(u) && this.rl(u).onTurnEnd.length)
+      if (!srcs.length) break
+      let u = srcs[0]
+      if (srcs.length > 1) {
+        const a = yield { p, kind: 'order', text: 'Your turn is ending. Choose which end-of-turn effect goes first.', opts: srcs.map((v) => ({ t: 'pick', label: this.name(v), uid: v })), show: srcs }
+        u = srcs[a]
+      }
+      ended.add(u)
+      for (const ab of this.rl(u).onTurnEnd) {
+        const x: Ctx = { p, self: u, sel: [] }
+        if (!(this.find(u) || P.stage?.uid === u) || !this.canPay(ab.costs, x)) continue
+        if (ab.costs.length || ab.may) {
+          this.offer = { costs: ab.costs, steps: ab.steps }
+          const a = yield { p, kind: 'optional', text: `${this.name(u)}: use its end-of-turn effect? ${ab.text}`, opts: [{ t: 'yes', label: 'Use', uid: u }, { t: 'no', label: 'Skip' }], show: [u] }
+          if (a !== 0) continue
+        }
+        yield* this.use(ab, x, `the end-of-turn effect of ${this.name(u)}`)
+      }
+      yield* this.settle()
+    }
     s.mods = s.mods.filter((m) => m.dur === 'oppTurn' && m.by === p)
     // "During your opponent's next turn" effects made by the other player have now run their turn.
     yield* this.settle()

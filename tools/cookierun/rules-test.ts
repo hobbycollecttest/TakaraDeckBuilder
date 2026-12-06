@@ -154,5 +154,18 @@ const plain = () => deck([G, G, G, G, G, G, C, G])
   check(m.cookies(0).length === 2 && m.P(0).hand.length === hand - 2 && m.P(0).extra.length === 1, 'its cost (discard 2) was paid and it came from the Extra Deck')
   check(!m.req!.opts.some((o) => o.t === 'extra'), '6-5-2-2: only one Extra Cookie can be played each turn')
 }
+// 6-6-1-1: "When your turn ends" effects happen in the End Phase of their owner's turn only.
+{
+  const LB = id('BS1-066') // Lillybell Cookie: When your turn ends, set 1 card from your support area as active.
+  const m = new Match({ seed: 10, decks: [deck([LB, G, G, G, G, G]), plain()], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.label.includes('Lillybell')); m.answer(0)
+  const P0 = m.P(0)
+  for (let i = 0; i < 2; i++) P0.support.push({ uid: P0.deck.shift()!, rested: true })
+  pick(m, (o) => o.t === 'none'); endTurn(m)
+  check(P0.support.filter((x) => x.rested).length === 1, 'the end-of-turn effect set exactly 1 support card as active')
+  check(m.log.filter((l) => /end-of-turn effect of Lillybell/.test(l.text)).length === 1, 'it was used once')
+  pick(m, (o) => o.t === 'none'); endTurn(m)
+  check(m.log.filter((l) => /end-of-turn effect of Lillybell/.test(l.text)).length === 1 && m.s.turn === 3, 'it does not happen at the end of the opponent\'s turn')
+}
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)

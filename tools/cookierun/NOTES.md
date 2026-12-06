@@ -1,0 +1,25 @@
+# CookieRun simulator: working notes (so the work can be picked up again at any point)
+
+Branch `claude/cookierun-sim`, PR 34, preview only. Jeff has NOT said publish. Do not merge until he does.
+Jeff's instruction (2026-12-06): no animations or extras for now, get every ruling right first, ask when unsure, test everything.
+
+## Where things are
+- `src/sim/cr/text.ts` reads card text into steps. A card is only playable when every sentence was understood.
+- `src/sim/cr/engine.ts` the rules (Comprehensive Rules 1.8, `rules/rules-1.8.txt`). `ai.ts` the bot. `decks.ts` practice decks.
+- `src/sim/cr/tags.json` card tags (Arena, Ancient, Beast, Dragon) from the official card list. `hold.json` cards kept out.
+- `tools/cookierun/icons.json` + `icons.py`: On Play / Activate / Once Per Turn / Your Turn / Blocker icons of older cards, read from the official list. `fixes.json`: full corrected texts. Both are applied by `build.py` and were applied to `src/cookierun.json`.
+- Tests: `npx tsx tools/cookierun/rules-test.ts` (rule checks), `soak.ts 1200` (random matches), `coverage.ts 60` (what is not taught and why), `ladder.ts normal beginner 60`.
+- Rulings: `rules/cookierift-rulings.md` (CookieRift patch notes + judge material digest), `rules/official-faq.md` (181 official Q&A).
+- Official data: cookierunbraverse.com is only reachable through the built-in browser on Jeff's Mac. `/data/json/cardList_en.json` (fields card_skill_text, card_attack_text, card_flip, card_keyword, card_is_extra; icons {ap}=On Play {mob}=Activate {t1}=Once Per Turn {mt}=Your Turn {bl}=Blocker {mou}=Equip {da}=damage {sk}=skill name) and `/data/json/faq_en.json`. Output over 50,000 characters is cut, so pull small pieces.
+
+## Rulings from Jeff (2026-12-06)
+- +1 HP goes on top of the HP pile. A FLIP +1 HP on the last HP card keeps the Cookie in play.
+- A rested Cookie can use Blocker unless the cost says rest this Cookie.
+- Refresh: the player chooses the Cookie. Damage to several Cookies: the effect's player chooses the order.
+- "During this turn, if X happened" looks back at the turn so far.
+- Captain Ice Cookie: the reduction works once per turn.
+- Soul Jam: Light of Abundance +2 HP is a one-time gain. Light of Resolution only stops effects that place the Cookie in the trash; it can still faint.
+- Tags are printed in the lower left corner of the card.
+
+## Not built yet
+Equip, Awaken, "when ..." triggers (turn end, attacks, faints of other Cookies), reveal/view hidden cards, "select 1 of the following", cost reductions, opponent-turn restrictions, online play, replays, tutorial, animations.

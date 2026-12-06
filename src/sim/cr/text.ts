@@ -79,7 +79,11 @@ export type Step =
   | { k: 'oppRandomDiscard'; n: number }
   | { k: 'if'; c: Cond; steps: Step[] }
   | { k: 'opt'; costs: Cost[]; steps: Step[] }
-export type Ability = { costs: Cost[]; steps: Step[]; once?: boolean; yourTurn?: boolean; text: string }
+export type Ability = {
+  costs: Cost[]; steps: Step[]; once?: boolean; yourTurn?: boolean; text: string
+  /** "You can": the player may decline. */ may?: boolean
+  /** Only when the Cookie was played from this place. */ from?: 'trash' | 'support' | 'brk'
+}
 export type Attack = { costs: Cost[]; name: string; dmg: number; then: Step[]; text: string }
 export type Static =
   | { k: 'atk'; n: number; c?: Cond; mult?: boolean; yourTurn?: boolean }
@@ -92,6 +96,8 @@ export type Compiled = {
   skills: Ability[]
   onPlay: Ability[]
   onFaint: Ability[]
+  /** "When your turn ends" effects of a Cookie or Stage in play (6-6-1-1). */
+  onTurnEnd: Ability[]
   flip: Ability | null
   blocker: Cost[] | null
   statics: Static[]
@@ -203,6 +209,8 @@ function cond(src: string): Cond {
   if ((m = /^the attacked Cookie is LV\.(\d+)$/.exec(s))) return { k: 'battleLv', n: N(m[1]) }
   if (/^your opponent's Cookie faints from this Cookie's attack$/.test(s)) return { k: 'killed' }
   const ZONE: Record<string, Zone> = { hand: 'hand', 'support area': 'support', trash: 'trash', 'break area': 'brk' }
+  if ((m = /^you have (\d+) cards? or (less|more) in your (hand|trash)$/.exec(s))) return { k: 'count', who: 'you', zone: ZONE[m[3]], f: {}, op: cmp(m[2]), n: N(m[1]) }
+  if ((m = /^your opponent has (\d+) cards? or (less|more) in their (hand|trash)$/.exec(s))) return { k: 'count', who: 'opp', zone: ZONE[m[3]], f: {}, op: cmp(m[2]), n: N(m[1]) }
   if ((m = /^your( opponent's)? (hand|support area|trash) contains (\d+)(?: or (more|less))? cards?(?: or (more|less))?$/.exec(s)) && (m[4] || m[5])) return { k: 'count', who: m[1] ? 'opp' : 'you', zone: ZONE[m[2]], f: {}, op: cmp(m[4] || m[5]), n: N(m[3]) }
   if ((m = /^there are (\d+) cards in your( opponent's)? (hand|support area|trash)$/.exec(s))) return { k: 'count', who: m[2] ? 'opp' : 'you', zone: ZONE[m[3]], f: {}, op: '=', n: N(m[1]) }
   if ((m = /^there are (\d+) (?:or (more|less) )?(.*?)(?: or (more|less))? in your( opponent's)? (hand|support area|trash|break area)$/.exec(s)) && (m[2] || m[4]) && m[3].trim() !== 'cards' && m[3].trim() !== 'card') return { k: 'count', who: m[5] ? 'opp' : 'you', zone: ZONE[m[6]], f: cardFilter(m[3]), op: cmp(m[2] || m[4]), n: N(m[1]) }
@@ -336,7 +344,7 @@ function steps(src: string, attack: boolean): Step[] {
 const TAG = /^\[(Activate|Once Per Turn|On Play|Your Turn|Blocker|EXTRA|Special Play|Awaken|Equip|Skill)\]\s*/
 
 export function compile(type: string, text: string): Compiled {
-  const c: Compiled = { ok: true, why: [], attacks: [], skills: [], onPlay: [], onFaint: [], flip: null, blocker: null, statics: [], play: null, special: null, extra: null }
+  const c: Compiled = { ok: true, why: [], attacks: [], skills: [], onPlay: [], onFaint: [], onTurnEnd: [], flip: null, blocker: null, statics: [], play: null, special: null, extra: null }
   const cookie = type === 'Cookie' || type === 'FLIP' || type === 'Extra'
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
   let first = true
@@ -375,6 +383,21 @@ export function compile(type: string, text: string): Compiled {
       }
       // Newer cards print a title above an effect ("Pterosaur Flight"). It has no meaning in play.
       if (cookie && !tags.size && !/[<[\d]/.test(s) && (!/\.$/.test(s) || /\.\.\.$/.test(s)) && s.length <= 48) continue
+      // Effects that wait for a moment: the end of your turn, being played from somewhere, fainting under a condition.
+      const when = /^When your turn ends, (.*)$/.exec(s) || /^When this Cookie is played from (?:the |your )?(trash|support area|break area), (.*)$/.exec(s) || /^When this Cookie faints and (.*?), (.*)$/.exec(s)
+      if (when && !tags.size && (type !== 'Stage' || !first)) {
+        let rest = when[when.length - 1]
+        const wc: Cost[] = []
+        while ((m = /^<([^>]+)>\s*/.exec(rest))) { wc.push(cost(m[1])); rest = rest.slice(m[0].length) }
+        const may = /^you can /i.test(rest)
+        if (may) rest = rest.replace(/^you can /i, '')
+        rest = rest[0].toUpperCase() + rest.slice(1)
+        const made: Ability = { costs: wc, steps: steps(rest, false), may, text: line }
+        if (/^When your turn ends/.test(s)) c.onTurnEnd.push(made)
+        else if (/^When this Cookie is played/.test(s)) { if (!cookie) miss(s); c.onPlay.push({ ...made, from: when[1] === 'trash' ? 'trash' : when[1] === 'support area' ? 'support' : 'brk' }) }
+        else { if (!cookie) miss(s); c.onFaint.push({ ...made, steps: [{ k: 'if', c: cond(when[1]), steps: made.steps }] }) }
+        continue
+      }
       const costs: Cost[] = []
       while ((m = /^<([^>]+)>\s*/.exec(s))) { costs.push(cost(m[1])); s = s.slice(m[0].length) }
       const ab = (): Ability => ({ costs, steps: steps(s, false), once: tags.has('Once Per Turn'), yourTurn: tags.has('Your Turn'), text: line })
