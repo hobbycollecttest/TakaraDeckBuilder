@@ -604,5 +604,16 @@ for (const [lose, gain, what, ff] of [[1, 1, 'the waiting Trap happens when the 
   }
   check(armed && m.P(0).hand.length - hand === gain - (lose && m.cookies(0).length ? 1 : 0), what)
 }
+// Batch 12.
+eff('one effect or the other by trash size: small trash', 'Apply the effect below based on the number of cards in your trash.¶14 cards or less: Place 5 cards from the top of your deck into your trash.¶15 cards or more: Place 3 cards from the top of your opponent\'s deck into your opponent\'s trash.', (m) => m.P(0).trash.length === 5 && m.P(1).trash.length === 0)
+eff('reveal the top card and act on its type', "Reveal 1 card from the top of your deck and apply the effect below based on that card's type.¶Cookie: During this turn, all of your opponent's Cookies deal -1 attack damage.¶Non-Cookie: Draw up to 1 card from your deck.", (m) => m.P(0).hand.length === 5 && m.P(0).deck.length === 49 && m.damage(m.cookies(1)[0].uid, 0, m.cookies(0)[0].uid) === 0)
+eff('"was among the placed cards"', 'Place up to 3 cards from the top of your deck into the trash. If a [R] Cookie was among the placed cards, draw 1 card from your deck.', (m) => m.P(0).trash.length === 3 && m.P(0).hand.length === 6)
+eff('"up to" lets you place none', 'Place up to 3 cards from the top of your deck into the trash. If a [R] Cookie was among the placed cards, draw 1 card from your deck.', (m) => m.P(0).trash.length === 0 && m.P(0).hand.length === 5, undefined, last)
+eff('discard any number, draw that many', 'Discard any number of [R] cards from your hand. Then, draw as many cards from your deck as you discarded.', (m) => m.P(0).hand.length === 5 && m.P(0).trash.length === 5)
+eff('two break area Cookies within a level total', 'Select 2 Cookies in your break area with a total LV. sum of 3 or lower. Return those Cookies to your hand.', (m) => m.P(0).hand.length === 7 && m.breakLv(0) === 0, (m) => { const P = m.P(0); P.brk.push(P.deck.shift()!, P.deck.shift()!) })
+eff('only one Cookie there: nothing happens', 'Select 2 Cookies in your break area with a total LV. sum of 3 or lower. Return those Cookies to your hand.', (m) => m.P(0).hand.length === 5 && m.breakLv(0) === 1, (m) => { const P = m.P(0); P.brk.push(P.deck.shift()!) })
+eff('bottom card: a Cookie goes to the top of the deck', 'Reveal up to 1 card from the bottom of your deck. If that card is a Cookie, place that card on the top of your deck. If it is non-Cookie card, add that card to your hand.', (m) => m.P(0).hand.length === 5 && m.P(0).deck.length === 49)
+eff('look at the top cards and play a Cookie', 'View 5 cards from the top of your deck and play up to 1 [R] Cookie. Then, place the remaining cards in the trash.', (m) => m.cookies(0).length === 2 && m.P(0).trash.length === 4)
+cst('a different card number than the Cookie that paid', '<Place 1 [R] Cookie from your battle area into your break area.> Play up to 1 LV.1 Cookie with a different card number than the Cookie placed in your break area.', (m) => m.cookies(0).length === 1 && m.breakLv(0) === 1, (m) => { const P = m.P(0); P.battle[1] = { uid: P.deck.shift()!, rested: false, hp: [{ uid: P.deck.shift()!, up: false }], once: [] } })
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)
