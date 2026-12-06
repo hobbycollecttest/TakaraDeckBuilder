@@ -1,0 +1,474 @@
+// FROZEN copy of src/sim/cr/ai.ts as published on 2026-12-06 18:33 (after the first training, before the lessons from Jeff's recorded games). Only used as an opponent to measure against.
+// The CookieRun computer players. Built like the HORO-BEAT ones:
+// Beginner, Easy and Normal play by habits (rules of thumb, below). Hard and Expert think ahead:
+// they imagine the cards they cannot see, play sample games with the Normal habits for each choice,
+// and pick the choice that wins most (src/sim/search.ts, shared by all games).
+import { Match, isCookie, type Opt, type Side } from '../../src/sim/cr/engine.js'
+import type { Cost, Step } from '../../src/sim/cr/text.js'
+import { EFFORT, LEVELS, searchChoice, shuffleSlots, type Effort, type Level, type SearchGame } from '../../src/sim/search.js'
+export { EFFORT, LEVELS, type Level }
+
+const other = (p: Side) => (1 - p) as Side
+/** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 0, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, brk: 60, deckOut: 150, then: 0.5 }
+const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
+
+/** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
+function keep(m: Match, p: Side, uid: number): number {
+  const d = m.def(uid)
+  const P = m.P(p)
+  const cookies = P.hand.filter((u) => isCookie(m.def(u))).length
+  const copies = P.hand.filter((u) => m.def(u).name === d.name).length
+  let v = 0
+  if (isCookie(d)) v = cookies <= 2 ? 9 : 5 - d.lv * 0.5 + (d.type === 'FLIP' ? -1 : 0)
+  else if (d.type === 'Trap') v = W.trapKeep
+  else if (d.type === 'Item') v = 3.5
+  // The Stage of a deck that plays Cookies out of the support area is the piece everything turns on: it is never given up.
+  else v = P.stage ? 1 : playsFromSupport(m, p) && /"from":"support"|playShown/.test(JSON.stringify(m.rl(uid).skills)) ? 20 : W.stageKeep
+  // Cards of a color the support area cannot pay for yet are the first to become support themselves.
+  const mine = P.support.filter((s) => m.def(s.uid).color === d.color).length
+  if (!isCookie(d) && mine === 0) v -= 1
+  return v - (copies - 1) * 0.6
+}
+
+/** A rough worth of what an effect does, in the same units as an attack (one damage is about 8). */
+function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): number {
+  const o = other(p)
+  let v = 0
+  // A boost to attack damage only matters if a Cookie can still attack with it after this is paid for.
+  const left = m.active(p).length - spend
+  const canStillAttack = m.s.turn > 1 && m.cookies(p).some((c) => !c.rested && m.rl(c.uid).attacks.some((at) => at.costs.reduce((n, c2) => n + (c2.k === 'energy' ? c2.c.length : 0), 0) <= left))
+  // "That Cookie" is worth nothing when there was nobody to select.
+  let none = false
+  // Count the deck: an effect that takes its last card forces a Refresh.
+  const out = (n: number) => deckRisk(m, p, n) * W.deckOut
+  for (const st of steps) {
+    if (st.k === 'select') { none = !m.targets(st.sel, { p, self, sel: [] }).length; continue }
+    if (none && 't' in st && st.t === 'that') continue
+    switch (st.k) {
+      case 'dmg': v += m.cookies(o).length ? st.n * 9 : 0; break
+      case 'heal': v += st.n * 5; break
+      case 'atk': v += st.n > 0 ? (canStillAttack ? st.n * 7 : -3) : -st.n * 5; break
+      case 'def': v += st.n * 4; break
+      case 'draw': v += st.n * 4 - (st.upto ? 0 : out(st.n)); break
+      case 'mill': v += -(st.upto ? 0 : out(st.n)); break
+      case 'hpTrash': v += st.n * 8; break
+      case 'trashStage': v += m.P(o).stage ? 6 : -3; break
+      case 'bounce': case 'faint': case 'trash': v += st.t === 'this' ? -12 : 10; break
+      case 'oppDiscard': v += st.n * 4; break
+      case 'oppRestSupport': v += st.n * 3; break
+      case 'activeSupport': v += st.n * 3; break
+      case 'deckToSupport': v += st.n * 5 - out(st.n); break
+      case 'handToSupport': v += st.n * 5; break
+      case 'recover': v += st.n * 5; break
+      case 'revive': {
+        // Only worth something with a free place in the battle area and a Cookie to bring.
+        const P = m.P(p)
+        const pool = st.from === 'support' ? P.support.map((x) => x.uid) : st.from === 'trash' ? P.trash : st.from === 'brk' ? P.brk : P.hand
+        v += m.cookies(p).length < 2 && pool.some((u) => m.fits(u, st.f)) ? 8 : 0
+        break
+      }
+      case 'freeze': v += 6; break
+      case 'scry': v += 1; break
+      case 'hpArrange': v += 0.5; break
+      case 'supportKeep': v += 0; break
+      case 'supportToHp': v += 3; break
+      case 'restSupport': v += 0; break
+      case 'oppTrashToBreak': v += 6; break
+      case 'ward': v += 4; break
+      case 'handToHp': v += 2; break
+      case 'hpToDeck': v += st.n * 6; break
+      case 'oppSupportFreeze': v += 3; break
+      case 'splitDmg': v += (st.a + st.b) * 6; break
+      case 'noFlip': v += 1; break
+      case 'eitherMill': v += 1; break
+      case 'oppBrkToTrash': v -= 4; break
+      case 'defFx': v += 2; break
+      case 'capAtk': v += 3; break
+      case 'noHeal': v += 2; break
+      case 'atTurnEnd': v += worth(m, p, st.steps, spend, self) * 0.8; break
+      case 'oppHandToBottom': v += st.n * 4; break
+      case 'oppSupportSelfTrash': v += st.n * 7; break
+      case 'handToDeckAll': v -= 6; break
+      case 'peekHand': v += 0.5; break
+      case 'recycleBoth': v += 1; break
+      case 'hpSteal': v += st.n * 9; break
+      case 'handSteal': v += st.n * 6; break
+      case 'shownToBreak': v -= 6; break
+      case 'shownFlip': v += 3; break
+      case 'hpMove': v += 1; break
+      case 'handToBreak': v -= 8; break
+      case 'ownTrashToBreak': v -= 3; break
+      case 'oppDraw': v -= st.n * 4; break
+      case 'selectEach': break
+      case 'peekHp': v += 0.3; break
+      case 'noAttack': v += 6; break
+      case 'cookieOrStage': v += 10; break
+      case 'hpToSupport': v += 2; break
+      case 'noOnPlay': v += 1; break
+      case 'stageToBottom': v -= 3; break
+      case 'massMove': v += 4; break
+      case 'afterBattle': v += worth(m, p, st.steps, spend, self) * 0.5; break
+      case 'atkUntilMyNext': v += st.n * 3; break
+      case 'attackPrice': v += 5; break
+      case 'costAnyTurn': v += 1; break
+      case 'deckSplit': v += st.n * 4; break
+      case 'playShown': v += 6; break
+      case 'branch': v += Math.max(worth(m, p, st.a, spend, self), worth(m, p, st.b, spend, self)) * 0.7; break
+      case 'revealBranch': v += 3; break
+      case 'discardAny': break
+      case 'brkPick': v += 5; break
+      case 'bottomSort': v += 2; break
+      case 'stageToTrash': v -= 4; break
+      case 'selfTrashToBreak': v -= 3; break
+      case 'payEither': v -= 5; break
+      case 'sumPick': v += 3; break
+      case 'onPlaySwap': v += 1; break
+      case 'unequip': v += 5; break
+      case 'selectLvAbove': break
+      case 'win': v += 1000; break
+      case 'noop': break
+      case 'setLv': v += 0.5; break
+      case 'skillPrice': v += 3; break
+      case 'extraAtkFx': v += 5; break
+      case 'extraUse': v += 4; break
+      case 'extraPlay': v += 30; break
+      case 'revealBottom': v += 3 + worth(m, p, st.steps, spend, self) * 0.4; break
+      case 'oppSupport': v += st.n * (st.act === 'trash' ? 7 : 3); break
+      case 'recycle': v += 2; break
+      case 'cost': v += st.n < 0 ? 4 : 4; break
+      case 'redirect': v += 6; break
+      case 'topOrBottom': v -= 8; break
+      case 'toBreak': v += st.t === 'that' ? 14 : -20; break
+      case 'toDeckTop': v -= 10; break
+      case 'supportOut': v -= st.to === 'hand' ? 4 : 9; break
+      case 'oppRandomDiscard': case 'oppMill': v += st.n * 3; break
+      case 'equip': v += 10; break
+      case 'ban': v += 3; break
+      case 'reveal': v += worth(m, p, st.steps, spend, self) * 0.3; break
+      case 'dig': v += st.take * 4; break
+      case 'reorderTop': v += 1; break
+      case 'choose': v += Math.max(...st.options.map((o) => worth(m, p, o, spend, self))); break
+      case 'drawTo': v += Math.max(0, st.n - m.P(p).hand.length) * 4; break
+      case 'brkToTrash': v += 12; break
+      case 'hpToHand': v += 2; break
+      case 'toDeckBottom': case 'toSupport': v += st.t === 'this' ? -10 : 8; break
+      case 'selfToSupport': v += 5; break
+      case 'if': if (m.holds(st.c, { p, self: -1, sel: [] })) { if (st.steps[0]?.k === 'select') none = !m.targets(st.steps[0].sel, { p, self, sel: [] }).length; else v += worth(m, p, st.steps, spend, self) } else if (st.steps[0]?.k === 'select') none = true; break
+      case 'opt': v += Math.max(0, worth(m, p, st.steps, spend, self) - price(st.costs, m, p, self)); break
+      default: break
+    }
+  }
+  return v
+}
+/** What paying a cost gives up. Energy is cheap (it comes back next turn); cards and HP are not. */
+function price(costs: Cost[], m?: Match, p?: Side, self = -1): number {
+  let v = 0
+  // Putting my own Cookie in the break area is paid for in levels: cheap early, the whole game at LV.10.
+  const brk = (lv: number) => (m && p != null ? (m.breakLv(p) + lv >= 10 ? 1000 : stake(m, p, lv) * W.brk) : 14)
+  for (const c of costs) {
+    switch (c.k) {
+      case 'energy': v += c.c.length * 1.5; break
+      case 'either': v += 3; break
+      case 'discard': v += c.n * 4; break
+      case 'trashSupport': v += c.n * 12; break
+      case 'bounceSupport': v += c.n * W.bounce; break
+      case 'hpTop': case 'hpTopAny': v += c.n * 7; break
+      case 'brkThisToTrash': v -= 6; break
+      case 'recycle': v += 2; break
+      case 'hpTopToHand': v += 1; break
+      case 'restSupport': break
+      case 'restThis': v += 6; break
+      case 'handToBreak': { const lvs = m && p != null ? m.P(p).hand.filter((u) => u !== self && m.fits(u, c.f)).map((u) => m.def(u).lv).sort((a, b) => a - b).slice(0, c.n) : []; v += 4 * c.n + (lvs.length ? lvs.reduce((a, l) => a + brk(l), 0) : 14); break }
+      case 'mill': v += c.n * 2; break
+      case 'discardAll': v += 14; break
+      case 'ownCookie': { const lvs = m && p != null ? m.cookies(p).filter((k) => (!c.other || k.uid !== self) && m.fits(k.uid, c.f)).map((k) => m.def(k.uid).lv) : []; v += c.to === 'hand' ? 8 : c.to === 'trash' || c.to === 'bottom' ? 12 : 8 + (lvs.length ? brk(Math.min(...lvs)) : 20); break }
+      case 'faintThis': case 'thisToBreak': v += 10 + (m && self >= 0 ? brk(m.def(self).lv) : 12); break
+      default: v += 14
+    }
+  }
+  return v
+}
+const energy = (costs: Cost[]) => costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 0), 0)
+
+/** Does this player's deck play Cookies out of the support area (Arena Green)? Then which cards go there, and which are rested, matters more. */
+const fromSupportDeck = new WeakMap<object, [boolean, boolean]>()
+function playsFromSupport(m: Match, p: Side): boolean {
+  let v = fromSupportDeck.get(m.setup)
+  if (!v) { const has = (q: Side) => m.s.cards.some((id, uid) => m.own(uid) === q && /"k":"playShown"|"from":"support"/.test(JSON.stringify(m.rl(uid)))); v = [has(0), has(1)]; fromSupportDeck.set(m.setup, v) }
+  return v[p]
+}
+/** A Cookie that does something extra when it is played from the support area. */
+const supportStar = (m: Match, uid: number) => isCookie(m.def(uid)) && m.rl(uid).onPlay.some((ab) => ab.from === 'support')
+/** My Stage can bring a Cookie out of the support area, and one is waiting there. Then a place in the battle area is worth keeping free for it. */
+function engineReady(m: Match, p: Side, now: boolean): boolean {
+  const P = m.P(p)
+  if (!P.stage || (now && P.stage.rested)) return false
+  return m.rl(P.stage.uid).skills.some((ab) => ab.steps.some((st) => st.k === 'revive' && st.from === 'support' && P.support.some((v) => m.fits(v.uid, st.f))))
+}
+/** A Cookie whose On Play effect moves one of my other Cookies out of the battle area into the support area. */
+const tucks = (m: Match, uid: number) => m.rl(uid).onPlay.some((ab) => !ab.from && ab.steps.some((st, i) => st.k === 'toSupport' && st.t === 'that' && ab.steps[i - 1]?.k === 'select' && (ab.steps[i - 1] as Extract<Step, { k: 'select' }>).sel.who === 'you'))
+/** How much attack damage a Trap or effect takes off the attacker, as far as its text can be read ahead. */
+function cut(m: Match, p: Side, steps: Step[]): number {
+  let n = 0
+  for (const st of steps) {
+    if (st.k === 'atk' && st.n < 0) n -= st.n
+    else if (st.k === 'if') { if (m.holds(st.c, { p, self: -1, sel: [] })) n += cut(m, p, st.steps) }
+    else if (st.k === 'opt') { if (m.canPay(st.costs, { p, self: -1, sel: [] })) n += cut(m, p, st.steps) }
+  }
+  return n
+}
+/** The damage each of a player's Cookies could do to one target with one attack each, biggest first, within the energy they have. `ready` counts every Cookie and every support card as active (their next turn). */
+function hits(m: Match, by: Side, target: number, ready: boolean, skip = -1): number[] {
+  const P = m.P(by)
+  let left = ready ? P.support.length + 1 : m.active(by).length
+  const best = m.cookies(by).filter((c) => c.uid !== skip && (ready || !c.rested)).map((c) => {
+    let top = { d: 0, e: 0 }
+    m.rl(c.uid).attacks.forEach((at, a) => { const e = energy(m.atkCosts(by, c.uid, a)); const d = m.damage(c.uid, a, target); if (d > top.d || (d === top.d && e < top.e)) top = { d, e } })
+    return top
+  }).sort((x, y) => y.d - x.d)
+  const out: number[] = []
+  for (const b of best) if (b.d > 0 && b.e <= left) { left -= b.e; out.push(b.d) }
+  return out
+}
+/** What taking `n` cards off my deck risks, from 0 to 1: nothing while cards are left over, otherwise the Refresh that follows (a Cookie from the trash goes to the break area; with none there, the game is lost). */
+function deckRisk(m: Match, p: Side, n: number): number {
+  const P = m.P(p)
+  if (n < P.deck.length) return 0
+  if (m.cookies(p).some((k) => m.rl(k.uid).statics.some((st) => st.k === 'freeRefresh'))) return 0
+  const lvs = P.trash.filter((u) => isCookie(m.def(u)) && m.def(u).lv >= 1).map((u) => m.def(u).lv)
+  if (!lvs.length) return 1
+  return stake(m, p, Math.min(...lvs))
+}
+/** What it would cost me if this Cookie of mine fainted: everything if it takes my break area to LV.10, otherwise its share of the way there. */
+function stake(m: Match, p: Side, lv: number): number {
+  const b = m.breakLv(p)
+  return b + lv >= 10 ? 1 : (lv / (10 - b)) * 0.45
+}
+/** How likely one of my Cookies (on the table or about to be played) is to faint before my next turn, from 0 to 1. */
+function danger(m: Match, p: Side, uid: number, hp: number): number {
+  const o = other(p)
+  // In the opponent's own turn only their Cookies that are still active can attack; otherwise they all get a turn.
+  const h = hits(m, o, uid, m.s.active !== o)
+  const one = h[0] || 0
+  const all = h.reduce((a, b) => a + b, 0)
+  // Traps and FLIPs save a Cookie now and then; effects reach a Cookie that attacks cannot.
+  if (one >= hp) return 0.8
+  if (all >= hp) return 0.55
+  if (all + 2 >= hp) return 0.2
+  return 0.06
+}
+
+/** The Normal player's score for one option. The highest score is played. */
+function score(m: Match, x: Opt, i: number): number {
+  const r = m.req!
+  const p = r.p
+  const P = m.P(p)
+  const o = other(p)
+  switch (r.kind) {
+    case 'mulligan': return x.t === 'keep' ? 1 : P.hand.filter((u) => isCookie(m.def(u))).length <= 1 ? 2 : 0
+    case 'start': { const d = m.def(x.uid!); return d.hp * 2 - d.lv * W.startLv }
+    case 'support': {
+      if (x.t === 'none') return P.support.length >= W.supMax ? 6 : 0
+      // The first color placed should be the color the Cookies in hand attack with.
+      const d = m.def(x.uid!)
+      const wanted = P.hand.filter((u) => isCookie(m.def(u)) && m.def(u).color === d.color).length
+      // In a deck that plays Cookies out of the support area, the Cookies that do something when played from there belong in it.
+      return 10 - keep(m, p, x.uid!) + (P.support.length < 3 ? wanted * 0.5 : 0) + (playsFromSupport(m, p) && supportStar(m, x.uid!) ? W.supFrom : 0)
+    }
+    case 'main': {
+      if (x.t === 'end') return 0
+      if (x.t === 'play') {
+        // A Cookie that moves another of my Cookies to the support area when it is played (Moon Rabbit Cookie) comes after that Cookie has attacked.
+        if (tucks(m, x.uid!)) {
+          if (W.tuckLate && r.opts.some((y) => y.t === 'attack')) return 8
+          // It earns its place when it can pay and one of my Cookies has already attacked: that Cookie goes to the support area, safe and ready to be brought back.
+          const ab = m.rl(x.uid!).onPlay.find((q) => !q.from)!
+          const paid = m.active(p).length >= energy(ab.costs)
+          const tired = m.cookies(p).some((c) => c.rested && m.def(c.uid).lv <= 2)
+          if (W.engine && playsFromSupport(m, p)) return paid && tired ? 30 : m.cookies(p).length ? 1 : 500
+        }
+        // With the Stage ready to bring a Cookie out of the support area, the free place is kept for that Cookie; one from hand only comes in if the place is still free at the end.
+        if (W.engine && m.cookies(p).length >= 1 && engineReady(m, p, false)) return P.stage!.rested ? -1 : 2
+        const d = m.def(x.uid!)
+        const risk = danger(m, p, x.uid!, d.hp) * stake(m, p, d.lv)
+        // With no Cookie at all there is no choice; otherwise a Cookie that would likely hand over the game stays in hand.
+        return (m.cookies(p).length ? W.playBase : 500) + d.hp * 2 - d.lv - risk * W.riskPlay - (m.cookies(p).length ? deckRisk(m, p, d.hp) * W.deckOut : 0)
+      }
+      if (x.t === 'extra') return 70
+      if (x.t === 'awaken') return 75
+      if (x.t === 'brkPlay') return 65
+      if (x.t === 'brkSwap') return 4
+      if (x.t === 'stage') return P.stage ? -5 : playsFromSupport(m, p) ? 80 : 40
+      if (x.t === 'item' || x.t === 'skill') {
+        const ab = x.t === 'item' ? m.rl(x.uid!).play! : m.rl(x.uid!).skills[x.a!]
+        const v = worth(m, p, ab.steps, energy(ab.costs), x.uid!) * W.fx - price(ab.costs, m, p, x.uid!)
+        if (v <= 0) return -5
+        // Boosts go before the attack they help; everything else waits until the attacks are done, so it never takes their energy.
+        // An effect that brings a Cookie into the battle area also goes first: that Cookie can still attack this turn.
+        // An effect that brings a Cookie into the battle area: after the Cookies already there have attacked (the new one may move them out), and before the turn ends, so it can still attack.
+        const brings = W.bringFirst && JSON.stringify(ab.steps).match(/"k":"(revive|playShown|extraPlay)"/) && m.cookies(p).length < 2
+        if (brings) return 9 + Math.min(v, 6)
+        return ab.steps.some((st) => st.k === 'atk' && st.n > 0) ? 45 + v : 3 + Math.min(v, 6)
+      }
+      if (x.t === 'attack') {
+        const t = m.find(x.target!)!
+        const dmg = m.damage(x.uid!, x.a!, x.target!)
+        if (dmg <= 0) return -10
+        const lv = m.def(x.target!).lv
+        const kills = dmg >= t.c.hp.length
+        // A faint is worth its level; a faint that ends the game is worth everything.
+        // What the attack does afterwards counts too, above all when it would empty my own deck.
+        const then = m.rl(x.uid!).attacks[x.a!].then
+        const after = then.length ? worth(m, p, then, energy(m.atkCosts(p, x.uid!, x.a!)), x.uid!) : 0
+        const extra = after < -20 ? after : after * W.then
+        if (kills) return (m.breakLv(o) + lv >= 10 ? 1000 : 100) + lv * W.lvKill - costOf(m, x.uid!, x.a!) + (m.breakLv(o) + lv >= 10 ? 0 : extra)
+        // Two attacks on the same Cookie: damage that my other Cookies can finish this turn is worth part of the faint.
+        const rest = hits(m, p, x.target!, false, x.uid!).reduce((a, b) => a + b, 0)
+        const finish = dmg + rest >= t.c.hp.length ? ((m.breakLv(o) + lv >= 10 ? 300 : 60) + lv * W.lvKill) * W.focus : 0
+        // All out, or keep energy for a Trap? An attack that only chips away is worth less when it would leave a Trap in hand unpayable while one of my Cookies is in real danger.
+        let hold = 0
+        if (W.endHold) {
+          const after = m.active(p).length - energy(m.atkCosts(p, x.uid!, x.a!))
+          const traps = P.hand.filter((u) => m.def(u).type === 'Trap').map((u) => energy(m.playCosts(p, u)))
+          if (traps.length && Math.min(...traps) > after && Math.min(...traps) <= m.active(p).length) hold = Math.max(0, ...m.cookies(p).map((c) => danger(m, p, c.uid, c.hp.length) * stake(m, p, m.def(c.uid).lv))) * W.endHold * 40
+        }
+        return 10 + dmg * W.dmg - t.c.hp.length - costOf(m, x.uid!, x.a!) * W.atkCost + finish - hold + extra
+      }
+      return 1
+    }
+    case 'trap': {
+      const f = m.fight!
+      const t = m.find(f.target)
+      if (!t) return x.t === 'none' ? 1 : 0
+      const att = m.find(f.att)!
+      const dmg = Math.max(...m.rl(f.att).attacks.map((_, a) => (att ? m.damage(f.att, a, f.target) : 0)))
+      const dies = dmg >= t.c.hp.length
+      if (x.t === 'none') return 10
+      if (x.t === 'react') { const ab = m.rl(x.uid!).onAttacked[x.a!]; const v = worth(m, p, ab.steps, energy(ab.costs), x.uid!) - price(ab.costs, m, p, x.uid!); return dies ? 22 + v : v > 3 ? 11 : 0 }
+      if (x.t === 'block') { const b = m.find(x.uid!)!; return dies && b.c.hp.length > dmg ? 30 + m.def(f.target).lv * 5 : 0 }
+      // A Trap that takes damage off: worth it when it saves the Cookie, or for the HP cards it keeps. The energy is free in the opponent's turn.
+      const off = Math.min(dmg, cut(m, p, m.rl(x.uid!).play?.steps ?? []))
+      if (dies) return off > 0 && dmg - off >= t.c.hp.length ? 3 : W.trapDies + m.def(f.target).lv * 5
+      return 4 + off * W.trapSave
+    }
+    case 'flip': { if (x.t !== 'yes') return 0; const fl = m.rl(x.uid!).flip!; if (!fl.costs.length) return 5; if (P.hand.length <= 1 && fl.costs.some((c) => c.k === 'discard')) return -1; return worth(m, p, fl.steps, 0, x.uid!) - price(fl.costs, m, p, x.uid!) * W.flipCost + 0.5 }
+    case 'optional': { const of = m.offer; return x.t === 'yes' ? (of ? worth(m, p, of.steps, energy(of.costs), x.uid ?? -1) - price(of.costs, m, p, x.uid ?? -1) : 5) : 0 }
+    case 'mode': return m.modes?.[i] ? worth(m, p, m.modes[i], 0) : -i
+    case 'draw': {
+      // Count the deck: taking its last card means a Refresh, and a Refresh puts a Cookie from the trash in the break area.
+      const n = r.opts.length - 1 - i
+      const mine = /your deck/.test(r.text) && !/opponent's deck/.test(r.text)
+      if (mine && n > 0 && n >= P.deck.length) {
+        if (m.cookies(p).some((k) => m.rl(k.uid).statics.some((st) => st.k === 'freeRefresh'))) return -i
+        const lvs = P.trash.filter((u) => isCookie(m.def(u)) && m.def(u).lv >= 1).map((u) => m.def(u).lv)
+        if (!lvs.length || m.breakLv(p) + Math.min(...lvs) >= 10) return -100 - n
+        return -i - (stake(m, p, Math.min(...lvs)) * W.refresh)
+      }
+      return -i
+    }
+    case 'replace': {
+      // A Cookie in the battle area can attack, and takes hits that would otherwise all land on the other one. It is also one more Cookie that can faint.
+      if (x.t === 'none') return m.cookies(p).length ? (W.engine && engineReady(m, p, false) ? 12 : 0) : -1000
+      const d = m.def(x.uid!)
+      const risk = danger(m, p, x.uid!, d.hp) * stake(m, p, d.lv)
+      const hit = Math.max(0, ...m.rl(x.uid!).attacks.map((at) => at.dmg))
+      return 6 + hit * 2 + d.hp - risk * W.riskReplace - deckRisk(m, p, d.hp) * W.deckOut
+    }
+    case 'discard': {
+      if (x.uid == null) return 0
+      // A support card that has to go: one that is already rested, and not one that was put there to be played.
+      if (/break area/.test(r.text)) return 10 - m.def(x.uid).lv * 3 - (m.breakLv(p) + m.def(x.uid).lv >= 10 ? 100 : 0)
+      const sup = P.support.find((v) => v.uid === x.uid)
+      if (sup) return 5 + (sup.rested ? 3 : 0) - (supportStar(m, x.uid) ? 2 : 0) - m.def(x.uid).lv * 0.3 + (/hand/.test(r.text) && tucks(m, x.uid) ? 6 : 0)
+      return 10 - keep(m, p, x.uid)
+    }
+    case 'pay': {
+      // Rest first the cards that are about to leave the support area anyway (Cookies waiting there to be played), so the ones that stay keep their energy.
+      if (!playsFromSupport(m, p)) return -i * 0.01
+      return (x.uids ?? []).reduce((n, u) => n + (isCookie(m.def(u)) ? W.restLeave * (supportStar(m, u) ? 1.5 : 1) : 0), 0) - i * 0.01
+    }
+    case 'take': {
+      if (x.uid == null) return 0.2
+      const d = m.def(x.uid)
+      const t = r.text
+      const lvv = isCookie(d) || d.type === 'Extra' ? d.lv : 0
+      if (/opponent's break area to place in their trash|in your trash to place in your break area|takes its place in the break area/.test(t)) return 5 - lvv
+      if (/opponent's trash to place in their break area|from your break area in your trash/.test(t)) return 5 + lvv
+      if (/play up to 1 Cookie/.test(t)) return 4 + d.hp + lvv * W.takeLv + (supportStar(m, x.uid) && /support area/.test(t) ? 4 : 0) - danger(m, p, x.uid, d.hp) * stake(m, p, d.lv) * W.riskReplace
+      return 3 - i * 0.01
+    }
+    case 'target': {
+      if (x.t === 'none') return 0.5
+      const f = m.find(x.uid!)
+      if (!f) return 0
+      const lv = m.def(x.uid!).lv
+      // Moving my own Cookie off the table (to the support area, hand or deck): one that has already attacked, or one that is about to faint. Never one that still has its attack.
+      const nx = m.after
+      if (f.p === p && nx && (nx.k === 'toSupport' || nx.k === 'bounce' || nx.k === 'toDeckBottom' || nx.k === 'topOrBottom')) {
+        const canHit = !f.c.rested && m.s.active === p && m.s.turn > 1
+        return (canHit ? -2 : 6) + (m.def(x.uid!).hp - f.c.hp.length) * 1.5 + danger(m, p, x.uid!, f.c.hp.length) * stake(m, p, lv) * 20
+      }
+      // Harm goes to the Cookie closest to fainting, help to the one most worth saving.
+      return f.p === p ? 5 + lv * 2 - f.c.hp.length : 5 + lv * W.tgtLv - f.c.hp.length * W.tgtHp
+    }
+  }
+  return 0
+}
+
+export function habit(m: Match, level: Level, rnd: () => number): number {
+  const opts = m.req!.opts
+  if (opts.length <= 1) return 0
+  // Beginner plays at random half the time; Easy misjudges a little.
+  if (level === 'beginner' && rnd() < 0.5) return Math.floor(rnd() * opts.length)
+  const noise = level === 'beginner' ? 30 : level === 'easy' ? 12 : 0.01
+  let best = 0
+  let top = -Infinity
+  opts.forEach((x, i) => {
+    const v = score(m, x, i) + rnd() * noise
+    if (v > top) { top = v; best = i }
+  })
+  return best
+}
+
+export function searchGame(real: Match): SearchGame<Match> {
+  const me = real.req!.p
+  const shown = new Set<number>(real.req!.show ?? [])
+  return {
+    copy: () => Match.replay(real.setup, real.answers),
+    hide: (m, rnd) => {
+      m.rand = rnd
+      for (const side of [0, 1] as Side[]) {
+        const P = m.P(side)
+        const slots: { get: () => number; set: (u: number) => void }[] = []
+        const list = (arr: number[]) => arr.forEach((u, i) => { if (!shown.has(u)) slots.push({ get: () => arr[i], set: (v) => { arr[i] = v } }) })
+        list(P.deck)
+        // HP cards are face down for both players.
+        for (const c of P.battle) if (c) c.hp.forEach((h) => { if (!h.up) slots.push({ get: () => h.uid, set: (v) => { h.uid = v } }) })
+        if (side !== me) list(P.hand)
+        shuffleSlots(slots, rnd)
+      }
+    },
+    mine: (x) => !!x.req && x.req.p === me,
+    open: (m) => !!m.req,
+    options: (m) => m.req!.opts.length,
+    answer: (m, i) => m.answer(i),
+    habit: (m, rnd) => habit(m, 'normal', rnd),
+    result: (m) => {
+      if (m.s.winner != null) return m.s.winner === me ? 1 : 0
+      const diff = m.breakLv(other(me)) - m.breakLv(me)
+      return 0.5 + Math.max(-0.4, Math.min(0.4, diff * 0.05))
+    },
+  }
+}
+
+export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
+  const n = m.req!.opts.length
+  if (n <= 1) return 0
+  const fav = habit(m, level === 'hard' || level === 'expert' ? 'normal' : level, rnd)
+  const e = effort ?? EFFORT[level]
+  if (!e) return fav
+  // The hidden opening choices are not worth sample games. Which support cards to rest is settled by habit: sample games never showed a difference worth the time.
+  if (m.req!.kind === 'mulligan' || m.req!.kind === 'start' || m.req!.kind === 'pay') return fav
+  return searchChoice(searchGame(m), n, fav, e, rnd)
+}

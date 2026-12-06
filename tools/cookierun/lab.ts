@@ -1,19 +1,20 @@
 // CookieRun bot lab: one kind of player against another, on the test decks in tools/bot-lab/decks/cookierun.
 // Run: npx tsx tools/cookierun/lab.ts <A> <B> <games> [seed] [--decks=name,name]
-// A player is level[@old][:sims], for example  normal  normal@old  hard:24  expert@old:60
+// A player is level[@old|@prev][:sims], for example  normal  normal@old  hard:24  expert@prev:60  (@old: before any training, @prev: the bot published 2026-12-06 18:33)
 // Every pairing of decks is played from both seats, so decks and going first cancel out.
 import { readdirSync, readFileSync } from 'node:fs'
 import { Match } from '../../src/sim/cr/engine.js'
 import { cpuChoice, W } from '../../src/sim/cr/ai.js'
 for (const kv of process.argv.find((a) => a.startsWith('--w='))?.slice(4).split(',') ?? []) { const [k, v] = kv.split(':'); W[k] = Number(v) }
 import { cpuChoice as oldChoice } from './ai-2026-12-06.js'
+import { cpuChoice as prevChoice } from './ai-2026-12-06b.js'
 import { expandDeck } from '../../src/sim/cr/decks.js'
 import { rng, type Level } from '../../src/sim/search.js'
 const DIR = new URL('../bot-lab/decks/cookierun/', import.meta.url)
 const pickDecks = process.argv.find((a) => a.startsWith('--decks='))?.slice(8).split(',')
 export const DECKS = readdirSync(DIR).filter((f) => f.endsWith('.json')).map((f) => { const j = JSON.parse(readFileSync(new URL(f, DIR), 'utf8')); const e = expandDeck(j.cards); if (e.error) throw new Error(`${j.name}: ${e.error}`); return { name: j.name as string, ids: e.ids, extra: e.extra } }).filter((d) => !pickDecks || pickDecks.some((p) => d.name.toLowerCase().includes(p.toLowerCase())))
-type Who = { level: Level; old: boolean; sims: number }
-const who = (s: string): Who => { const [a, sims] = s.split(':'); const [level, old] = a.split('@'); return { level: level as Level, old: old === 'old', sims: Number(sims || (level === 'expert' ? 48 : 24)) } }
+type Who = { level: Level; old: boolean; prev?: boolean; sims: number }
+const who = (s: string): Who => { const [a, sims] = s.split(':'); const [level, old] = a.split('@'); return { level: level as Level, old: old === 'old', prev: old === 'prev', sims: Number(sims || (level === 'expert' ? 48 : 24)) } }
 export function play(A: Who, B: Who, d1: number, d2: number, seed: number, swap: boolean) {
   const a = DECKS[d1], b = DECKS[d2]
   // The new player chooses its own support cards to rest; the old one never did.
@@ -26,7 +27,7 @@ export function play(A: Who, B: Who, d1: number, d2: number, seed: number, swap:
   while (m.req && steps++ < 4000) {
     const w = (m.req.p === seatA) ? A : B
     const think = w.level === 'hard' || w.level === 'expert' ? { sims: w.sims, ms: 1e9, maxSteps: 400 } : undefined
-    m.answer((w.old ? oldChoice : cpuChoice)(m, w.level, rnd, think))
+    m.answer((w.old ? oldChoice : w.prev ? prevChoice : cpuChoice)(m, w.level, rnd, think))
   }
   return { win: m.s.winner == null ? null : m.s.winner === seatA, turns: m.s.turn, reason: m.s.reason }
 }

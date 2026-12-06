@@ -206,3 +206,29 @@ Kept (always on): the Stage of a deck that plays Cookies out of the support area
 
 Tried and switched off (`W.engine`, `W.supFrom`, both 0): keeping a place free for the Stage, putting the "played from the support area" Cookies in the support area first, playing Moon Rabbit Cookie only after an attack. With these on, Arena Green in bot hands went from about 50% to about 35% against the old bot (8,000 games a try, three tries). Reading the games: the deck's attacks cost 3 energy and it gets one support card a turn, so the bot sits with one Cookie and no attack for the first three turns, and it does not use its Traps well enough to live through that. The loop needs energy and Trap play planned together over several turns, which one-move rules of thumb do not do.
 Final check of what is kept: Normal new against old 62.5% of 10,000 games, Arena Green 51%.
+
+### First recorded games, 2026-12-06 19:00 (tools/cookierun/records/2026-12-06.json; study.ts and review.ts read them)
+
+Jeff beat Expert 4 times out of 4: one Arena Blue mirror and three Arena Green mirrors (the last two against the trained bot).
+What his Arena Green play has in common in all three games:
+- Exactly ONE Cookie on the table at the end of nearly every one of his turns (25 of 27 turn ends). The bot ended every one of its turns with two.
+- Stadium in the stage area by turn 1 to 3. The bot: turn 16, turn 10, never.
+- Green Tea Mousse Cookie is the first card into the support area.
+- The loop, once he has 5 or 6 energy: play Moon Rabbit Cookie (its On Play moves the damaged Cookie to the support area, active), attack with Moon Rabbit, use Stadium to bring Green Tea Mousse Cookie out of the support area (its On Play moves Moon Rabbit to the support area), attack with Green Tea Mousse (3, plus 1 by returning Moon Rabbit to hand). Two attacks a turn, and the turn ends with one Cookie at full HP: the damage the opponent did is wiped because a Cookie that goes to the support area and comes back gets fresh HP cards.
+- Traps on most of the opponent's attacks, FLIPs always.
+- The finisher is Choco Drizzle Cookie brought out of the support area (2 damage on play).
+Arena Blue game: Pudding a la Mode Cookie alone for 8 turns, discard an [Arena] card for +2 and attack for 4 every turn; a second Cookie only on a turn when it attacks at once.
+Bot faults seen: passes turns with an attack available to hold Trap energy that saves nothing (turn 6 of game 3; the trained Hard bot does the same in that position), fills both places, Stage late or never, uses Traps that do not change the outcome.
+
+### Lessons from the recorded games, made general (2026-12-06 19:40)
+
+Jeff: a skill learned in one deck should carry over to every deck.
+- One Cookie unless it has work (`W.solo`): with a Cookie already on the table, another one from hand is played only after the first has attacked, and only if it can attack this turn or its On Play effect is worth its cost. Decks that pay for Special Plays with their own Cookies are left out (holding Cookies back cost Black DEC 22 points before that exception).
+- No passing with an attack available (`W.noPass`): for Hard and Expert, "End turn" while a Cookie can still attack is a doubted choice, taken only when the sample games show it clearly ahead.
+- Moving my own hurt Cookie to the support area counts as healing it (`W.tuckHeal`), and a Cookie that does something when played from hand is kept there over a plain one (`W.cardFx`).
+- A slip while building this, worth remembering: a line added in the middle of `keep()` broke its if/else chain and quietly cost 4 points. Always re-measure with the new flags off against the published bot before trusting a comparison.
+Measured against the bot published at 18:33 (`@prev`, frozen as ai-2026-12-06b.ts):
+- Normal: 52.4% of 10,000 games (margin 1 point). Biggest gains with Arena Blue, Arena Yellow, Purple Arena.
+- Hard, 24 sample games a choice: 169 of 300 games, 56% (margin 5.7 points).
+- bot-test.ts: turn 6 of recorded game 3 (the pass with an attack available) is now answered with the attack by Normal and by Hard.
+Still weak: Arena Green. The bot does not put Green Tea Mousse Cookie in the support area or run the Moon Rabbit loop; putting those Cookies in support by rule still loses games (`W.supFrom` stays 0).
