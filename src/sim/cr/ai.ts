@@ -55,6 +55,8 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'recover': v += st.n * 5; break
       case 'revive': v += 8; break
       case 'freeze': v += 6; break
+      case 'redirect': v += 6; break
+      case 'topOrBottom': v -= 8; break
       case 'toBreak': v += st.t === 'that' ? 14 : -20; break
       case 'toDeckTop': v -= 10; break
       case 'supportOut': v -= st.to === 'hand' ? 4 : 9; break
