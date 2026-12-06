@@ -64,3 +64,4 @@
   .cr-move { position: sticky; bottom: 0; }
   .cr-table .hand { overflow-x: auto; justify-content: flex-start; }
 }
+.cr-table .slot .tag.eq { bottom: auto; top: 34%; max-width: 96%; background: #1c7fe6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

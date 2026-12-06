@@ -87,11 +87,15 @@ export type Step =
   | { k: 'selfToSupport'; rested: boolean }
   | { k: 'choose'; options: Step[][]; labels: string[] }
   | { k: 'reveal'; f: Filt; steps: Step[] }
+  | { k: 'equip'; f: Filt; grant: Grant }
+  | { k: 'ban'; what: 'trap' | 'flip' | 'blocker' }
   | { k: 'reorderTop'; n: number }
   | { k: 'dig'; n: number; take: number; f: Filt; to: 'hand' | 'support' }
   | { k: 'digRest'; to: 'trash' | 'bottom' | 'top' }
   | { k: 'if'; c: Cond; steps: Step[] }
   | { k: 'opt'; costs: Cost[]; steps: Step[] }
+/** What an equipped card gives its Cookie (10-1-7). `hp` is gained once, when it is equipped. */
+export type Grant = { atk?: number; hp?: number; onAttack?: Step[] }
 export type Ability = {
   costs: Cost[]; steps: Step[]; once?: boolean; yourTurn?: boolean; text: string
   /** "You can": the player may decline. */ may?: boolean
@@ -348,9 +352,25 @@ function steps(src: string, attack: boolean): Step[] {
   const out: Step[] = []
   let into = out
   let revealing = false
+  let equipping: { grant: Grant } | null = null
   for (let s of sentences(src)) {
     // "Reveal 1 card from the top of your deck. If that card is a ..., ...": everything up to the next "Then," depends on the card.
     if (/^(?:Then, )?reveal 1 card from the top of your deck\.$/i.test(s)) { revealing = true; into = out; continue }
+    if (equipping) {
+      // The sentence after an Equip says what the Cookie gets.
+      let g: RegExpExecArray | null
+      if ((g = /^That Cookie gains \+(\d+) attack damage\.$/i.exec(s))) equipping.grant.atk = N(g[1])
+      else if ((g = /^That Cookie gains \+(\d+) HP\.$/i.exec(s))) equipping.grant.hp = N(g[1])
+      else if ((g = /^When that Cookie attacks, (.*)$/i.exec(s))) {
+        const ban = /^(?:if (.*?), )?during this battle, your opponent cannot activate (traps|FLIP|\[Blocker\])\.$/i.exec(g[1])
+        if (ban) { const b: Step = { k: 'ban', what: ban[2] === 'traps' ? 'trap' : ban[2] === 'FLIP' ? 'flip' : 'blocker' }; equipping.grant.onAttack = ban[1] ? [{ k: 'if', c: cond(ban[1]), steps: [b] }] : [b] }
+        const ban2 = /^your opponent cannot activate (FLIP|\[Blocker\]) during this battle\.$/i.exec(g[1])
+        if (ban) { /* handled above */ } else if (ban2) equipping.grant.onAttack = [{ k: 'ban', what: ban2[1] === 'FLIP' ? 'flip' : 'blocker' }]
+        else equipping.grant.onAttack = steps(g[1][0].toUpperCase() + g[1].slice(1), false)
+      } else miss(`equip: ${s}`)
+      equipping = null
+      continue
+    }
     if (revealing) {
       const r = /^If that card is an? (.*?), (.*)$/i.exec(s)
       if (!r) miss(`after a reveal: ${s}`)
@@ -381,6 +401,14 @@ function steps(src: string, attack: boolean): Step[] {
       [/^During this turn, if your opponent's Cookie fainted, /i, 'oppFainted'], [/^During this turn, if your Cookie fainted, /i, 'youFainted'],
       [/^During this turn, if any of your Cookies gained HP, /i, 'healed'], [/^During this turn, if an \[Arena\] Cookie has been placed in your break area, /i, 'arenaBroke'],
     ]
+    const eq = /^(You can )?\[(?:mou|Equip)\] this (?:card|Cookie) to (?:your \[([^\]]+)\]|one of your \[(Dragon|Arena|Ancient|Beast)\] Cookies)\.$/i.exec(s)
+    if (eq) {
+      const st: Step & { k: 'equip' } = { k: 'equip', f: eq[2] ? { name: eq[2] } : { tag: eq[3] }, grant: {} }
+      equipping = st
+      // "You can" and a cost in front both make it a choice; it is only offered when there is a Cookie to equip.
+      if (eq[1] && into === out) { const o: Step = { k: 'opt', costs: [], steps: [st] }; out.push(o) } else into.push(st)
+      continue
+    }
     const nf = /^During this turn, if (\d+) or more of your Cookies fainted, /i.exec(s)
     const h = HIST.find(([re]) => re.test(s))
     if (nf) {
@@ -399,6 +427,7 @@ function steps(src: string, attack: boolean): Step[] {
     } else into.push(...many(s, attack))
   }
   if (revealing) miss('a reveal with nothing after it')
+  if (equipping) miss('an Equip that gives nothing')
   // Cards that were looked at must all be put somewhere.
   const flat = JSON.stringify(out)
   if (flat.includes('"k":"dig"') !== flat.includes('"k":"digRest"')) miss('viewed cards with nowhere to go')

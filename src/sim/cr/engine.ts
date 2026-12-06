@@ -7,7 +7,7 @@
 import raw from '../../cookierun.json' with { type: 'json' }
 import tags from './tags.json' with { type: 'json' }
 import hold from './hold.json' with { type: 'json' }
-import { compile, type Ability, type Compiled, type Cond, type Cost, type Dur, type Filt, type Sel, type Step, type Tgt } from './text.js'
+import { compile, type Grant, type Ability, type Compiled, type Cond, type Cost, type Dur, type Filt, type Sel, type Step, type Tgt } from './text.js'
 
 export type Side = 0 | 1
 export type Def = { id: string; pic: string; no: string; name: string; type: string; color: string; lv: number; hp: number; text: string; set: string }
@@ -40,7 +40,7 @@ export type Opt = { t: string; label: string; uid?: number; a?: number; target?:
 export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: number[] }
 export type HP = { uid: number; up: boolean }
 /** A Cookie in the battle area. The last HP card is the top one. */
-export type Cookie = { uid: number; rested: boolean; hp: HP[]; once: string[]; frozen?: boolean; /** The turn its once-a-turn damage reduction was last used. */ shielded?: number }
+export type Cookie = { uid: number; rested: boolean; hp: HP[]; once: string[]; frozen?: boolean; /** The card equipped to it and what that gives (10-1-7). */ equip?: { uid: number; owner: Side; grant: Grant }; /** The turn its once-a-turn damage reduction was last used. */ shielded?: number }
 export type Mod = { on: number; k: 'atk' | 'def'; n: number; dur: Dur; by: Side }
 export type PlayerState = {
   deck: number[] // the last card is the top of the deck
@@ -105,7 +105,7 @@ export class Match {
   private gen: Gen
   rand: () => number
   /** The fight in progress, if any. */
-  fight: { att: number; target: number; p: Side } | null = null
+  fight: { att: number; target: number; p: Side; ban?: ('trap' | 'flip' | 'blocker')[] } | null = null
   /** The optional effect being offered right now, so the computer can weigh its price against what it does. */
   offer: { costs: Cost[]; steps: Step[] } | null = null
   /** The choices of a "select 1 of the following" being offered right now, for the computer. */
@@ -225,6 +225,7 @@ export class Match {
     let mult = 1
     const x: Ctx = { p: f.p, self: att, sel: [] }
     for (const st of r.statics) if (st.k === 'atk' && (!st.yourTurn || this.s.active === f.p) && (!st.c || this.holds(st.c, x))) { if (st.mult) mult *= st.n; else n += st.n }
+    n += f.c.equip?.grant.atk ?? 0
     for (const m of this.s.mods) if (m.k === 'atk' && m.on === att) n += m.n
     for (const m of this.s.mods) if (m.k === 'def' && m.on === target) n -= m.n
     for (const st of this.rl(target).statics) if (st.k === 'defLv' && this.def(att).lv === st.lv && !(st.once && this.find(target)?.c.shielded === this.s.turn)) n -= st.n
@@ -306,6 +307,8 @@ export class Match {
     if (!f) return null
     this.P(f.p).battle[f.slot] = null
     for (const h of f.c.hp) this.toTrash(h.uid, f.p)
+    // 10-1-7-1: when the Cookie leaves, its equipped card goes to the trash.
+    if (f.c.equip) this.toTrash(f.c.equip.uid, f.c.equip.owner)
     this.s.mods = this.s.mods.filter((m) => m.on !== uid)
     this.P(f.p).owed++
     return f
@@ -331,7 +334,7 @@ export class Match {
       if (!c || !c.hp.length) break
       const h = c.hp.pop()!
       this.toTrash(h.uid, f.p)
-      const fl = this.def(h.uid).type === 'FLIP' ? this.rl(h.uid).flip : null
+      const fl = this.def(h.uid).type === 'FLIP' && !this.fight?.ban?.includes('flip') ? this.rl(h.uid).flip : null
       if (fl) yield* this.useFlip(f.p, h.uid, uid, fl)
     }
     const c = this.find(uid)?.c
@@ -494,6 +497,11 @@ export class Match {
   }
 
   // ---------- effects ----------
+  /** Your Cookies this card could be equipped to: the right Cookie, with nothing equipped yet (10-1-7-2), and the card itself still where it should be. */
+  private equipTargets(f: Filt, x: Ctx): number[] {
+    if (!this.P(x.p).trash.includes(x.self) && !this.find(x.self)) return []
+    return this.cookies(x.p).filter((c) => c.uid !== x.self && !c.equip && this.fits(c.uid, f, c.hp.length)).map((c) => c.uid)
+  }
   targets(sel: Sel, x: Ctx): number[] {
     const sides: Side[] = sel.who === 'opp' ? [other(x.p)] : sel.who === 'you' ? [x.p] : [x.p, other(x.p)]
     return sides.flatMap((p) => this.cookies(p)).filter((c) => (!sel.other || c.uid !== x.self) && this.fits(c.uid, sel.f, c.hp.length)).map((c) => c.uid)
@@ -524,6 +532,7 @@ export class Match {
         case 'if': if (this.holds(st.c, x)) yield* this.exec(st.steps, x); else if (st.steps[0]?.k === 'select') x.sel = []; break
         case 'opt': {
           if (!this.canPay(st.costs, x)) break
+          if (st.steps[0]?.k === 'equip' && !this.equipTargets(st.steps[0].f, x).length) break
           this.offer = { costs: st.costs, steps: st.steps }
           const a = yield { p: x.p, kind: 'optional', text: st.costs.length ? `${this.name(x.self)}: pay the extra cost for its next effect?` : `${this.name(x.self)}: use its optional effect?`, opts: [{ t: 'yes', label: st.costs.length ? 'Pay' : 'Use', uid: x.self }, { t: 'no', label: 'Skip' }], show: [x.self] }
           if (a !== 0) break
@@ -648,6 +657,22 @@ export class Match {
           yield* this.exec(st.options[a], x)
           break
         }
+        case 'equip': {
+          const P = this.P(x.p)
+          const can = this.equipTargets(st.f, x)
+          const got = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose the Cookie to equip it to.`, can, 1, false)
+          if (!got.length) { x.stop = true; break }
+          // The card comes from the trash (an Item that was just used) or from the battle area (a Cookie equipping itself).
+          const i = P.trash.lastIndexOf(x.self)
+          if (i >= 0) P.trash.splice(i, 1)
+          else if (!this.leave(x.self)) { x.stop = true; break }
+          const f = this.find(got[0])!
+          f.c.equip = { uid: x.self, owner: x.p, grant: st.grant }
+          this.say(`${this.name(x.self)} is equipped to ${this.name(got[0])}.`, { t: 'equip', p: x.p, uid: got[0] })
+          if (st.grant.hp) { yield* this.addHp(f.c, f.p, st.grant.hp, true); this.say(`${this.name(got[0])} gains +${st.grant.hp} HP.`, { t: 'heal', p: f.p, uid: got[0], n: st.grant.hp }) }
+          break
+        }
+        case 'ban': if (this.fight) (this.fight.ban ??= []).push(st.what); break
         case 'reveal': {
           const P = this.P(x.p)
           if (!P.deck.length) break
@@ -1005,17 +1030,20 @@ export class Match {
     this.fight = { att, target, p }
     this.say(`${this.name(att)} attacks ${this.name(target)}${at.name ? ` with ${at.name}` : ''}.`, { t: 'attack', p, uid: att, target })
     const here = () => !!this.find(att) && !!this.find(this.fight!.target)
+    // "When that Cookie attacks": what an equipped card gives comes first, before damage (official FAQ, Light of Truth).
+    const worn = this.find(att)?.c.equip
+    if (worn?.grant.onAttack) yield* this.exec(worn.grant.onAttack, { p, self: att, sel: [], battle: target })
     if (here()) {
       // 7-1-2 Trap Step: the defender may do one thing, once.
       const O = this.P(o)
       const opts: Opt[] = []
       for (const u of new Set(O.hand)) {
         const r = this.rl(u)
-        if (this.def(u).type === 'Trap' && r.play && this.canPay(r.play.costs, { p: o, self: u, sel: [] })) opts.push({ t: 'trap', label: `Use ${this.name(u)}`, uid: u })
+        if (this.def(u).type === 'Trap' && !this.fight.ban?.includes('trap') && r.play && this.canPay(r.play.costs, { p: o, self: u, sel: [] })) opts.push({ t: 'trap', label: `Use ${this.name(u)}`, uid: u })
       }
       for (const c of this.cookies(o)) {
         const b = this.rl(c.uid).blocker
-        if (b && c.uid !== target && this.canPay(b, { p: o, self: c.uid, sel: [] })) opts.push({ t: 'block', label: `Block with ${this.name(c.uid)}`, uid: c.uid })
+        if (b && !this.fight.ban?.includes('blocker') && c.uid !== target && this.canPay(b, { p: o, self: c.uid, sel: [] })) opts.push({ t: 'block', label: `Block with ${this.name(c.uid)}`, uid: c.uid })
       }
       // 7-1-2-1-2: a Cookie's own "when your opponent's Cookie attacks" effect is another choice for this one action.
       for (const c of this.cookies(o)) this.rl(c.uid).onAttacked.forEach((ab, i) => {

@@ -59,6 +59,8 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'toDeckTop': v -= 10; break
       case 'supportOut': v -= st.to === 'hand' ? 4 : 9; break
       case 'oppRandomDiscard': case 'oppMill': v += st.n * 3; break
+      case 'equip': v += 10; break
+      case 'ban': v += 3; break
       case 'reveal': v += worth(m, p, st.steps, spend, self) * 0.3; break
       case 'dig': v += st.take * 4; break
       case 'reorderTop': v += 1; break

@@ -225,5 +225,30 @@ eff('a failed reveal does not reuse an earlier choice', "Select up to 1 of your 
 eff('look at the top cards and take one', 'View 3 cards from the top of your deck, reveal up to 1 [R] card from the viewed cards, and add it to your hand. Then, place the remaining cards in the trash.', (m) => m.P(0).hand.length === 6 && m.P(0).trash.length === 2 && m.P(0).deck.length === 46)
 eff('look at the top cards with only two left: no Refresh in the middle', 'View 3 cards from the top of your deck, reveal up to 1 [R] card from the viewed cards, and add it to your hand. Then, place the remaining cards in the trash.', (m) => m.P(0).hand.length === 6 && m.P(0).refreshed && m.breakLv(0) === 1, (m) => { const P = m.P(0); P.trash.push(...P.deck.splice(0, P.deck.length - 2)) })
 eff('reorder the top of the deck', 'View 3 cards from the top of your deck; place them back to the top of your deck in any order.', (m) => m.P(0).deck.length === 49 && m.P(0).hand.length === 5)
+// Equip (10-1-7): the card goes under the Cookie, gives what it says, and is trashed when the Cookie leaves.
+{
+  const SJ = id('BS3-019') // Soul Jam: Light of Passion: 2 damage, then you can Equip to Hollyberry Cookie: +1 attack damage
+  const HOLLY = [...DEFS.values()].find((d) => d.name === 'Hollyberry Cookie' && d.type === 'Cookie')!.id
+  const m = board()
+  const P0 = m.P(0)
+  m.s.cards[m.cookies(0)[0].uid] = HOLLY
+  const sj = P0.hand[0]
+  m.s.cards[sj] = SJ
+  const before = m.damage(m.cookies(0)[0].uid, 0, m.cookies(1)[0].uid)
+  pick(m, (o) => o.t === 'none')
+  pick(m, (o) => o.t === 'item')
+  pick(m, (o) => o.t === 'none') // 2 damage: choose nobody, to keep the board
+  check(m.req!.kind === 'optional', 'Equip with "you can" is offered as a choice')
+  pick(m, (o) => o.t === 'yes')
+  while (m.req!.kind !== 'main') m.answer(0)
+  const c = m.cookies(0)[0]
+  check(c.equip?.uid === sj && !P0.trash.includes(sj), 'the Soul Jam sits under the Cookie, not in the trash')
+  check(m.damage(c.uid, 0, m.cookies(1)[0].uid) === before + 1, 'the equipped Cookie deals +1 attack damage')
+  m.s.cards[P0.hand[0]] = SJ
+  check(!m.req!.opts.some((o) => o.t === 'item') || (() => { pick(m, (o) => o.t === 'item'); pick(m, (o) => o.t === 'none'); return m.req!.kind === 'main' })(), '10-1-7-2: a second card cannot be equipped to the same Cookie')
+  const g = m.exec([{ k: 'bounce', t: 'this' }], { p: 0, self: c.uid, sel: [] })
+  let r = g.next(); while (!r.done) r = g.next(0)
+  check(P0.trash.includes(sj), '10-1-7-1: when the Cookie leaves, the equipped card goes to the trash')
+}
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)

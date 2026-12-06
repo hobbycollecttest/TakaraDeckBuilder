@@ -199,6 +199,7 @@ function Table({ save, onSave, onAgain, onMenu }: { save: Save; onSave: (s: Save
         <b className="hp" title="HP cards left">{c.hp.length}<small>HP</small></b>
         <b className="lv" style={{ background: HEX[d.color] || '#555' }}>LV.{d.lv}</b>
         {c.rested ? <span className="tag">Rested</span> : null}
+        {c.equip ? <span className="tag eq" title={DEFS.get(id(c.equip.uid))?.text}>Equipped: {DEFS.get(id(c.equip.uid))?.name}</span> : null}
       </div>
     )
   }

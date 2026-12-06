@@ -43,7 +43,7 @@ for (let g = 0; g < games; g++) {
     // Card count must never change: 60 each.
     for (const p of [0, 1] as Side[]) {
       const P = m.P(p)
-      const n = -(m.setup.extras?.[p].length ?? 0) + P.extra.length + P.deck.length + P.hand.length + P.trash.length + P.brk.length + P.support.length + (P.stage ? 1 : 0) + P.battle.reduce((s, c) => s + (c ? 1 + c.hp.length : 0), 0)
+      const n = -(m.setup.extras?.[p].length ?? 0) + P.extra.length + P.deck.length + P.hand.length + P.trash.length + P.brk.length + P.support.length + (P.stage ? 1 : 0) + P.battle.reduce((s, c) => s + (c ? 1 + c.hp.length : 0), 0) + [0, 1].reduce((s, q) => s + m.cookies(q as Side).filter((c) => c.equip?.owner === p).length, 0)
       if (n !== 60 && m.req?.kind === 'main') throw new Error(`game ${g}: player ${p} has ${n} cards after "${m.log[m.log.length - 1]?.text}"`)
     }
   }
