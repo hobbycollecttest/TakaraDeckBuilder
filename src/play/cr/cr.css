@@ -65,3 +65,15 @@
   .cr-table .hand { overflow-x: auto; justify-content: flex-start; }
 }
 .cr-table .slot .tag.eq { bottom: auto; top: 34%; max-width: 96%; background: #1c7fe6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* problem reports, shown to the site owner under the lobby */
+.lobby .reports { margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--line); }
+.lobby .reports h2 small { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.lobby .reports article { margin: 14px 0; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.lobby .reports article.done { opacity: 0.6; }
+.lobby .reports header { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: 13px; color: var(--ink-2); }
+.lobby .reports header b { color: var(--ink); font-size: 15px; }
+.lobby .reports article p { margin: 8px 0; white-space: pre-wrap; }
+.lobby .reports details { margin: 8px 0; font-size: 13px; color: var(--ink-2); }
+.lobby .reports details ol { margin: 6px 0 0; padding-left: 20px; }
+.lobby .reports .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }

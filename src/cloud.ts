@@ -41,3 +41,8 @@ export async function listPublicDecks(game: string): Promise<PublicDeck[]> {
 // The decks you liked, each with its up-to-date number of likes.
 export const listLiked = (game: string) => call<{ liked: Record<string, number> }>('GET', undefined, `?game=${game}&me=1`, '/api/public-decks').then((r) => r.liked || {})
 export const likeDeck = (id: string, like: boolean) => call<{ likes: number; liked: boolean }>('POST', { id, like }, '', '/api/public-decks')
+
+// Problem reports from the simulators. Only the site owner gets the list; everyone else gets admin: false.
+export type Report = { id: number; game: string; note: string; match: { setup: unknown; answers: number[]; level?: string; turn?: number; waiting?: { kind: string; text: string } | null; lastLog?: string[] }; createdAt: string; done: boolean }
+export const listReports = () => call<{ admin: boolean; reports?: Report[] }>('GET', undefined, '', '/api/report')
+export const markReport = (id: number, done: boolean) => call<{ ok?: boolean }>('PATCH', { id, done }, '', '/api/report')
