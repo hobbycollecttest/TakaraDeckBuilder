@@ -5,6 +5,7 @@ import { play, setSound, unlockSound } from './sound'
 import { PowerNum, useGlide } from './motion'
 import { EMOTES, RemoteMatch, claimTimeout, createRoom, findMatch, joinRoom, leaveRoom, sendChoice, sendEmote, setRoomPay, watchRoom, type Payload } from './online'
 import { reportExpert } from '../stats'
+import { recordGame } from '../cloud'
 import { keepReplay, readReplayLink, recentReplays, replayLink, type Replay } from './replay'
 import { authReady, currentAccount } from '../auth'
 import { listDecks, type CloudDeck } from '../cloud'
@@ -375,6 +376,8 @@ function Room({ first, view, onExit, onWatch }: { first: Payload; view: View; on
     if (!r) return
     const setup: Setup = { seed: r.seed, decks: r.decks, names: r.names, manualPay: r.manualPay }
     keepReplay({ setup, answers: r.answers, when: Date.now(), winner: m.s.winner == null ? null : m.s.winner === m.side ? 0 : 1, vs: m.nm((1 - m.side) as Side) || 'Opponent' })
+    // Online matches are recorded once, from the winner's side.
+    if (m.s.winner != null && m.s.winner === m.side) void recordGame('horobeat', `online winner=seat${m.s.winner} ${m.s.reason}`.slice(0, 300), { setup, answers: r.answers, winner: m.s.winner, online: true }).catch(() => {})
   }, [!!m.replay])
 
   const act = async (i: number) => {
@@ -471,6 +474,8 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch }: { save: Sa
       keepReplay({ setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, vs: `CPU (${save.level})` })
       // Matches against the Expert computer count toward deck stats.
       if (save.level === 'expert') reportExpert('horobeat', save.setup, [...m.answers])
+      // Every finished match is recorded for study: the setup and every choice replay it with all cards open.
+      if (m.s.winner != null) void recordGame('horobeat', `winner=${m.s.winner === 0 ? 'player' : 'cpu'} level=${save.level} ${m.s.reason}`.slice(0, 300), { setup: save.setup, answers: [...m.answers], level: save.level, winner: m.s.winner, me: 0 }).catch(() => {})
     }
   }
   const [manual, setManual] = useState(m.manualPay[0])

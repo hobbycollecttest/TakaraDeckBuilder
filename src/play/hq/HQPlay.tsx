@@ -13,6 +13,7 @@ import { GamesBar, SiteMenu, store, type View } from '../../game'
 import { EMOTES, claimTimeout, createRoom, findMatch, joinRoom, leaveRoom, sendChoice, sendEmote, watchRoom } from '../online'
 import { keepReplay, readReplayLink, recentReplays, replayLink, type Replay } from '../replay'
 import { reportExpert } from '../../stats'
+import { recordGame } from '../../cloud'
 import { HQRemote, type Payload } from './online'
 import { steadyRandom } from '../tutor'
 import { HQ_TUTORIAL_SEED, hqLessonFor, hqTipFor, hqTutorialDecks, type HQTutor, type Team } from './tutor'
@@ -349,6 +350,8 @@ function Room({ first, view, onExit, onWatch }: { first: Payload; view: View; on
     const r = m.replay
     if (!r) return
     keepReplay({ setup: { seed: r.seed, decks: r.decks, names: r.names }, answers: r.answers, when: Date.now(), winner: m.s.winner == null ? null : m.s.winner === m.side ? 0 : 1, vs: m.nm((1 - m.side) as Side) || 'Opponent' }, 'haikyu')
+    // Online matches are recorded once, from the winner's side.
+    if (m.s.winner != null && m.s.winner === m.side) void recordGame('haikyu', `online winner=seat${m.s.winner} ${m.s.reason}`.slice(0, 300), { setup: { seed: r.seed, decks: r.decks, names: r.names }, answers: r.answers, winner: m.s.winner, online: true }).catch(() => {})
   }, [!!m.replay])
 
   const act = async (i: number) => {
@@ -422,6 +425,8 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch }: { save: Sa
     if (m.s.phase === 'over' && !save.tutorial) {
       keepReplay({ setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, vs: `CPU (${save.level})` }, 'haikyu')
       if (save.level === 'expert') reportExpert('haikyu', save.setup, [...m.answers])
+      // Every finished match is recorded for study: the setup and every choice replay it with all cards open.
+      if (m.s.winner != null) void recordGame('haikyu', `winner=${m.s.winner === 0 ? 'player' : 'cpu'} level=${save.level} ${m.s.reason}`.slice(0, 300), { setup: save.setup, answers: [...m.answers], level: save.level, winner: m.s.winner, me: 0 }).catch(() => {})
     }
   }
   const tutor: HQTutor | undefined = save.tutorial && {
