@@ -715,6 +715,15 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
   const only = trayKinds ? [...new Set(opts.filter((o) => o.uid != null).map((o) => o.uid!))] : []
   const chosen = sel != null && cardOpts(sel).length ? sel : only.length === 1 ? only[0] : null
   const chosenOpts = chosen != null ? cardOpts(chosen) : []
+  // Cards offered from the trash or the deck sit in the bar at the bottom. The bar grows when they appear, so it is brought fully into view:
+  // before, the cards or their button could end up below the edge of the screen until the page was scrolled.
+  const promptRef = useRef<HTMLDivElement>(null)
+  const trayN = tray.length
+  useEffect(() => {
+    if (!trayN) return
+    const id = requestAnimationFrame(() => promptRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }))
+    return () => cancelAnimationFrame(id)
+  }, [trayN, chosen])
   // Ending a phase gets its own large button on the table.
   const bigOpt = trayKinds ? undefined : opts.find((o) => o.uid == null && (o.t === 'end' || o.t === 'skip'))
   const plain = opts.filter((o) => o.uid == null && o.t !== 'stack' && o !== bigOpt)
@@ -1077,7 +1086,7 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
           })}
           {!v.ps[me].hand.length ? <span className="empty">Your hand is empty.</span> : null}
         </div>
-        <div className="prompt" aria-live="polite">
+        <div className="prompt" aria-live="polite" ref={promptRef}>
           {over ? (
             <>
               <p className="result">{spectate ? `${winsText(m.s.winner != null ? nm(m.s.winner as Side) : 'Nobody')}.` : m.s.winner === me ? 'You win.' : 'You lose.'} <span>{m.s.reason}</span></p>

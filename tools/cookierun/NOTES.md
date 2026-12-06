@@ -325,3 +325,10 @@ How it was found: every card's attack cost, damage, level and HP compared betwee
 NOT covered by a second source: BS10, BS11, BS12 (apart from 038-044), ST11 and most promos: the Korean list does not have them. BS12 and ST11 carry a Chinese copy of the text inside the English entry; the card names in it line up everywhere except 038-049. Three promos differ in cost colour between the lists and were left as they are (P-015 RRR or RRRR, P-076 NN or RR, P-089 GGNN or GGGG): to check on the printed cards.
 Only attack cost, damage, level and HP were compared. Effect texts were not.
 Old records keep replaying on their own commit (shadow-all.sh pins game 30 to f5e6b39 now).
+
+### 2026-12-06 23:45: start with a FLIP card before a LV.3; an open item on overcommitting
+
+Jeff, from a game against the Arena Green bot ("getting better but not yet there"):
+- The bot started with Mystic Flour Cookie (LV.3) on turn 1. He would start with a FLIP card: less commitment, and it can be tucked later. `startBig` 6 -> 40 (a LV.3 is the last choice to start with), and with no Cookie left the FLIP card with the most HP replaces before a LV.3 early in the game. Shadow score unchanged (483 of 714).
+- OPEN, for the next study: the bot overcommitted to a faint and ended with a LV.1 at 1 HP on the table and 7 cards in its deck, so the Refresh plus that faint came to exactly LV.10. It needs to count its own exposure before going all in: my break level + the levels of my Cookies the opponent can faint next turn + the Refresh if the deck runs out. Find that game in the records (played about 23:20, id above 30) and turn the position into a bot-test.
+HORO-BEAT table: cards offered from the trash (picking a Waza with a skill) could sit below the edge of the screen. The bottom bar now scrolls itself into view when they appear and the row of cards wraps. Not reproduced in a live game here.
