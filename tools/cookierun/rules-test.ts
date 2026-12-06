@@ -502,5 +502,36 @@ cst('"set as active" cost with a rested Cookie', '<Set 1 [R] Cookie in your batt
   const g = m.exec(flip.flip!.steps, { p: 0, self: m.P(0).hand[0], sel: [] }); let r = g.next(); while (!r.done) r = g.next(0)
   check(hp(m, 0) === 2, 'a FLIP with no Cookie attached heals nobody')
 }
+// Batch 9.
+eff('HP card moves from your other Cookie to this one', "Select up to 1 of your other Cookies. Take 1 card from the top of that Cookie's HP and place it to the top of this Cookie's HP.", (m) => m.cookies(0)[0].hp.length === 3 && m.cookies(0)[1].hp.length === 1, (m) => { const P = m.P(0); P.battle[1] = { uid: P.deck.shift()!, rested: false, hp: [{ uid: P.deck.shift()!, up: false }, { uid: P.deck.shift()!, up: false }], once: [] } })
+eff('one Cookie from each player', 'Select 1 Cookie from each player. Those Cookies gain +2 HP.', (m) => hp(m, 0) === 4 && hp(m, 1) === 4)
+eff('"if you did" fails when nothing came back from the break area', 'You can return 1 LV.1 Cookie from your break area to your hand. If you did, place 1 Cookie from your hand into your break area.', (m) => m.breakLv(0) === 0 && m.P(0).hand.length === 5)
+eff('swap a break area Cookie with one from the hand', 'You can return 1 LV.1 Cookie from your break area to your hand. If you did, place 1 Cookie from your hand into your break area.', (m) => m.breakLv(0) === 1 && m.P(0).hand.length === 5, (m) => { m.P(0).brk.push(m.P(0).deck.shift()!) })
+eff('no play from the break area into an empty battle area (official FAQ)', 'Place 1 Cookie from your battle area into your break area, then play up to 1 LV.1 Cookie from your break area.', (m) => m.breakLv(0) === 1, undefined, (r) => (r.kind === 'start' || r.kind === 'replace' ? last(r) : 0))
+eff('draw as many as went back into the deck', 'Return all cards in your hand to your deck and shuffle it. Then, draw the same number of cards you returned to your deck.', (m) => m.P(0).hand.length === 5 && m.P(0).deck.length === 49)
+eff('the opponent draws', 'Your opponent draws 2 cards from their deck.', (m) => m.P(1).hand.length === 7)
+eff('draw for each Cookie in either battle area', 'Draw up to 1 card from your deck for each LV.1 Cookie in either battle area.', (m) => m.P(0).hand.length === 7)
+{
+  const c = compile('Cookie', "If this Cookie remains in the battle area after receiving damage, draw up to 1 card from your deck.\n<[B]> Deals 1 damage.")
+  check(c.ok && !!c.onHurt, '"remains in the battle area after receiving damage" is read')
+  const k = compile('Cookie', "If your opponent's Cookie faints from this Cookie's attack, draw 1 card from your deck and discard 1 card.\n<[R][R]> Deals 2 damage.")
+  check(k.ok && k.attacks[0].then[0]?.k === 'if', 'a "when it makes a Cookie faint" line is tied to the attack')
+  const i = compile('Cookie', "If your hand contains 5 cards or less, this Cookie takes no damage from effects.\n<[B]> Deals 1 damage.")
+  check(i.ok && i.statics[0]?.k === 'immune', '"takes no damage from effects" is read')
+}
+for (const [no, what, test] of [
+  ['BS5-068', 'GingerBright draws after surviving damage', (m: Match, hand: number, hpWas: number) => m.P(0).hand.length === hand + 1 && m.cookies(0)[0].hp.length === hpWas - 1],
+  ['BS3-082', 'GingerBrave (BS3-082) takes no effect damage with 5 cards or less in hand', (m: Match, hand: number, hpWas: number) => m.cookies(0)[0].hp.length === hpWas],
+] as const) {
+  const C = id(no)
+  const m = new Match({ seed: 13, decks: [deck([C, G, G, G, G, G]), plain()], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); pick(m, (o) => !o.label.includes('GingerBrave (Red)') || no === 'BS3-082' && /Blue|GingerBrave$/.test(o.label)); m.answer(0)
+  const me = m.cookies(0)[0]
+  if (m.def(me.uid).no !== no) { check(false, `${what}: wrong starting Cookie ${m.def(me.uid).no}`); continue }
+  const hand = m.P(0).hand.length, hpWas = me.hp.length
+  const hit = compile('Item', "Select up to 1 of your opponent's Cookies. That Cookie receives 1 damage.").play!.steps
+  const g = m.exec(hit, { p: 1, self: m.cookies(1)[0].uid, sel: [] }); let r = g.next(); while (!r.done) r = g.next(0)
+  check(test(m, hand, hpWas), what)
+}
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)

@@ -264,6 +264,7 @@ export class Match {
     let mult = 1
     const x: Ctx = { p: f.p, self: att, sel: [] }
     for (const st of r.statics) if (st.k === 'atk' && (!st.yourTurn || this.s.active === f.p) && (!st.c || this.holds(st.c, x))) { if (st.mult) mult *= st.n; else n += st.n }
+    for (const st of r.statics) if (st.k === 'atkPerTrash') n += st.n * Math.floor(this.P(f.p).trash.length / st.every)
     n += f.c.equip?.grant.atk ?? 0
     for (const k of this.cookies(f.p)) for (const st of this.rl(k.uid).statics) if (st.k === 'aura' && (!st.other || k.uid !== att) && this.fits(att, st.f, f.c.hp.length)) n += st.n
     for (const m of this.s.mods) if (m.k === 'atk' && m.on === att) n += m.n
@@ -399,6 +400,7 @@ export class Match {
     const f = this.find(uid)
     if (!f || n <= 0) return
     // Hollyberry Cookie: any damage of 3 or more becomes 2, from attacks and effects alike (official FAQ).
+    for (const st of this.rl(uid).statics) if (st.k === 'immune' && (st.what === 'all' || why) && (!st.yourTurn || this.s.active === f.p) && this.holds(st.c, { p: f.p, self: uid, sel: [] })) { this.say(`${this.name(uid)} takes no damage.`, { t: 'mod', uid }); return }
     for (const st of this.rl(uid).statics) if (st.k === 'cap' && n >= st.min && (!st.c || this.holds(st.c, { p: f.p, self: uid, sel: [] }))) n = st.to
     // Protection a player's effect put up until the end of the opponent's turn.
     for (const m of this.s.mods) {
@@ -425,6 +427,7 @@ export class Match {
     }
     const c = this.find(uid)?.c
     if (c && !c.hp.length) this.faint(uid)
+    else if (c && this.rl(uid).onHurt) yield* this.exec(this.rl(uid).onHurt!, { p: f.p, self: uid, sel: [] })
   }
   private *useFlip(p: Side, card: number, cookie: number, fl: Ability): Gen {
     const x: Ctx = { p, self: card, sel: [], attached: cookie }
@@ -632,6 +635,7 @@ export class Match {
         for (const u of P.hand.splice(0)) this.toTrash(u, x.p)
       } else if (c.k === 'ownCookie') {
         const got = yield* this.choose(x.p, 'discard', `Choose ${c.upto ? 'up to ' : ''}${c.n} of your Cookies to pay.`, this.cookies(x.p).filter((k) => (!c.other || k.uid !== x.self) && this.fits(k.uid, c.f) && this.canMove(k.uid, x.p)).map((k) => k.uid), c.n, !!c.upto)
+        x.shown = got
         for (const u of got) {
           if (c.to === 'faint') this.faint(u)
           else if (c.to === 'brk') { const f = this.leave(u); if (f) { this.toBrk(u, f.p); this.say(`${this.name(u)} is placed in ${this.poss(f.p)} break area (LV.${this.breakLv(f.p)}).`, { t: 'faint', p: f.p, uid: u }); this.checkBreak(f.p) } }
@@ -641,7 +645,7 @@ export class Match {
       } else if (c.k === 'hpTopAny') {
         const got = yield* this.choose(x.p, 'discard', 'Choose one of your Cookies to pay HP from.', this.cookies(x.p).filter((k) => k.hp.length >= c.n && (!c.other || k.uid !== x.self) && (!c.f || this.fits(k.uid, c.f))).map((k) => k.uid), 1, false)
         const f = this.find(got[0])!
-        for (let i = 0; i < c.n; i++) this.toTrash(f.c.hp.pop()!.uid, x.p)
+        for (let i = 0; i < c.n; i++) { const h = f.c.hp.pop()!.uid; if (c.toHand) this.toPrivate(h, x.p, 'hand'); else this.toTrash(h, x.p) }
         if (!f.c.hp.length) this.faint(got[0])
       }
     }
@@ -735,21 +739,21 @@ export class Match {
           break
         }
         case 'heal': {
-          const n = st.per ? st.n * this.P(x.p).brk.filter((u) => this.fits(u, st.per!)).length : st.n
+          const n = st.per ? st.n * Math.floor(this.P(x.p).brk.filter((u) => this.fits(u, st.per!)).length / (st.every || 1)) : st.n
           if (this.s.mods.some((m) => m.k === 'noHeal' && m.by === other(x.p))) { this.say(`${this.sv(x.p, 'cannot')} add HP this turn.`, { t: 'mod', uid: x.self }); break }
           if (n > 0) for (const u of this.aim(st.t, x)) { const f = this.find(u)!; if (st.maxHp != null && f.c.hp.length > st.maxHp) continue; yield* this.addHp(f.c, f.p, n, true); this.say(`${this.name(u)} gains +${n} HP.`, { t: 'heal', p: f.p, uid: u, n }) }
           break
         }
         case 'atk': case 'def':
           for (const u of this.aim(st.t, x)) {
-            const n = st.k === 'atk' && st.perBrk ? st.n * Math.floor(this.breakLv(x.p) / st.perBrk) : st.k === 'atk' && st.per ? st.n * this.P(x.p).brk.filter((v) => this.fits(v, st.per!)).length : st.n
+            const n = st.k === 'atk' && st.perBrk ? st.n * Math.floor(this.breakLv(x.p) / st.perBrk) : st.k === 'atk' && st.per ? st.n * Math.floor(this.P(x.p).brk.filter((v) => this.fits(v, st.per!)).length / (st.every || 1)) : st.n
             if (!n) continue
             this.s.mods.push({ on: u, k: st.k, n, dur: st.dur, by: x.p })
             this.say(st.k === 'atk' ? `${this.name(u)} ${n > 0 ? `gains +${n}` : `deals ${n}`} attack damage this ${st.dur === 'battle' ? 'battle' : 'turn'}.` : `${this.name(u)} takes ${st.n} less attack damage.`, { t: 'mod', uid: u, n: st.n })
           }
           break
         case 'draw': {
-          let n = st.per ? st.n * this.P(x.p).brk.filter((u) => this.fits(u, st.per!)).length : st.n
+          let n = st.byCount ? x.count || 0 : st.perFaint ? st.n * this.s.seen.fainted[other(x.p)] : st.perCookies ? st.n * [0, 1].flatMap((q) => this.cookies(q as Side)).filter((k) => this.fits(k.uid, st.perCookies!, k.hp.length)).length : st.per ? st.n * this.P(x.p).brk.filter((u) => this.fits(u, st.per!)).length : st.n
           const most = n
           if (st.upto && most > 0) {
             const a = yield { p: x.p, kind: 'draw', text: `${this.name(x.self)}: draw up to ${most}.`, opts: [...Array(most + 1).keys()].reverse().map((k) => ({ t: 'n', label: k ? `Draw ${k}` : 'Draw none' })) }
@@ -791,7 +795,7 @@ export class Match {
           for (const u of got) { O.hand.splice(O.hand.indexOf(u), 1); this.toTrash(u, o) }
           break
         }
-        case 'defFx': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'defFx', n: st.n, dur: 'turn', by: x.p }); break
+        case 'defFx': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'defFx', n: st.n, dur: st.oppTurn ? 'oppTurn' : 'turn', by: x.p }); break
         case 'capAtk': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'capAtk', n: st.to, min: st.min, dur: 'oppTurn', by: x.p }); break
         case 'noHeal': this.s.mods.push({ on: -1, k: 'noHeal', n: 0, dur: 'turn', by: x.p }); break
         case 'atTurnEnd': this.s.later.push({ p: x.p, self: x.self, steps: st.steps }); break
@@ -807,7 +811,7 @@ export class Match {
           for (const u of got) { this.P(o).support.splice(this.P(o).support.findIndex((v) => v.uid === u), 1); this.toTrash(u, o); this.note(o, 'supTrashed') }
           break
         }
-        case 'handToDeckAll': { const P = this.P(x.p); P.deck.push(...P.hand.splice(0)); this.shuffle(P.deck); break }
+        case 'handToDeckAll': { const P = this.P(x.p); x.count = P.hand.length; P.deck.push(...P.hand.splice(0)); this.shuffle(P.deck); break }
         case 'peekHand': {
           const hand = [...this.P(other(x.p)).hand]
           if (hand.length) yield { p: x.p, kind: 'look', text: `${this.name(x.self)}: your opponent's hand.`, opts: [{ t: 'ok', label: 'Done' }], show: hand }
@@ -867,6 +871,43 @@ export class Match {
           this.checkBreak(x.p)
           break
         }
+        case 'hpMove': {
+          const mine = this.cookies(x.p)
+          let from = st.from === 'this' ? this.find(x.self) : st.from === 'that' ? this.aim('that', x).map((u) => this.find(u))[0] : null
+          if (st.from === 'choose') { const got = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose the Cookie that gives an HP card to your other Cookie.`, mine.length > 1 ? mine.map((k) => k.uid) : [], 1, true); from = got.length ? this.find(got[0]) : null }
+          if (!from) break
+          const to = st.to === 'this' ? this.find(x.self) : mine.filter((k) => k.uid !== from!.c.uid).map((k) => this.find(k.uid))[0]
+          if (!to || to.c.uid === from.c.uid) break
+          for (let i = 0; i < st.n && from.c.hp.length; i++) to.c.hp.push(from.c.hp.pop()!)
+          this.say(`${this.name(from.c.uid)} gives an HP card to ${this.name(to.c.uid)}.`, { t: 'heal', p: x.p, uid: to.c.uid, n: st.n })
+          if (!from.c.hp.length) this.faint(from.c.uid)
+          break
+        }
+        case 'handToBreak': {
+          const P = this.P(x.p)
+          const got = yield* this.choose(x.p, 'discard', `${this.name(x.self)}: place ${st.n} Cookie from your hand into your break area.`, P.hand.filter((u) => this.fits(u, { type: 'Cookie', ...st.f })), st.n, false)
+          for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); this.toBrk(u, x.p) }
+          this.checkBreak(x.p)
+          break
+        }
+        case 'ownTrashToBreak': {
+          const P = this.P(x.p)
+          const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: choose ${st.n} Cookie in your trash to place in your break area.`, P.trash.filter((u) => this.fits(u, st.f)), st.n, false)
+          for (const u of got) { P.trash.splice(P.trash.indexOf(u), 1); this.toBrk(u, x.p) }
+          this.checkBreak(x.p)
+          break
+        }
+        case 'oppDraw': yield* this.draw(other(x.p), st.n); break
+        case 'selectEach': {
+          const a = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose 1 of your Cookies.`, this.cookies(x.p).map((k) => k.uid), 1, false)
+          const b = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose 1 of your opponent's Cookies.`, this.cookies(other(x.p)).map((k) => k.uid), 1, false)
+          x.sel = [...a, ...b]
+          if (x.sel.length < 2) x.stop = true
+          break
+        }
+        case 'peekHp':
+          for (const u of this.aim(st.t, x)) { const hp = this.find(u)!.c.hp.map((h) => h.uid); if (hp.length) yield { p: x.p, kind: 'look', text: `${this.name(u)}: its HP cards, top first.`, opts: [{ t: 'ok', label: 'Done' }], show: [...hp].reverse() } }
+          break
         case 'scry': {
           const P = this.P(st.opp ? other(x.p) : x.p)
           if (!P.deck.length) break
@@ -1039,6 +1080,7 @@ export class Match {
           const P = this.P(x.p)
           const zone = st.from === 'trash' ? P.trash : P.brk
           const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: return up to ${st.n} to your hand.`, zone.filter((u) => this.fits(u, st.f)), st.n, !st.must)
+          x.did = got.length > 0
           for (const u of got) { zone.splice(zone.indexOf(u), 1); P.hand.push(u) }
           if (got.length) this.say(`${this.sv(x.p, 'returns')} ${got.map((u) => this.name(u)).join(', ')} to hand.`, { t: 'recover', p: x.p })
           break
@@ -1048,7 +1090,10 @@ export class Match {
           x.did = false
           for (let i = 0; i < st.n; i++) {
             if (!P.battle.some((k) => !k)) break
-            const pool = st.from === 'trash' ? P.trash.filter((u) => this.fits(u, st.f)) : st.from === 'brk' ? P.brk.filter((u) => this.fits(u, st.f)) : st.from === 'hand' ? this.startable(x.p).filter((u) => this.fits(u, st.f)) : P.support.filter((v) => this.fits(v.uid, st.f)).map((v) => v.uid)
+            // Official FAQ: with no Cookie in the battle area, a Cookie can only be played from the hand.
+            if (st.from !== 'hand' && !this.cookies(x.p).length) break
+            const pool0 = st.from === 'trash' ? P.trash.filter((u) => this.fits(u, st.f)) : st.from === 'brk' ? P.brk.filter((u) => this.fits(u, st.f)) : st.from === 'hand' ? this.startable(x.p).filter((u) => this.fits(u, st.f)) : P.support.filter((v) => this.fits(v.uid, st.f)).map((v) => v.uid)
+            const pool = st.notShown ? pool0.filter((u) => !(x.shown || []).includes(u)) : pool0
             const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: play up to 1 Cookie from your ${st.from === 'trash' ? 'trash' : st.from === 'brk' ? 'break area' : st.from === 'hand' ? 'hand' : 'support area'}.`, pool, 1, true)
             if (!got.length) break
             x.did = true

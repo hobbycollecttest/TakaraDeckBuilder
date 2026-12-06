@@ -82,6 +82,12 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'handSteal': v += st.n * 6; break
       case 'shownToBreak': v -= 6; break
       case 'shownFlip': v += 3; break
+      case 'hpMove': v += 1; break
+      case 'handToBreak': v -= 8; break
+      case 'ownTrashToBreak': v -= 3; break
+      case 'oppDraw': v -= st.n * 4; break
+      case 'selectEach': break
+      case 'peekHp': v += 0.3; break
       case 'revealBottom': v += 3 + worth(m, p, st.steps, spend, self) * 0.4; break
       case 'oppSupport': v += st.n * (st.act === 'trash' ? 7 : 3); break
       case 'recycle': v += 2; break
