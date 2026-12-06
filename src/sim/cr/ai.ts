@@ -9,7 +9,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 0, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 0, takeHit: 0, loopHold: 0, rules: 1, bigLate: 1, flipStrict: 0, loopHand: 0, takeSmall: 0, bounceBack: 1, loopTrap: 0, startBig: 6, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 0, tuckLoop: 0, tuckSmart: 1, doubtBad: 0, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5 }
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 0, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 6, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 0, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -196,7 +196,7 @@ function price(costs: Cost[], m?: Match, p?: Side, self = -1): number {
       case 'trashSupport': v += c.n * 12; break
       case 'bounceSupport': {
         // Taking back a Cookie that does something when it is played from hand is hardly a price: it comes down again next turn.
-        const back = m && p != null && W.bounceBack < 1 && m.P(p).support.some((v) => isCookie(m.def(v.uid)) && m.rl(v.uid).onPlay.some((ab) => !ab.from))
+        const back = m && p != null && W.bounceBack < 1 && m.P(p).support.some((v) => tucks(m, v.uid))
         v += c.n * W.bounce * (back ? W.bounceBack : 1)
         break
       }
@@ -361,7 +361,16 @@ function score(m: Match, x: Opt, i: number): number {
         if (flip && W.flipStrict && m.cookies(p).length && !m.cookies(p).some((c) => !c.rested && m.rl(c.uid).attacks.some((at) => /"k":"toSupport"/.test(JSON.stringify(at.then)))) && m.breakLv(o) < 8) return -1
         return (m.cookies(p).length ? W.playBase : 500) + d.hp * 2 - d.lv - risk * W.riskPlay - (m.cookies(p).length ? deckRisk(m, p, d.hp) * W.deckOut : 0) - flip
       }
-      if (x.t === 'extra') return 70
+      if (x.t === 'extra') {
+        // Shadowing Jeff: an Extra Deck Cookie next to another Cookie is one more body. It comes out when it can attack this turn and be moved to the support area afterwards
+        // (a Cookie in the battle area whose attack does that, with the energy for both), or at once in a deck that wants two Cookies.
+        if (W.loopWork && m.cookies(p).length >= 1 && !twoDeck(m, p)) {
+          const mine = Math.min(...m.rl(x.uid!).attacks.map((_, a2) => energy(m.atkCosts(p, x.uid!, a2))))
+          const mover = m.cookies(p).some((c) => !c.rested && m.rl(c.uid).attacks.some((at, a2) => /"k":"toSupport"/.test(JSON.stringify(at.then)) && energy(m.atkCosts(p, c.uid, a2)) + mine <= m.active(p).length))
+          if (!mover && m.breakLv(o) < 7) return -1
+        }
+        return 70
+      }
       if (x.t === 'awaken') return 75
       if (x.t === 'brkPlay') return 65
       if (x.t === 'brkSwap') return 4
@@ -374,6 +383,13 @@ function score(m: Match, x: Opt, i: number): number {
         // An effect that brings a Cookie into the battle area also goes first: that Cookie can still attack this turn.
         // An effect that brings a Cookie into the battle area: after the Cookies already there have attacked (the new one may move them out), and before the turn ends, so it can still attack.
         const brings = W.bringFirst && JSON.stringify(ab.steps).match(/"k":"(revive|playShown|extraPlay)"/) && m.cookies(p).length < 2
+        if (brings && W.loopWork && m.cookies(p).length >= 1 && !twoDeck(m, p)) {
+          // Shadowing Jeff: a Cookie is brought out next to another only when it has work this turn. He ends the turn instead 17 times where the bot brought one out to stand there.
+          const rv = ab.steps.find((st) => st.k === 'revive' && st.from === 'support') as Extract<Step, { k: 'revive' }> | undefined
+          const cost = energy(ab.costs)
+          const can = !rv || P.support.some((sv) => m.fits(sv.uid, rv.f) && m.s.turn > 1 && m.rl(sv.uid).attacks.some((_, a2) => energy(m.atkCosts(p, sv.uid, a2)) <= m.active(p).length - cost - (sv.rested ? 0 : 1)))
+          if (!can) return -5
+        }
         if (brings) return 9 + Math.min(v, 6)
         return ab.steps.some((st) => st.k === 'atk' && st.n > 0) ? 45 + v : 3 + Math.min(v, 6)
       }
