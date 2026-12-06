@@ -41,7 +41,7 @@ export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: num
 export type HP = { uid: number; up: boolean }
 /** A Cookie in the battle area. The last HP card is the top one. */
 export type Cookie = { uid: number; rested: boolean; hp: HP[]; once: string[]; frozen?: boolean; /** The card equipped to it and what that gives (10-1-7). */ equip?: { uid: number; owner: Side; grant: Grant }; /** The turn its once-a-turn damage reduction was last used. */ shielded?: number }
-export type Mod = { on: number; k: 'atk' | 'def'; n: number; dur: Dur; by: Side }
+export type Mod = { on: number; k: 'atk' | 'def' | 'floor'; n: number; dur: Dur; by: Side }
 export type PlayerState = {
   deck: number[] // the last card is the top of the deck
   hand: number[]
@@ -210,6 +210,7 @@ export class Match {
       case 'battleLv': return x.battle != null && this.def(x.battle).lv === c.n
       case 'killed': return !!x.killed
       case 'turnFainted': return this.s.seen.fainted[x.p] >= c.n
+      case 'myTurn': return this.s.active === x.p
       case 'turn': return c.what === 'oppFainted' ? this.s.seen.fainted[other(x.p)] > 0 : c.what === 'youFainted' ? this.s.seen.fainted[x.p] > 0 : c.what === 'healed' ? this.s.seen.healed[x.p] : this.s.seen.arenaBroke[x.p]
       case 'thisHp': { const f = this.find(x.self); return !!f && test(f.c.hp.length, [c.op, c.n]) }
       case 'has': return this.cookies(side(c.who)).some((k) => (!c.other || k.uid !== x.self) && this.fits(k.uid, c.f, k.hp.length))
@@ -226,6 +227,7 @@ export class Match {
     const x: Ctx = { p: f.p, self: att, sel: [] }
     for (const st of r.statics) if (st.k === 'atk' && (!st.yourTurn || this.s.active === f.p) && (!st.c || this.holds(st.c, x))) { if (st.mult) mult *= st.n; else n += st.n }
     n += f.c.equip?.grant.atk ?? 0
+    for (const k of this.cookies(f.p)) for (const st of this.rl(k.uid).statics) if (st.k === 'aura' && this.fits(att, st.f, f.c.hp.length)) n += st.n
     for (const m of this.s.mods) if (m.k === 'atk' && m.on === att) n += m.n
     for (const m of this.s.mods) if (m.k === 'def' && m.on === target) n -= m.n
     for (const st of this.rl(target).statics) if (st.k === 'defLv' && this.def(att).lv === st.lv && !(st.once && this.find(target)?.c.shielded === this.s.turn)) n -= st.n
@@ -328,10 +330,14 @@ export class Match {
   private *hurt(uid: number, n: number, why: string): Gen {
     const f = this.find(uid)
     if (!f || n <= 0) return
+    // Hollyberry Cookie: any damage of 3 or more becomes 2, from attacks and effects alike (official FAQ).
+    for (const st of this.rl(uid).statics) if (st.k === 'cap' && n >= st.min) n = st.to
     this.say(`${this.name(uid)} takes ${n} damage${why}.`, { t: 'damage', p: f.p, uid, n })
     for (let i = 0; i < n; i++) {
       const c = this.find(uid)?.c
       if (!c || !c.hp.length) break
+      // Divine Light Crystal: the Cookie soaks up damage down to its last HP card and no further.
+      if (c.hp.length === 1 && this.s.mods.some((m) => m.k === 'floor' && m.on === uid)) { this.say(`${this.name(uid)} cannot go below 1 HP this battle.`, { t: 'mod', uid }); break }
       const h = c.hp.pop()!
       this.toTrash(h.uid, f.p)
       const fl = this.def(h.uid).type === 'FLIP' && !this.fight?.ban?.includes('flip') ? this.rl(h.uid).flip : null
@@ -675,6 +681,19 @@ export class Match {
           f.c.equip = { uid: x.self, owner: x.p, grant: st.grant }
           this.say(`${this.name(x.self)} is equipped to ${this.name(got[0])}.`, { t: 'equip', p: x.p, uid: got[0] })
           if (st.grant.hp) { yield* this.addHp(f.c, f.p, st.grant.hp, true); this.say(`${this.name(got[0])} gains +${st.grant.hp} HP.`, { t: 'heal', p: f.p, uid: got[0], n: st.grant.hp }) }
+          break
+        }
+        case 'floor': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'floor', n: 0, dur: 'battle', by: x.p }); break
+        case 'handToDeckTop': {
+          const P = this.P(x.p)
+          const got = yield* this.choose(x.p, 'discard', `Place ${st.n} card from your hand on the top of your deck.`, [...P.hand], st.n, false)
+          for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); P.deck.push(u) }
+          break
+        }
+        case 'trashToSupport': {
+          const P = this.P(x.p)
+          const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: place up to ${st.n} from your trash in your support area.`, P.trash.filter((u) => this.fits(u, st.f) && !isExtra(this.def(u))), st.n, true)
+          for (const u of got) { P.trash.splice(P.trash.indexOf(u), 1); P.support.push({ uid: u, rested: st.rested }) }
           break
         }
         case 'banTurn': this.s.seen.noBlock[other(x.p)] = true; break
