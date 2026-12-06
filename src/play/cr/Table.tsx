@@ -147,7 +147,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record }
   useEffect(() => {
     if (!req || busy) return
     if (req.p !== me) {
-      const t = setTimeout(() => { anchor.current = null; deed.current = null; act(cpuChoice(m, save.level)) }, req.opts.length <= 1 ? 200 : 600)
+      const t = setTimeout(() => { anchor.current = null; deed.current = null; act(cpuChoice(m, save.level)) }, req.kind === 'pay' ? 0 : req.opts.length <= 1 ? 200 : 600)
       return () => clearTimeout(t)
     }
     if (req.kind === 'pay' && autoPay) {
