@@ -550,4 +550,10 @@ const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) =
   check(P.extra.includes(ex) && !P.hand.includes(ex), 'BS12-056 Apple Faerie Cookie: returned to the hand from the support area, it goes back to the Extra Deck')
 }
 
+// ---- "other than [P-104]": the card number names the card itself (Jeff 2026-12-06) ----
+{
+  const t = new T({ a: ['P-104', 'BS7-046'], b: [PEP] })
+  check(!t.m.fits(t.uid('P-104'), { notName: 'P-104' }) && t.m.fits(t.uid('BS7-046'), { notName: 'P-104' }), 'P-104 Green Tea Mousse Cookie: its effect cannot move a P-104 to the support area, itself included; another Cookie can be moved')
+}
+
 done()

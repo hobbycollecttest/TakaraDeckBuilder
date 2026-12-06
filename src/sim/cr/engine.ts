@@ -208,7 +208,8 @@ export class Match {
     if (f.special && !this.rl(uid).special) return false
     if (f.hp && !(hp != null && test(hp, f.hp))) return false
     if (f.name && d.name !== f.name) return false
-    if (f.notName && d.name === f.notName) return false
+    // "other than [P-104]": a card number in the brackets means the cards with that number (Jeff 2026-12-06: Green Tea Mousse Cookie cannot move itself).
+    if (f.notName && (d.name === f.notName || d.no === f.notName)) return false
     if (f.group && !d.name.startsWith(f.group)) return false
     if (f.noFlip && d.type === 'FLIP') return false
     if (f.fromBrk) { const k = this.find(uid)?.c; if (!k || k.from !== 'brk' || k.at !== this.s.turn) return false }
