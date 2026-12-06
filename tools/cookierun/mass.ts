@@ -99,6 +99,7 @@ for (let g = first; g < first + many; g++) {
     }
   } catch (e) {
     note(`crash: ${(e as Error).message.slice(0, 200)}`)
+    if (many === 1) console.log((e as Error).stack, m?.log.slice(-6).map((l) => l.text))
   }
 }
 const taught = [...new Set(pool.map((d) => d.no))]

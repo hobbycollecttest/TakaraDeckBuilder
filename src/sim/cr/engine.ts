@@ -334,6 +334,8 @@ export class Match {
       const all = P.trash.splice(0)
       P.extra.push(...all.filter((u) => isExtra(this.def(u))))
       P.deck = all.filter((u) => !isExtra(this.def(u)))
+      // With nothing in the trash either there is no deck to make. Treated as running out of cards (ruling asked of Jeff, 2026-12-06).
+      if (!P.deck.length) throw new Over(other(p), `${this.sv(p, 'ran')} out of cards with nothing in the trash to Refresh.`)
       this.shuffle(P.deck)
       P.refreshed = true
       this.say(`${this.sv(p, 'refreshes')} without placing a Cookie in the break area.`, { t: 'refresh', p })
