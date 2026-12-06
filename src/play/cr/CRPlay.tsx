@@ -16,18 +16,18 @@ type Deck = Record<string, number>
 const pic = (id: string) => `https://cookierunbraverse.com/data/en_storage/${DEFS.get(id)?.pic}.webp`
 const HEX: Record<string, string> = { Red: '#e23a2e', Yellow: '#e8a800', Green: '#2e9e4b', Blue: '#1c7fe6', Purple: '#8a3fd1', Black: '#33313a', Pure: '#ffffff' }
 
-type Choice = { key: string; label: string; note: string; ids: string[]; error: string }
+type Choice = { key: string; label: string; note: string; ids: string[]; extra: string[]; error: string }
 function deckChoices(account: CloudDeck[]): Choice[] {
   const out: Choice[] = []
   const add = (key: string, label: string, deck: Deck) => {
-    const { ids, error } = expandDeck(deck)
+    const { ids, extra, error } = expandDeck(deck)
     if (!ids.length) return
-    out.push({ key, label, note: error, ids, error })
+    out.push({ key, label, note: error, ids, extra, error })
   }
   add('current', store.get('cookierun.name', '') || 'Deck in the builder', store.get<Deck>('cookierun.deck', {}))
   for (const d of account) add(`account:${d.id}`, d.name || 'Untitled deck', d.cards)
   for (const s of store.get<{ id: string; name: string; deck: Deck }[]>('cookierun.saved', [])) add(`saved:${s.id}`, s.name || 'Untitled deck', s.deck)
-  for (const p of PRACTICE) out.push({ key: `practice:${p.color}`, label: p.name, note: '', ids: p.ids, error: '' })
+  for (const p of PRACTICE) out.push({ key: `practice:${p.color}`, label: p.name, note: '', ids: p.ids, extra: [], error: '' })
   return out
 }
 const face = (ids: string[]) => [...new Set(ids)].filter((id) => isCookie(DEFS.get(id)!)).sort((a, b) => DEFS.get(b)!.lv - DEFS.get(a)!.lv || DEFS.get(b)!.hp - DEFS.get(a)!.hp)[0] || ids[0]
@@ -40,8 +40,8 @@ export default function CRPlay() {
   const [playing, setPlaying] = useState(false)
   const [matchId, setMatchId] = useState(0)
   const keep = (s: Save | null) => { store.set(SAVE_KEY, s); setSave(s) }
-  const start = (mine: string[], theirs: string[], level: Level) => {
-    keep({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [mine, theirs], names: ['You', 'CPU'] }, answers: [], level })
+  const start = (mine: string[], theirs: string[], level: Level, extra: string[] = []) => {
+    keep({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [mine, theirs], extras: [extra, []], names: ['You', 'CPU'] }, answers: [], level })
     setMatchId((n) => n + 1)
     setPlaying(true)
   }
@@ -59,7 +59,7 @@ export default function CRPlay() {
       </header>
       {inMatch ? null : <SiteMenu game="cookierun" current="/cookierun/play" />}
       {inMatch ? (
-        <Table key={matchId} save={save!} onSave={keep} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level)} onMenu={() => { keep(null); setPlaying(false) }} />
+        <Table key={matchId} save={save!} onSave={keep} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level, save!.setup.extras?.[0])} onMenu={() => { keep(null); setPlaying(false) }} />
       ) : (
         <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} />
       )}
@@ -67,7 +67,7 @@ export default function CRPlay() {
   )
 }
 
-function Lobby({ save, onResume, onStart }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level) => void }) {
+function Lobby({ save, onResume, onStart }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[]) => void }) {
   const [account, setAccount] = useState<CloudDeck[]>([])
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
   useEffect(() => {
@@ -89,7 +89,7 @@ function Lobby({ save, onResume, onStart }: { save: Save | null; onResume: () =>
     store.set('cookierun.play.deck', picked.key)
     store.set('cookierun.play.level', level)
     const cpu = PRACTICE.find((p) => p.color === theirs) || PRACTICE[Math.floor(Math.random() * PRACTICE.length)]
-    onStart(picked.ids, cpu.ids, level)
+    onStart(picked.ids, cpu.ids, level, picked.extra)
   }
   return (
     <main className="lobby" data-lob="2" data-tab="cpu">
@@ -118,7 +118,7 @@ function Lobby({ save, onResume, onStart }: { save: Save | null; onResume: () =>
             {signedIn === false && authReady
               ? <>Your saved decks appear here once you sign in. </>
               : <>Decks from your account and from the <a href="/cookierun">deck builder</a> show up here. </>}
-            The simulator is new: a deck can be played when every card in it has been taught to the simulator. Extra Deck cards are not in yet.
+            The simulator is new: a deck can be played when every card in it has been taught to the simulator.
           </p>
         </section>
         <div className="lobby-right">
@@ -221,6 +221,7 @@ function Table({ save, onSave, onAgain, onMenu }: { save: Save; onSave: (s: Save
             <span><b>{S.deck.length}</b> Deck</span>
             <span><b>{S.trash.length}</b> Trash</span>
             <span><b>{S.hand.length}</b> Hand</span>
+            {S.extra.length ? <span><b>{S.extra.length}</b> Extra</span> : null}
           </div>
         </div>
         <div className="row fieldrow">
@@ -237,7 +238,7 @@ function Table({ save, onSave, onAgain, onMenu }: { save: Save; onSave: (s: Save
   const cardKinds = ['support', 'start', 'replace', 'discard', 'target']
   const buttons: { o: Opt; i: number }[] = !mine ? [] : mine.opts.map((o, i) => ({ o, i })).filter(({ o }) => {
     if (cardKinds.includes(mine.kind)) return o.uid == null
-    if (mine.kind === 'main') return o.t === 'end' || ((o.t === 'attack' || o.t === 'skill') && (pickedCookie == null ? m.find(o.uid!) == null : o.uid === pickedCookie))
+    if (mine.kind === 'main') return o.t === 'end' || o.t === 'extra' || ((o.t === 'attack' || o.t === 'skill') && (pickedCookie == null ? m.find(o.uid!) == null : o.uid === pickedCookie))
     if (mine.kind === 'trap') return o.t !== 'block'
     return true
   })

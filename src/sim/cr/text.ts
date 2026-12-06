@@ -7,7 +7,7 @@
 
 export type Filt = {
   color?: string; lv?: [op: '=' | '>=' | '<=', n: number]; hp?: [op: '=' | '>=' | '<=', n: number]
-  name?: string; tag?: string; rested?: boolean; printedHp?: [op: '=' | '>=' | '<=', n: number]; lacks?: string; flip?: boolean; type?: string
+  name?: string; tag?: string; rested?: boolean; special?: boolean; printedHp?: [op: '=' | '>=' | '<=', n: number]; lacks?: string; flip?: boolean; type?: string
 }
 export type Zone = 'hand' | 'support' | 'trash' | 'brk'
 export type Sel = { who: 'opp' | 'you' | 'any'; other?: boolean; n: number; upto: boolean; f: Filt }
@@ -23,6 +23,7 @@ export type Cond =
   | { k: 'brkHigher'; by: number }
   | { k: 'battleLv'; n: number }
   | { k: 'killed' }
+  | { k: 'turnFainted'; n: number }
   | { k: 'turn'; what: 'oppFainted' | 'youFainted' | 'healed' | 'arenaBroke' }
   | { k: 'thisHp'; op: '>=' | '<=' | '='; n: number }
   | { k: 'has'; who: 'you' | 'opp'; other: boolean; f: Filt }
@@ -94,6 +95,10 @@ export type Compiled = {
   flip: Ability | null
   blocker: Cost[] | null
   statics: Static[]
+  /** Special Play: what has to be given up to play this Cookie, in your own Main Phase only (4-10). */
+  special: Cost[] | null
+  /** Extra Deck Cookie: when it may be played and what that costs (6-5-2-2). */
+  extra: { c?: Cond; costs: Cost[] } | null
   /** What an Item or Trap does, or the cost of placing a Stage. */
   play: Ability | null
 }
@@ -127,6 +132,7 @@ function target(src: string): { who: 'opp' | 'you'; other: boolean; f: Filt } {
   take(new RegExp(`\\[(${LETTER})\\]`), (m) => { f.color = m[1] })
   take(/\[(Arena|Ancient|Beast|Dragon)\]/, (m) => { f.tag = m[1] })
   take(/that (?:has|have) FLIP/, () => { f.flip = true })
+  take(/that (?:has|have) Special Play/, () => { f.special = true })
   take(/\[([^\]]+)\]/, (m) => { f.name = m[1] })
   if (s.replace(/\b(of|your|cookies?|in|from|the|battle|area)\b/gi, ' ').trim()) miss(`target: ${src}`)
   return { who, other, f }
@@ -140,6 +146,7 @@ function cardFilter(src: string): Filt {
   s = s.replace(/\[(Arena|Ancient|Beast|Dragon)\]/, (_, t) => { f.tag = t; return ' ' })
   s = s.replace(/LV\.(\d+)(?: or (higher|lower))?/, (_, n, o) => { f.lv = [cmp(o), N(n)]; return ' ' })
   s = s.replace(/that (?:has|have) FLIP/, () => { f.flip = true; return ' ' })
+  s = s.replace(/that (?:has|have) Special Play/, () => { f.special = true; return ' ' })
   s = s.replace(/(?:that is |that are )/, ' ')
   s = s.replace(/with (\d+) or (less|more) HP/, (_, n, o) => { f.printedHp = [cmp(o), N(n)]; return ' ' })
   s = s.replace(/\[([^\]]+ Cookie[^\]]*)\]/, (_, n) => { f.name = n; f.type = f.type || 'Cookie'; return ' ' })
@@ -186,6 +193,10 @@ function cond(src: string): Cond {
   if (/^there are less cards in your support area than your opponent's support area$/.test(s)) return { k: 'supportLess', by: 1 }
   if ((m = /^your support area has (\d+) or more cards less than your opponent's support area$/.exec(s))) return { k: 'supportLess', by: N(m[1]) }
   if (/^you refreshed during this game$/.test(s)) return { k: 'refreshed' }
+  if ((m = /^(\d+) or more of your Cookies fainted this turn$/.exec(s))) return { k: 'turnFainted', n: N(m[1]) }
+  if ((m = /^there are (\d+) cards or more in each player's trash$/.exec(s))) return { k: 'and', a: { k: 'trash', who: 'you', op: '>=', n: N(m[1]) }, b: { k: 'trash', who: 'opp', op: '>=', n: N(m[1]) } }
+  if ((m = /^(.*?) and, during this turn, any of your Cookies gained HP$/.exec(s))) return { k: 'and', a: cond(m[1]), b: { k: 'turn', what: 'healed' } }
+  if ((m = /^there is a Cookie that has Special Play in your battle area$/.exec(s))) return { k: 'has', who: 'you', other: false, f: { special: true } }
   if (/^your break area(?:'s)? LV\. is higher than your opponent's break area LV\.$/.test(s)) return { k: 'brkHigher', by: 1 }
   if ((m = /^your break area's LV\. is (\d+) or more levels higher than your opponent's break area LV\.$/.exec(s))) return { k: 'brkHigher', by: N(m[1]) }
   if ((m = /^your( opponent's)? break area is LV\.(\d+) or above$/.exec(s))) return { k: 'breakLv', who: m[1] ? 'opp' : 'you', op: '>=', n: N(m[2]) }
@@ -325,9 +336,8 @@ function steps(src: string, attack: boolean): Step[] {
 const TAG = /^\[(Activate|Once Per Turn|On Play|Your Turn|Blocker|EXTRA|Special Play|Awaken|Equip|Skill)\]\s*/
 
 export function compile(type: string, text: string): Compiled {
-  const c: Compiled = { ok: true, why: [], attacks: [], skills: [], onPlay: [], onFaint: [], flip: null, blocker: null, statics: [], play: null }
+  const c: Compiled = { ok: true, why: [], attacks: [], skills: [], onPlay: [], onFaint: [], flip: null, blocker: null, statics: [], play: null, special: null, extra: null }
   const cookie = type === 'Cookie' || type === 'FLIP' || type === 'Extra'
-  if (type === 'Extra') { c.ok = false; c.why.push('Extra Deck cards are not in the simulator yet') }
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
   let first = true
   for (const line of lines) {
@@ -336,7 +346,20 @@ export function compile(type: string, text: string): Compiled {
       const tags = new Set<string>()
       let m: RegExpExecArray | null
       while ((m = TAG.exec(s))) { tags.add(m[1]); s = s.slice(m[0].length) }
-      for (const t of ['EXTRA', 'Special Play', 'Awaken', 'Equip', 'Skill']) if (tags.has(t)) miss(`[${t}]`)
+      for (const t of ['Awaken', 'Equip', 'Skill']) if (tags.has(t)) miss(`[${t}]`)
+      if (tags.has('Special Play')) { c.special = [cost(s)]; continue }
+      if (tags.has('EXTRA')) {
+        if (/\[Awaken\]/.test(s)) miss('[Awaken]')
+        const x: { c?: Cond; costs: Cost[] } = { costs: [] }
+        if ((m = /^Can be played if (.*)\.$/.exec(s))) x.c = cond(m[1])
+        else {
+          if ((m = /^If (.*?), (?=<|you can play this Cookie|this Cookie can be played)/.exec(s))) { x.c = cond(m[1]); s = s.slice(m[0].length) }
+          while ((m = /^<([^>]+)>\s*/.exec(s))) { x.costs.push(cost(m[1])); s = s.slice(m[0].length) }
+          if (!/^(Play this Cookie|you can play this Cookie|this Cookie can be played)\.$/i.test(s)) miss(`[EXTRA] ${s}`)
+        }
+        c.extra = x
+        continue
+      }
       if (/^FLIP:\s*/.test(s)) {
         s = s.replace(/^FLIP:\s*/, '')
         const costs: Cost[] = []
@@ -409,6 +432,7 @@ export function compile(type: string, text: string): Compiled {
       first = false
     }
   }
-  if (cookie && type !== 'Extra' && !c.attacks.length) { c.ok = false; c.why.push('no attack found') }
+  if (cookie && !c.attacks.length) { c.ok = false; c.why.push('no attack found') }
+  if (type === 'Extra' && !c.extra && c.ok) { c.ok = false; c.why.push('no Extra Deck condition found') }
   return c
 }

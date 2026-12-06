@@ -1,5 +1,5 @@
 // Practice decks for the CookieRun simulator: one per color, built only from cards the simulator can read.
-import { DEFS, isCookie, playable, type Def } from './engine.js'
+import { DEFS, isCookie, playable, rules, type Def } from './engine.js'
 
 export type DeckList = { name: string; color: string; ids: string[] }
 const COLORS = ['Red', 'Yellow', 'Green', 'Blue', 'Purple']
@@ -9,7 +9,7 @@ function build(color: string): string[] {
   const seen = new Set<string>()
   const pool: Def[] = []
   for (const d of DEFS.values()) {
-    if (d.color !== color || !playable(d.id) || seen.has(d.no) || d.set === 'Promo Card') continue
+    if (d.color !== color || !playable(d.id) || seen.has(d.no) || d.set === 'Promo Card' || rules(d.id).special) continue
     seen.add(d.no)
     pool.push(d)
   }
@@ -36,19 +36,20 @@ function build(color: string): string[] {
 }
 export const PRACTICE: DeckList[] = COLORS.map((color) => ({ name: `${color} practice deck`, color, ids: build(color) }))
 
-/** Checks a saved deck for the simulator. Extra Deck cards are set aside for now. */
-export function expandDeck(deck: Record<string, number>): { ids: string[]; error: string; missing: string[] } {
+/** Checks a saved deck for the simulator and splits off its Extra Deck. */
+export function expandDeck(deck: Record<string, number>): { ids: string[]; extra: string[]; error: string; missing: string[] } {
   const ids: string[] = []
+  const extra: string[] = []
   const missing: string[] = []
   for (const [id, n] of Object.entries(deck)) {
     const d = DEFS.get(id)
-    if (!d) return { ids: [], error: 'This deck has a card the simulator does not know.', missing }
-    if (d.type === 'Extra') continue
+    if (!d) return { ids: [], extra: [], error: 'This deck has a card the simulator does not know.', missing }
     if (!playable(id)) missing.push(d.name)
-    for (let i = 0; i < n; i++) ids.push(id)
+    for (let i = 0; i < n; i++) (d.type === 'Extra' ? extra : ids).push(id)
   }
-  if (ids.length !== 60) return { ids, error: `A deck needs exactly 60 cards (this one has ${ids.length}).`, missing }
-  if (!ids.some((id) => isCookie(DEFS.get(id)!))) return { ids, error: 'A deck needs at least one Cookie.', missing }
-  if (missing.length) return { ids, error: `Not in the simulator yet: ${[...new Set(missing)].slice(0, 6).join(', ')}${new Set(missing).size > 6 ? ' and more' : ''}.`, missing }
-  return { ids, error: '', missing }
+  if (ids.length !== 60) return { ids, extra, error: `A deck needs exactly 60 cards (this one has ${ids.length}).`, missing }
+  if (extra.length > 6) return { ids, extra, error: 'An Extra Deck holds at most 6 cards.', missing }
+  if (!ids.some((id) => isCookie(DEFS.get(id)!) && !rules(id).special)) return { ids, extra, error: 'A deck needs at least one Cookie without Special Play.', missing }
+  if (missing.length) return { ids, extra, error: `Not in the simulator yet: ${[...new Set(missing)].slice(0, 6).join(', ')}${new Set(missing).size > 6 ? ' and more' : ''}.`, missing }
+  return { ids, extra, error: '', missing }
 }
