@@ -94,6 +94,31 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'noOnPlay': v += 1; break
       case 'stageToBottom': v -= 3; break
       case 'massMove': v += 4; break
+      case 'afterBattle': v += worth(m, p, st.steps, spend, self) * 0.5; break
+      case 'atkUntilMyNext': v += st.n * 3; break
+      case 'attackPrice': v += 5; break
+      case 'costAnyTurn': v += 1; break
+      case 'deckSplit': v += st.n * 4; break
+      case 'playShown': v += 6; break
+      case 'branch': v += Math.max(worth(m, p, st.a, spend, self), worth(m, p, st.b, spend, self)) * 0.7; break
+      case 'revealBranch': v += 3; break
+      case 'discardAny': break
+      case 'brkPick': v += 5; break
+      case 'bottomSort': v += 2; break
+      case 'stageToTrash': v -= 4; break
+      case 'selfTrashToBreak': v -= 3; break
+      case 'payEither': v -= 5; break
+      case 'sumPick': v += 3; break
+      case 'onPlaySwap': v += 1; break
+      case 'unequip': v += 5; break
+      case 'selectLvAbove': break
+      case 'win': v += 1000; break
+      case 'noop': break
+      case 'setLv': v += 0.5; break
+      case 'skillPrice': v += 3; break
+      case 'extraAtkFx': v += 5; break
+      case 'extraUse': v += 4; break
+      case 'extraPlay': v += 30; break
       case 'revealBottom': v += 3 + worth(m, p, st.steps, spend, self) * 0.4; break
       case 'oppSupport': v += st.n * (st.act === 'trash' ? 7 : 3); break
       case 'recycle': v += 2; break
@@ -171,6 +196,8 @@ function score(m: Match, x: Opt, i: number): number {
       if (x.t === 'play') { const d = m.def(x.uid!); return 60 + d.hp * 2 - d.lv }
       if (x.t === 'extra') return 70
       if (x.t === 'awaken') return 75
+      if (x.t === 'brkPlay') return 65
+      if (x.t === 'brkSwap') return 4
       if (x.t === 'stage') return P.stage ? -5 : 40
       if (x.t === 'item' || x.t === 'skill') {
         const ab = x.t === 'item' ? m.rl(x.uid!).play! : m.rl(x.uid!).skills[x.a!]
