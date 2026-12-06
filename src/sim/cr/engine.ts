@@ -1152,6 +1152,44 @@ export class Match {
         case 'noop': break
         case 'setLv': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'lv', n: st.n, dur: 'turn', by: x.p }); break
         case 'skillPrice': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'skillPrice', n: st.n, dur: 'oppTurn', by: x.p }); break
+        // Jeff's rulings 2026-12-06: in the borrowed effect "this Cookie" is the Shadow Milk Cookie that attacked, and the effect's own cost is still paid.
+        case 'extraAtkFx': {
+          const P = this.P(x.p)
+          const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: reveal up to 1 ${st.name} from your Extra Deck and use its attack effect.`, P.extra.filter((u) => this.fits(u, { name: st.name }) && this.rl(u).attacks.some((a) => a.then.length)), 1, true)
+          for (const u of got) {
+            this.say(`${this.sv(x.p, 'reveals')} ${this.name(u)} from the Extra Deck.`, { t: 'reveal', p: x.p, uid: u })
+            const at = this.rl(u).attacks.find((a) => a.then.length)!
+            yield* this.exec(at.then, x)
+          }
+          break
+        }
+        case 'extraUse': {
+          const P = this.P(x.p)
+          // Official FAQ: with a matching card in the Extra Deck, one must be sent and one of its effects used.
+          const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: place 1 ${st.name} from your Extra Deck into your trash.`, P.extra.filter((u) => this.fits(u, { name: st.name })), 1, false)
+          for (const u of got) {
+            P.extra.splice(P.extra.indexOf(u), 1)
+            P.trash.push(u)
+            this.say(`${this.sv(x.p, 'places')} ${this.name(u)} from the Extra Deck into the trash.`, { t: 'discard', p: x.p })
+            const r = this.rl(u)
+            const abs = [...r.onPlay.filter((ab) => !ab.from).map((ab) => ({ ab, label: 'On Play' })), ...r.skills.map((ab) => ({ ab, label: 'Activate' }))].filter((o) => this.canPay(o.ab.costs, x))
+            if (!abs.length) continue
+            let pickd = abs[0]
+            if (abs.length > 1) { const a = yield { p: x.p, kind: 'mode', text: `${this.name(u)}: choose the effect to use.`, opts: abs.map((o) => ({ t: 'mode', label: `${o.label}: ${o.ab.text}` })), show: [u] }; this.modes = null; pickd = abs[a] }
+            yield* this.pay(pickd.ab.costs, x)
+            yield* this.exec(pickd.ab.steps, { ...x, sel: [] })
+          }
+          break
+        }
+        case 'extraPlay': {
+          // Jeff's ruling: it can come into an empty battle area and does not use up the turn's Extra play.
+          const P = this.P(x.p)
+          const u = P.extra.find((v) => this.fits(v, { name: st.name }))
+          if (u == null || !P.battle.some((k) => !k)) { x.sel = []; break }
+          yield* this.playCookie(x.p, u)
+          x.sel = [u]
+          break
+        }
         case 'scry': {
           const P = this.P(st.opp ? other(x.p) : x.p)
           if (!P.deck.length) break

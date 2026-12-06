@@ -144,6 +144,9 @@ export type Step =
   | { k: 'handSteal'; n: number }
   | { k: 'shownToBreak' }
   | { k: 'shownFlip' }
+  | { k: 'extraAtkFx'; name: string }
+  | { k: 'extraUse'; name: string }
+  | { k: 'extraPlay'; name: string }
   | { k: 'win' }
   | { k: 'setLv'; t: Tgt; n: number }
   | { k: 'skillPrice'; t: Tgt; n: number }
@@ -613,6 +616,9 @@ function act(src: string, attack: boolean): Step {
   if ((m = /^Place up to (\d+) cards? from the top of either player's deck into the trash\.$/i.exec(s))) return { k: 'eitherMill', n: N(m[1]) }
   if ((m = /^Place (\d+) Cookies? from your opponent's break area into the trash\.$/i.exec(s))) return { k: 'oppBrkToTrash', n: N(m[1]) }
   if (/^Rest this Cookie\.$/i.test(s)) return { k: 'rest', t: 'this' }
+  if ((m = /^Reveal up to 1 \[([^\]]+)\] from your Extra Deck\. Activate that Cookie's attack effect\.$/i.exec(s))) return { k: 'extraAtkFx', name: m[1] }
+  if ((m = /^Place 1 \[([^\]]+)\] from your Extra Deck into your trash\. Activate that Cookie's \[On Play\] or \[Activate\]\.$/i.exec(s))) return { k: 'extraUse', name: m[1] }
+  if ((m = /^Play \[([^\]]+)\] from your Extra Deck, ignoring its play requirements\.$/i.exec(s))) return { k: 'extraPlay', name: m[1] }
   if (/^You win the game\.$/i.test(s)) return { k: 'win' }
   if (/^Receive a happy birthday congratulation from your opponent\.$/i.test(s)) return { k: 'noop' }
   if ((m = /^During this turn, the LV\. of this Cookie in your battle area becomes (\d+)\.$/i.exec(s))) return { k: 'setLv', t: 'this', n: N(m[1]) }
@@ -945,6 +951,7 @@ function steps(src: string, attack: boolean): Step[] {
   src = src.replace(/place the remaining cards and this card in the trash\./gi, 'place the remaining cards in the trash. Place this card in the trash.')
   src = src.replace(/(until their total LV\. sum reaches LV\.\d+)\. (Return those Cookies to your hand|Place those Cookies in your break area)( and place this Cookie into your break area)?\./gi, (_, a, b, c) => `${a}§ ${b}.${c ? ' Place this Cookie into your break area.' : ''}`)
   src = src.replace(/(of your opponent's Equipped \[Soul Jam\])\. (Place that card on top of the Equipped Cookie's HP)\./gi, '$1§ $2.')
+  src = src.replace(/(from your Extra Deck)\. (Activate that Cookie's attack effect)\./gi, '$1§ $2.').replace(/(from your Extra Deck into your trash)\. (Activate that Cookie's \[On Play\] or \[Activate\])\./gi, '$1§ $2.')
   const out: Step[] = []
   let into = out
   let revealing = false

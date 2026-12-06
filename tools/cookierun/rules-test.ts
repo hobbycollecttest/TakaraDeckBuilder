@@ -1,6 +1,6 @@
 // Rule tests for the CookieRun engine: small arranged matches that check one rule each.
 // Run: npx tsx tools/cookierun/rules-test.ts   (rule numbers are from Comprehensive Rules 1.8)
-import { DEFS, Match, type Ctx, type Gen, type Opt, type Req, type Side } from '../../src/sim/cr/engine.js'
+import { DEFS, Match, rules, type Ctx, type Gen, type Opt, type Req, type Side } from '../../src/sim/cr/engine.js'
 import { compile } from '../../src/sim/cr/text.js'
 const id = (no: string) => [...DEFS.values()].find((d) => d.no === no)!.id
 const G = id('ST1-011') // GingerBrave: LV.1, 2 HP, <N> 1 damage
@@ -676,5 +676,24 @@ eff('hand Cookies to the break area, then play one from there', 'Select [R] card
   check(b.ok, 'Birthday Cake Cookie is read (the simulator cannot know your birthday, so the bonus never applies)')
 }
 eff('level changed for the turn', 'During this turn, the LV. of this Cookie in your battle area becomes 3. If there is a LV.3 Cookie in your battle area, draw 1 card from your deck.', (m) => m.P(0).hand.length === 6)
+{
+  // Jeff's rulings 2026-12-06 11:36 on the last three cards.
+  const SM10 = id('BS9-010'), AV = id('BS11-091')
+  const mk = () => { const m = new Match({ seed: 16, decks: [plain(), plain()], extras: [[SM10, AV], []], names: ['A', 'B'], fixed: 0 }); pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); m.answer(0); m.answer(0); for (const p of [0, 1] as Side[]) for (let i = 0; i < 3; i++) m.P(p).support.push({ uid: m.P(p).deck.shift()!, rested: false }); return m }
+  const go = (g: Generator<Req, unknown, number>) => { let r = g.next(); while (!r.done) r = g.next(0) }
+  const a = mk()
+  go(a.exec(rules(id('BS9-079')).attacks[0].then, { p: 0, self: a.cookies(0)[0].uid, sel: [], battle: a.cookies(1)[0].uid }))
+  check(a.cookies(0)[0].hp.length === 3 && a.cookies(1)[0].hp.length === 1 && a.P(0).extra.length === 2 && a.P(0).support.filter((v) => v.rested).length === 1, 'BS9-079 borrows an Extra Deck attack effect: its cost is paid and "this Cookie" is the attacker')
+  const b = mk()
+  go(b.exec(rules(id('BS11-071')).attacks[0].then, { p: 0, self: b.cookies(0)[0].uid, sel: [], battle: b.cookies(1)[0].uid }))
+  check(b.P(0).extra.length === 1 && b.P(0).trash.some((u) => b.def(u).no === 'BS9-010') && b.cookies(0)[0].hp.length === 3 && b.P(1).hand.length === 4, 'BS11-071 sends a Shadow Milk Cookie from the Extra Deck to the trash and uses its On Play')
+  const c = mk()
+  const me = c.cookies(0)[0].uid
+  const sk = rules(id('BS11-090')).skills[0]
+  const x = { p: 0 as Side, self: me, sel: [] as number[] }
+  go(c.pay(sk.costs, x)); go(c.exec(sk.steps, x))
+  const av = c.cookies(0)[0]
+  check(!!av && c.def(av.uid).no === 'BS11-091' && av.hp.length === c.def(av.uid).hp + 3 && !c.P(0).extraPlayed && c.breakLv(0) === 1, 'BS11-090: Avatar of Destiny comes into the empty battle area with +3 HP and the Extra play is not used up')
+}
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)

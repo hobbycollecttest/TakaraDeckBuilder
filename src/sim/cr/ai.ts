@@ -116,6 +116,9 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'noop': break
       case 'setLv': v += 0.5; break
       case 'skillPrice': v += 3; break
+      case 'extraAtkFx': v += 5; break
+      case 'extraUse': v += 4; break
+      case 'extraPlay': v += 30; break
       case 'revealBottom': v += 3 + worth(m, p, st.steps, spend, self) * 0.4; break
       case 'oppSupport': v += st.n * (st.act === 'trash' ? 7 : 3); break
       case 'recycle': v += 2; break
