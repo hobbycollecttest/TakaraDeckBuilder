@@ -48,7 +48,7 @@ export type Cost =
   | { k: 'faintThis' }
   | { k: 'thisToBreak' }
   | { k: 'discardAll' }
-  | { k: 'ownCookie'; n: number; f: Filt; to: 'trash' | 'hand' | 'faint' | 'bottom' }
+  | { k: 'ownCookie'; n: number; f: Filt; to: 'trash' | 'hand' | 'faint' | 'bottom'; other?: boolean }
   | { k: 'hpTopAny'; n: number }
   | { k: 'either'; a: Cost; b: Cost }
 export type Dur = 'turn' | 'battle' | 'oppTurn'
@@ -74,7 +74,7 @@ export type Step =
   | { k: 'deckToSupport'; n: number; rested: boolean; upto?: boolean }
   | { k: 'flipToHand' }
   | { k: 'recover'; n: number; f: Filt; from: 'trash' | 'brk' }
-  | { k: 'revive'; n: number; f: Filt; from: 'trash' | 'support' }
+  | { k: 'revive'; n: number; f: Filt; from: 'trash' | 'support' | 'hand' }
   | { k: 'handToSupport'; n: number; rested: boolean }
   | { k: 'millBoth'; n: number }
   | { k: 'oppMill'; n: number; upto?: boolean }
@@ -220,7 +220,8 @@ function cost(src: string): Cost {
   if (/^make this Cookie faint$/i.test(s)) return { k: 'faintThis' }
   if (/^place this Cookie in your break area$/i.test(s)) return { k: 'thisToBreak' }
   if (/^discard your entire hand$/i.test(s)) return { k: 'discardAll' }
-  if ((m = /^place (\d+) (.*?) from your battle area into (?:the|your) trash$/i.exec(s))) return { k: 'ownCookie', n: N(m[1]), f: cardFilter(m[2]), to: 'trash' }
+  if ((m = /^place (\d+) of your Cookies' HP cards in (?:the|your) trash$/i.exec(s))) return { k: 'hpTopAny', n: N(m[1]) }
+  if ((m = /^place (\d+) (.*?) from your battle area into (?:the|your) trash$/i.exec(s))) return { k: 'ownCookie', n: N(m[1]), f: cardFilter(m[2].replace(/\bof your\b|\bother\b/g, ' ')), to: 'trash', other: /\bother\b/.test(m[2]) }
   if ((m = /^place (\d+) (.*?) from your battle area on the bottom of your deck$/i.exec(s))) return { k: 'ownCookie', n: N(m[1]), f: cardFilter(m[2]), to: 'bottom' }
   if ((m = /^return (\d+) (.*?) from your battle area to your hand$/i.exec(s))) return { k: 'ownCookie', n: N(m[1]), f: cardFilter(m[2]), to: 'hand' }
   if ((m = /^make (\d+) of your (.*?)Cookies faint$/i.exec(s))) return { k: 'ownCookie', n: N(m[1]), f: cardFilter(m[2] + 'Cookie'), to: 'faint' }
@@ -242,7 +243,10 @@ function cond(src: string): Cond {
   if ((m = /^your support area has (\d+) or more cards less than your opponent's support area$/.exec(s))) return { k: 'supportLess', by: N(m[1]) }
   if (/^you refreshed during this game$/.test(s)) return { k: 'refreshed' }
   if (/^activated during your turn$/.test(s)) return { k: 'myTurn' }
-  if (/^you did$/.test(s)) return { k: 'did' }
+  if (/^you (?:did|do)$/.test(s)) return { k: 'did' }
+  if ((m = /^this Cookie has (\d+) HP remaining$/.exec(s))) return { k: 'thisHp', op: '=', n: N(m[1]) }
+  if ((m = /^there is no other \[([^\]]+)\] in your battle area$/.exec(s))) return { k: 'not', c: { k: 'has', who: 'you', other: true, f: { name: m[1] } } }
+  if ((m = /^(.*?) or (there (?:is|are) .*)$/.exec(s))) return { k: 'or', a: cond(m[1]), b: cond(m[2]) }
   if ((m = /^your opponent has (\d+) Cookies in their battle area$/.exec(s))) return { k: 'oppCookies', n: N(m[1]) }
   if ((m = /^both players' break areas are LV\.(\d+) or higher and there are (\d+) cards or less in both players' hands$/.exec(s))) return { k: 'and', a: { k: 'and', a: { k: 'breakLv', who: 'you', op: '>=', n: N(m[1]) }, b: { k: 'breakLv', who: 'opp', op: '>=', n: N(m[1]) } }, b: { k: 'and', a: { k: 'hand', who: 'you', op: '<=', n: N(m[2]) }, b: { k: 'hand', who: 'opp', op: '<=', n: N(m[2]) } } }
   if ((m = /^another \[([^\]]+)\] is not in your battle area$/.exec(s))) return { k: 'not', c: { k: 'has', who: 'you', other: true, f: { name: m[1] } } }
@@ -313,7 +317,7 @@ function act(src: string, attack: boolean): Step {
   if ((m = /^Place (th(?:at|ose) Cookies?) in(?:to)? (?:the|your opponent's|its owner's) trash\.$/i.exec(s))) return { k: 'trash', t: 'that' }
   if ((m = /^Set (th(?:at|ose) Cookies?|this Cookie) as active\.$/i.exec(s))) return { k: 'active', t: who(m[1])! }
   if ((m = /^(?:Rest|Set) (th(?:at|ose) Cookies?)(?: as rested)?\.$/i.exec(s))) return { k: 'rest', t: 'that' }
-  if ((m = /^Place (up to )?(\d+) cards? from the top of that Cookie's HP into (?:the|your opponent's|its owner's) trash\.$/i.exec(s))) return { k: 'hpTrash', t: 'that', n: N(m[2]), upto: !!m[1] }
+  if ((m = /^Place (up to )?(\d+) cards? from the top of that Cookie's HP into (?:the|your|your opponent's|its owner's) trash\.$/i.exec(s))) return { k: 'hpTrash', t: 'that', n: N(m[2]), upto: !!m[1] }
   if ((m = /^Your opponent places (\d+) cards? from their hand into their trash\.$/i.exec(s))) return { k: 'oppDiscard', n: N(m[1]) }
   if ((m = /^Your opponent rests (\d+) active cards? in their support area\.$/i.exec(s))) return { k: 'oppRestSupport', n: N(m[1]) }
   if ((m = /^Set up to (\d+) cards? (?:from|in) your support area as active\.$/i.exec(s))) return { k: 'activeSupport', n: N(m[1]) }
@@ -351,7 +355,7 @@ function act(src: string, attack: boolean): Step {
   if ((m = /^All Cookies receive (\d+) damage\.$/i.exec(s))) return { k: 'dmg', t: 'all', n: N(m[1]) }
   if ((m = /^During this turn, those Cookies deal -(\d+) attack damage(?: each)?\.$/i.exec(s))) return { k: 'atk', t: 'that', n: -N(m[1]), dur: 'turn' }
   if ((m = /^Return up to (\d+) (.*?) from your (trash|break area) to your hand\.$/i.exec(s))) return { k: 'recover', n: N(m[1]), f: cardFilter(m[2]), from: m[3] === 'trash' ? 'trash' : 'brk' }
-  if ((m = /^Play up to (\d+) (.*?) from your (trash|support area)\.$/i.exec(s))) return { k: 'revive', n: N(m[1]), f: { type: 'Cookie', ...cardFilter(m[2]) }, from: m[3] === 'trash' ? 'trash' : 'support' }
+  if ((m = /^Play up to (\d+) (.*?) from your (trash|support area|hand)\.$/i.exec(s))) return { k: 'revive', n: N(m[1]), f: { type: 'Cookie', ...cardFilter(m[2]) }, from: m[3] === 'trash' ? 'trash' : m[3] === 'hand' ? 'hand' : 'support' }
   if ((m = /^Place up to (\d+) cards? from the top of your deck in(?:to)? your support area as (rested|active)\.$/i.exec(s))) return { k: 'deckToSupport', n: N(m[1]), rested: m[2] === 'rested', upto: true }
   if ((m = /^Place up to (\d+) cards? from your hand into your support area as (rested|active)\.$/i.exec(s))) return { k: 'handToSupport', n: N(m[1]), rested: m[2] === 'rested' }
   if ((m = /^Both players place (\d+) cards? from the top of their decks into the trash\.$/i.exec(s))) return { k: 'millBoth', n: N(m[1]) }

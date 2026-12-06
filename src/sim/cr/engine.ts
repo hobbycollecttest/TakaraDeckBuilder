@@ -417,7 +417,7 @@ export class Match {
       } else if (c.k === 'trashThis' || c.k === 'thisToDeckBottom' || c.k === 'faintThis' || c.k === 'thisToBreak') {
         if (!this.find(x.self)) return false
       } else if (c.k === 'ownCookie') {
-        if (this.cookies(x.p).filter((k) => this.fits(k.uid, c.f)).length < c.n) return false
+        if (this.cookies(x.p).filter((k) => (!c.other || k.uid !== x.self) && this.fits(k.uid, c.f)).length < c.n) return false
       } else if (c.k === 'hpTopAny') {
         if (!this.cookies(x.p).some((k) => k.hp.length >= c.n)) return false
       }
@@ -501,7 +501,7 @@ export class Match {
       } else if (c.k === 'discardAll') {
         for (const u of P.hand.splice(0)) this.toTrash(u, x.p)
       } else if (c.k === 'ownCookie') {
-        const got = yield* this.choose(x.p, 'discard', `Choose ${c.n} of your Cookies to pay.`, this.cookies(x.p).filter((k) => this.fits(k.uid, c.f)).map((k) => k.uid), c.n, false)
+        const got = yield* this.choose(x.p, 'discard', `Choose ${c.n} of your Cookies to pay.`, this.cookies(x.p).filter((k) => (!c.other || k.uid !== x.self) && this.fits(k.uid, c.f)).map((k) => k.uid), c.n, false)
         for (const u of got) {
           if (c.to === 'faint') this.faint(u)
           else if (c.to === 'trash') this.trashCookie(u)
@@ -652,9 +652,10 @@ export class Match {
           const P = this.P(x.p)
           for (let i = 0; i < st.n; i++) {
             if (!P.battle.some((k) => !k)) break
-            const pool = st.from === 'trash' ? P.trash.filter((u) => this.fits(u, st.f)) : P.support.filter((v) => this.fits(v.uid, st.f)).map((v) => v.uid)
-            const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: play up to 1 Cookie from your ${st.from === 'trash' ? 'trash' : 'support area'}.`, pool, 1, true)
+            const pool = st.from === 'trash' ? P.trash.filter((u) => this.fits(u, st.f)) : st.from === 'hand' ? this.startable(x.p).filter((u) => this.fits(u, st.f)) : P.support.filter((v) => this.fits(v.uid, st.f)).map((v) => v.uid)
+            const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: play up to 1 Cookie from your ${st.from === 'trash' ? 'trash' : st.from === 'hand' ? 'hand' : 'support area'}.`, pool, 1, true)
             if (!got.length) break
+            if (st.from === 'hand') { yield* this.playCookie(x.p, got[0]); continue }
             if (st.from === 'trash') P.trash.splice(P.trash.indexOf(got[0]), 1)
             else P.support.splice(P.support.findIndex((v) => v.uid === got[0]), 1)
             P.hand.push(got[0])

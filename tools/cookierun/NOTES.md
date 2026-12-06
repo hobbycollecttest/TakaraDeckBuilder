@@ -29,3 +29,8 @@ The official card list itself has gaps (missing damage numbers, missing FLIP lab
 
 ## Not built yet
 Awaken (4 cards), "when ..." triggers other than the ones above, opponent restrictions ("cannot activate Blocker this turn"), cost reductions, effect-damage bonuses, counting effects ("for each LV.3 Cookie in your break area"), opponent's cards as HP (Shadow Milk), online play, replays, tutorial, animations.
+
+## State on 2026-12-06, late morning
+1,147 of 1,698 cards taught (68%); weighted by the official usage numbers (`usage.json`, `todo.ts`) 70.6%. 87 rule checks pass.
+Jeff said: "teach all the remaining cards and then publish". Not all cards are taught, so it is NOT published. Work down `npx tsx tools/cookierun/todo.ts 60`.
+Big pieces still missing: Awaken (BS8-027, BS8-104, BS9-088, BS11-116), Shadow Milk Cookie (opponent's cards as HP, Extra Deck reveals), abilities used from the break area (Cake Hounds, Golden Cheese), turn records not kept yet (Item activated this turn, Special Play this turn, support cards trashed this turn, fainted during the opponent's previous turn), cost changes (attack cost reduced or increased), protection ("cannot be moved by effects", "unaffected by trap effects", "-N damage from effects").
