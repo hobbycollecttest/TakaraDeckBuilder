@@ -9,7 +9,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 0, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 0, enginePlay: 0, takeHit: 0, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 0, tuckLoop: 0, tuckSmart: 1, doubtBad: 0, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5 }
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 0, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 0, takeHit: 0, loopHold: 0, rules: 1, loopHand: 0, takeSmall: 0, bounceBack: 1, loopTrap: 0, startBig: 6, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 0, tuckLoop: 0, tuckSmart: 1, doubtBad: 0, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -20,8 +20,8 @@ function keep(m: Match, p: Side, uid: number): number {
   const copies = P.hand.filter((u) => m.def(u).name === d.name).length
   let v = 0
   if (isCookie(d)) v = cookies <= 2 ? 9 : 5 - d.lv * 0.5 + (d.type === 'FLIP' ? -1 - W.flipKeep : 0)
-  else if (d.type === 'Trap') v = W.trapKeep
-  else if (d.type === 'Item') v = 3.5
+  else if (d.type === 'Trap') v = W.trapKeep + (playsFromSupport(m, p) ? W.loopTrap : 0)
+  else if (d.type === 'Item') v = 3.5 + (playsFromSupport(m, p) ? W.loopTrap : 0)
   // The Stage of a deck that plays Cookies out of the support area is the piece everything turns on: it is never given up.
   else v = P.stage ? 1 : playsFromSupport(m, p) && /"from":"support"|playShown/.test(JSON.stringify(m.rl(uid).skills)) ? 20 : W.stageKeep
   // A Cookie that does something when it is played from hand is worth more there than as energy.
@@ -194,7 +194,12 @@ function price(costs: Cost[], m?: Match, p?: Side, self = -1): number {
       case 'either': v += 3; break
       case 'discard': v += c.n * 4; break
       case 'trashSupport': v += c.n * 12; break
-      case 'bounceSupport': v += c.n * W.bounce; break
+      case 'bounceSupport': {
+        // Taking back a Cookie that does something when it is played from hand is hardly a price: it comes down again next turn.
+        const back = m && p != null && W.bounceBack < 1 && m.P(p).support.some((v) => isCookie(m.def(v.uid)) && m.rl(v.uid).onPlay.some((ab) => !ab.from))
+        v += c.n * W.bounce * (back ? W.bounceBack : 1)
+        break
+      }
       case 'hpTop': case 'hpTopAny': v += c.n * 7; break
       case 'brkThisToTrash': v -= 6; break
       case 'recycle': v += 2; break
@@ -227,6 +232,21 @@ function needsBodies(m: Match, p: Side): boolean {
   if (!v) { const has = (q: Side) => m.s.cards.some((id, uid) => m.own(uid) === q && !!m.rl(uid).special?.some((c) => c.k === 'ownCookie')); v = [has(0), has(1)]; bodiesDeck.set(m.setup, v) }
   return v[p]
 }
+/** The color most of a player's deck has. */
+const colorDeck = new WeakMap<object, [string, string]>()
+function deckColor(m: Match, p: Side): string {
+  let v = colorDeck.get(m.setup)
+  if (!v) { const top = (q: Side) => { const n: Record<string, number> = {}; m.s.cards.forEach((_, uid) => { if (m.own(uid) === q) { const c = m.def(uid).color; n[c] = (n[c] || 0) + 1 } }); return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '' }; v = [top(0), top(1)]; colorDeck.set(m.setup, v) }
+  return v[p]
+}
+/** Jeff's rulebook: one Cookie on the table is the normal. Red decks (as much damage as possible in one turn) and decks that pay with their own Cookies want two. */
+const blockDeck = new WeakMap<object, [boolean, boolean]>()
+function hasBlockers(m: Match, p: Side): boolean {
+  let v = blockDeck.get(m.setup)
+  if (!v) { const has = (q: Side) => m.s.cards.filter((_, uid) => m.own(uid) === q && !!m.rl(uid).blocker).length >= 4; v = [has(0), has(1)]; blockDeck.set(m.setup, v) }
+  return v[p]
+}
+const twoDeck = (m: Match, p: Side) => needsBodies(m, p) || (W.rules > 0 && hasBlockers(m, p))
 /** A Cookie that does something extra when it is played from the support area. */
 const supportStar = (m: Match, uid: number) => isCookie(m.def(uid)) && m.rl(uid).onPlay.some((ab) => ab.from === 'support')
 /** My Stage can bring a Cookie out of the support area, and one is waiting there. Then a place in the battle area is worth keeping free for it. */
@@ -296,7 +316,7 @@ function score(m: Match, x: Opt, i: number): number {
   const o = other(p)
   switch (r.kind) {
     case 'mulligan': return x.t === 'keep' ? 1 : P.hand.filter((u) => isCookie(m.def(u))).length <= 1 ? 2 : 0
-    case 'start': { const d = m.def(x.uid!); return d.hp * 2 - d.lv * W.startLv - (d.type === 'FLIP' ? W.flipBody : 0) }
+    case 'start': { const d = m.def(x.uid!); return d.hp * 2 - d.lv * W.startLv - (d.type === 'FLIP' ? W.flipBody : 0) - (d.lv >= 3 ? W.startBig : 0) }
     case 'support': {
       if (x.t === 'none') return P.support.length >= W.supMax ? 6 : 0
       // The first color placed should be the color the Cookies in hand attack with.
@@ -313,8 +333,10 @@ function score(m: Match, x: Opt, i: number): number {
         // Learned from Jeff's recorded games, for every deck: a second Cookie comes down when it has work to do this turn, not to fill the table.
         // One Cookie on the table is one target; the others are safer in hand, and the place stays free for effects that bring a Cookie in.
         // The free place belongs to the Cookie my Stage can bring out of the support area this turn.
-        if (W.enginePlay && m.cookies(p).length >= 1 && engineReady(m, p, true)) return 5
-        if (W.solo && m.cookies(p).length >= 1 && !needsBodies(m, p)) {
+        if (W.enginePlay && m.cookies(p).length >= 1 && engineReady(m, p, true) && !tucks(m, x.uid!)) return 5
+        // In such a deck the Cookies that come down from hand next to another are the ones that move it to the support area (Jeff: Moon Rabbit Cookie 9 of 15 plays from hand).
+        if (W.loopHand && m.cookies(p).length >= 1 && playsFromSupport(m, p) && !tucks(m, x.uid!)) return -1
+        if (W.solo && m.cookies(p).length >= 1 && !twoDeck(m, p)) {
           // First let the Cookies already there attack.
           if (r.opts.some((y) => y.t === 'attack')) return 8
           const ab = m.rl(x.uid!).onPlay.find((q) => !q.from)
@@ -422,8 +444,15 @@ function score(m: Match, x: Opt, i: number): number {
         // With a Stage that brings a Cookie out of the support area and one waiting there, the empty place is kept for it:
         // that Cookie costs no card from hand, comes in with its effect, and can attack the turn it arrives.
         if (W.engine && engineReady(m, p, false)) return W.engine
+        // Seen in 6 of Jeff's Arena Green wins (he ended 47 of 52 turns with one Cookie and left the place empty 33 of 38 times in his own turn):
+        // a deck that plays Cookies out of the support area keeps the second place for them.
+        if (W.loopHold && playsFromSupport(m, p)) return W.loopHold
         // In the opponent's turn a second Cookie is only one more target (the lesson from Jeff's games, as for playing from hand).
-        if (W.soloReplace && m.s.active !== p && !needsBodies(m, p)) return W.soloReplace
+        // Rulebook: with a Cookie still out, a fainted one is almost never replaced right away (Yellow decks aside); the better play shows on my own turn.
+        // In my own turn the place I just emptied stays empty too, unless a Cookie in hand scores higher than this.
+        // Red decks keep filling the table: there, holding back from hand measured better (54% of 2,000 mirror games), holding back a replacement was not tried.
+        // Not yet for decks that play Cookies out of the support area: until the bot can run their whole loop, one Cookie only costs it its second attacker (28% of 4,000 Arena Green mirrors).
+        if (W.soloReplace && !twoDeck(m, p) && !playsFromSupport(m, p) && deckColor(m, p) !== 'Red' && (m.s.active === p || deckColor(m, p) !== 'Yellow')) return W.soloReplace
         return 0
       }
       const d = m.def(x.uid!)
@@ -436,7 +465,7 @@ function score(m: Match, x: Opt, i: number): number {
       // A support card that has to go: one that is already rested, and not one that was put there to be played.
       if (/break area/.test(r.text)) return 10 - m.def(x.uid).lv * 3 - (m.breakLv(p) + m.def(x.uid).lv >= 10 ? 100 : 0)
       const sup = P.support.find((v) => v.uid === x.uid)
-      if (sup) return 5 + (sup.rested ? 3 : 0) - (supportStar(m, x.uid) ? 2 : 0) - m.def(x.uid).lv * 0.3 + (/hand/.test(r.text) && tucks(m, x.uid) ? 6 : 0)
+      if (sup) return 5 + (sup.rested ? 3 : 0) + (W.rules && sup.rested && m.def(x.uid).type === 'FLIP' ? 4 : 0) - (supportStar(m, x.uid) ? 2 : 0) - m.def(x.uid).lv * 0.3 + (/hand/.test(r.text) && tucks(m, x.uid) ? 6 : 0)
       return 10 - keep(m, p, x.uid)
     }
     case 'pay': {
@@ -455,7 +484,7 @@ function score(m: Match, x: Opt, i: number): number {
         // From the support area on my own turn: the Cookie that can attack right away with the energy left once it has gone from the support area.
         const sup = P.support.find((v) => v.uid === x.uid)
         const now = W.takeHit && sup && m.s.active === p && m.s.turn > 1 && m.rl(x.uid).attacks.some((_, a2) => energy(m.atkCosts(p, x.uid!, a2)) <= m.active(p).length - (sup.rested ? 0 : 1)) ? W.takeHit : 0
-        return 4 + d.hp + lvv * W.takeLv + (supportStar(m, x.uid) && /support area/.test(t) ? 4 : 0) + now - danger(m, p, x.uid, d.hp) * stake(m, p, d.lv) * W.riskReplace
+        return 4 + d.hp + lvv * W.takeLv + (supportStar(m, x.uid) && /support area/.test(t) ? 4 : 0) + now + (sup && d.lv <= 2 ? W.takeSmall : 0) - danger(m, p, x.uid, d.hp) * stake(m, p, d.lv) * W.riskReplace
       }
       return 3 - i * 0.01
     }
