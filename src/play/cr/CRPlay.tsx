@@ -53,7 +53,7 @@ export default function CRPlay() {
     setPlaying(true)
   }
   const start = (mine: string[], theirs: string[], level: Level, extra: string[] = [], cpuExtra: string[] = []) => {
-    keep({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [mine, theirs], extras: [extra, cpuExtra], names: ['You', 'CPU'], manualPay: [true, false] }, answers: [], level })
+    keep({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [mine, theirs], extras: [extra, cpuExtra], names: ['You', 'CPU'], manualPay: [true, true] }, answers: [], level })
     setMatchId((n) => n + 1)
     setPlaying(true)
   }

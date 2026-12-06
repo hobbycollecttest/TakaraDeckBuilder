@@ -170,3 +170,30 @@ Still not proven by a test: what a "live" step does is only proven for the cards
 Complex scenarios, 2026-12-06 17:05 (about 25 set up by hand and read against rules 1.8). Jeff confirmed: an Item or Trap is in the trash while its effect happens, and the attack's "Then" comes before faint effects. One fix: a FLIP card that is already face up as an HP card (Licorice Cookie BS12-109 putting a Special Play Cookie there) can be activated (2-8-1-1); before, face-up HP cards never offered their FLIP. Cards taken from the opponent still do not, pending a ruling. Matched the rules with no change: Awakened Cookie comes in active and leaves only itself in the break area, an Extra Deck Cookie that is returned goes back to the Extra Deck, one Extra play a turn, refresh in the middle of placing HP cards, both battle areas emptied (turn player replaces first), owner chooses the order of their own faint and end-of-turn effects, one action only in the Trap Step, Once Per Turn starts over when a Cookie leaves and comes back.
 
 Jeff's rulings 2026-12-06 17:16, applied: a FLIP card taken from the opponent as HP can be activated, by the player whose Cookie took the damage. Timekeeper Cookie (BS6-010) also stops the opponent from paying costs that move a Cookie, but not a Special Play (the costs of Special Play, Extra Deck plays and Awaken are rule procedures, 6-5-2-2-1, `byRule`). An equipped Soul Jam stays on a Cookie that is Awakened. With both players at LV.9 and damage to every Cookie, the first break area to reach LV.10 loses, no draw. Jeff confirmed 17:21: a rested Cookie can use [Blocker], and the Cookie under an Awakened Cookie goes to the trash when the Awakened Cookie is returned to hand or deck. Nothing is open from this audit.
+
+## Bot training on Jeff's eight decks, 2026-12-06 evening
+
+Decks: Jeff's 8 public CookieRun decks, saved in `tools/bot-lab/decks/cookierun/` (Purple, Black DEC, Black Arena, Purple Arena, Arena Yellow, Arena Green, Red Arena, Arena Blue). The starters are not used for training.
+
+Tools (all in `tools/cookierun/`):
+- `lab.ts <A> <B> <games> [seed] [--w=name:value,...]`: one player against another on those decks, every pairing from both seats. A player is `level[@old][:sims]`; `@old` is the frozen bot from before this training (`ai-2026-12-06.ts`).
+- `regret.ts`: stops Normal against Normal games at random decisions, plays every option out, and says in which kind of decision the habit loses the most win chance. This is what pointed at each fix below.
+- `tune.ts`: tries each habit weight (`W` in `src/sim/cr/ai.ts`) up and down against a fixed opponent. It found the weights flat: no single weight change was worth more than noise. New knowledge mattered, not fine tuning.
+
+What the habits learned (Normal uses them directly, Hard and Expert use them inside every sample game):
+- Good math on my own break area: a Cookie is not played or put in as a replacement when it would likely faint and that faint would take my break area to LV.10 (`danger` x `stake`). "Do not play a Cookie" is a real choice now.
+- Two attacks on one Cookie: damage my other Cookies can finish this turn counts toward the faint (`focus`).
+- Count my own deck: effects, attacks with "Then, draw", played Cookies' HP cards and "draw up to" choices are weighed against the Refresh they would force (`deckRisk`).
+- Costs that put my own Cookie in the break area are priced by level, and the lowest level is chosen.
+- Traps that take damage off are used for the HP cards they save, not only to stop a faint (energy is free in the opponent's turn).
+- FLIPs with a cost are weighed instead of always used.
+- Which support cards to rest: in a deck that plays Cookies out of the support area, the Cookies waiting there are rested first; a support card that must be trashed or returned is a rested one. The computer now chooses its own support cards (`manualPay` for both seats).
+- All out or hold energy for a Trap (`endHold`) is in the code but switched off: it made no measurable difference.
+
+Measured:
+- Normal, new against old: 62.5% of 10,000 games (margin 1 point). Before the changes the same test gave 50 to 52%.
+- Hard, new against old, 24 sample games a choice: 176 of 320 games, 55% (margin 5.5 points).
+- Regret per decision of the Normal habit: 0.017 to 0.020 before, 0.012 after.
+Not measured: Expert against Expert (too slow for a large sample here), and play against a person.
+Known weak spot: Arena Green and Black Arena win least when both sides are bots. The habit still does not plan the Arena Green engine (Stadium, Cookies played from the support area) more than one step ahead.
+- Hard (24 sample games a choice) against the new Normal: 87 of 120 games, 72.5% (margin 9 points), so the levels still stand in order.
