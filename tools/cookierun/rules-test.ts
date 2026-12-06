@@ -549,5 +549,23 @@ eff('"1 less card": 2 less does not count', "If there is 1 less card in your sup
   while (m.req!.kind !== 'main') m.answer(m.req!.opts.length - 1)
   check(m.s.active === 1 && m.req!.opts.some((o) => o.t === 'attack'), 'it can attack again the turn after')
 }
+// Batch 10.
+eff("an opponent's Cookie or their stage card: the Cookie", "Place 1 of your opponent's LV.1 Cookies from their battle area or 1 stage card from their stage area into the trash.", (m) => m.cookies(1).length === 0 && m.s.seen.fainted[1] === 0, undefined, (r) => (r.kind === 'target' ? 0 : last(r)))
+eff('an HP card becomes a support card', 'Select up to 1 of your [R] Cookies. Place 1 of their attached HP cards in your support area as rested.', (m) => hp(m, 0) === 1 && m.P(0).support.length === 4 && m.P(0).support[3].rested)
+eff('every small Cookie on both sides goes to the trash', 'Place all LV.2 or lower Cookies from both battle areas into the trash.', (m) => m.cookies(1).length === 0, undefined, last)
+eff('rested Cookies anywhere are counted', 'If there are 2 rested Cookies or more in the battle area, draw 1 card from your deck.', (m) => m.P(0).hand.length === 6, (m) => { m.cookies(0)[0].rested = true; m.cookies(1)[0].rested = true })
+eff('"HP was reduced this turn" is remembered', "This Cookie receives 1 damage. If during this turn, this Cookie's HP was reduced, draw 1 card from your deck.", (m) => m.P(0).hand.length === 6)
+eff('"HP was reduced": it was not', "If during this turn, this Cookie's HP was reduced, draw 1 card from your deck.", (m) => m.P(0).hand.length === 5)
+eff('refresh count', 'If you refreshed 2 or more times during this game, draw 1 card from your deck.', (m) => m.P(0).hand.length === 6, (m) => { m.P(0).refreshes = 2 })
+{
+  const m = board()
+  run(m, 'During this turn, your opponent cannot activate [On Play].')
+  check(m.s.mods.some((x) => x.k === 'noOnPlay' && x.by === 0), 'On Play is switched off for the opponent this turn')
+  const h = compile('Cookie', "[Your Turn] If this Cookie is in your battle area, your Cookies take no damage from your opponent.\n<[R][R]> Deals 2 damage.")
+  check(h.ok && h.statics[0]?.k === 'guard', 'Hero Cookie\'s protection is read')
+  const e = compile('Cookie', "If this Cookie is in your battle area, your opponent must place 2 Cookies in their break area when refreshing.\n<[P]> Deals 1 damage.")
+  check(e.ok && e.statics[0]?.k === 'oppRefresh', 'Everything Pie Cookie is read')
+  check([...DEFS.values()].filter((d) => d.no === 'BS4-032').every((d) => d.type === 'FLIP' && /FLIP: Draw up to 1/.test(d.text)), 'every printing of a card plays by the same text')
+}
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)
