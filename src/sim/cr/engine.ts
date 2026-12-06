@@ -493,7 +493,8 @@ export class Match {
       const h = c.hp.pop()!
       this.toTrash(h.uid, f.p)
       this.beat(`${this.name(uid)} loses an HP card.`, { t: 'hp', p: f.p, uid, target: h.uid, n: 1 })
-      const fl = this.def(h.uid).type === 'FLIP' && down && !this.fight?.ban?.includes('flip') && !this.s.mods.some((m) => m.k === 'noFlip' && m.on === uid) ? this.rl(h.uid).flip : null
+      // 2-8-1-1: a FLIP card that was already face up can be activated too. A card taken from the opponent is left out until Jeff rules on it.
+      const fl = this.def(h.uid).type === 'FLIP' && (down || this.own(h.uid) === f.p) && !this.fight?.ban?.includes('flip') && !this.s.mods.some((m) => m.k === 'noFlip' && m.on === uid) ? this.rl(h.uid).flip : null
       if (fl) yield* this.useFlip(f.p, h.uid, uid, fl)
     }
     const c = this.find(uid)?.c

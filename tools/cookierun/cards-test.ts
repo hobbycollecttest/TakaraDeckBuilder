@@ -507,4 +507,12 @@ const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) =
   t.attack(PEP, 'BS1-058').till('main', (r) => (r.kind === 'trap' ? r.opts.findIndex((o) => o.t === 'trap') : r.kind === 'target' && r.p === 1 ? r.opts.findIndex((o) => o.label.includes('Melon')) : r.kind === 'replace' ? r.opts.findIndex((o) => o.t === 'none') : yes(r)))
   check(t.uid('BS1-058', 1) < 0 && t.hp(R1, 1) === 1 && t.hp(PEP, 0) === 5, 'ST3-020 Divine Light Crystal: "during this battle" still protects when a faint effect from the same battle deals damage')
 }
+// ---- 2-8-1-1: a FLIP card that is already face up as HP can still be activated ----
+{
+  const t = new T({ a: ['BS12-109', 'BS12-097'], b: [PEP], handA: ['BS12-095', R1], supA: 'KK', supB: 'RRR' })
+  t.attack('BS12-109', PEP).till()
+  t.pick((o) => o.t === 'end').till()
+  t.attack(PEP, 'BS12-109').till('main', yes)
+  check(t.hp('BS12-109') === 1, 'BS12-109 Licorice Cookie with BS12-095 Blueberry Cake Hound face up on its HP: the FLIP is offered when damage takes that card (3 damage on 3 HP, +1 HP, 1 left)')
+}
 done()
