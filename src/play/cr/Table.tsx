@@ -19,7 +19,7 @@ const TITLE: Record<string, string> = { mulligan: 'Keep this hand?', flip: 'FLIP
 // How long each step of the playback stays on screen, and the sound it makes.
 const HOLD: Record<string, number> = { turn: 1100, draw: 160, draw1: 190, hpshow: 430, hp: 300, attack: 720, damage: 620, heal: 600, play: 650, support: 600, stage: 650, item: 1300, effect: 1300, trap: 1400, flip: 1300, block: 1200, faint: 800, victory: 500, note: 280 }
 const SOUND: Record<string, string> = { turn: 'turn', draw1: 'draw', attack: 'attack', damage: 'hit', hpshow: 'draw', hp: 'discard', heal: 'heal', play: 'place', support: 'place', stage: 'place', item: 'effect', effect: 'effect', trap: 'trap', flip: 'flip', block: 'block', faint: 'faint', discard: 'discard', trashed: 'discard', equip: 'place', reveal: 'flip', recover: 'draw' }
-const BANNER: Record<string, string> = { item: 'Item played', effect: 'Effect triggered', trap: 'Trap!', flip: 'FLIP!', block: 'Blocked!', stage: 'Stage placed' }
+const BANNER: Record<string, string> = { item: 'Item played', effect: 'Effect triggered', trap: 'Trap!', flip: 'FLIP!', block: 'Blocked!', stage: 'Stage placed', reveal: 'Card revealed' }
 type Item = { label: ReactNode; run?: () => void }
 type Menu = { x: number; y: number; title: string; cardId: string; items: Item[] }
 type Aim = { uid: number; picks: { target: number; i: number }[] }
@@ -50,6 +50,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const [aim, setAim] = useState<Aim | null>(null)
   const [pile, setPile] = useState<{ title: string; uids: number[] } | null>(null)
   const [look, setLook] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<number | null>(null)
   const [peek, setPeek] = useState(false)
   const [paid, setPaid] = useState<number[]>([])
   const [drag, setDrag] = useState<{ uid: number; x: number; y: number } | null>(null)
@@ -134,7 +135,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   useEffect(() => {
     if (!req || busy) return
     if (req.p !== me) {
-      const t = setTimeout(() => { anchor.current = null; act(cpuChoice(m, save.level)) }, req.opts.length <= 1 ? 200 : 600)
+      const t = setTimeout(() => { anchor.current = null; deed.current = null; act(cpuChoice(m, save.level)) }, req.opts.length <= 1 ? 200 : 600)
       return () => clearTimeout(t)
     }
     if (req.kind === 'pay' && autoPay) {
@@ -160,7 +161,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const isPay = mine?.kind === 'pay'
   const isTrap = mine?.kind === 'trap'
   // A choice is made on the mat when every card in it can be seen there. Otherwise the cards are laid out in a dialog.
-  const onBoard = !!mine && !isPay && mine.kind !== 'mulligan' && (isMain || (cardOpts.length > 0 && cardOpts.every(({ o }) => onMat(o.uid!))))
+  const ask = !!mine && ['optional', 'flip', 'mode', 'payway', 'draw'].includes(mine.kind) && cardOpts.length <= 1
+  const onBoard = !!mine && !isPay && !ask && mine.kind !== 'mulligan' && (isMain || (cardOpts.length > 0 && cardOpts.every(({ o }) => onMat(o.uid!))))
   const inDialog = !!mine && !onBoard && !isPay
   const withMenu = isMain || ['support', 'start', 'replace'].includes(mine?.kind || '')
   const optsFor = (uid: number) => (onBoard ? all.filter(({ o }) => o.uid === uid) : [])
@@ -251,6 +253,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   // Buttons that are not tied to a card on the mat: Skip, Done, End turn, Extra Deck and break area plays.
   const loose = onBoard ? all.filter(({ o }) => o.uid == null || !onMat(o.uid)) : []
   const endIdx = loose.find(({ o }) => o.t === 'end')
+  // Cards that can be played from a pile (the Extra Deck, the break area) are lit when that pile is opened.
+  const pileOpts = (uid: number) => (isMain ? loose.filter(({ o }) => o.uid === uid) : [])
 
   // What the step on screen does to one card: the attacker leans in, a damaged Cookie shakes, a healed one glows.
   const fxOf = (uid: number) => (!frame || frame.uid !== uid ? '' : frame.t === 'attack' ? 'lunge' : frame.t === 'damage' ? 'struck' : frame.t === 'heal' ? 'mended' : frame.t === 'block' ? 'guard' : ['play', 'support', 'stage'].includes(frame.t) ? 'landed' : '')
@@ -364,7 +368,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
 
   const phase = over ? -1 : v.s.phase === 'support' ? 2 : v.s.phase === 'main' || v.s.phase === 'battle' ? 3 : v.s.phase === 'end' ? 4 : -1
   const status = over ? 'Match over' : busy ? 'Resolving' : !req ? '' : mine ? 'Your decision' : 'CPU is thinking'
-  const about = onBoard && !withMenu && mine?.show?.length ? mine.show[0] : null
+  const about = onBoard && !withMenu && !isTrap && deed.current ? deed.current.uid : null
   const line = over || busy ? '' : aim ? `Choose a target for ${name(aim.uid)}'s attack.` : mine ? (isMain ? (cardOpts.length ? 'Click or drag a glowing card to play it, or a glowing Cookie to attack. End your turn when you are done.' : 'Nothing else can be played and no Cookie can attack right now. End your turn.') : isTrap ? 'Trap step: use a glowing Trap or Blocker, or pass.' : onBoard ? mine.text : '') : ''
   const shown = (r: Req) => (r.show || []).filter((u) => !r.opts.some((o) => o.uid === u))
 
@@ -387,8 +391,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
       <p><Rich text={DEFS.get(cardId)?.text || ''} /></p>
     </aside>
   ) : null)
-  const tile = (key: number, uid: number, note?: string, onClick?: () => void) => (
-    <button key={key} className={`ctile ${onClick ? '' : 'still'}`} onClick={onClick} onMouseEnter={() => setLook(id(uid))} onFocus={() => setLook(id(uid))}>
+  const tile = (key: number, uid: number, note?: string, onClick?: () => void, cls = '') => (
+    <button key={key} className={`ctile ${cls} ${onClick ? '' : 'still'}`} onClick={onClick} onMouseEnter={() => setLook(id(uid))} onFocus={() => setLook(id(uid))}>
       <img className="cd big" src={pic(id(uid))} alt="" loading="lazy" />
       <span>{name(uid)}</span>
       {note && note !== name(uid) ? <em>{note}</em> : null}
@@ -425,7 +429,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
             </div>
           ) : null}
           <div className="btns">
-            {single ? <button className="dbtn" onClick={() => act(cardOpts[0].i)}>{cardOpts[0].o.label}</button> : null}
+            {single ? <button className="dbtn" onClick={() => { const keep = anchor.current; start(cardOpts[0].i); anchor.current = keep }}>{cardOpts[0].o.label}</button> : null}
             {plain.map(({ o, i }) => <button key={i} className={`dbtn ${single || ['none', 'no', 'redraw'].includes(o.t) ? 'alt' : ''}`} onClick={() => act(i)}>{o.label}</button>)}
             <button className="dbtn alt see" onClick={() => setPeek(true)}>View board</button>
           </div>
@@ -454,7 +458,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     return (
       <div className="veil aside">
         <div className="dlg pay">
-          <h2>Choose supports to rest</h2>
+          <h2>Choose Support Cards to Rest</h2>
+          {deed.current ? <p className="sub">{deed.current.target != null ? `${name(deed.current.uid)} attacks ${name(deed.current.target)} for ${deed.current.dmg}` : deed.current.what === 'Skill' ? `${name(deed.current.uid)} uses its skill` : `Play ${name(deed.current.uid)}`}</p> : null}
           {deed.current ? strip(deed.current.uid, deed.current.target, deed.current.dmg, deed.current.what) : <p>Select {need} active support card{need === 1 ? '' : 's'} to pay for {doing.current || (mine.show?.length ? name(mine.show[0]) : 'this')}.</p>}
           <div className="payhead">
             <span>Cost {parts.map(({ l, n }) => <b key={l} className="costchip"><i className={`epip epip-${l}`} /> {n} {COLOR[l]}</b>)}</span>
@@ -494,7 +499,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
       <aside className="trapbox">
         <h3>Trap step</h3>
         {strip(att, target, +dmg || 0, 'Attack')}
-        <div className="nums"><div><small>Incoming damage</small><b>{dmg}</b></div><div><small>Your HP</small><b>{hp}</b></div><div><small>Ready energy</small><b>{m.active(me).length}</b></div></div>
+        <div className="nums"><div><small>Incoming damage</small><b>{dmg}</b></div><div><small>Your HP</small><b>{hp}</b></div></div>
         {cardOpts.map(({ o, i }) => <button key={i} className="dbtn alt" onClick={() => start(i)} onMouseEnter={() => setZoom(id(o.uid!))} onMouseLeave={() => setZoom(null)}>{o.label}</button>)}
         {all.filter(({ o }) => o.uid == null).map(({ i }) => <button key={i} className="dbtn" onClick={() => act(i)}>Pass</button>)}
       </aside>
@@ -559,7 +564,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
 
       {isMain && !aim ? (
         <div className="crt-end">
-          {loose.filter(({ o }) => o.t !== 'end').map(({ o, i }) => <button key={i} className="tbtn" onClick={() => start(i)}>{o.label}</button>)}
+          {loose.filter(({ o }) => o.t !== 'end' && o.uid == null).map(({ o, i }) => <button key={i} className="tbtn" onClick={() => start(i)}>{o.label}</button>)}
           {endIdx ? <button className="endturn" onClick={() => act(endIdx.i)}>End turn</button> : null}
         </div>
       ) : null}
@@ -595,16 +600,19 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
       {isPay && !autoPay && !over && !peek ? payDialog() : null}
 
       {pile ? (
-        <div className="veil" onClick={() => setPile(null)}>
+        <div className="veil" onClick={() => { setPile(null); setChosen(null) }}>
           <div className="dlg wide" onClick={(e) => e.stopPropagation()}>
             <h2>{pile.title}</h2>
             {pile.uids.length ? (
               <div className="dbody">
-                <div className="dmain"><div className="cards">{pile.uids.map((u) => tile(u, u, undefined, () => setLook(id(u))))}</div></div>
+                <div className="dmain"><div className="cards">{pile.uids.map((u) => tile(u, u, undefined, () => { setLook(id(u)); setChosen(u) }, `${pileOpts(u).length ? 'can' : ''} ${chosen === u ? 'on' : ''}`))}</div></div>
                 {preview(look && pile.uids.some((u) => id(u) === look) ? look : id(pile.uids[0]))}
               </div>
             ) : <p>No cards here yet.</p>}
-            <div className="btns"><button className="dbtn" onClick={() => setPile(null)}>Close</button></div>
+            <div className="btns">
+              {chosen != null && pile.uids.includes(chosen) ? pileOpts(chosen).map(({ o, i }) => <button key={i} className="dbtn" onClick={() => { setPile(null); setChosen(null); start(i) }}>{o.label}</button>) : null}
+              <button className={`dbtn ${chosen != null && pileOpts(chosen).length ? 'alt' : ''}`} onClick={() => { setPile(null); setChosen(null) }}>Close</button>
+            </div>
           </div>
         </div>
       ) : null}
