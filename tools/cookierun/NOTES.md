@@ -127,3 +127,10 @@ Still missing compared with CookieRift (ordered by how much it hurts):
 
 ## 2026-12-06 14:00: round 4
 Engine: `beat()` pushes a muted event (shown, not logged): `draw1` per card drawn, `hp` per HP card lost. "Draw 0" label. Table: the attacker flies at the target (WAAPI id 'strike', uses `translate` so it composes with the rested rotation) instead of an arrow; -1 floats per HP card; ATK badge under the Cookie; break area one column; tracker top left, CPU hand top centre; small pop ups (FLIP, yes/no, payment) open at the right side like the Trap step, the mat steps left and the hover preview moves to the left. Sound samples page sent to Jeff (set A current, set B fuller); waiting for his pick.
+
+## 2026-12-06 15:30: testing plan, steps 1 and 2 (Jeff's order: report button, mass play, every card once, then the bot)
+- Report a problem: table menu → note + match so far → POST /api/report → table takaradecks_reports (Neon project square-sea-90623507). Read with `SELECT id, note, match FROM takaradecks_reports WHERE NOT done`, save the match column to a file and run `npx tsx tools/cookierun/report.ts file.json`. Mark handled rows `done = true`. Row 1 was my own test.
+- Mass play: `tools/cookierun/mass.ts <first> <count> <out.json>`. A game is rebuilt from its number. 203,000 games (random decks from all taught cards, one in six starter against starter, random choices, payment choice on for one side): 1 crash, 0 broken states, 0 stuck. 1,692 of 1,694 card numbers were played at least once, 1,424 had an effect, FLIP, Trap, Item or block fire.
+- The crash (game 182983): Nosy Wizard (BS9-096, refresh without placing a Cookie) with an empty deck AND an empty trash drew a card that did not exist. Now the player loses for running out of cards. Jeff asked to confirm.
+- Never played in mass play: BS12-036 Clotted Cream Cookie, BS11-116 Dark Enchantress Cookie (Extra cards with conditions random play does not meet). They need a written check in step 3.
+- Jeff allowed using the judge test in his Drive as private checks. Do not copy it into the repo.

@@ -115,6 +115,8 @@ export class Match {
   answers: number[] = []
   /** Turn on to keep a step-by-step record for animation. Off for tests and the computer's thinking. */
   record = false
+  /** For the mass-play tool: told about every step without the cost of a snapshot. */
+  tap: ((t: string, uid?: number) => void) | null = null
   events: Ev[] = []
   private gen: Gen
   rand: () => number
@@ -307,6 +309,7 @@ export class Match {
   // ---------- telling the story ----------
   say(text: string, fx?: Omit<Ev, 'text' | 'view'>) {
     this.log.push({ turn: this.s.turn, text })
+    if (this.tap) this.tap(fx?.t || 'note', fx?.uid)
     if (this.record) this.events.push({ t: 'note', ...fx, text, view: structuredClone(this.s) })
   }
 
@@ -331,6 +334,8 @@ export class Match {
       const all = P.trash.splice(0)
       P.extra.push(...all.filter((u) => isExtra(this.def(u))))
       P.deck = all.filter((u) => !isExtra(this.def(u)))
+      // With nothing in the trash either there is no deck to make. Treated as running out of cards (ruling asked of Jeff, 2026-12-06).
+      if (!P.deck.length) throw new Over(other(p), `${this.sv(p, 'ran')} out of cards with nothing in the trash to Refresh.`)
       this.shuffle(P.deck)
       P.refreshed = true
       this.say(`${this.sv(p, 'refreshes')} without placing a Cookie in the break area.`, { t: 'refresh', p })
