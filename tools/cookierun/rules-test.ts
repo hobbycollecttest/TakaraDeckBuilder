@@ -298,8 +298,23 @@ eff('set your Cookie as active', 'Set up to 1 of your Cookies as active.', (m) =
 }
 eff('looks back: an Item was used this turn', "During this turn, if an Item card was activated, draw up to 1 card from your deck.", (m) => m.P(0).hand.length === 6, (m) => { m.s.seen.n[0].item = 1 })
 eff('looks back: no Item was used', "During this turn, if an Item card was activated, draw up to 1 card from your deck.", (m) => m.P(0).hand.length === 5)
-console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
-process.exit(failed ? 1 : 0)
+/** A cost in front of an effect, as on an On Play or Activate line: paid if it can be, then the effect happens. */
+const cst = (what: string, text: string, test: (m: Match) => boolean, prep?: (m: Match) => void, choose: (r: Req) => number = () => 0) => {
+  const m = board()
+  prep?.(m)
+  let ok = false
+  try {
+    const c = compile('Cookie', `[On Play] ${text}\n<[R]> Deals 1 damage.`)
+    if (!c.ok) throw new Error(`not understood: ${c.why.join(' | ')}`)
+    const ab = c.onPlay[0]
+    const x: Ctx = { p: 0, self: m.cookies(0)[0].uid, sel: [] }
+    if (m.canPay(ab.costs, x)) {
+      for (const g of [m.pay(ab.costs, x), m.exec(ab.steps, x)]) { let r = g.next(); while (!r.done) r = g.next(choose(r.value)) }
+    }
+    ok = test(m)
+  } catch (e) { console.log('   ', String(e)) }
+  check(ok, `${what}: "${text}"`)
+}
 // Batch 3: bottom reveals, opponent support, trash recycling, attack cost changes, taunt.
 eff('reveal the bottom card: it matches', 'Reveal 1 card from the bottom of your deck. If that card is a [R] Cookie, add it to your hand and draw up to 1 card from your deck.', (m) => m.P(0).hand.length === 7 && m.P(0).deck.length === 47)
 eff('reveal the bottom card: no match stops the "Then" part too (official FAQ, DJ MIYA)', 'Reveal 1 card from the bottom of your deck. If that card is a [B] Cookie, add it to your hand. Then, draw up to 1 card from your deck.', (m) => m.P(0).hand.length === 5 && m.P(0).deck.length === 49)
@@ -347,9 +362,9 @@ eff('two conditions joined by "and if, during this turn"', 'If there are 5 cards
 eff('the same, but no Item was used', 'If there are 5 cards or less in your hand and if, during this turn, an Item card was activated, draw 1 card from your deck.', (m) => m.P(0).hand.length === 5)
 eff('"or if, during this turn": the second half is true', 'If there are 4 [Arena] Cookies or more in your break area or if, during this turn, an [Arena] Cookie has been placed in your break area, draw 1 card from your deck.', (m) => m.P(0).hand.length === 6, (m) => { m.s.seen.arenaBroke[0] = true })
 eff('counts only active support cards', 'If there are 2 active cards or more in your support area, draw 1 card from your deck.', (m) => m.P(0).hand.length === 5, (m) => { m.P(0).support[0].rested = true; m.P(0).support[1].rested = true })
-eff('"discard 1 card or more" lets you discard more', '<Discard 1 card or more.> Draw up to 1 card from your deck.', (m) => m.P(0).hand.length === 1 && m.P(0).trash.length === 5)
-eff('pay by taking an HP card into your hand', "<Return 1 card from the top of this Cookie's HP to your hand.> Draw up to 1 card from your deck.", (m) => hp(m, 0) === 1 && m.P(0).hand.length === 7)
-eff('"your other Cookie" cannot be this one', "<Place 1 card from the top of your other Cookie's HP into the trash.> Draw up to 1 card from your deck.", (m) => m.P(0).hand.length === 5 && hp(m, 0) === 2)
+cst('"discard 1 card or more" lets you discard more', '<Discard 1 card or more.> Draw up to 1 card from your deck.', (m) => m.P(0).hand.length === 1 && m.P(0).trash.length === 5)
+cst('pay by taking an HP card into your hand', "<Return 1 card from the top of this Cookie's HP to your hand.> Draw up to 1 card from your deck.", (m) => hp(m, 0) === 1 && m.P(0).hand.length === 7)
+cst('"your other Cookie" cannot be this one', "<Place 1 card from the top of your other Cookie's HP into the trash.> Draw up to 1 card from your deck.", (m) => m.P(0).hand.length === 5 && hp(m, 0) === 2)
 {
   const c = compile('Trap', "If there are 5 cards or less in your hand, the cost to activate this card is reduced by 1 [R].\n<[R]> Draw 1 card from your deck.")
   check(c.ok && c.playCut?.color === 'R' && !!c.play, 'a Trap that costs less while a condition holds')
@@ -359,7 +374,7 @@ eff('the opponent chooses which support card to rest', 'Your opponent rests 1 ac
 eff("a support card that misses the next Active Phase", "Select up to 1 card in your opponent's support area. That card is not set as active during your opponent's next Active Phase.", (m) => m.P(1).support.filter((v) => v.frozen).length === 1)
 eff('a hand card becomes an HP card', "Add up to 1 card from your hand to the top of this Cookie's HP.", (m) => hp(m, 0) === 3 && m.P(0).hand.length === 4)
 eff("HP card to the bottom of its owner's deck", "Select up to 1 of your opponent's Cookies. Place 1 card from the top of that Cookie's HP on the bottom of your opponent's deck.", (m) => hp(m, 1) === 1 && m.P(1).deck.length === 50 && m.P(1).trash.length === 0)
-eff('damage split between two Cookies', "Select up to 2 of your opponent's Cookies. Deals 2 damage to 1 of the Cookies and 1 damage to the other.", (m) => m.cookies(1).length === 0, undefined, last)
+eff('damage split between two Cookies', "Select up to 2 of your opponent's Cookies. Deals 2 damage to 1 of the Cookies and 1 damage to the other.", (m) => m.cookies(1).length === 0, undefined, (r) => (r.kind === 'target' ? 0 : last(r)))
 eff('all cards from the trash back into the deck', 'Return all cards from your trash to your deck and shuffle it.', (m) => m.P(0).trash.length === 0 && m.P(0).deck.length === 49, (m) => { const P = m.P(0); P.trash.push(P.deck.shift()!, P.deck.shift()!) })
 eff('FLIP switched off for the turn', "Select up to 1 of your opponent's Cookies. During this turn, that Cookie's HP-attached FLIP effect cannot be activated.", (m) => m.s.mods.some((x) => x.k === 'noFlip'))
 eff("a Cookie leaves the opponent's break area", "Place 1 Cookie from your opponent's break area into the trash.", (m) => m.breakLv(1) === 0 && m.P(1).trash.length === 1, (m) => { m.P(1).brk.push(m.P(1).deck.shift()!) })
@@ -377,13 +392,13 @@ eff('already active: not "set as active by an effect"', 'Select up to 1 of your 
   check(f.ok && !!f.flip && f.attacks.length === 1, 'a FLIP text printed twice is read once')
 }
 // Batch 6.
-eff('pay by placing your Cookie in the break area', '<Place 1 [R] Cookie from your battle area into your break area.> Draw up to 1 card from your deck.', (m) => m.breakLv(0) === 1 && m.P(0).hand.length >= 6 && m.s.seen.fainted[0] === 0, undefined, (r) => (r.kind === 'start' || r.kind === 'replace' ? last(r) : 0))
-eff('pay with a Cookie from the trash to the break area', '<Place 1 [R] Cookie from your trash into your break area.> Draw up to 1 card from your deck.', (m) => m.breakLv(0) === 1 && m.P(0).trash.length === 0 && m.P(0).hand.length === 6, (m) => { m.P(0).trash.push(m.P(0).deck.shift()!) })
-eff('pay by revealing a card (it stays in the hand)', '<Reveal 1 [R] Cookie from your hand.> Draw up to 1 card from your deck.', (m) => m.P(0).hand.length === 6 && m.log.some((l) => /reveals/.test(l.text)))
-eff('pay by revealing a card to the bottom of the deck', '<Reveal 1 [R] card from your hand and place it on the bottom of your deck.> Draw up to 1 card from your deck.', (m) => m.P(0).hand.length === 5 && m.P(0).deck.length === 49)
-eff('pay by resting your Cookies', '<Set 1 [R] Cookies in your battle area as rested.> Draw up to 1 card from your deck.', (m) => m.cookies(0)[0].rested && m.P(0).hand.length === 6)
-eff('a rested Cookie cannot pay a "rest" cost', '<Set 1 [R] Cookies in your battle area as rested.> Draw up to 1 card from your deck.', (m) => m.P(0).hand.length === 5, (m) => { m.cookies(0)[0].rested = true })
-eff('two costs in one bracket', '<Place this Cookie and 2 cards from your support area into your trash.> Draw up to 1 card from your deck.', (m) => m.P(0).support.length === 1 && m.P(0).hand.length >= 6, undefined, (r) => (r.kind === 'start' || r.kind === 'replace' ? last(r) : 0))
+cst('pay by placing your Cookie in the break area', '<Place 1 [R] Cookie from your battle area into your break area.> Draw up to 1 card from your deck.', (m) => m.breakLv(0) === 1 && m.P(0).hand.length >= 6 && m.s.seen.fainted[0] === 0, undefined, (r) => (r.kind === 'start' || r.kind === 'replace' ? last(r) : 0))
+cst('pay with a Cookie from the trash to the break area', '<Place 1 [R] Cookie from your trash into your break area.> Draw up to 1 card from your deck.', (m) => m.breakLv(0) === 1 && m.P(0).trash.length === 0 && m.P(0).hand.length === 6, (m) => { m.P(0).trash.push(m.P(0).deck.shift()!) })
+cst('pay by revealing a card (it stays in the hand)', '<Reveal 1 [R] Cookie from your hand.> Draw up to 1 card from your deck.', (m) => m.P(0).hand.length === 6 && m.log.some((l) => /reveals/.test(l.text)))
+cst('pay by revealing a card to the bottom of the deck', '<Reveal 1 [R] card from your hand and place it on the bottom of your deck.> Draw up to 1 card from your deck.', (m) => m.P(0).hand.length === 5 && m.P(0).deck.length === 49)
+cst('pay by resting your Cookies', '<Set 1 [R] Cookies in your battle area as rested.> Draw up to 1 card from your deck.', (m) => m.cookies(0)[0].rested && m.P(0).hand.length === 6)
+cst('a rested Cookie cannot pay a "rest" cost', '<Set 1 [R] Cookies in your battle area as rested.> Draw up to 1 card from your deck.', (m) => m.P(0).hand.length === 5, (m) => { m.cookies(0)[0].rested = true })
+cst('two costs in one bracket', '<Place this Cookie and 2 cards from your support area into your trash.> Draw up to 1 card from your deck.', (m) => m.P(0).support.length === 1 && m.P(0).hand.length >= 6, undefined, (r) => (r.kind === 'start' || r.kind === 'replace' ? last(r) : 0))
 {
   const m = board()
   run(m, "Select up to 1 of your Cookies. During this turn, that Cookie receives -1 effect damage.")
@@ -399,10 +414,10 @@ eff('two costs in one bracket', '<Place this Cookie and 2 cards from your suppor
   check(hp(m3, 1) === 1, 'the opponent picks their own Cookie')
   const m4 = board()
   m4.P(0).brk.push(m4.P(0).deck.shift()!, m4.P(0).deck.shift()!)
-  run(m4, "Select up to 1 of your opponent's Cookies. That Cookie receives damage equal to the difference in LV.", last)
+  run(m4, "Select up to 1 of your opponent's Cookies. That Cookie receives damage equal to the difference in LV.", (r) => (r.kind === 'target' ? 0 : last(r)))
   check(m4.cookies(1).length === 0, 'damage equal to the break area level difference')
   const m5 = board()
-  run(m5, 'When your turn ends, draw 1 card from your deck.')
+  run(m5, 'All of your Cookies gain +1 HP. Then, when your turn ends, draw 1 card from your deck.')
   check(m5.P(0).hand.length === 5 && m5.s.later.length === 1, 'an effect that waits for the end of the turn')
 }
 eff('modal choice behind a condition', 'If there are 5 cards or less in your hand, select 1 of the following.¶Draw up to 1 card from your deck.¶All of your Cookies gain +1 HP', (m) => m.P(0).hand.length === 6)
@@ -413,3 +428,20 @@ eff('modal choice behind a condition that fails', 'If there are 2 cards or less 
   const b = compile('Cookie', '<[P][P][P]> Ghost Stories 101 3')
   check(b.ok && b.attacks[0]?.dmg === 3 && b.attacks[0]?.name === 'Ghost Stories 101', 'an attack name that ends in a number')
 }
+// Batch 7.
+eff('heal only the Cookies at or under an HP mark', 'All your Cookies that have 1 or less HP gain +1 HP.', (m) => hp(m, 0) === 2)
+eff('damage only the Cookies at or over an HP mark', 'All Cookies with 3 or more HP remaining receive 1 damage.', (m) => hp(m, 0) === 2 && hp(m, 1) === 2)
+eff('the opponent puts a hand card on the bottom of their deck', 'Your opponent must place 1 card from their hand on the bottom of their deck.', (m) => m.P(1).hand.length === 4 && m.P(1).deck.length === 50)
+eff('the opponent trashes their own support card', 'Your opponent places 1 card from their support area into their trash.', (m) => m.P(1).support.length === 2 && m.P(1).trash.length === 1)
+eff("return the opponent's support cards to their hand", "Return up to 2 cards from your opponent's support area to your opponent's hand.", (m) => m.P(1).support.length === 1 && m.P(1).hand.length === 7)
+eff('only rested support cards can be picked', "Place up to 1 of your opponent's rested cards from their support area into their trash.", (m) => m.P(1).support.length === 3)
+eff('draw until you match the opponent', "Draw cards from your deck until the number of cards in your hand equals the number of cards in your opponent's hand.", (m) => m.P(0).hand.length === 7, (m) => { m.P(1).hand.push(m.P(1).deck.shift()!, m.P(1).deck.shift()!) })
+eff('hand back into the deck', 'Return all cards in your hand to your deck and shuffle it.', (m) => m.P(0).hand.length === 0 && m.P(0).deck.length === 54)
+eff("both trashes back into the decks", "Return all cards from both players' trash to their decks and shuffle them.", (m) => m.P(0).trash.length === 0 && m.P(1).trash.length === 0 && m.P(1).deck.length === 49, (m) => { for (const p of [0, 1] as Side[]) m.P(p).trash.push(m.P(p).deck.shift()!, m.P(p).deck.shift()!) })
+eff('draw for each matching break area card', 'Draw up to 1 card from your deck for each Cookie that is LV.1 or higher in your break area.', (m) => m.P(0).hand.length === 7, (m) => { const P = m.P(0); P.brk.push(P.deck.shift()!, P.deck.shift()!) })
+eff('looks back: a Cookie was played from the trash', 'Play up to 1 Cookie from your trash. During this turn, if a Cookie was played from your trash, draw 1 card from your deck.', (m) => m.P(0).hand.length === 6, (m) => { m.P(0).trash.push(m.P(0).deck.shift()!) })
+eff('looks back: no Cookie was played from the trash', 'During this turn, if a Cookie was played from your trash, draw 1 card from your deck.', (m) => m.P(0).hand.length === 5)
+eff('exactly one Cookie in your battle area', 'If there is 1 Cookie in your battle area, draw 1 card from your deck.', (m) => m.P(0).hand.length === 6)
+eff('a mandatory return from the break area', 'Return 1 LV.1 Cookie from your break area to your hand.', (m) => m.P(0).hand.length === 6 && m.breakLv(0) === 0, (m) => { m.P(0).brk.push(m.P(0).deck.shift()!) })
+console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
+process.exit(failed ? 1 : 0)

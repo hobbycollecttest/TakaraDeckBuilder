@@ -21,7 +21,10 @@ export type Cond =
   | { k: 'count'; who: 'you' | 'opp'; zone: Zone; f: Filt; op: '>=' | '<=' | '='; n: number; active?: boolean }
   | { k: 'refreshed' }
   | { k: 'brkHigher'; by: number }
-  | { k: 'battleLv'; n: number }
+  | { k: 'battleLv'; n: number; op?: '>=' | '<=' }
+  | { k: 'battleHp'; n: number; op: '>=' | '<=' }
+  | { k: 'youAllRested' }
+  | { k: 'turnFaintedF'; n: number; f: Filt }
   | { k: 'killed' }
   | { k: 'turnFainted'; n: number }
   | { k: 'myTurn' }
@@ -40,7 +43,7 @@ export type Cond =
   | { k: 'overHp' }
   | { k: 'lvSum'; n: number }
   | { k: 'kinds'; name: string; battle: number; support: number }
-  | { k: 'cookies'; who: 'you' | 'opp'; f: Filt; n: number }
+  | { k: 'cookies'; who: 'you' | 'opp' | 'any'; f: Filt; n: number; exact?: boolean }
   | { k: 'supportVs'; op: '=' | '<=' }
   | { k: 'woke' }
   | { k: 'and'; a: Cond; b: Cond }
@@ -73,11 +76,11 @@ export type Cost =
 export type Dur = 'turn' | 'battle' | 'oppTurn'
 export type Step =
   | { k: 'select'; sel: Sel }
-  | { k: 'dmg'; t: Tgt; n: number; per?: Filt; /** As much damage as cards were rested by this effect. */ byCount?: boolean; notName?: string; /** One lot of damage for every so many matching cards. */ every?: number; /** As much as your break area level is above the opponent's. */ byBrkDiff?: boolean }
-  | { k: 'heal'; t: Tgt; n: number; per?: Filt }
+  | { k: 'dmg'; t: Tgt; n: number; per?: Filt; /** As much damage as cards were rested by this effect. */ byCount?: boolean; notName?: string; minHp?: number; /** One lot of damage for every so many matching cards. */ every?: number; /** As much as your break area level is above the opponent's. */ byBrkDiff?: boolean }
+  | { k: 'heal'; t: Tgt; n: number; per?: Filt; maxHp?: number }
   | { k: 'atk'; t: Tgt; n: number; dur: Dur; /** Once for every so many break area levels. */ perBrk?: number; per?: Filt }
   | { k: 'def'; t: Tgt; n: number; dur: Dur }
-  | { k: 'draw'; n: number; upto: boolean }
+  | { k: 'draw'; n: number; upto: boolean; per?: Filt }
   | { k: 'discard'; n: number }
   | { k: 'mill'; n: number; upto: boolean }
   | { k: 'trashStage'; n: number }
@@ -89,10 +92,10 @@ export type Step =
   | { k: 'hpTrash'; t: Tgt; n: number; upto: boolean; minHp?: number }
   | { k: 'oppDiscard'; n: number }
   | { k: 'oppRestSupport'; n: number }
-  | { k: 'activeSupport'; n: number; upto?: boolean }
+  | { k: 'activeSupport'; n: number; upto?: boolean; f?: Filt }
   | { k: 'deckToSupport'; n: number; rested: boolean; upto?: boolean }
   | { k: 'flipToHand' }
-  | { k: 'recover'; n: number; f: Filt; from: 'trash' | 'brk' }
+  | { k: 'recover'; n: number; f: Filt; from: 'trash' | 'brk'; must?: boolean }
   | { k: 'revive'; n: number; f: Filt; from: 'trash' | 'support' | 'hand' | 'brk' }
   | { k: 'handToSupport'; n: number; rested: boolean; f?: Filt; must?: boolean }
   | { k: 'millBoth'; n: number }
@@ -104,7 +107,7 @@ export type Step =
   | { k: 'toDeckTop'; t: Tgt }
   | { k: 'supportOut'; n: number; to: 'hand' | 'trash'; f?: Filt; upto?: boolean }
   | { k: 'oppRandomDiscard'; n: number }
-  | { k: 'drawTo'; n: number }
+  | { k: 'drawTo'; n: number; oppHand?: boolean }
   | { k: 'toDeckBottom'; t: Tgt }
   | { k: 'bothSupportTrash'; n: number }
   | { k: 'toSupport'; t: Tgt; rested: boolean }
@@ -117,7 +120,7 @@ export type Step =
   | { k: 'ban'; what: 'trap' | 'flip' | 'blocker' }
   | { k: 'banTurn'; what: 'blocker' }
   | { k: 'handToDeckTop'; n: number; either?: boolean }
-  | { k: 'trashToSupport'; n: number; f: Filt; rested: boolean }
+  | { k: 'trashToSupport'; n: number; f: Filt; rested: boolean; must?: boolean }
   | { k: 'floor'; t: Tgt }
   | { k: 'defFx'; t: Tgt; n: number }
   | { k: 'capAtk'; t: Tgt; min: number; to: number }
@@ -130,15 +133,20 @@ export type Step =
   | { k: 'oppBrkToTrash'; n: number }
   | { k: 'eitherMill'; n: number }
   | { k: 'noFlip'; t: Tgt }
-  | { k: 'scry' }
+  | { k: 'scry'; opp?: boolean }
+  | { k: 'oppHandToBottom'; n: number }
+  | { k: 'oppSupportSelfTrash'; n: number }
+  | { k: 'handToDeckAll' }
+  | { k: 'peekHand' }
+  | { k: 'recycleBoth' }
   | { k: 'hpArrange'; t: Tgt }
   | { k: 'supportKeep'; n: number }
-  | { k: 'supportToHp'; n: number; f: Filt }
+  | { k: 'supportToHp'; n: number; f: Filt; t?: Tgt }
   | { k: 'restSupport'; n: number; f: Filt }
   | { k: 'oppTrashToBreak'; n: number; f: Filt }
   | { k: 'ward'; what: 'fx' | 'cap'; n: number; min?: number; f: Filt }
   | { k: 'revealBottom'; f: Filt; steps: Step[]; /** Instead of taking it into the hand: pay and play it. */ play?: Cost[] }
-  | { k: 'oppSupport'; n: number; act: 'rest' | 'trash' }
+  | { k: 'oppSupport'; n: number; act: 'rest' | 'trash' | 'hand'; rested?: boolean }
   | { k: 'recycle'; n: number; f: Filt; to: 'shuffle' | 'bottom'; all?: boolean }
   | { k: 'cost'; t: Tgt; n: number; color: string; dur: Dur }
   | { k: 'reorderTop'; n: number }
@@ -159,7 +167,7 @@ export type Static =
   | { k: 'atk'; n: number; c?: Cond; mult?: boolean; yourTurn?: boolean }
   | { k: 'defLv'; n: number; lv: number; once?: boolean }
   /** Damage of `min` or more is brought down to `to` (Hollyberry Cookie). */
-  | { k: 'cap'; min: number; to: number }
+  | { k: 'cap'; min: number; to: number; c?: Cond }
   /** While this Cookie is in the battle area, your Cookies that fit gain attack damage. */
   | { k: 'aura'; f: Filt; n: number; other?: boolean }
   | { k: 'costAny'; c: Cond }
@@ -248,7 +256,8 @@ function target(src: string): { who: 'opp' | 'you' | 'any'; other: boolean; f: F
   take(new RegExp(`\\[(${LETTER})\\]`), (m) => { f.color = m[1] })
   take(/\[(Arena|Ancient|Beast|Dragon)\]/, (m) => { f.tag = m[1] })
   take(/that (?:has|have) FLIP/, () => { f.flip = true })
-  take(/that (?:has|have) Special Play/, () => { f.special = true })
+  take(/that (?:has|have) \[?Special Play\]?/, () => { f.special = true })
+  take(/that (?:has|have) \[Blocker\]/, () => { f.blocker = true })
   take(/\[([^\]]+)\]/, (m) => { f.name = m[1] })
   if (s.replace(/\b(of|your|cookies?|in|from|the|battle|area)\b/gi, ' ').trim()) miss(`target: ${src}`)
   return { who, other, f }
@@ -265,14 +274,14 @@ function cardFilter(src: string): Filt {
   s = s.replace(/that (?:has|have) Special Play/, () => { f.special = true; return ' ' })
   s = s.replace(/\[Soul Jam\]/, () => { f.group = 'Soul Jam'; return ' ' })
   s = s.replace(/that (?:has|have) \[Blocker\]/, () => { f.blocker = true; return ' ' })
-  s = s.replace(/that has (\d+) HP/, (_, n) => { f.printedHp = ['=', N(n)]; return ' ' })
+  s = s.replace(/(?:that has|with) (\d+) HP/, (_, n) => { f.printedHp = ['=', N(n)]; return ' ' })
   s = s.replace(/that do(?:es)? not have FLIP/, () => { f.noFlip = true; return ' ' })
   s = s.replace(/\bnon-Cookie\b/, () => { f.nonCookie = true; return ' ' })
   s = s.replace(/(?:that is not|other than|except) \[([^\]]+)\]/, (_, n) => { f.notName = n; return ' ' })
   s = s.replace(/(?:that is |that are )/, ' ')
   s = s.replace(/with (\d+) or (less|more) HP/, (_, n, o) => { f.printedHp = [cmp(o), N(n)]; return ' ' })
   s = s.replace(/\[([^\]]+ Cookie[^\]]*)\]/, (_, n) => { f.name = n; f.type = f.type || 'Cookie'; return ' ' })
-  s = s.replace(/\b(Cookie|Item|Trap|Stage)s?\b/, (_, t) => { f.type = t; return ' ' })
+  s = s.replace(/\b(Cookie|Item|Trap|Stage)s?\b/i, (_, t) => { f.type = t[0].toUpperCase() + t.slice(1).toLowerCase(); return ' ' })
   if (!f.name) s = s.replace(/\[([A-Z][^\]]{3,})\]/, (_, n) => { f.name = n; return ' ' })
   if (s.replace(/\bcards?\b/gi, ' ').trim()) miss(`cards: ${src}`)
   return f
@@ -296,6 +305,14 @@ function cost(src: string): Cost {
   if ((m = /^place (\d+) cards? from the top of one of your other Cookies' HP into (?:the|your) trash$/i.exec(s))) return { k: 'hpTopAny', n: N(m[1]), other: true }
   if ((m = /^place (\d+) (.*?) from your trash on the bottom of your deck in any order$/i.exec(s))) return { k: 'recycle', n: N(m[1]), f: cardFilter(m[2]), bottom: true }
   if (/^card rests$/i.test(s)) return { k: 'restThis' }
+  if ((m = /^place (\d+) (.*?) from your battle area in your break area$/i.exec(s))) return { k: 'ownCookie', n: N(m[1]), f: cardFilter(m[2].replace(/\bof your\b|\bother\b/g, ' ')), to: 'brk', other: /\bother\b/.test(m[2]) }
+  if ((m = /^place (\d+) (.*?) from your trash into the break area$/i.exec(s))) return { k: 'trashToBreak', n: N(m[1]), f: { type: 'Cookie', ...cardFilter(m[2]) } }
+  if ((m = /^discard an? (.*?) from your hand$/i.exec(s))) return { k: 'discard', n: 1, f: cardFilter(m[1]) }
+  if ((m = /^place (\d+) cards? from your hand at the bottom of your deck$/i.exec(s))) return { k: 'handToDeckBottom', n: N(m[1]), f: {} }
+  if ((m = /^rest (\d+) Cookies? in your battle area$/i.exec(s))) return { k: 'restCookies', n: N(m[1]), f: {} }
+  if ((m = /^select (\d+) (.*?) from your trash and place them on the bottom of your deck in any order$/i.exec(s))) return { k: 'recycle', n: N(m[1]), f: cardFilter(m[2]), bottom: true }
+  if ((m = /^select (\d+) (.*?) from your battle area and return them to the bottom of your deck$/i.exec(s))) return { k: 'ownCookie', n: N(m[1]), f: cardFilter(m[2]), to: 'bottom' }
+  if ((m = /^place (\d+) cards? from the top of 1 of your (.*?Cookie)s' HP into (?:the|your) trash$/i.exec(s))) return { k: 'hpTopAny', n: N(m[1]), f: cardFilter(m[2]) }
   if ((m = /^return up to (\d+) (.*?) from your battle area to your hand$/i.exec(s))) return { k: 'ownCookie', n: N(m[1]), f: cardFilter(m[2]), to: 'hand', upto: true }
   if ((m = /^place (\d+) cards? from the top of your other Cookie's HP into (?:the|your) trash$/i.exec(s))) return { k: 'hpTopAny', n: N(m[1]), other: true }
   if ((m = /^return (\d+) cards? from the top of this Cookie's HP to your hand$/i.exec(s))) return { k: 'hpTopToHand', n: N(m[1]) }
@@ -339,6 +356,10 @@ function cond(src: string): Cond {
     if (/^any of your Cookies gained HP$/.test(h)) return { k: 'turn', what: 'healed' }
     if (/^your opponent's Cookie fainted$/.test(h)) return { k: 'turn', what: 'oppFainted' }
     if (/^your Cookie fainted$/.test(h)) return { k: 'turn', what: 'youFainted' }
+    if ((n = /^an? (?:LV\.(\d+) )?Cookie (?:was|has been) played from your (trash|break area|support area)$/.exec(h))) return { k: 'seen', key: `from:${n[2] === 'trash' ? 'trash' : n[2] === 'break area' ? 'brk' : 'support'}${n[1] ? ':' + n[1] : ''}`, n: 1 }
+    if (/^this Cookie has been played from your support area$/.test(h)) return { k: 'seen', key: 'from:support', n: 1 }
+    if ((n = /^(\d+) or more cards in your support area were placed in your trash$/.exec(h))) return { k: 'seen', key: 'supTrashed', n: N(n[1]) }
+    if ((n = /^(\d+) or more of your (.*?Cookies) fainted$/.exec(h))) return { k: 'turnFaintedF', n: N(n[1]), f: cardFilter(n[2]) }
   }
   if ((m = /^there is a Cookie that is LV\.(\d+) or higher or a Cookie that has Special Play in your battle area$/.exec(s))) return { k: 'or', a: { k: 'has', who: 'you', other: false, f: { lv: ['>=', N(m[1])] } }, b: { k: 'has', who: 'you', other: false, f: { special: true } } }
   if ((m = /^your support area contains (\d+) or more active cards$/.exec(s)) || (m = /^there are (\d+) active cards or more in your support area$/.exec(s))) return { k: 'count', who: 'you', zone: 'support', f: {}, op: '>=', n: N(m[1]), active: true }
@@ -348,6 +369,21 @@ function cond(src: string): Cond {
   if (and) { try { return { k: 'and', a: cond(and[1]), b: cond(and[2]) } } catch (e) { if (!(e instanceof Miss)) throw e } }
   if ((m = /^your( opponent's)? break area is LV\.(\d+) or (higher|lower)$/.exec(s))) return { k: 'breakLv', who: m[1] ? 'opp' : 'you', op: cmp(m[3]) as '>=' | '<=', n: N(m[2]) }
   if (/^all cards in your opponent's support area are rested$/.test(s)) return { k: 'oppAllRested' }
+  if (/^all cards in your support area are rested$/.test(s)) return { k: 'youAllRested' }
+  if ((m = /^your break area is LV\.(\d+) or higher$/i.exec(s)) && /Break Area/.test(s)) return { k: 'breakLv', who: 'you', op: '>=', n: N(m[1]) }
+  if ((m = /^the attacked Cookie is LV\.(\d+) or (lower|higher)$/.exec(s))) return { k: 'battleLv', n: N(m[1]), op: cmp(m[2]) as '>=' | '<=' }
+  if ((m = /^the attacked Cookie's remaining HP is (\d+) or (more|less)$/.exec(s))) return { k: 'battleHp', n: N(m[1]), op: cmp(m[2]) as '>=' | '<=' }
+  if ((m = /^your battle area contains (\d+) (.*?Cookies)$/.exec(s))) return { k: 'cookies', who: 'you', f: target(m[2]).f, n: N(m[1]) }
+  if ((m = /^your trash contains (\d+) cards or more that have FLIP$/.exec(s))) return { k: 'count', who: 'you', zone: 'trash', f: { flip: true }, op: '>=', n: N(m[1]) }
+  if ((m = /^there is (\d+) Cookie in your battle area$/.exec(s))) return { k: 'cookies', who: 'you', f: {}, n: N(m[1]), exact: true }
+  if ((m = /^one of your (.*?Cookies) has (\d+) HP remaining$/.exec(s))) return { k: 'has', who: 'you', other: false, f: { ...target(m[1]).f, hp: ['=', N(m[2])] } }
+  if (/^your opponent's Cookie fainted from this Cookie's attack$/.test(s)) return { k: 'killed' }
+  if (/^your break area LV\. is higher than your opponent's$/.test(s)) return { k: 'brkHigher', by: 1 }
+  if ((m = /^there are (\d+) cards or more in both players' trash$/.exec(s))) return { k: 'and', a: { k: 'trash', who: 'you', op: '>=', n: N(m[1]) }, b: { k: 'trash', who: 'opp', op: '>=', n: N(m[1]) } }
+  if ((m = /^this Cookie's HP is less than (\d+)$/.exec(s))) return { k: 'thisHp', op: '<=', n: N(m[1]) - 1 }
+  if ((m = /^there is an? (.*?) in either player's battle area$/.exec(s))) { const f = target(m[1]).f; return { k: 'cookies', who: 'any', f, n: 1 } }
+  if ((m = /^there are no (.*?) in your opponent's battle area$/.exec(s))) return { k: 'not', c: { k: 'cookies', who: 'opp', f: target(m[1]).f, n: 1 } }
+  if ((m = /^there are (\d+) Cookies or more that have \[Blocker\] in your (trash|break area)$/.exec(s))) return { k: 'count', who: 'you', zone: m[2] === 'trash' ? 'trash' : 'brk', f: { type: 'Cookie', blocker: true }, op: '>=', n: N(m[1]) }
   if (/^a Cookie has more remaining HP than its original HP$/.test(s)) return { k: 'overHp' }
   if ((m = /^the total LV\. sum of the Cookies in your battle area is (\d+) or higher$/.exec(s))) return { k: 'lvSum', n: N(m[1]) }
   if ((m = /^you have (\d+) different kinds of \[([^\]]+)\] cards in your battle area and (\d+) different kinds of \[\2\] cards in your support area$/.exec(s))) return { k: 'kinds', name: m[2], battle: N(m[1]), support: N(m[3]) }
@@ -428,6 +464,7 @@ function act(src: string, attack: boolean): Step {
   const s = src.trim()
   let m: RegExpExecArray | null
   let t: Tgt | null
+  if ((m = /^Select (\d+) cards to keep in your support area and return the rest to your hand\.$/i.exec(s))) return { k: 'supportKeep', n: N(m[1]) }
   if ((m = /^Select (up to )?(\d+) (?:of )?(.*)\.$/i.exec(s))) {
     const x = target(m[3])
     return { k: 'select', sel: { who: x.who, other: x.other, n: N(m[2]), upto: !!m[1], f: x.f } }
@@ -462,6 +499,47 @@ function act(src: string, attack: boolean): Step {
   if ((m = /^Place up to (\d+) cards? from the top of either player's deck into the trash\.$/i.exec(s))) return { k: 'eitherMill', n: N(m[1]) }
   if ((m = /^Place (\d+) Cookies? from your opponent's break area into the trash\.$/i.exec(s))) return { k: 'oppBrkToTrash', n: N(m[1]) }
   if (/^Rest this Cookie\.$/i.test(s)) return { k: 'rest', t: 'this' }
+  if ((m = /^All (?:of )?your Cookies that have (\d+) or less HP gain \+(\d+) HP\.$/i.exec(s))) return { k: 'heal', t: 'allYou', n: N(m[2]), maxHp: N(m[1]) }
+  if ((m = /^All your Cookies gain \+(\d+) HP\.$/i.exec(s))) return { k: 'heal', t: 'allYou', n: N(m[1]) }
+  if ((m = /^Deals (\d+) damage to all Cookies\.$/i.exec(s))) return { k: 'dmg', t: 'all', n: N(m[1]) }
+  if ((m = /^All Cookies with (\d+) or more HP remaining receive (\d+) damage\.$/i.exec(s))) return { k: 'dmg', t: 'all', n: N(m[2]), minHp: N(m[1]) }
+  if ((m = /^Place (\d+) (.*?) from your trash into your support area as (rested|active)\.$/i.exec(s))) return { k: 'trashToSupport', n: N(m[1]), f: cardFilter(m[2]), rested: m[3] === 'rested', must: true }
+  if ((m = /^Return (\d+) (.*?) from your (trash|break area) to your hand\.$/i.exec(s))) return { k: 'recover', n: N(m[1]), f: cardFilter(m[2]), from: m[3] === 'trash' ? 'trash' : 'brk', must: true }
+  if ((m = /^Discard (\d+) cards? from your hand\.$/i.exec(s))) return { k: 'discard', n: N(m[1]) }
+  if ((m = /^During this turn, (those Cookies|that Cookie) deals? \+(\d+) (?:attack )?damage\.$/i.exec(s))) return { k: 'atk', t: 'that', n: N(m[2]), dur: 'turn' }
+  if ((m = /^Return (\d+) cards? from the top of this Cookie's HP to your hand\.$/i.exec(s))) return { k: 'hpToHand', t: 'this', n: N(m[1]), upto: false }
+  if (/^Place that Cookie in (?:your|the owner's|its owner's) break area\.$/i.test(s)) return { k: 'toBreak', t: 'that' }
+  if (/^Place this Cookie in the break area\.$/i.test(s)) return { k: 'toBreak', t: 'this' }
+  if ((m = /^Place (\d+) cards? from the top of this Cookie's HP cards into (?:the|your) trash\.$/i.exec(s))) return { k: 'hpTrash', t: 'this', n: N(m[1]), upto: false }
+  if (/^During this turn, (?:those Cookies' HP-attached FLIP effects|the FLIP effects of that Cookie's HP cards) cannot be activated\.$/i.test(s)) return { k: 'noFlip', t: 'that' }
+  if ((m = /^Place up to (\d+) random cards? from your opponent's hand into the(?:ir)? trash\.$/i.exec(s))) return { k: 'oppRandomDiscard', n: N(m[1]) }
+  if ((m = /^Place (\d+) cards? from the top of that Cookie's HP in the trash\.$/i.exec(s))) return { k: 'hpTrash', t: 'that', n: N(m[1]), upto: false }
+  if ((m = /^Place up to (\d+) of that Cookie's top HP cards? in the trash\.$/i.exec(s))) return { k: 'hpTrash', t: 'that', n: N(m[1]), upto: true }
+  if ((m = /^Place the top (\d+) HP cards? of each of your opponent's Cookies into the trash\.$/i.exec(s))) return { k: 'hpTrash', t: 'allOpp', n: N(m[1]), upto: false }
+  if ((m = /^Your opponent must place (\d+) cards? from their hand on the bottom of their deck\.$/i.exec(s))) return { k: 'oppHandToBottom', n: N(m[1]) }
+  if (/^Place that Cookie on the bottom of your opponent's deck\.$/i.test(s)) return { k: 'toDeckBottom', t: 'that' }
+  if ((m = /^Both players place the top (\d+) cards from their decks into the trash\.$/i.exec(s))) return { k: 'millBoth', n: N(m[1]) }
+  if (/^Return that Cookie to your opponent's hand\.$/i.test(s)) return { k: 'bounce', t: 'that' }
+  if ((m = /^Draw up to (\d+) cards? from your deck for each (.*?) in your break area\.$/i.exec(s))) return { k: 'draw', n: N(m[1]), upto: true, per: cardFilter(m[2]) }
+  if ((m = /^Place up to (\d+) of your opponent's stages in the trash\.$/i.exec(s))) return { k: 'trashStage', n: N(m[1]) }
+  if ((m = /^Set up to (\d+) (.*?) from your support area as active\.$/i.exec(s))) return { k: 'activeSupport', n: N(m[1]), upto: true, f: cardFilter(m[2]) }
+  if ((m = /^Place up to (\d+) (.*?) from your hand in your support area as (rested|active)\.$/i.exec(s))) return { k: 'handToSupport', n: N(m[1]), rested: m[3] === 'rested', f: cardFilter(m[2]) }
+  if ((m = /^Your opponent places (\d+) cards? from their support area into their trash\.$/i.exec(s))) return { k: 'oppSupportSelfTrash', n: N(m[1]) }
+  if ((m = /^During this turn, your opponent's Cookies deal -(\d+) attack damage\.$/i.exec(s))) return { k: 'atk', t: 'allOpp', n: -N(m[1]), dur: 'turn' }
+  if ((m = /^The selected Cookie receives (\d+) damage\.$/i.exec(s))) return { k: 'dmg', t: 'that', n: N(m[1]) }
+  if ((m = /^Place that Cookie into your opponent's support area as (active|rested)\.$/i.exec(s))) return { k: 'toSupport', t: 'that', rested: m[1] === 'rested' }
+  if ((m = /^Place (\d+) cards? from the top of your deck into the support area as (rested|active)\.$/i.exec(s))) return { k: 'deckToSupport', n: N(m[1]), rested: m[2] === 'rested' }
+  if ((m = /^During this turn, all of your Cookies gain \+(\d+) attack damage\.$/i.exec(s)) || (m = /^All Cookies currently in your battle area gain \+(\d+) attack damage during this turn\.$/i.exec(s))) return { k: 'atk', t: 'allYou', n: N(m[1]), dur: 'turn' }
+  if ((m = /^Return up to (\d+) cards? from your opponent's support area to your opponent's hand\.$/i.exec(s))) return { k: 'oppSupport', n: N(m[1]), act: 'hand' }
+  if ((m = /^Place up to (\d+) of your opponent's rested cards from their support area into their trash\.$/i.exec(s))) return { k: 'oppSupport', n: N(m[1]), act: 'trash', rested: true }
+  if (/^Return all cards in your hand to your deck and shuffle it\.$/i.test(s)) return { k: 'handToDeckAll' }
+  if ((m = /^This Cookie receives -(\d+) attack damage until the end of your opponent's turn\.$/i.exec(s))) return { k: 'def', t: 'this', n: N(m[1]), dur: 'oppTurn' }
+  if (/^During this battle, this Cookie's HP cannot reach 0\.$/i.test(s)) return { k: 'floor', t: 'this' }
+  if (/^Draw cards from your deck until the number of cards in your hand equals the number of cards in your opponent's hand\.$/i.test(s)) return { k: 'drawTo', n: 0, oppHand: true }
+  if (/^View all cards in your opponent's hand\.$/i.test(s)) return { k: 'peekHand' }
+  if (/^View 1 card from the top of your opponent's deck and place that card on the top or bottom of their deck\.$/i.test(s)) return { k: 'scry', opp: true }
+  if (/^Return all cards from both players' trash to their decks and shuffle them\.$/i.test(s)) return { k: 'recycleBoth' }
+  if ((m = /^(?:Place|Add) up to (\d+) (.*?) from your support area to the top of that Cookie's HP\.$/i.exec(s))) return { k: 'supportToHp', n: N(m[1]), f: cardFilter(m[2]), t: 'that' }
   if (/^Return that Cookie to the hand\.$/i.test(s)) return { k: 'bounce', t: 'that' }
   if ((m = /^That Cookie deals -(\d+) attack damage\.$/i.exec(s))) return { k: 'atk', t: 'that', n: -N(m[1]), dur: 'turn' }
   if ((m = /^During this turn, that Cookie receives -(\d+) effect damage\.$/i.exec(s))) return { k: 'defFx', t: 'that', n: N(m[1]) }
@@ -543,7 +621,7 @@ function act(src: string, attack: boolean): Step {
   if ((m = /^All Cookies receive (\d+) damage\.$/i.exec(s))) return { k: 'dmg', t: 'all', n: N(m[1]) }
   if ((m = /^During this turn, those Cookies deal -(\d+) attack damage(?: each)?\.$/i.exec(s))) return { k: 'atk', t: 'that', n: -N(m[1]), dur: 'turn' }
   if ((m = /^Return up to (\d+) (.*?) from your (trash|break area) to your hand\.$/i.exec(s))) return { k: 'recover', n: N(m[1]), f: cardFilter(m[2]), from: m[3] === 'trash' ? 'trash' : 'brk' }
-  if ((m = /^Play (?:up to )?(\d+) (.*?) from your (trash|support area|hand)\.$/i.exec(s))) return { k: 'revive', n: N(m[1]), f: { type: 'Cookie', ...cardFilter(m[2]) }, from: m[3] === 'trash' ? 'trash' : m[3] === 'hand' ? 'hand' : 'support' }
+  if ((m = /^Play (?:up to )?(\d+) (.*?) from your (trash|support area|hand|break area)\.$/i.exec(s))) return { k: 'revive', n: N(m[1]), f: { type: 'Cookie', ...cardFilter(m[2]) }, from: m[3] === 'trash' ? 'trash' : m[3] === 'hand' ? 'hand' : m[3] === 'break area' ? 'brk' : 'support' }
   if ((m = /^Place up to (\d+) cards? from the top of your deck in(?:to)? your support area as (rested|active)\.$/i.exec(s))) return { k: 'deckToSupport', n: N(m[1]), rested: m[2] === 'rested', upto: true }
   if ((m = /^Place up to (\d+) (.*?) from your hand into your support area as (rested|active)\.$/i.exec(s))) return { k: 'handToSupport', n: N(m[1]), rested: m[3] === 'rested', f: cardFilter(m[2]) }
   if ((m = /^Both players place (\d+) cards? from the top of their decks into the trash\.$/i.exec(s))) return { k: 'millBoth', n: N(m[1]) }
@@ -572,6 +650,8 @@ function many(s: string, attack: boolean): Step[] {
   if (/^You can (?!draw)/i.test(s)) { const rest = s.replace(/^You can /i, ''); return [{ k: 'opt', costs: [], steps: many(rest[0].toUpperCase() + rest.slice(1), attack) }] }
   if (/^You can draw cards from your deck until there are \d+ cards in your hand\.$/i.test(s)) return [{ k: 'opt', costs: [], steps: [act(s.replace(/^You can d/i, 'D'), attack)] }]
   if ((m = /^Draw up to (\d+) cards and place (\d+) cards? from your hand on the top of your deck\.$/i.exec(s))) return [{ k: 'draw', n: N(m[1]), upto: true }, { k: 'handToDeckTop', n: N(m[2]) }]
+  if ((m = /^Place (\d+) (.*?) from your battle area into the trash\.$/i.exec(s))) { const x = target(m[2]); return [{ k: 'select', sel: { who: 'you', other: x.other, n: N(m[1]), upto: false, f: x.f } }, { k: 'trash', t: 'that' }] }
+  if ((m = /^Return up to (\d+) (.*?) from your opponent's battle area to their hand\.$/i.exec(s))) return [{ k: 'select', sel: { who: 'opp', other: false, n: N(m[1]), upto: true, f: target(m[2]).f } }, { k: 'bounce', t: 'that' }]
   if ((m = /^Make up to (\d+) of your Cookies faint\.$/i.exec(s))) return [{ k: 'select', sel: { who: 'you', other: false, n: N(m[1]), upto: true, f: {} } }, { k: 'faint', t: 'that' }]
   if ((m = /^Place up to (\d+) (.*?) from your opponent's battle area on the bottom of (?:your opponent's|their) deck\.$/i.exec(s))) return [{ k: 'select', sel: { who: 'opp', other: false, n: N(m[1]), upto: true, f: target(m[2]).f } }, { k: 'toDeckBottom', t: 'that' }]
   if ((m = /^(\d+) of your (\[[^\]]+\]) gains \+(\d+) HP\.$/i.exec(s))) return [{ k: 'select', sel: { who: 'you', other: false, n: N(m[1]), upto: false, f: target(m[2]).f } }, { k: 'heal', t: 'that', n: N(m[3]) }]
@@ -718,6 +798,7 @@ function steps(src: string, attack: boolean): Step[] {
     // Some cards say "When" for a plain condition, and some put the look-back first.
     s = s.replace(/^During this turn, if your opponent's Cookie faints from this Cookie's attack, /i, "If your opponent's Cookie faints from this Cookie's attack, ")
     s = s.replace(/^When (?=\[|another )/, 'If ').replace(/^During this turn, if (HP has been added to your Cookie|this Cookie has been set as active by an effect|your \[Arena\] Cookie has dealt effect damage), /i, 'If during this turn, $1, ')
+    if (/^During this turn, if (?:an? (?:LV\.\d+ )?Cookie (?:was|has been) played from your|this Cookie has been played from your|\d+ or more cards in your support area were|\d+ or more of your .*?Cookies fainted|an \[Arena\] Cookie was placed from your battle area)/i.test(s)) s = s.replace(/^During this turn, if /i, 'If during this turn, ')
     // "During this turn, if your opponent's Cookie fainted, ..." looks back over the turn so far.
     const SEEN: [RegExp, string, number][] = [[/^During this turn, if an Item card was activated, /i, 'item', 1], [/^During this turn, if you played a Cookie via Special Play, /i, 'special', 1]]
     const sn = SEEN.find(([re]) => re.test(s)) || (() => { const x = /^During this turn, if (\d+) cards? or more were placed from your support area into your trash, /i.exec(s); return x ? [new RegExp('^' + x[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), 'supTrashed', N(x[1])] as [RegExp, string, number] : undefined })()
@@ -938,6 +1019,8 @@ export function compile(type: string, text: string): Compiled {
       if ((m = /^If (.*?), the attack cost of your opponent's Cookies is increased by (\d+) \[N\]\.$/.exec(s))) { c.statics.push({ k: 'costOpp', n: N(m[2]), c: cond(m[1]) }); continue }
       if ((m = /^If (.*?), this Cookie cannot attack\.$/.exec(s))) { c.statics.push({ k: 'cantAttack', c: cond(m[1]) }); continue }
       if ((m = /^If this Cookie is rested in the battle area, your opponent cannot attack without discarding (\d+) cards? from their hand\.$/.exec(s))) { c.statics.push({ k: 'attackTax', n: N(m[1]) }); continue }
+      if ((m = /^If (.*?), any time this Cookie would receive (\d+) or more damage, the damage is reduced to (\d+)\.$/.exec(s))) { c.statics.push({ k: 'cap', min: N(m[2]), to: N(m[3]), c: cond(m[1]) }); continue }
+      if ((m = /^If (.*?), this Cookie deals \+(\d+) attack damage\.$/.exec(s))) { c.statics.push({ k: 'atk', n: N(m[2]), c: cond(m[1]) }); continue }
       if ((m = /^Any damage of (\d+) or more received by this Cookie is reduced to (\d+)\.$/.exec(s))) { c.statics.push({ k: 'cap', min: N(m[1]), to: N(m[2]) }); continue }
       if ((m = /^If this Cookie is in the battle area, your (.*?Cookies) gain \+(\d+) attack damage\.$/.exec(s))) { c.statics.push({ k: 'aura', f: target(m[1]).f, n: N(m[2]) }); continue }
       if ((m = /^This Cookie receives -(\d+) attack damage from LV\.(\d+) Cookies\.$/.exec(s))) { c.statics.push({ k: 'defLv', n: N(m[1]), lv: N(m[2]), once: tags.has('Once Per Turn') }); continue }

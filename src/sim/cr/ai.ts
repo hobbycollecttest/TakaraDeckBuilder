@@ -73,6 +73,11 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'capAtk': v += 3; break
       case 'noHeal': v += 2; break
       case 'atTurnEnd': v += worth(m, p, st.steps, spend, self) * 0.8; break
+      case 'oppHandToBottom': v += st.n * 4; break
+      case 'oppSupportSelfTrash': v += st.n * 7; break
+      case 'handToDeckAll': v -= 6; break
+      case 'peekHand': v += 0.5; break
+      case 'recycleBoth': v += 1; break
       case 'revealBottom': v += 3 + worth(m, p, st.steps, spend, self) * 0.4; break
       case 'oppSupport': v += st.n * (st.act === 'trash' ? 7 : 3); break
       case 'recycle': v += 2; break
