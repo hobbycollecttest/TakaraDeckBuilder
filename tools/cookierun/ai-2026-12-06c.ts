@@ -1,4 +1,4 @@
-// FROZEN COPY of src/sim/cr/ai.ts as published 2026-12-07 (daily study, game 44), for lab comparisons (@pub). Refresh it after every publish that changes ai.ts; older copies are in git history.
+// FROZEN COPY of src/sim/cr/ai.ts as published 2026-12-07 (Jeff's three answers), for lab comparisons (@pub). Refresh it after every publish that changes ai.ts; older copies are in git history.
 // The CookieRun computer players. Built like the HORO-BEAT ones:
 // Beginner, Easy and Normal play by habits (rules of thumb, below). Hard and Expert think ahead:
 // they imagine the cards they cannot see, play sample games with the Normal habits for each choice,
@@ -10,7 +10,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 0, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10 }
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 0, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -184,6 +184,8 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'selfToSupport': v += 5; break
       case 'if': if (m.holds(st.c, { p, self: -1, sel: [] })) { if (st.steps[0]?.k === 'select') none = !m.targets(st.steps[0].sel, { p, self, sel: [] }).length; else v += worth(m, p, st.steps, spend, self) } else if (st.steps[0]?.k === 'select') none = true; break
       case 'opt': {
+        // Jeff (2026-12-07): an extra cost paid only for 1 more damage is skipped when that damage faints nothing ("if the extra 1 damage won't kill the Cookie").
+        if (idleChip(m, p, st.costs, st.steps)) break
         // A cost that takes this Cookie off the table frees its place for the Cookie the effect brings in: the Cookie is swapped, not lost.
         const leaves = W.legStage > 0 && st.costs.some((c) => c.k === 'trashThis') && !!findRevive(st.steps)
         if (leaves) freed++
@@ -299,6 +301,17 @@ function saveNow(m: Match, p: Side, cost: number): boolean {
   if (!W.saveFirst || m.s.active !== p) return false
   return m.cookies(p).some((c) => !c.rested && m.def(c.uid).lv <= 2 && m.def(c.uid).hp - c.hp.length >= 2 && !m.rl(c.uid).attacks.some((_, a2) => energy(m.atkCosts(p, c.uid, a2)) + cost <= m.active(p).length))
 }
+/** Jeff (2026-12-07): an extra cost paid only for more damage is skipped when that damage faints nothing ("if the extra 1 damage won't kill the Cookie"),
+ * unless the cost itself brings back a card worth having in hand. */
+function idleChip(m: Match, p: Side, costs: Cost[], steps: Step[]): boolean {
+  if (!W.chipSkip || !costs.length || !steps.length || !steps.every((y) => y.k === 'dmg')) return false
+  // Paying by taking a card back from the support area is itself worth it when that card is one to play again from hand (Moon Rabbit Cookie: he pays 16 of 22 times with one there).
+  if (costs.some((c) => c.k === 'bounceSupport') && m.P(p).support.some((v) => tucks(m, v.uid))) return false
+  const ds = steps as Extract<Step, { k: 'dmg' }>[]
+  const n = Math.max(...ds.map((y) => y.n))
+  const aimed = ds.every((y) => y.t === 'battle') && m.fight ? [m.fight.target] : m.cookies(other(p)).map((c) => c.uid)
+  return !aimed.some((u) => { const f = m.find(u); return !!f && f.p !== p && f.c.hp.length <= n })
+}
 /** The "play a Cookie from the support area" step of an effect, wherever it sits in the text. */
 function findRevive(steps: Step[]): Extract<Step, { k: 'revive' }> | undefined {
   for (const st of steps) {
@@ -398,8 +411,11 @@ function score(m: Match, x: Opt, i: number): number {
       // A smaller one of those goes there while none is waiting (8 of 12) or with a second copy in hand (7 of 8); the last copy in hand mostly stays there when one is already waiting.
       const last = W.supOne && star && d.lv <= 2 && there && P.hand.filter((u) => m.def(u).name === d.name).length < 2
       // Rulebook: a second Stage is the first card to discard. It stays in hand for that; it is not support (in game 6 Jeff held it for six turns).
+      // Jeff (2026-12-07): a FLIP card with 3 HP that hits for 3 (Shine Muscat Cookie) is a body for the most dire turns. It is not put in the support area
+      // (it can still be the card discarded, as he often does).
+      const bigFlip = W.flipBig && d.type === 'FLIP' && d.hp >= 3 && Math.max(0, ...m.rl(x.uid!).attacks.map((at) => at.dmg)) >= 3 ? W.flipBig : 0
       const spare = W.supOne && d.type === 'Stage' && P.stage && P.hand.filter((u) => m.def(u).type === 'Stage').length < 2 ? 6 : 0
-      return 10 - keep(m, p, x.uid!) + (P.support.length < 3 ? wanted * 0.5 : 0) + (star && !last ? W.supFrom : 0) - waits - spare
+      return 10 - keep(m, p, x.uid!) + (P.support.length < 3 ? wanted * 0.5 : 0) + (star && !last ? W.supFrom : 0) - waits - spare - bigFlip
     }
     case 'main': {
       if (x.t === 'end') return 0
@@ -440,6 +456,7 @@ function score(m: Match, x: Opt, i: number): number {
           if (!canHit && fx < W.soloFx) return -1
         }
         const d = m.def(x.uid!)
+        if (W.lastBig && !m.cookies(p).length && m.breakLv(p) >= 8) return 500 + d.hp * 10 + d.lv
         const risk = danger(m, p, x.uid!, d.hp) * stake(m, p, d.lv)
         // With no Cookie at all there is no choice; otherwise a Cookie that would likely hand over the game stays in hand.
         // Jeff: a FLIP card is not a real Cookie. It has less HP than other Cookies of its level, so it gives up its level too easily. Other Cookies come first, and the smallest ones stay in hand.
@@ -553,6 +570,7 @@ function score(m: Match, x: Opt, i: number): number {
       const of = m.offer
       if (x.t !== 'yes') return 0
       if (!of) return 5
+      if (idleChip(m, p, of.costs, of.steps)) return -1
       const leaves = W.legStage > 0 && of.costs.some((c) => c.k === 'trashThis') && !!findRevive(of.steps)
       if (leaves) freed++
       const v = worth(m, p, of.steps, energy(of.costs), x.uid ?? -1) + (leaves ? 8 : 0) - price(of.costs, m, p, x.uid ?? -1)
@@ -591,6 +609,8 @@ function score(m: Match, x: Opt, i: number): number {
         return 0
       }
       const d = m.def(x.uid!)
+      // Jeff (2026-12-07): my last Cookie gone at LV.8 or more, the next one down is the biggest body, not a LV.1 as bait.
+      if (W.lastBig && !m.cookies(p).length && m.breakLv(p) >= 8) return 500 + d.hp * 10 + d.lv
       const risk = danger(m, p, x.uid!, d.hp) * stake(m, p, d.lv)
       const hit = Math.max(0, ...m.rl(x.uid!).attacks.map((at) => at.dmg))
       // Rulebook: a LV.3 is not the Cookie that takes a fainted one's place. It cannot be tucked and gives up 3 levels. A LV.2 with high HP comes first;
