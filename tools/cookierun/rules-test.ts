@@ -121,5 +121,38 @@ const plain = () => deck([G, G, G, G, G, G, C, G])
   while (m.req && m.req.kind !== 'main') pick(m, (o) => o.t === 'none' || o.t === 'no')
   check(hp(m, 1) === before - 1, 'once per turn: the second attack that turn deals its full damage')
 }
+// Special Play (4-10): only in your own Main Phase, by giving up what the card asks for; never as a starting or replacement Cookie.
+{
+  const MOLD = id('BS11-111') // [Special Play] Place 1 Black LV.1 Cookie from your battle area into your trash.
+  const K1 = [...DEFS.values()].find((d) => d.color === 'Black' && d.lv === 1 && d.type === 'Cookie' && !/Special Play/.test(d.text))!.id
+  const m = new Match({ seed: 8, decks: [deck([MOLD, K1, G, G, G, G]), plain()], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep')
+  check(!m.req!.opts.some((o) => o.label.includes('Mold')), '4-10-1-1: a Special Play Cookie cannot be the starting Cookie')
+  pick(m, (o) => o.label === 'GingerBrave'); m.answer(0)
+  pick(m, (o) => o.t === 'none')
+  check(!m.req!.opts.some((o) => o.t === 'play' && o.label.includes('Mold')), 'Special Play is not offered without the Cookie it asks for')
+  pick(m, (o) => o.t === 'play' && !o.label.includes('Ginger') && !o.label.includes('Mold'))
+  while (m.req!.kind !== 'main') m.answer(m.req!.opts.length - 1)
+  check(m.req!.opts.some((o) => o.t === 'play' && o.label.includes('Mold')), 'Special Play is offered once a Black LV.1 Cookie is in the battle area, even with both slots full')
+  pick(m, (o) => o.t === 'play' && o.label.includes('Mold'))
+  while (m.req!.kind !== 'main') m.answer(0)
+  check(m.cookies(0).some((c) => m.name(c.uid).includes('Mold')) && m.P(0).trash.some((u) => m.s.cards[u] === K1) && m.cookies(0).length === 2, 'the Black LV.1 Cookie went to the trash and the Special Play Cookie took its place')
+}
+// Extra Deck (6-5-2-2, 9-4): one Extra Cookie a turn when its condition is met; it never goes to the hand.
+{
+  const SW = id('BS10-123') // [EXTRA] If you refreshed during this game, <discard 2 cards.> Play this Cookie.
+  const m = new Match({ seed: 9, decks: [plain(), plain()], extras: [[SW, SW], []], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); m.answer(0); m.answer(0)
+  pick(m, (o) => o.t === 'none')
+  check(!m.req!.opts.some((o) => o.t === 'extra'), 'an Extra Cookie is not offered while its condition is not met')
+  m.P(0).refreshed = true
+  endTurn(m); pick(m, (o) => o.t === 'none'); endTurn(m); pick(m, (o) => o.t === 'none')
+  check(m.req!.opts.filter((o) => o.t === 'extra').length === 1, 'it is offered once the condition is met')
+  const hand = m.P(0).hand.length
+  pick(m, (o) => o.t === 'extra')
+  while (m.req!.kind !== 'main') m.answer(0)
+  check(m.cookies(0).length === 2 && m.P(0).hand.length === hand - 2 && m.P(0).extra.length === 1, 'its cost (discard 2) was paid and it came from the Extra Deck')
+  check(!m.req!.opts.some((o) => o.t === 'extra'), '6-5-2-2: only one Extra Cookie can be played each turn')
+}
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)
