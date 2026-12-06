@@ -206,3 +206,16 @@ Kept (always on): the Stage of a deck that plays Cookies out of the support area
 
 Tried and switched off (`W.engine`, `W.supFrom`, both 0): keeping a place free for the Stage, putting the "played from the support area" Cookies in the support area first, playing Moon Rabbit Cookie only after an attack. With these on, Arena Green in bot hands went from about 50% to about 35% against the old bot (8,000 games a try, three tries). Reading the games: the deck's attacks cost 3 energy and it gets one support card a turn, so the bot sits with one Cookie and no attack for the first three turns, and it does not use its Traps well enough to live through that. The loop needs energy and Trap play planned together over several turns, which one-move rules of thumb do not do.
 Final check of what is kept: Normal new against old 62.5% of 10,000 games, Arena Green 51%.
+
+### First recorded games, 2026-12-06 19:00 (tools/cookierun/records/2026-12-06.json; study.ts and review.ts read them)
+
+Jeff beat Expert 4 times out of 4: one Arena Blue mirror and three Arena Green mirrors (the last two against the trained bot).
+What his Arena Green play has in common in all three games:
+- Exactly ONE Cookie on the table at the end of nearly every one of his turns (25 of 27 turn ends). The bot ended every one of its turns with two.
+- Stadium in the stage area by turn 1 to 3. The bot: turn 16, turn 10, never.
+- Green Tea Mousse Cookie is the first card into the support area.
+- The loop, once he has 5 or 6 energy: play Moon Rabbit Cookie (its On Play moves the damaged Cookie to the support area, active), attack with Moon Rabbit, use Stadium to bring Green Tea Mousse Cookie out of the support area (its On Play moves Moon Rabbit to the support area), attack with Green Tea Mousse (3, plus 1 by returning Moon Rabbit to hand). Two attacks a turn, and the turn ends with one Cookie at full HP: the damage the opponent did is wiped because a Cookie that goes to the support area and comes back gets fresh HP cards.
+- Traps on most of the opponent's attacks, FLIPs always.
+- The finisher is Choco Drizzle Cookie brought out of the support area (2 damage on play).
+Arena Blue game: Pudding a la Mode Cookie alone for 8 turns, discard an [Arena] card for +2 and attack for 4 every turn; a second Cookie only on a turn when it attacks at once.
+Bot faults seen: passes turns with an attack available to hold Trap energy that saves nothing (turn 6 of game 3; the trained Hard bot does the same in that position), fills both places, Stage late or never, uses Traps that do not change the outcome.
