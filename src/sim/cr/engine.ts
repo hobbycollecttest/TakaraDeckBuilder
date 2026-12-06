@@ -487,14 +487,13 @@ export class Match {
       // Divine Light Crystal: the Cookie soaks up damage down to its last HP card and no further.
       if (c.hp.length === 1 && this.s.mods.some((m) => m.k === 'floor' && m.on === uid)) { this.say(`${this.name(uid)} cannot go below 1 HP this battle.`, { t: 'mod', uid }); break }
       // The HP card is turned face up where it lies, then goes to the trash.
-      const down = !c.hp[c.hp.length - 1].up
       c.hp[c.hp.length - 1].up = true
       this.beat(`${this.name(uid)} loses an HP card.`, { t: 'hpshow', p: f.p, uid, target: c.hp[c.hp.length - 1].uid })
       const h = c.hp.pop()!
       this.toTrash(h.uid, f.p)
       this.beat(`${this.name(uid)} loses an HP card.`, { t: 'hp', p: f.p, uid, target: h.uid, n: 1 })
-      // 2-8-1-1: a FLIP card that was already face up can be activated too. A card taken from the opponent is left out until Jeff rules on it.
-      const fl = this.def(h.uid).type === 'FLIP' && (down || this.own(h.uid) === f.p) && !this.fight?.ban?.includes('flip') && !this.s.mods.some((m) => m.k === 'noFlip' && m.on === uid) ? this.rl(h.uid).flip : null
+      // 2-8-1-1: a FLIP card that was already face up can be activated too. Jeff's ruling 2026-12-06: that includes a card taken from the opponent, and the player whose Cookie took the damage uses it.
+      const fl = this.def(h.uid).type === 'FLIP' && !this.fight?.ban?.includes('flip') && !this.s.mods.some((m) => m.k === 'noFlip' && m.on === uid) ? this.rl(h.uid).flip : null
       if (fl) yield* this.useFlip(f.p, h.uid, uid, fl)
     }
     const c = this.find(uid)?.c
@@ -811,9 +810,13 @@ export class Match {
     for (const q of [0, 1] as Side[]) for (const k of this.cookies(q)) { if (k.seenHp != null && k.hp.length < k.seenHp) k.lost = this.s.turn; k.seenHp = k.hp.length }
   }
   /** Can this player's effect take that Cookie out of the battle area? (Timekeeper Cookie, Warped Timeline.) */
+  /** 6-5-2-2-1: the cost of a Special Play, an Extra Deck play or an Awaken is paid as a rule procedure, not as an effect, so "cannot be moved by effects" does not stop it (Jeff's ruling 2026-12-06). */
+  private byRule = false
+  private ruled<V>(f: () => V): V { this.byRule = true; try { return f() } finally { this.byRule = false } }
   canMove(uid: number, by: Side): boolean {
     const f = this.find(uid)
     if (!f) return true
+    if (this.byRule) return true
     for (const q of [0, 1] as Side[]) {
       for (const k of this.cookies(q)) for (const st of this.rl(k.uid).statics) {
         if (st.k !== 'noMove') continue
@@ -1850,7 +1853,7 @@ export class Match {
       if (o.t === 'play') {
         // Special Play: the price is paid as a rule of the game, not as an effect, then the Cookie is played.
         const sp = this.rl(o.uid!).special
-        if (sp) { yield* this.pay(sp, { p, self: o.uid!, sel: [] }); this.note(p, 'special') }
+        if (sp) { this.byRule = true; try { yield* this.pay(sp, { p, self: o.uid!, sel: [] }) } finally { this.byRule = false } this.note(p, 'special') }
         yield* this.playCookie(p, o.uid!)
       } else if (o.t === 'awaken') {
         // 4-9: the Awakened Cookie goes on top of the Cookie. It keeps the HP cards, comes in active, and counts as played.
@@ -1859,7 +1862,7 @@ export class Match {
         const got = yield* this.choose(p, 'target', `Choose the Cookie to Awaken into ${this.name(o.uid!)}.`, can, 1, false)
         if (got.length) {
           const c = this.find(got[0])!.c
-          if (aw.costs) yield* this.pay(aw.costs, { p, self: o.uid!, sel: [] })
+          if (aw.costs) { this.byRule = true; try { yield* this.pay(aw.costs, { p, self: o.uid!, sel: [] }) } finally { this.byRule = false } }
           P.extraPlayed = true
           P.extra.splice(P.extra.indexOf(o.uid!), 1)
           this.s.mods = this.s.mods.filter((m) => m.on !== got[0])
@@ -1884,7 +1887,7 @@ export class Match {
       } else if (o.t === 'extra') {
         const ex = this.rl(o.uid!).extra!
         P.extraPlayed = true
-        yield* this.pay(ex.costs, { p, self: o.uid!, sel: [] })
+        this.byRule = true; try { yield* this.pay(ex.costs, { p, self: o.uid!, sel: [] }) } finally { this.byRule = false }
         if (P.battle.some((k) => !k)) yield* this.playCookie(p, o.uid!)
       }
       else if (o.t === 'item') {
@@ -2027,7 +2030,7 @@ export class Match {
   /** Cookies that this Awakened card could be placed on right now. An Awakened Cookie cannot be awakened again (4-9-1-1). */
   private awakenTargets(p: Side, aw: NonNullable<Compiled['awaken']>): number[] {
     if (aw.c && !this.holds(aw.c, { p, self: -1, sel: [] })) return []
-    if (aw.costs && !this.canPay(aw.costs, { p, self: -1, sel: [] })) return []
+    if (aw.costs && !this.ruled(() => this.canPay(aw.costs!, { p, self: -1, sel: [] }))) return []
     return this.cookies(p).filter((c) => !c.under?.length && this.fits(c.uid, aw.f, c.hp.length) && (!aw.from || (c.from === aw.from && c.at === this.s.turn))).map((c) => c.uid)
   }
   private sumOk(ls: number[], t: number): boolean { return t === 0 || (t > 0 && ls.some((l, i) => this.sumOk(ls.slice(i + 1), t - l))) }
@@ -2045,7 +2048,7 @@ export class Match {
       const r = this.rl(u)
       const x: Ctx = { p, self: u, sel: [] }
       if (isCookie(d)) {
-        if (r.special) { if (this.canPay(r.special, x)) opts.push({ t: 'play', label: `Special Play ${d.name}`, uid: u }) }
+        if (r.special) { if (this.ruled(() => this.canPay(r.special!, x))) opts.push({ t: 'play', label: `Special Play ${d.name}`, uid: u }) }
         else if (free) opts.push({ t: 'play', label: `Play ${d.name}`, uid: u })
       }
       else if (d.type === 'Item' && r.play && this.canPay(this.playCosts(p, u), x)) opts.push({ t: 'item', label: `Use ${d.name}`, uid: u })
@@ -2057,7 +2060,7 @@ export class Match {
       if (aw) { if (this.awakenTargets(p, aw).length) opts.push({ t: 'awaken', label: `Awaken into ${this.name(u)}`, uid: u }); continue }
       const ex = this.rl(u).extra
       const x: Ctx = { p, self: u, sel: [] }
-      if (!ex || (ex.c && !this.holds(ex.c, x)) || !this.canPay(ex.costs, x)) continue
+      if (!ex || (ex.c && !this.holds(ex.c, x)) || !this.ruled(() => this.canPay(ex.costs, x))) continue
       if (free || ex.costs.some((c) => c.k === 'ownCookie')) opts.push({ t: 'extra', label: `Play ${this.name(u)} from the Extra Deck`, uid: u })
     }
     const canFight = !(this.s.turn === 1) // 6-5-4-1

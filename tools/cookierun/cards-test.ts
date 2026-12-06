@@ -515,4 +515,27 @@ const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) =
   t.attack(PEP, 'BS12-109').till('main', yes)
   check(t.hp('BS12-109') === 1, 'BS12-109 Licorice Cookie with BS12-095 Blueberry Cake Hound face up on its HP: the FLIP is offered when damage takes that card (3 damage on 3 HP, +1 HP, 1 left)')
 }
+// ---- Jeff's rulings 2026-12-06 17:16 ----
+{
+  const t = new T({ a: ['BS6-010'], b: ['BS7-076', 'BS7-070'], turn: 1 })
+  if (t.has((o) => o.t === 'skill')) t.pick((o) => o.t === 'skill').till('main', yes)
+  check(t.uid('BS7-076', 1) >= 0, "BS6-010 Timekeeper Cookie: the opponent cannot pay a cost that moves their own Cookie (Cherry Cola Cookie stays)")
+  const u = new T({ a: [PEP], b: ['BS7-076', 'BS7-070'], turn: 1 })
+  u.pick((o) => o.t === 'skill').till('main', yes)
+  check(u.uid('BS7-076', 1) < 0, 'BS7-076 Cherry Cola Cookie: without Timekeeper Cookie it goes to the bottom of the deck')
+  const w = new T({ a: ['BS6-010'], b: ['BS11-102'], handB: ['BS11-112'], supB: 'KKK', turn: 1 })
+  check(w.has((o) => o.label.includes('Pom-pom')), 'BS6-010 Timekeeper Cookie: it does not stop a Special Play')
+  w.pick((o) => o.label.includes('Pom-pom')).till()
+  check(w.uid('BS11-112', 1) >= 0 && w.m.P(1).trash.length >= 1, 'BS6-010 Timekeeper Cookie: the Special Play goes through')
+}
+{
+  const t = new T({ a: ['BS9-010'], b: [Y1], handB: ['ST1-004', R1], handA: [R1], supB: 'YYY', turn: 1 })
+  const c = t.ck('BS9-010')!, P1 = t.m.P(1)
+  const stolen = P1.hand.splice(P1.hand.findIndex((x) => t.m.def(x).no === 'ST1-004'), 1)[0]
+  while (c.hp.length > 1) t.m.P(0).deck.push(c.hp.pop()!.uid)
+  c.hp.unshift({ uid: stolen, up: true })
+  let who = -1
+  t.attack(Y1, 'BS9-010').till('main', (r) => { if (r.kind === 'flip') { who = r.p; return r.opts.findIndex((o) => o.t === 'yes') } return undefined })
+  check(who === 0 && t.hp('BS9-010') === 1 && P1.trash.includes(stolen), "BS9-010 Shadow Milk Cookie: a FLIP card taken from the opponent is used by the player whose Cookie took the damage, and the card goes to its owner's trash")
+}
 done()
