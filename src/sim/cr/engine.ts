@@ -86,7 +86,7 @@ export type Ev = { t: string; text: string; p?: Side; uid?: number; target?: num
 export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; fixed?: Side; extras?: [string[], string[]]; /** Players who choose for themselves which support cards to rest. */ manualPay?: [boolean, boolean] }
 export type Gen<T = void> = Generator<Req, T, number>
 /** What an effect knows while it runs. */
-export type Ctx = { p: Side; self: number; sel: number[]; attached?: number; battle?: number; killed?: boolean; /** The last optional or moving step really happened ("if you did"). */ did?: boolean; /** Cards revealed or discarded to pay, for effects that refer back to them. */ shown?: number[]; /** Cards revealed from hand to pay, kept apart because a Cookie played in between replaces `shown` (Puny Strength). */ revealed?: number[]; /** How many cards an effect rested, for damage that depends on it. */ count?: number; /** Cards taken off the deck to be looked at, waiting to be put somewhere. */ viewed?: number[]; /** A required step could not be done, so the rest of the effect does not happen (official FAQ, Cookies of Legend). */ stop?: boolean }
+export type Ctx = { p: Side; self: number; sel: number[]; /** The player had a Cookie in the battle area when this effect began: the effect is then finished as written even if paying for it emptied the battle area (Jeff's ruling 2026-12-06, Truffle Cookie). */ began?: boolean; attached?: number; battle?: number; killed?: boolean; /** The last optional or moving step really happened ("if you did"). */ did?: boolean; /** Cards revealed or discarded to pay, for effects that refer back to them. */ shown?: number[]; /** Cards revealed from hand to pay, kept apart because a Cookie played in between replaces `shown` (Puny Strength). */ revealed?: number[]; /** How many cards an effect rested, for damage that depends on it. */ count?: number; /** Cards taken off the deck to be looked at, waiting to be put somewhere. */ viewed?: number[]; /** A required step could not be done, so the rest of the effect does not happen (official FAQ, Cookies of Legend). */ stop?: boolean }
 
 class Over {
   constructor(public winner: Side, public reason: string) {}
@@ -1138,7 +1138,7 @@ export class Match {
           for (const u of x.shown || []) {
             const i = P.support.findIndex((v) => v.uid === u)
             // Official FAQ: with no Cookie in the battle area, a Cookie can only be played from the hand.
-            if (i < 0 || !P.battle.some((k) => !k) || !this.cookies(x.p).length) continue
+            if (i < 0 || !P.battle.some((k) => !k) || (!this.cookies(x.p).length && !x.began)) continue
             P.support.splice(i, 1); P.hand.push(u)
             yield* this.playCookie(x.p, u, true, 'support')
           }
@@ -1458,7 +1458,8 @@ export class Match {
           for (let i = 0; i < st.n; i++) {
             if (!P.battle.some((k) => !k)) break
             // Official FAQ: with no Cookie in the battle area, a Cookie can only be played from the hand.
-            if (st.from !== 'hand' && !this.cookies(x.p).length) break
+            // Not when the battle area was emptied by this effect's own cost: the effect box is finished first.
+            if (st.from !== 'hand' && !this.cookies(x.p).length && !x.began) break
             const pool0 = st.from === 'trash' ? P.trash.filter((u) => this.fits(u, st.f)) : st.from === 'brk' ? P.brk.filter((u) => this.fits(u, st.f)) : st.from === 'hand' ? this.startable(x.p).filter((u) => this.fits(u, st.f)) : P.support.filter((v) => this.fits(v.uid, st.f)).map((v) => v.uid)
             const pool = st.notShown ? pool0.filter((u) => !(x.shown || []).includes(u)) : st.diffShown ? pool0.filter((u) => !(x.shown || []).some((v) => this.def(v).no === this.def(u).no)) : pool0
             const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: play up to 1 Cookie from your ${st.from === 'trash' ? 'trash' : st.from === 'brk' ? 'break area' : st.from === 'hand' ? 'hand' : 'support area'}.`, pool, 1, true)
@@ -1561,7 +1562,7 @@ export class Match {
           for (const u of got) {
             if (st.to === 'hand') P.hand.push(u)
             else if (st.to === 'support') P.support.push({ uid: u, rested: true })
-            else if (P.battle.some((k) => !k) && this.cookies(x.p).length) {
+            else if (P.battle.some((k) => !k) && (this.cookies(x.p).length || x.began)) {
               // Official FAQ: with no Cookie in the battle area, a Cookie can only be played from the hand.
               P.hand.push(u)
               yield* this.playCookie(x.p, u)
@@ -1656,6 +1657,7 @@ export class Match {
     }
   }
   private *use(ab: Ability, x: Ctx, what: string): Gen {
+    x.began = this.cookies(x.p).length > 0
     yield* this.pay(ab.costs, x)
     this.say(`${this.sv(x.p, 'uses')} ${what}.`, { t: 'effect', p: x.p, uid: x.self })
     yield* this.exec(ab.steps, x)

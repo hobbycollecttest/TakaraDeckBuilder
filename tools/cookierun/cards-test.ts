@@ -556,4 +556,12 @@ const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) =
   check(!t.m.fits(t.uid('P-104'), { notName: 'P-104' }) && t.m.fits(t.uid('BS7-046'), { notName: 'P-104' }), 'P-104 Green Tea Mousse Cookie: its effect cannot move a P-104 to the support area, itself included; another Cookie can be moved')
 }
 
+// ---- The effect box is finished first (Jeff 2026-12-06): Truffle Cookie alone brings a Cookie out of the support area ----
+{
+  const t = new T({ a: ['P-115'], b: [PEP], supA: 'GG', supCardsA: ['BS7-059'] })
+  let forced = false
+  t.pick((o) => o.t === 'skill').till('main', (r) => { if (r.kind === 'replace' && !r.opts.some((o) => o.t === 'none')) forced = true; const i = r.opts.findIndex((o) => o.t === 'yes' || (o.uid != null && t.m.def(o.uid).no === 'BS7-059')); return i < 0 ? undefined : i })
+  check(t.uid('BS7-059', 0) >= 0 && !forced, 'P-115 Truffle Cookie: alone in the battle area, its skill plays Choco Drizzle Cookie from the support area without first asking for a Cookie from hand')
+}
+
 done()
