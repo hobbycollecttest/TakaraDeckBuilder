@@ -278,6 +278,7 @@ export class Match {
     let mult = 1
     const x: Ctx = { p: f.p, self: att, sel: [] }
     for (const st of r.statics) if (st.k === 'atk' && (!st.yourTurn || this.s.active === f.p) && (!st.c || this.holds(st.c, x))) { if (st.mult) mult *= st.n; else n += st.n }
+    for (const st of r.statics) if (st.k === 'atkVsHp' && (this.find(target)?.c.hp.length ?? 0) >= st.min) n += st.n
     for (const st of r.statics) if (st.k === 'atkPerTrash') n += st.n * Math.floor(this.P(f.p).trash.length / st.every)
     n += f.c.equip?.grant.atk ?? 0
     const lowA = f.c.equip?.grant.low
@@ -347,8 +348,11 @@ export class Match {
     this.checkBreak(p)
   }
   /** Every card that reaches a break area goes through here, so the level check and the turn record cannot be missed. */
-  private toBrk(uid: number, p: Side) {
+  private toBrk(uid: number, p: Side, by?: Ctx) {
     this.P(p).brk.push(uid)
+    // "When this Cookie is placed in your break area by an [Arena] card effect" (its owner's turn only).
+    const ob = this.rl(uid).onBroken
+    if (ob && by && by.p === p && this.s.active === p && tagOf(this.def(by.self)) === 'Arena') this.queued.push({ p, self: uid, steps: ob })
     if (tagOf(this.def(uid)) === 'Arena') this.s.seen.arenaBroke[p] = true
   }
   private checkBreak(p: Side) {
@@ -373,7 +377,10 @@ export class Match {
   /** Who a card belongs to. A card always goes to its owner's trash, hand or deck, wherever it was (9-5-1). */
   own(uid: number): Side { return uid < this.split ? 0 : 1 }
   private toTrash(uid: number, _owner: Side) { this.P(this.own(uid)).trash.push(uid) }
-  private note(p: Side, key: string) { this.s.seen.n[p][key] = (this.s.seen.n[p][key] || 0) + 1 }
+  private note(p: Side, key: string) {
+    this.s.seen.n[p][key] = (this.s.seen.n[p][key] || 0) + 1
+    if (key === 'supTrashed' && this.s.active === p) for (const k of this.cookies(p)) { const st = this.rl(k.uid).onSupTrashed; if (st && !k.once.includes('supT') && !this.queued.some((q) => q.self === k.uid && q.once === 'supT')) this.queued.push({ p, self: k.uid, steps: st, once: 'supT' }) }
+  }
   /** A Cookie that just left the battle area goes to the bottom of its owner's deck. */
   private toBottom(uid: number, p: Side) {
     this.note(p, 'bottomed')
@@ -424,6 +431,7 @@ export class Match {
     this.say(`${this.name(uid)} faints. ${this.poss(f.p)} break area is now LV.${this.breakLv(f.p)}.`, { t: 'faint', p: f.p, uid })
     this.checkBreak(f.p)
     if (this.rl(uid).onFaint.length) this.pendingFaint.push({ uid, p: f.p })
+    for (const k of this.cookies(f.p)) { const af = this.rl(k.uid).onAllyFaint; if (af) this.queued.push({ p: f.p, self: k.uid, steps: af }) }
   }
   /** 4-6: flip HP cards one at a time. A FLIP card may be used as it is turned up. */
   private *hurt(uid: number, n: number, why: string): Gen {
@@ -617,7 +625,7 @@ export class Match {
       } else if (c.k === 'handToBreak') {
         const got = yield* this.choose(x.p, 'discard', `Place ${c.n} Cookie from your hand into your break area to pay.`, P.hand.filter((u) => u !== x.self && this.fits(u, c.f)), c.n, false)
         x.shown = got
-        for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); this.toBrk(u, x.p) }
+        for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); this.toBrk(u, x.p, x) }
         this.say(`${this.sv(x.p, 'places')} ${got.map((u) => this.name(u)).join(', ')} in the break area.`, { t: 'discard', p: x.p })
         this.checkBreak(x.p)
       } else if (c.k === 'restThis') {
@@ -645,7 +653,7 @@ export class Match {
       } else if (c.k === 'faintThis') {
         this.faint(x.self)
       } else if (c.k === 'thisToBreak') {
-        if (this.leave(x.self)) { this.toBrk(x.self, x.p); this.checkBreak(x.p) }
+        if (this.leave(x.self)) { this.toBrk(x.self, x.p, x); this.checkBreak(x.p) }
       } else if (c.k === 'recycle') {
         const got = yield* this.choose(x.p, 'take', `Choose ${c.n} cards in your trash to shuffle back into your deck.`, P.trash.filter((u) => this.fits(u, c.f)), c.n, false)
         for (const u of got) { P.trash.splice(P.trash.indexOf(u), 1); this.toPrivate(u, x.p, 'bottom') }
@@ -653,7 +661,7 @@ export class Match {
       } else if (c.k === 'trashToBreak') {
         const got = yield* this.choose(x.p, 'discard', `Place ${c.n} Cookie from your trash into your break area to pay.`, P.trash.filter((u) => this.fits(u, c.f)), c.n, false)
         x.shown = got
-        for (const u of got) { P.trash.splice(P.trash.indexOf(u), 1); this.toBrk(u, x.p) }
+        for (const u of got) { P.trash.splice(P.trash.indexOf(u), 1); this.toBrk(u, x.p, x) }
         this.say(`${this.sv(x.p, 'places')} ${got.map((u) => this.name(u)).join(', ')} in the break area (LV.${this.breakLv(x.p)}).`, { t: 'discard', p: x.p })
         this.checkBreak(x.p)
       } else if (c.k === 'show' || c.k === 'handToDeckBottom') {
@@ -697,7 +705,7 @@ export class Match {
         x.shown = got
         for (const u of got) {
           if (c.to === 'faint') this.faint(u)
-          else if (c.to === 'brk') { const f = this.leave(u); if (f) { this.toBrk(u, f.p); this.say(`${this.name(u)} is placed in ${this.poss(f.p)} break area (LV.${this.breakLv(f.p)}).`, { t: 'faint', p: f.p, uid: u }); this.checkBreak(f.p) } }
+          else if (c.to === 'brk') { const f = this.leave(u); if (f) { this.toBrk(u, f.p, x); this.say(`${this.name(u)} is placed in ${this.poss(f.p)} break area (LV.${this.breakLv(f.p)}).`, { t: 'faint', p: f.p, uid: u }); this.checkBreak(f.p) } }
           else if (c.to === 'trash') this.trashCookie(u)
           else if (this.leave(u)) { if (c.to === 'bottom') this.toBottom(u, x.p); else this.toPrivate(u, x.p, 'hand') }
         }
@@ -953,7 +961,7 @@ export class Match {
           break
         case 'shownToBreak': {
           const P = this.P(x.p)
-          for (const u of x.shown || []) if (P.hand.includes(u)) { P.hand.splice(P.hand.indexOf(u), 1); this.toBrk(u, x.p); this.say(`${this.name(u)} is placed in ${this.poss(x.p)} break area (LV.${this.breakLv(x.p)}).`, { t: 'faint', p: x.p, uid: u }) }
+          for (const u of x.shown || []) if (P.hand.includes(u)) { P.hand.splice(P.hand.indexOf(u), 1); this.toBrk(u, x.p, x); this.say(`${this.name(u)} is placed in ${this.poss(x.p)} break area (LV.${this.breakLv(x.p)}).`, { t: 'faint', p: x.p, uid: u }) }
           this.checkBreak(x.p)
           break
         }
@@ -972,14 +980,14 @@ export class Match {
         case 'handToBreak': {
           const P = this.P(x.p)
           const got = yield* this.choose(x.p, 'discard', `${this.name(x.self)}: place ${st.n} Cookie from your hand into your break area.`, P.hand.filter((u) => this.fits(u, { type: 'Cookie', ...st.f })), st.n, false)
-          for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); this.toBrk(u, x.p) }
+          for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); this.toBrk(u, x.p, x) }
           this.checkBreak(x.p)
           break
         }
         case 'ownTrashToBreak': {
           const P = this.P(x.p)
           const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: choose ${st.n} Cookie in your trash to place in your break area.`, P.trash.filter((u) => this.fits(u, st.f)), st.n, false)
-          for (const u of got) { P.trash.splice(P.trash.indexOf(u), 1); this.toBrk(u, x.p) }
+          for (const u of got) { P.trash.splice(P.trash.indexOf(u), 1); this.toBrk(u, x.p, x) }
           this.checkBreak(x.p)
           break
         }
@@ -1439,7 +1447,7 @@ export class Match {
           if (got.length) { this.fight.target = got[0]; this.say(`The attack is redirected to ${this.name(got[0])}.`, { t: 'block', p: x.p, uid: got[0] }) }
           break
         }
-        case 'toBreak': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { this.toBrk(u, f.p); this.say(`${this.name(u)} is placed in ${this.poss(f.p)} break area (LV.${this.breakLv(f.p)}).`, { t: 'faint', p: f.p, uid: u }); this.checkBreak(f.p) } } break
+        case 'toBreak': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { this.toBrk(u, f.p, x); this.say(`${this.name(u)} is placed in ${this.poss(f.p)} break area (LV.${this.breakLv(f.p)}).`, { t: 'faint', p: f.p, uid: u }); this.checkBreak(f.p) } } break
         case 'toDeckTop': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { this.toPrivate(u, f.p, 'top'); this.note(f.p, 'decked') } } break
         case 'supportOut': {
           const P = this.P(x.p)
@@ -1501,6 +1509,8 @@ export class Match {
    */
   /** Cards discarded by a named Cookie's cost or effect, waiting for their own effect (Chess Piece Cookies). Jeff's ruling: a discard paid as a cost counts. */
   private thrownFx: { p: Side; uid: number }[] = []
+  /** Effects set off by something that just happened, waiting for the current effect to finish. */
+  private queued: { p: Side; self: number; steps: Step[]; once?: string }[] = []
   private thrown(uid: number, x: Ctx) {
     const d = this.rl(uid).onDiscardBy
     if (d && this.own(uid) === x.p && this.def(x.self)?.name === d.name) this.thrownFx.push({ p: x.p, uid })
@@ -1510,6 +1520,14 @@ export class Match {
       const t = this.thrownFx.shift()!
       this.say(`${this.name(t.uid)} was discarded and its effect happens.`, { t: 'flip', p: t.p, uid: t.uid })
       yield* this.exec(this.rl(t.uid).onDiscardBy!.steps, { p: t.p, self: t.uid, sel: [] })
+    }
+    while (this.queued.length) {
+      const q = this.queued.shift()!
+      const k = this.find(q.self)?.c
+      if (q.once && (!k || k.once.includes(q.once))) continue
+      const x: Ctx = { p: q.p, self: q.self, sel: [] }
+      yield* this.exec(q.steps, x)
+      if (q.once && k && x.did) k.once.push(q.once)
     }
     for (let guard = 0; guard < 40; guard++) {
       const order = [this.s.active, other(this.s.active)]

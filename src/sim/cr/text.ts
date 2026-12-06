@@ -218,6 +218,7 @@ export type Static =
   | { k: 'costAny'; c: Cond }
   | { k: 'costTaxBig'; min: number; n: number }
   | { k: 'freeRefresh' }
+  | { k: 'atkVsHp'; min: number; n: number }
   | { k: 'oppRefresh'; n: number }
   | { k: 'guard' }
   | { k: 'itemTax'; n: number }
@@ -260,6 +261,12 @@ export type Compiled = {
   onDiscardBy?: { name: string; steps: Step[] }
   /** "If this Cookie remains in the battle area after receiving damage". */
   onHurt?: Step[]
+  /** Placed in the break area by an [Arena] card effect on its owner's turn. */
+  onBroken?: Step[]
+  /** "When one of your Cookies faints". */
+  onAllyFaint?: Step[]
+  /** "When a card is placed from your support area into your trash", once on your turn. */
+  onSupTrashed?: Step[]
   /** "When this Cookie attacks": before damage. */
   onAttack?: Step[]
   /** "At the end of your opponent's turn". */
@@ -1052,7 +1059,7 @@ export function compile(type: string, text: string): Compiled {
   // attack names sometimes come wrapped as "<Name<", and the Your Turn icon is sometimes written "{mt)" or "[mt]".
   text = text.replace(/(^|\n)((?:\[(?:Activate|Once Per Turn|On Play|Your Turn)\]\s*)+(?:<[^>\n]+>\s*)+)\n(?=If |Select |Draw |Place )/g, '$1$2 ').replace(/(^|\n)((?:<(?:\[[RYGBPKN]\])+>\s*)+)\n/g, '$1$2 ').replace(/<([A-Z][^<>[\]\n]*?)<\s*(\d+)/g, ' $1 $2').replace(/\{mt\)|\[mt\]/g, '[Your Turn]')
   text = text.replace(/<[Rr]eveal 1 card from the bottom of your deck\.>\s*/g, 'Reveal 1 card from the bottom of your deck. ').replace(/^(<(?:\[[RYGBPKN]\])+) (?=[A-Z])/gm, '$1> ')
-  text = text.replace(/’/g, "'").replace(/<Select 1 Cookie from each player\.>\s*(?=Those)/g, 'Select 1 Cookie from each player. ').replace(/(^|\n)If this Cookie has fainted, /g, '$1When this Cookie faints, ').replace(/(^|\n)\d+\\*% [A-Za-z]+(?=\n)/, '$1')
+  text = text.replace(/’/g, "'").replace(/Can be activated when one of your opponent's Cookies attacks\. (\w)/g, (_, a) => `When one of your opponent's Cookies attacks, ${a.toLowerCase()}`).replace(/<Select 1 Cookie from each player\.>\s*(?=Those)/g, 'Select 1 Cookie from each player. ').replace(/(^|\n)If this Cookie has fainted, /g, '$1When this Cookie faints, ').replace(/(^|\n)\d+\\*% [A-Za-z]+(?=\n)/, '$1')
   let lines = text.replace(/\n\s*・\s*/g, ' ¶').split('\n').map((l) => l.trim()).filter(Boolean)
   if (type === 'FLIP' && !lines.some((l) => /^FLIP:/.test(l))) lines = lines.flatMap((l) => { const x = /^(<(?:\[[RYGBPKN]\])+>\s*[^<>]*?\d+)\s+((?:<Discard \d+ cards?\.>\s*)?(?:The Cookie with this card attached for HP gains \+\d+ HP\.|Draw up to \d+ cards? from your deck\.))$/.exec(l); return x ? [x[1], `FLIP: ${x[2]}`] : [l] })
   // A FLIP card always has a FLIP effect. When the list left the label off, it is the one line that is not an attack.
@@ -1139,6 +1146,10 @@ export function compile(type: string, text: string): Compiled {
       if ((m = /^If (.*?), this Cookie takes no damage( from effects)?\.$/.exec(s)) && cookie && [...tags].every((t) => t === 'Your Turn')) { c.statics.push({ k: 'immune', what: m[2] ? 'fx' : 'all', c: cond(m[1]), yourTurn: tags.has('Your Turn') }); continue }
       if ((m = /^For every (\d+) cards in your trash, this Cookie gains \+(\d+) attack damage\.$/.exec(s)) && cookie && !tags.size) { c.statics.push({ k: 'atkPerTrash', every: N(m[1]), n: N(m[2]) }); continue }
       if ((m = /^During this battle, if your opponent's LV\.(\d+) Cookie faints, (.*)$/.exec(s)) && cookie && !tags.size && c.attacks.length) { c.attacks[c.attacks.length - 1].then.push({ k: 'if', c: { k: 'and', a: { k: 'killed' }, b: { k: 'battleLv', n: N(m[1]) } }, steps: steps(m[2][0].toUpperCase() + m[2].slice(1), true) }); continue }
+      if ((m = /^When this Cookie is placed in your break area by an \[Arena\] card effect, (.*)$/.exec(s)) && cookie && [...tags].every((t) => t === 'Your Turn')) { c.onBroken = steps(m[1][0].toUpperCase() + m[1].slice(1), false); continue }
+      if ((m = /^When one of your Cookies faints, (.*)$/.exec(s)) && cookie && !tags.size) { c.onAllyFaint = steps(m[1][0].toUpperCase() + m[1].slice(1), false); continue }
+      if ((m = /^When a card is placed from your support area into your trash, (.*)$/.exec(s)) && cookie && [...tags].every((t) => t === 'Your Turn' || t === 'Once Per Turn')) { c.onSupTrashed = steps(m[1][0].toUpperCase() + m[1].slice(1), false); continue }
+      if ((m = /^During this turn, when this Cookie attacks your opponent's Cookie whose remaining HP is (\d+) or more, this Cookie gains \+(\d+) attack damage\.$/.exec(s)) && cookie && !tags.size) { c.statics.push({ k: 'atkVsHp', min: N(m[1]), n: N(m[2]) }); continue }
       if ((m = /^When this Cookie attacks, (.*)$/.exec(s)) && cookie && !tags.size) { c.onAttack = steps(m[1][0].toUpperCase() + m[1].slice(1), false); continue }
       if ((m = /^At the end of your opponent's turn, (.*)$/.exec(s)) && cookie && !tags.size) { c.onOppTurnEnd = steps(m[1][0].toUpperCase() + m[1].slice(1), false); continue }
       const react = /^When your opponent attacks this Cookie, (.*)$/.exec(s) || /^When (?:one of )?your opponent's Cookies? attacks, (.*)$/.exec(s)

@@ -615,5 +615,27 @@ eff('only one Cookie there: nothing happens', 'Select 2 Cookies in your break ar
 eff('bottom card: a Cookie goes to the top of the deck', 'Reveal up to 1 card from the bottom of your deck. If that card is a Cookie, place that card on the top of your deck. If it is non-Cookie card, add that card to your hand.', (m) => m.P(0).hand.length === 5 && m.P(0).deck.length === 49)
 eff('look at the top cards and play a Cookie', 'View 5 cards from the top of your deck and play up to 1 [R] Cookie. Then, place the remaining cards in the trash.', (m) => m.cookies(0).length === 2 && m.P(0).trash.length === 4)
 cst('a different card number than the Cookie that paid', '<Place 1 [R] Cookie from your battle area into your break area.> Play up to 1 LV.1 Cookie with a different card number than the Cookie placed in your break area.', (m) => m.cookies(0).length === 1 && m.breakLv(0) === 1, (m) => { const P = m.P(0); P.battle[1] = { uid: P.deck.shift()!, rested: false, hp: [{ uid: P.deck.shift()!, up: false }], once: [] } })
+{
+  // Espresso Cookie (BS12-033): placed in the break area by an [Arena] card's cost or effect on its owner's turn, it draws.
+  const E = id('BS12-033')
+  for (const [src, gain, what] of [[E, 0, 'placed in the break area by an [Arena] card: the Cookie draws'], [G, -1, 'placed there by a card that is not [Arena]: nothing']] as const) {
+    const m = new Match({ seed: 14, decks: [deck([G, E, G, G, G, G, E]), plain()], names: ['A', 'B'], fixed: 0 })
+    pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); m.answer(0); m.answer(0)
+    const P = m.P(0)
+    const e = P.hand.find((u) => m.def(u).no === 'BS12-033')!
+    const self = m.s.cards.findIndex((c, u) => c === src && u !== e && u < 60)
+    const hand = P.hand.length
+    const go = (g: Generator<Req, unknown, number>) => { let r = g.next(); while (!r.done) r = g.next(r.value.kind === 'discard' ? r.value.opts.findIndex((o) => o.uid === e) : 0) }
+    go(m.pay([{ k: 'handToBreak', n: 1, f: {} }], { p: 0, self, sel: [] }))
+    go((m as any).settle())
+    check(P.hand.length === hand + gain && m.breakLv(0) >= 1, what)
+  }
+  const bl = compile('Cookie', "When one of your Cookies faints, if there are 3 cards or more in your opponent's hand, your opponent places 1 card from their hand into their trash.\n<[P]> Deals 1 damage.")
+  check(bl.ok && !!bl.onAllyFaint, '"When one of your Cookies faints" is read')
+  const py = compile('Cookie', "[Your Turn] [Once Per Turn] When a card is placed from your support area into your trash, <[G]> place 1 card from the top of your deck in your support area as rested.\n<[G]> Deals 1 damage.")
+  check(py.ok && py.onSupTrashed?.[0].k === 'opt', 'Purple Yam Cookie is read')
+  const pr = compile('Cookie', "During this turn, when this Cookie attacks your opponent's Cookie whose remaining HP is 4 or more, this Cookie gains +1 attack damage.\n<[R][R]> Deals 1 damage.")
+  check(pr.ok && pr.statics[0]?.k === 'atkVsHp', 'Princess Cookie is read')
+}
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)
