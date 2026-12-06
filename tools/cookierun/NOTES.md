@@ -117,3 +117,10 @@ Still missing compared with CookieRift (ordered by how much it hurts):
 8. Log with icons and card names you can click.
 9. The first Cookie goes down face down and flips when both are chosen.
 10. Phone layout.
+
+## 2026-12-06 13:45: playback, sound and the rest of the list (branch claude/cookierun-table-fx)
+- Table sets `m.record = true`; after each answer the new `m.events` (one per log line, each with a snapshot of the state) are played back one at a time. The board is drawn from the snapshot (`Object.create(m)` with `s` swapped), requests are hidden while it plays. Skip button and click on the mat flush the queue.
+- Cards slide between zones: every card element has `data-uid`; a layout effect compares positions with the previous render and animates the difference (Web Animations, id 'move'). New cards come from the deck or the CPU's hand chip.
+- Per step: attack arrow + attacker leans in, damaged Cookie shakes with a floating -N, heal +N, turn flag, banner for item/effect/trap/flip/block/stage. Keyframes use `translate`/`scale` so they do not fight the rested rotation.
+- sfx.ts: all sounds synthesized with WebAudio, no files.
+- Also: Trap step panel, why a card cannot act, HP n/max and ATK badge, Undo (replays to the previous own decision), table menu (animations, sound, pop ups, auto-pay, preview size, full screen, new game, concede), clickable card names in the log, starting Cookies face down.

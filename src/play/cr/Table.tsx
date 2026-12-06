@@ -1,20 +1,29 @@
 // CookieRun: Braverse table. A playmat laid out like the official one: every zone has its place and a counter,
-// the phase tracker says where the turn is, and one line says what to do. Everything is done by clicking:
+// the phase tracker says where the turn is, and one line says what to do. Everything is done by clicking or dragging:
 // a card opens a small menu beside it, costs are paid by choosing the support cards to rest.
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
-import { DEFS, Match, isCookie, type Cookie, type Opt, type Req, type Setup, type Side } from '../../sim/cr/engine'
+// What happens between two decisions is played back one step at a time, with cards moving, hits, banners and sound.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
+import { DEFS, Match, isCookie, type Cookie, type Ev, type Opt, type Req, type Setup, type Side } from '../../sim/cr/engine'
 import { cpuChoice, type Level } from '../../sim/cr/ai'
 import { store } from '../../game'
+import { sfx } from './sfx'
 import './table.css'
 
 export type Save = { v: number; setup: Setup; answers: number[]; level: Level }
+type Prefs = { anim: 'normal' | 'fast' | 'off'; sound: boolean; preview: 'standard' | 'large'; banners: boolean }
+const PREFS: Prefs = { anim: 'normal', sound: true, preview: 'standard', banners: true }
 const pic = (id: string) => `https://cookierunbraverse.com/data/en_storage/${DEFS.get(id)?.pic}.webp`
 const PHASES = ['Active', 'Draw', 'Support', 'Main', 'End']
 const COLOR: Record<string, string> = { R: 'Red', Y: 'Yellow', G: 'Green', B: 'Blue', P: 'Purple', K: 'Black', N: 'Any color' }
 const TITLE: Record<string, string> = { mulligan: 'Keep this hand?', flip: 'FLIP revealed!', trap: 'Trap step', order: 'Choose the order', look: 'Look at these cards', take: 'Choose cards', discard: 'Choose cards', target: 'Choose a target', refresh: 'Refresh', draw: 'Draw cards' }
-type Item = { label: ReactNode; run: () => void }
+// How long each step of the playback stays on screen, and the sound it makes.
+const HOLD: Record<string, number> = { turn: 1100, draw: 480, attack: 750, damage: 700, heal: 600, play: 650, support: 600, stage: 650, item: 1300, effect: 1300, trap: 1400, flip: 1300, block: 1200, faint: 800, victory: 500, note: 280 }
+const SOUND: Record<string, string> = { turn: 'turn', draw: 'draw', attack: 'attack', damage: 'hit', heal: 'heal', play: 'place', support: 'place', stage: 'place', item: 'effect', effect: 'effect', trap: 'trap', flip: 'flip', block: 'block', faint: 'faint', discard: 'discard', trashed: 'discard', equip: 'place', reveal: 'flip', recover: 'draw' }
+const BANNER: Record<string, string> = { item: 'Item played', effect: 'Effect triggered', trap: 'Trap!', flip: 'FLIP!', block: 'Blocked!', stage: 'Stage placed' }
+type Item = { label: ReactNode; run?: () => void }
 type Menu = { x: number; y: number; title: string; cardId: string; items: Item[] }
 type Aim = { uid: number; picks: { target: number; i: number }[] }
+type Marks = { arrow?: { x1: number; y1: number; x2: number; y2: number }; float?: { x: number; y: number; text: string; good: boolean; k: number } }
 
 /** Card text with the energy letters drawn as colored dots. */
 function Rich({ text }: { text: string }) {
@@ -25,9 +34,15 @@ const kindLine = (id: string) => {
   if (!d) return ''
   return isCookie(d) ? `${d.type} · LV ${d.lv} · HP ${d.hp}` : d.type
 }
+const fresh = (setup: Setup, answers: number[]) => {
+  const m = Match.replay(setup, answers)
+  m.record = true
+  m.events = []
+  return m
+}
 
 export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save: Save; onSave: (s: Save) => void; onAgain: () => void; onMenu: () => void; onLeave: () => void }) {
-  const [m, setM] = useState(() => Match.replay(save.setup, save.answers))
+  const [m, setM] = useState(() => fresh(save.setup, save.answers))
   const [, setTick] = useState(0)
   const [zoom, setZoom] = useState<string | null>(null)
   const [read, setRead] = useState<string | null>(null)
@@ -40,13 +55,47 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const [drag, setDrag] = useState<{ uid: number; x: number; y: number } | null>(null)
   const dragged = useRef(false)
   const [autoPay, setAutoPay] = useState(() => store.get('cookierun.autopay', false))
+  const [prefs, setPrefs] = useState<Prefs>(() => ({ ...PREFS, ...store.get<Partial<Prefs>>('cookierun.table', {}) }))
+  const prefsRef = useRef(prefs)
+  prefsRef.current = prefs
+  const pref = (p: Partial<Prefs>) => { const n = { ...prefs, ...p }; store.set('cookierun.table', n); setPrefs(n) }
+  const [panel, setPanel] = useState(false)
   const [logOpen, setLogOpen] = useState(() => window.innerWidth > 900)
   const logRef = useRef<HTMLOListElement>(null)
+  const root = useRef<HTMLElement>(null)
+  // Playback: the steps still to be shown, the one on screen now, and what is drawn over the mat for it.
+  const queue = useRef<Ev[]>([])
+  const [frame, setFrame] = useState<Ev | null>(null)
+  const timer = useRef(0)
+  const [clash, setClash] = useState<{ att: number; target: number } | null>(null)
+  const [marks, setMarks] = useState<Marks>({})
   // Where my current action started, so a payment can still be cancelled. Cleared once the CPU has answered anything.
   const anchor = useRef<number | null>(null)
   const me: Side = 0
+
+  const pump = () => {
+    clearTimeout(timer.current)
+    const ev = queue.current.shift() ?? null
+    setFrame(ev)
+    if (!ev) { setClash(null); return }
+    if (ev.t === 'attack' && ev.uid != null && ev.target != null) setClash({ att: ev.uid, target: ev.target })
+    else if (ev.t === 'block' && ev.uid != null) setClash((c) => (c ? { ...c, target: ev.uid! } : c))
+    else if (['turn', 'support', 'play', 'draw', 'item', 'stage'].includes(ev.t)) setClash(null)
+    if (prefsRef.current.sound) sfx(ev.t === 'victory' ? (ev.p === me ? 'win' : 'lose') : SOUND[ev.t] || '')
+    const quiet = !prefsRef.current.banners && BANNER[ev.t]
+    timer.current = window.setTimeout(pump, (quiet ? 500 : HOLD[ev.t] ?? 420) * (prefsRef.current.anim === 'fast' ? 0.5 : 1))
+  }
+  const skip = () => { queue.current = []; pump() }
+  useEffect(() => () => clearTimeout(timer.current), [])
+
   const act = (i: number) => {
     m.answer(i)
+    const evs = m.events.splice(0)
+    if (prefsRef.current.anim !== 'off' && evs.length) {
+      const idle = !queue.current.length && !frame
+      queue.current.push(...evs)
+      if (idle) pump()
+    } else if (prefsRef.current.sound && evs.length) sfx(SOUND[evs[evs.length - 1].t] || '')
     setMenu(null); setAim(null); setPaid([]); setPeek(false); setLook(null); setZoom(null)
     onSave({ ...save, answers: [...m.answers] })
     setTick((n) => n + 1)
@@ -59,19 +108,30 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     anchor.current = m.answers.length
     act(i)
   }
-  const rewind = () => {
-    if (anchor.current == null) return
-    const back = Match.replay(save.setup, m.answers.slice(0, anchor.current))
+  const goBack = (n: number) => {
+    const back = fresh(save.setup, m.answers.slice(0, n))
     anchor.current = null
-    setM(back); setPaid([]); setPeek(false)
+    queue.current = []
+    clearTimeout(timer.current)
+    setFrame(null); setClash(null); setM(back); setPaid([]); setPeek(false); setMenu(null); setAim(null)
     onSave({ ...save, answers: [...back.answers] })
   }
+  const rewind = () => { if (anchor.current != null) goBack(anchor.current) }
+  // Undo: back to my previous decision. The match is replayed from the start up to that point.
+  const undo = () => {
+    for (let n = m.answers.length - 1; n >= 0 && n > m.answers.length - 40; n--) {
+      const r = Match.replay(save.setup, m.answers.slice(0, n)).req
+      if (r && r.p === me && r.kind !== 'pay') { goBack(n); return }
+    }
+  }
+
+  const busy = !!frame
   const req = m.req
   // The computer takes its turn after a short pause so each move can be followed.
   useEffect(() => {
-    if (!req) return
+    if (!req || busy) return
     if (req.p !== me) {
-      const t = setTimeout(() => { anchor.current = null; act(cpuChoice(m, save.level)) }, req.opts.length <= 1 ? 300 : 800)
+      const t = setTimeout(() => { anchor.current = null; act(cpuChoice(m, save.level)) }, req.opts.length <= 1 ? 200 : 600)
       return () => clearTimeout(t)
     }
     if (req.kind === 'pay' && autoPay) {
@@ -81,11 +141,13 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   })
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }) })
 
-  const mine: Req | null = req && req.p === me ? req : null
+  // The board is drawn from the step being played back, or from the match itself when nothing is playing.
+  const v: Match = frame ? (Object.assign(Object.create(m), { s: frame.view }) as Match) : m
+  const mine: Req | null = !busy && req && req.p === me ? req : null
   const id = (uid: number) => m.s.cards[uid]
   const name = (uid: number) => DEFS.get(id(uid))?.name || ''
   const P = m.P(me)
-  const over = m.s.phase === 'over'
+  const over = m.s.phase === 'over' && !busy
   const all = mine ? mine.opts.map((o, i) => ({ o, i })) : []
 
   // Where a card that can be chosen sits: in my hand, on the mat as a Cookie, or as a Stage.
@@ -93,13 +155,16 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const cardOpts = all.filter(({ o }) => o.uid != null)
   const isMain = mine?.kind === 'main'
   const isPay = mine?.kind === 'pay'
+  const isTrap = mine?.kind === 'trap'
   // A choice is made on the mat when every card in it can be seen there. Otherwise the cards are laid out in a dialog.
   const onBoard = !!mine && !isPay && mine.kind !== 'mulligan' && (isMain || (cardOpts.length > 0 && cardOpts.every(({ o }) => onMat(o.uid!))))
   const inDialog = !!mine && !onBoard && !isPay
   const withMenu = isMain || ['support', 'start', 'replace'].includes(mine?.kind || '')
   const optsFor = (uid: number) => (onBoard ? all.filter(({ o }) => o.uid === uid) : [])
   const hot = (uid: number) => (aim ? aim.picks.some((k) => k.target === uid) : optsFor(uid).length > 0)
-  const energy = (uid: number, a: number) => { const c = m.rl(uid).attacks[a].costs.find((k) => k.k === 'energy'); return c && c.k === 'energy' ? [...c.c].map((l) => `[${l}]`).join('') : '' }
+  const pips = (c: string) => [...c].map((l) => `[${l}]`).join('')
+  const energy = (uid: number, a: number) => { const c = m.rl(uid).attacks[a].costs.find((k) => k.k === 'energy'); return c && c.k === 'energy' ? pips(c.c) : '' }
+  const attackLabel = (uid: number, o: Opt) => { const at = m.rl(uid).attacks[o.a!]; return <>Attack{at.name ? `: ${at.name}` : ''} ({m.damage(uid, o.a!, o.target!)}) <small><Rich text={energy(uid, o.a!)} /></small></> }
 
   const items = (uid: number): Item[] => {
     const os = optsFor(uid)
@@ -110,14 +175,32 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
         if (seen.has(o.a!)) continue
         seen.add(o.a!)
         const picks = os.filter((k) => k.o.t === 'attack' && k.o.a === o.a).map((k) => ({ target: k.o.target!, i: k.i }))
-        const at = m.rl(uid).attacks[o.a!]
-        out.push({ label: <>Attack{at.name ? `: ${at.name}` : ''} ({m.damage(uid, o.a!, o.target!)}) <small><Rich text={energy(uid, o.a!)} /></small></>, run: () => { setMenu(null); setAim({ uid, picks }) } })
+        out.push({ label: attackLabel(uid, o), run: () => { setMenu(null); setAim({ uid, picks }) } })
       } else {
         const text = o.t === 'skill' ? `Use skill: ${m.rl(uid).skills[o.a!].text.replace(/^(\[[^\]]+\]\s*)+/, '')}` : mine?.kind === 'support' ? 'Place as support' : mine?.kind === 'start' ? 'Start with this Cookie' : mine?.kind === 'replace' ? 'Play to battle' : o.t === 'play' ? 'Play' : o.label
         out.push({ label: <Rich text={text} />, run: () => start(i) })
       }
     }
     return out
+  }
+  /** Why one of my cards cannot do anything right now, as well as the table can tell. */
+  const why = (uid: number): string => {
+    const ready = m.active(me).length
+    const short = (c: string) => `Not enough ready energy. Cost: ${pips(c)}. Ready: ${ready}.`
+    const f = m.find(uid)
+    const r = m.rl(uid)
+    if (f) {
+      if (f.c.rested) return 'This Cookie is rested. It becomes active again at the start of your turn.'
+      const cost = r.attacks.map((a) => a.costs.find((k) => k.k === 'energy')).find((k) => k && k.k === 'energy')
+      if (cost && cost.k === 'energy' && cost.c.length > ready) return short(cost.c)
+      return m.s.turn <= 1 && m.s.first === me ? 'The first player cannot attack on the first turn.' : 'This Cookie cannot attack right now.'
+    }
+    const d = DEFS.get(id(uid))
+    if (d?.type === 'Trap') return "Traps are played when your opponent's Cookie attacks."
+    const cost = r.play?.costs.find((k) => k.k === 'energy')
+    if (cost && cost.k === 'energy' && cost.c.length > ready) return short(cost.c)
+    if (d && isCookie(d) && P.battle.every((c) => c)) return 'Your battle area is full.'
+    return 'This card cannot be played right now.'
   }
   // Dragging does the same as the menu: a hand card onto your side of the mat plays it, a Cookie onto an enemy Cookie attacks it.
   const drop = (uid: number, x: number, y: number) => {
@@ -126,7 +209,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     const os = optsFor(uid)
     const hits = zone.startsWith('c:') ? os.filter((k) => k.o.t === 'attack' && k.o.target === +zone.slice(2)) : zone === 'mine' ? os.filter((k) => k.o.t !== 'attack') : []
     if (hits.length === 1) start(hits[0].i)
-    else if (hits.length > 1) setMenu({ x, y, title: name(uid), cardId: id(uid), items: hits.map(({ o, i }) => ({ label: o.t === 'attack' ? <>Attack{m.rl(uid).attacks[o.a!].name ? `: ${m.rl(uid).attacks[o.a!].name}` : ''} ({m.damage(uid, o.a!, o.target!)}) <small><Rich text={energy(uid, o.a!)} /></small></> : <Rich text={o.t === 'skill' ? `Use skill: ${m.rl(uid).skills[o.a!].text}` : o.label} />, run: () => start(i) })) })
+    else if (hits.length > 1) setMenu({ x, y, title: name(uid), cardId: id(uid), items: hits.map(({ o, i }) => ({ label: o.t === 'attack' ? attackLabel(uid, o) : <Rich text={o.t === 'skill' ? `Use skill: ${m.rl(uid).skills[o.a!].text}` : o.label} />, run: () => start(i) })) })
   }
   const grab = (uid: number, e: RPointerEvent) => {
     if (e.button !== 0 || aim || !optsFor(uid).length || !(P.hand.includes(uid) || m.find(uid)?.p === me)) return
@@ -149,9 +232,15 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const click = (uid: number, e: MouseEvent) => {
     if (dragged.current) return
     setZoom(null)
+    if (busy) { skip(); return }
     if (aim) { const k = aim.picks.find((x) => x.target === uid); if (k) start(k.i); return }
     const os = optsFor(uid)
-    if (!os.length) { setRead(id(uid)); return }
+    if (!os.length) {
+      // In my Main Phase one of my own cards that cannot act says why.
+      if (isMain && (P.hand.includes(uid) || m.find(uid)?.p === me)) setMenu({ x: e.clientX, y: e.clientY, title: name(uid), cardId: id(uid), items: [{ label: <Rich text={why(uid)} /> }] })
+      else setRead(id(uid))
+      return
+    }
     // Choosing a target or a card to discard is one click. Playing a card or using a Cookie opens its menu first.
     if (!withMenu) { act(os[0].i); return }
     setMenu({ x: e.clientX, y: e.clientY, title: name(uid), cardId: id(uid), items: items(uid) })
@@ -160,64 +249,126 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const loose = onBoard ? all.filter(({ o }) => o.uid == null || !onMat(o.uid)) : []
   const endIdx = loose.find(({ o }) => o.t === 'end')
 
-  const Face = ({ uid, cls = '', eager = false }: { uid: number; cls?: string; eager?: boolean }) => (
-    <img className={`cd ${cls} ${hot(uid) ? 'hot' : ''} ${drag?.uid === uid ? 'lifted' : ''}`} src={pic(id(uid))} alt={name(uid)} draggable={false} loading={eager ? 'eager' : 'lazy'} onPointerDown={(e) => grab(uid, e)} onClick={(e) => { e.stopPropagation(); click(uid, e) }} onMouseEnter={() => setZoom(id(uid))} onMouseLeave={() => setZoom(null)} />
+  // What the step on screen does to one card: the attacker leans in, a damaged Cookie shakes, a healed one glows.
+  const fxOf = (uid: number) => (!frame || frame.uid !== uid ? '' : frame.t === 'attack' ? 'lunge' : frame.t === 'damage' ? 'struck' : frame.t === 'heal' ? 'mended' : frame.t === 'block' ? 'guard' : ['play', 'support', 'stage'].includes(frame.t) ? 'landed' : '')
+  const face = (uid: number, cls = '', eager = false) => (
+    <img key={uid} data-uid={uid} className={`cd ${cls} ${hot(uid) ? 'hot' : ''} ${drag?.uid === uid ? 'lifted' : ''} ${fxOf(uid)}`} src={pic(id(uid))} alt={name(uid)} draggable={false} loading={eager ? 'eager' : 'lazy'} onPointerDown={(e) => grab(uid, e)} onClick={(e) => { e.stopPropagation(); click(uid, e) }} onMouseEnter={() => setZoom(id(uid))} onMouseLeave={() => setZoom(null)} />
   )
-  const Count = ({ k, v }: { k: string; v: ReactNode }) => <div className="cnt"><span>{k}</span><b>{v}</b></div>
+  const count = (k: string, val: ReactNode) => <div className="cnt"><span>{k}</span><b>{val}</b></div>
 
-  const cookie = (c: Cookie | null, key: number, flip: boolean) => {
-    const hp = <div className="zn hpz"><label>HP</label>{c ? <><div className="hpp">{c.hp.slice(0, 8).map((h, i) => (h.up ? <img key={i} className="cd tiny" src={pic(id(h.uid))} alt="" style={{ top: i * 4 }} /> : <i key={i} className="cback" style={{ top: i * 4 }} />))}</div><div className="heart">{c.hp.length}</div></> : null}</div>
-    const fighting = !!c && !!m.fight && (m.fight.att === c.uid || m.fight.target === c.uid)
+  const cookie = (c: Cookie | null, key: number, flip: boolean, p: Side) => {
+    // Before the first turn both starting Cookies lie face down.
+    const hidden = !!c && v.s.turn === 0 && p !== me
+    const atk = c ? v.s.mods.filter((k) => k.k === 'atk' && k.on === c.uid).reduce((n, k) => n + k.n, 0) : 0
+    const max = c ? Math.max(DEFS.get(id(c.uid))?.hp || 0, c.hp.length) : 0
+    const hp = <div className="zn hpz"><label>HP</label>{c ? <><div className="hpp">{c.hp.slice(0, 8).map((h, i) => (h.up ? <img key={h.uid} data-uid={h.uid} className="cd tiny" src={pic(id(h.uid))} alt="" style={{ top: i * 4 }} /> : <i key={h.uid} data-uid={h.uid} className="cback" style={{ top: i * 4 }} />))}</div><div className="heart" data-hp={c.uid}>{c.hp.length}<small>/{max}</small></div>{atk ? <div className="atk">ATK {atk > 0 ? '+' : ''}{atk}</div> : null}</> : null}</div>
+    const fighting = !!c && !!clash && (clash.att === c.uid || clash.target === c.uid)
     const card = (
       <div className={`zn cz ${c?.rested ? 'rested' : ''} ${fighting ? 'fighting' : ''} ${c && drag && optsFor(drag.uid).some((k) => k.o.t === 'attack' && k.o.target === c.uid) ? 'lit' : ''}`} data-drop={c ? `c:${c.uid}` : undefined}>
-        {c ? <><Face uid={c.uid} />{c.rested ? <em>Rested</em> : null}{c.equip ? <button className="eq" onClick={() => setRead(id(c.equip!.uid))}>{name(c.equip.uid)}</button> : null}</> : null}
+        {c ? <>{hidden ? <i className="cback" data-uid={c.uid} /> : face(c.uid)}{c.rested ? <em>Rested</em> : v.s.turn === 0 && p === me ? <em>Face down</em> : null}{c.equip ? <button className="eq" onClick={() => setRead(id(c.equip!.uid))}>{name(c.equip.uid)}</button> : null}</> : null}
       </div>
     )
     return <div className="cookie" key={key}>{flip ? <>{card}{hp}</> : <>{hp}{card}</>}</div>
   }
   const side = (p: Side) => {
-    const S = m.P(p)
-    const lv = m.breakLv(p)
+    const S = v.P(p)
+    const lv = v.breakLv(p)
     const who = p === me ? 'Your' : "CPU's"
     const lit = (k: string) => (p === me && mine && ((k === 'support' && mine.kind === 'support') || (k === 'battle' && (mine.kind === 'start' || mine.kind === 'replace'))) ? 'lit' : '')
     const openBrk = () => setPile({ title: `${who} break area (LV.${lv} of 10)`, uids: [...S.brk] })
     const openTrash = () => setPile({ title: `${who} trash`, uids: [...S.trash].reverse() })
+    const top = S.trash[S.trash.length - 1]
     return (
       <section className={`pside ${p === me ? 'mine' : 'opp'} ${p === me && drag && optsFor(drag.uid).some((k) => k.o.t !== 'attack') ? 'droppable' : ''}`} data-drop={p === me ? 'mine' : undefined}>
         <button className="zn zbrk" style={{ gridArea: 'brk' }} onClick={openBrk} title="See the cards in the break area">
           <label>Break area</label>
-          <div className="fan">{S.brk.slice(-12).map((u) => <img key={u} className="cd small" src={pic(id(u))} alt={name(u)} loading="lazy" onMouseEnter={() => setZoom(id(u))} onMouseLeave={() => setZoom(null)} />)}</div>
-          <Count k="Break" v={<span className={lv >= 7 ? 'danger' : ''}>{lv}/10</span>} />
+          <div className="fan">{S.brk.slice(-12).map((u) => <img key={u} data-uid={u} className="cd small" src={pic(id(u))} alt={name(u)} loading="lazy" onMouseEnter={() => setZoom(id(u))} onMouseLeave={() => setZoom(null)} />)}</div>
+          {count('Break', <span className={lv >= 7 ? 'danger' : ''}>{lv}/10</span>)}
         </button>
         <div className={`battle ${lit('battle')}`} style={{ gridArea: 'battle' }}>
           <label>Battle area</label>
-          {cookie(S.battle[0], 0, false)}
-          {cookie(S.battle[1], 1, true)}
+          {cookie(S.battle[0], 0, false, p)}
+          {cookie(S.battle[1], 1, true, p)}
         </div>
-        <div className={`zn pilez ${S.stage?.rested ? 'rested' : ''}`} style={{ gridArea: 'stage' }}><label>Stage</label>{S.stage ? <Face uid={S.stage.uid} /> : null}</div>
-        <button className="zn pilez" style={{ gridArea: 'trash' }} onClick={openTrash} title="See the cards in the trash">{S.trash.length ? <img className="cd" src={pic(id(S.trash[S.trash.length - 1]))} alt="" /> : null}<Count k="Trash" v={S.trash.length} /></button>
+        <div className={`zn pilez ${S.stage?.rested ? 'rested' : ''}`} style={{ gridArea: 'stage' }}><label>Stage</label>{S.stage ? face(S.stage.uid) : null}</div>
+        <button className="zn pilez" style={{ gridArea: 'trash' }} onClick={openTrash} title="See the cards in the trash">{top != null ? <img key={top} data-uid={top} className="cd" src={pic(id(top))} alt="" /> : null}{count('Trash', S.trash.length)}</button>
         <div className={`zn zsup ${lit('support')}`} style={{ gridArea: 'sup' }}>
           <label>Support area</label>
-          <div className="sups">{S.support.map((x) => <Face key={x.uid} uid={x.uid} cls={`small ${x.rested ? 'used' : ''}`} />)}</div>
-          <Count k="Ready" v={`${S.support.filter((x) => !x.rested).length}/${S.support.length}`} />
+          <div className="sups">{S.support.map((x) => face(x.uid, `small ${x.rested ? 'used' : ''}`))}</div>
+          {count('Ready', `${S.support.filter((x) => !x.rested).length}/${S.support.length}`)}
         </div>
-        <div className="zn pilez" style={{ gridArea: 'deck' }}>{S.deck.length ? <i className="cback" /> : null}<Count k="Deck" v={S.deck.length} /></div>
+        <div className="zn pilez" style={{ gridArea: 'deck' }} data-zone={`deck${p}`}>{S.deck.length ? <i className="cback" /> : null}{count('Deck', S.deck.length)}</div>
         {p === me && S.extra.length ? (
-          <button className="zn pilez" style={{ gridArea: 'extra' }} onClick={() => setPile({ title: 'Your Extra Deck', uids: [...S.extra] })}><i className="cback" /><Count k="Extra" v={S.extra.length} /></button>
+          <button className="zn pilez" style={{ gridArea: 'extra' }} onClick={() => setPile({ title: 'Your Extra Deck', uids: [...S.extra] })}><i className="cback" />{count('Extra', S.extra.length)}</button>
         ) : (
-          <div className="zn pilez" style={{ gridArea: 'extra' }}>{S.extra.length ? <i className="cback" /> : null}<Count k="Extra" v={S.extra.length} /></div>
+          <div className="zn pilez" style={{ gridArea: 'extra' }}>{S.extra.length ? <i className="cback" /> : null}{count('Extra', S.extra.length)}</div>
         )}
       </section>
     )
   }
 
-  const phase = over ? -1 : m.s.phase === 'support' ? 2 : m.s.phase === 'main' || m.s.phase === 'battle' ? 3 : m.s.phase === 'end' ? 4 : -1
-  const status = over ? 'Match over' : !req ? '' : mine ? 'Your decision' : 'CPU is thinking'
-  const line = over ? '' : aim ? `Choose a target for ${name(aim.uid)}'s attack.` : mine ? (isMain ? (cardOpts.length ? 'Click or drag a glowing card to play it, or a glowing Cookie to attack. End your turn when you are done.' : 'Nothing else can be played or attack right now. End your turn.') : onBoard ? mine.text : '') : m.s.phase === 'battle' ? 'Battle!' : ''
+  // Cards slide from where they were to where they are now. A card that was nowhere on screen comes from its owner's deck or hand.
+  const rects = useRef(new Map<string, DOMRect>())
+  const first = useRef(true)
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!el) return
+    const now = new Map<string, DOMRect>()
+    const on = prefs.anim !== 'off' && !first.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const ms = prefs.anim === 'fast' ? 240 : 430
+    el.querySelectorAll<HTMLElement>('[data-uid]').forEach((c) => {
+      const k = c.dataset.uid!
+      // A card still in flight keeps the place it is flying to.
+      if (c.getAnimations().some((a) => a.id === 'move')) { now.set(k, rects.current.get(k) ?? c.getBoundingClientRect()); return }
+      const r = c.getBoundingClientRect()
+      now.set(k, r)
+      if (!on || c.classList.contains('lifted')) return
+      let from = rects.current.get(k)
+      if (!from) {
+        const sideOf = c.closest('.pside.opp') ? 1 : 0
+        const src = c.closest('.myhand') || c.closest('.hpp') ? el.querySelector(`[data-zone="deck${c.closest('.myhand') ? 0 : sideOf}"]`) : sideOf === 1 ? el.querySelector('.vs') : null
+        if (!src) return
+        from = src.getBoundingClientRect()
+      }
+      const dx = from.left + from.width / 2 - (r.left + r.width / 2), dy = from.top + from.height / 2 - (r.top + r.height / 2)
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
+      const t = getComputedStyle(c).transform
+      const base = t === 'none' ? '' : t
+      const a = c.animate([{ transform: `translate(${dx}px, ${dy}px) ${base}`, zIndex: 60 }, { transform: base || 'none', zIndex: 60 }], { duration: ms, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
+      a.id = 'move'
+    })
+    rects.current = now
+    first.current = false
+  })
+  // The arrow of an attack and the number that floats off a Cookie are placed from where those cards are on screen.
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!el || !frame) { setMarks({}); return }
+    const mid = (uid: number, sel = `[data-uid="${uid}"]`) => { const r = el.querySelector(sel)?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null }
+    const next: Marks = {}
+    if (clash) { const a = mid(clash.att), b = mid(clash.target); if (a && b) next.arrow = { x1: a.x, y1: a.y, x2: b.x, y2: b.y } }
+    if ((frame.t === 'damage' || frame.t === 'heal') && frame.uid != null && frame.n) { const at = mid(frame.uid, `[data-hp="${frame.uid}"]`) ?? mid(frame.uid); if (at) next.float = { ...at, text: `${frame.t === 'heal' ? '+' : '-'}${frame.n}`, good: frame.t === 'heal', k: m.log.length - queue.current.length } }
+    setMarks(next)
+  }, [frame, clash]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const phase = over ? -1 : v.s.phase === 'support' ? 2 : v.s.phase === 'main' || v.s.phase === 'battle' ? 3 : v.s.phase === 'end' ? 4 : -1
+  const status = over ? 'Match over' : busy ? 'Resolving' : !req ? '' : mine ? 'Your decision' : 'CPU is thinking'
+  const about = onBoard && !withMenu && mine?.show?.length ? mine.show[0] : null
+  const line = over || busy ? '' : aim ? `Choose a target for ${name(aim.uid)}'s attack.` : mine ? (isMain ? (cardOpts.length ? 'Click or drag a glowing card to play it, or a glowing Cookie to attack. End your turn when you are done.' : 'Nothing else can be played and no Cookie can attack right now. End your turn.') : isTrap ? 'Trap step: use a glowing Trap or Blocker, or pass.' : onBoard ? mine.text : '') : ''
   const shown = (r: Req) => (r.show || []).filter((u) => !r.opts.some((o) => o.uid === u))
 
+  // Card names in the game log can be pointed at and clicked.
+  const names = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const cid of m.s.cards) { const d = DEFS.get(cid); if (d && !map.has(d.name)) map.set(d.name, cid) }
+    const list = [...map.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    return { map, re: list.length ? new RegExp(`(${list.join('|')})`, 'g') : null }
+  }, [m])
+  const logLine = (text: string) => (names.re ? text.split(names.re).map((part, i) => { const cid = names.map.get(part); return cid ? <button key={i} className="cn" onClick={() => setRead(cid)} onMouseEnter={() => setZoom(cid)} onMouseLeave={() => setZoom(null)}>{part}</button> : <Rich key={i} text={part} /> }) : <Rich text={text} />)
+  const logTo = m.log.length - (busy ? queue.current.length : 0)
+
   // The card shown large beside a dialog: the one under the pointer, or the first one in it.
-  const Preview = ({ cardId }: { cardId: string | null }) => (cardId ? (
+  const preview = (cardId: string | null) => (cardId ? (
     <aside className="dprev">
       <img src={pic(cardId)} alt="" />
       <b>{DEFS.get(cardId)?.name}</b>
@@ -225,8 +376,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
       <p><Rich text={DEFS.get(cardId)?.text || ''} /></p>
     </aside>
   ) : null)
-  const Tile = ({ uid, note, onClick, on }: { uid: number; note?: string; onClick?: () => void; on?: boolean }) => (
-    <button className={`ctile ${on ? 'on' : ''} ${onClick ? '' : 'still'}`} onClick={onClick} onMouseEnter={() => setLook(id(uid))} onFocus={() => setLook(id(uid))}>
+  const tile = (key: number, uid: number, note?: string, onClick?: () => void) => (
+    <button key={key} className={`ctile ${onClick ? '' : 'still'}`} onClick={onClick} onMouseEnter={() => setLook(id(uid))} onFocus={() => setLook(id(uid))}>
       <img className="cd big" src={pic(id(uid))} alt="" loading="lazy" />
       <span>{name(uid)}</span>
       {note && note !== name(uid) ? <em>{note}</em> : null}
@@ -239,8 +390,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     const plain = all.filter(({ o }) => o.uid == null)
     // One card with a yes or no question (a FLIP, an optional effect): the card is the subject, not a choice among cards.
     const single = cardOpts.length === 1
-    const first = cardOpts[0]?.o.uid ?? seen[0]
-    const big = look ?? (first != null ? id(first) : null)
+    const one = cardOpts[0]?.o.uid ?? seen[0]
+    const big = look ?? (one != null ? id(one) : null)
     const tiles = single ? [] : cardOpts
     return (
       <div className="veil">
@@ -250,16 +401,16 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
           {mine.kind === 'mulligan' ? <p className="note">{m.s.first === me ? 'You go first: you skip your first draw and cannot attack on your first turn.' : 'You go second: you may attack on your first turn.'}</p> : null}
           {single ? (
             <div className="solo">
-              <img src={pic(id(first!))} alt={name(first!)} />
-              <div><b>{name(first!)}</b><small>{kindLine(id(first!))}</small><p className="fx"><Rich text={DEFS.get(id(first!))?.text || ''} /></p></div>
+              <img src={pic(id(one!))} alt={name(one!)} />
+              <div><b>{name(one!)}</b><small>{kindLine(id(one!))}</small><p className="fx"><Rich text={DEFS.get(id(one!))?.text || ''} /></p></div>
             </div>
           ) : big ? (
             <div className="dbody">
               <div className="dmain">
-                {seen.length ? <div className="cards">{seen.map((u) => <Tile key={u} uid={u} />)}</div> : null}
-                {tiles.length ? <div className="cards">{tiles.map(({ o, i }) => <Tile key={i} uid={o.uid!} note={o.label} onClick={() => act(i)} />)}</div> : null}
+                {seen.length ? <div className="cards">{seen.map((u) => tile(u, u))}</div> : null}
+                {tiles.length ? <div className="cards">{tiles.map(({ o, i }) => tile(i, o.uid!, o.label, () => act(i)))}</div> : null}
               </div>
-              <Preview cardId={big} />
+              {preview(big)}
             </div>
           ) : null}
           <div className="btns">
@@ -314,44 +465,86 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     )
   }
 
+  // Trap step: who is attacking whom, for how much, and what I can answer with.
+  const trapPanel = () => {
+    if (!mine || !isTrap || !mine.show || mine.show.length < 2) return null
+    const [att, target] = mine.show
+    const dmg = mine.text.match(/for (\d+)/)?.[1] ?? '?'
+    const hp = m.find(target)?.c.hp.length ?? 0
+    return (
+      <aside className="trapbox">
+        <h3>Trap step</h3>
+        <div className="duel">
+          <button onClick={() => setRead(id(att))}><img className="cd" src={pic(id(att))} alt="" /><span><small>Attacking</small><b>{name(att)}</b></span></button>
+          <button onClick={() => setRead(id(target))}><img className="cd" src={pic(id(target))} alt="" /><span><small>Defending</small><b>{name(target)}</b></span></button>
+        </div>
+        <div className="nums"><div><small>Incoming damage</small><b>{dmg}</b></div><div><small>Your HP</small><b>{hp}</b></div><div><small>Ready energy</small><b>{m.active(me).length}</b></div></div>
+        {cardOpts.map(({ o, i }) => <button key={i} className="dbtn alt" onClick={() => start(i)} onMouseEnter={() => setZoom(id(o.uid!))} onMouseLeave={() => setZoom(null)}>{o.label}</button>)}
+        {all.filter(({ o }) => o.uid == null).map(({ i }) => <button key={i} className="dbtn" onClick={() => act(i)}>Pass</button>)}
+      </aside>
+    )
+  }
+
+  const banner = frame && prefs.banners && BANNER[frame.t] && frame.uid != null ? frame : null
+  const seg = <T extends string>(val: T, list: [T, string][], set: (x: T) => void) => <span className="pseg">{list.map(([k, l]) => <button key={k} className={k === val ? 'on' : ''} onClick={() => set(k)}>{l}</button>)}</span>
+
   return (
-    <main className={`crt ${drag ? 'dragging' : ''} ${aim || (onBoard && !isMain && mine?.kind !== 'support') ? 'picking' : ''}`}>
+    <main ref={root} className={`crt ${drag ? 'dragging' : ''} ${busy ? 'busy' : ''} ${prefs.preview === 'large' ? 'bigzoom' : ''} ${aim || (onBoard && !isMain && !isTrap && mine?.kind !== 'support') ? 'picking' : ''}`}>
       <header className="crt-top">
-        <div className="vs"><span>CPU's hand</span><div className="backs">{m.P(1).hand.slice(0, 10).map((u) => <i key={u} className="cback" />)}</div><b>{m.P(1).hand.length}</b></div>
+        <div className="vs"><span>CPU's hand</span><div className="backs">{v.P(1).hand.slice(0, 10).map((u) => <i key={u} className="cback" />)}</div><b>{v.P(1).hand.length}</b></div>
         <div className="track">
-          <div className="turn"><small>{m.s.turn ? `Turn ${m.s.turn}` : 'Setting up'}</small><b>{over ? 'Match over' : m.s.active === me ? 'Your turn' : "CPU's turn"}</b><em className={mine ? 'go' : ''}>{status}</em></div>
+          <div className="turn"><small>{v.s.turn ? `Turn ${v.s.turn}` : 'Setting up'}</small><b>{over ? 'Match over' : v.s.active === me ? 'Your turn' : "CPU's turn"}</b><em className={mine ? 'go' : ''}>{status}</em></div>
           <ol>{PHASES.map((p, i) => <li key={p} className={i === phase ? 'on' : ''}>{p}</li>)}</ol>
+          {busy ? <button className="tbtn" onClick={skip}>Skip</button> : null}
         </div>
         <div className="tools">
-          <button className="tbtn" title="When on, the game picks which support cards to rest" onClick={() => { store.set('cookierun.autopay', !autoPay); setAutoPay(!autoPay) }}>Auto-pay: {autoPay ? 'On' : 'Off'}</button>
-          <button className="tbtn" onClick={onLeave}>Menu</button>
+          <button className="tbtn" disabled={!mine || m.answers.length === 0} onClick={undo} title="Go back to your previous decision">Undo</button>
+          <button className="tbtn" onClick={() => setPanel(!panel)}>Menu</button>
         </div>
       </header>
       {peek ? (
         <div className="say on"><span>You are looking at the board.</span><button className="tbtn" onClick={() => setPeek(false)}>{over ? 'Back to the result' : 'Back to your decision'}</button></div>
+      ) : busy ? (
+        <div className="say on quiet"><span>{logLine(frame!.text)}</span></div>
       ) : line || (loose.length && !isMain) ? (
         <div className="say on">
           <span><Rich text={line} /></span>
-          {aim ? <button className="tbtn" onClick={() => setAim(null)}>Cancel</button> : !isMain ? loose.map(({ o, i }) => <button key={i} className="tbtn" onClick={() => act(i)}>{o.label}</button>) : null}
+          {about != null ? <button className="tbtn" onClick={() => setRead(id(about))}>Read {name(about)}</button> : null}
+          {aim ? <button className="tbtn" onClick={() => setAim(null)}>Cancel</button> : !isMain && !isTrap ? loose.map(({ o, i }) => <button key={i} className="tbtn" onClick={() => act(i)}>{o.label}</button>) : null}
         </div>
       ) : <div className="say" />}
 
-      <div className="stagewrap">
+      <div className="stagewrap" onClick={busy ? skip : undefined}>
         <div className="pmat">
           {side(1)}
           <div className="pmid" />
           {side(0)}
         </div>
         <div className="myhand">
-          {P.hand.map((u, i) => <span key={u} style={{ ['--i' as string]: i - (P.hand.length - 1) / 2 }}>{Face({ uid: u, eager: true })}</span>)}
+          {v.P(me).hand.map((u, i, h) => <span key={u} style={{ ['--i' as string]: i - (h.length - 1) / 2 }}>{face(u, '', true)}</span>)}
         </div>
       </div>
 
+      {marks.arrow ? (
+        <svg className="arrow" aria-hidden="true">
+          <defs><marker id="crt-tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" /></marker></defs>
+          <line x1={marks.arrow.x1} y1={marks.arrow.y1} x2={marks.arrow.x2} y2={marks.arrow.y2} markerEnd="url(#crt-tip)" />
+        </svg>
+      ) : null}
+      {marks.float ? <div key={marks.float.k} className={`floaty ${marks.float.good ? 'good' : ''}`} style={{ left: marks.float.x, top: marks.float.y }}>{marks.float.text}</div> : null}
+      {frame?.t === 'turn' ? <div key={`t${v.s.turn}`} className={`turnflag ${frame.p === me ? 'me' : ''}`}><small>Turn {v.s.turn}</small>{frame.p === me ? 'Your turn' : "CPU's turn"}</div> : null}
+      {banner ? (
+        <div key={`b${logTo}`} className={`fxcard ${banner.p === me ? 'me' : 'them'}`} onClick={skip}>
+          <img src={pic(id(banner.uid!))} alt="" />
+          <div><small>{banner.p === me ? 'You' : 'CPU'} · {BANNER[banner.t]}</small><b>{name(banner.uid!)}</b><p><Rich text={DEFS.get(id(banner.uid!))?.text || ''} /></p></div>
+        </div>
+      ) : null}
+
       <aside className={`crt-log ${logOpen ? '' : 'shut'}`}>
-        {logOpen ? <ol ref={logRef}>{m.log.slice(-80).map((l, i) => <li key={i} className={/^Turn \d+/.test(l.text) ? 'turn' : ''}><Rich text={l.text} /></li>)}</ol> : null}
+        {logOpen ? <ol ref={logRef}>{m.log.slice(Math.max(0, logTo - 80), logTo).map((l, i) => <li key={i} className={/^Turn \d+/.test(l.text) ? 'turn' : / attacks | damage/.test(l.text) ? 'hit' : / plays | places | awakens /.test(l.text) ? 'put' : ''}>{logLine(l.text)}</li>)}</ol> : null}
         <button className="tbtn" onClick={() => setLogOpen(!logOpen)}>{logOpen ? 'Hide game log' : 'Game log'}</button>
       </aside>
-      <aside className="crt-zoom">{zoom ? <><img src={pic(zoom)} alt="" /><p><Rich text={DEFS.get(zoom)?.text || ''} /></p></> : null}</aside>
+      {isTrap && !peek ? trapPanel() : <aside className="crt-zoom">{zoom ? <><img src={pic(zoom)} alt="" /><p><Rich text={DEFS.get(zoom)?.text || ''} /></p></> : null}</aside>}
 
       {isMain && !aim ? (
         <div className="crt-end">
@@ -364,8 +557,25 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
         <div className="veil clear" onClick={() => setMenu(null)}>
           <div className="cmenu" style={{ left: Math.max(8, Math.min(menu.x - 20, window.innerWidth - 336)), ...(menu.y > window.innerHeight / 2 ? { bottom: window.innerHeight - menu.y + 10 } : { top: menu.y + 10 }) }} onClick={(e) => e.stopPropagation()}>
             <h3>{menu.title}</h3>
-            {menu.items.map((it, i) => <button key={i} onClick={it.run}>{it.label}</button>)}
+            {menu.items.map((it, i) => (it.run ? <button key={i} onClick={it.run}>{it.label}</button> : <p key={i} className="cant">{it.label}</p>))}
             <button className="quiet" onClick={() => { setRead(menu.cardId); setMenu(null) }}>Read card</button>
+          </div>
+        </div>
+      ) : null}
+
+      {panel ? (
+        <div className="veil clear" onClick={() => setPanel(false)}>
+          <div className="tmenu" onClick={(e) => e.stopPropagation()}>
+            <h3>Table menu</h3>
+            <label>Animations {seg(prefs.anim, [['normal', 'Normal'], ['fast', 'Fast'], ['off', 'Off']], (x) => pref({ anim: x }))}</label>
+            <label>Sound {seg(prefs.sound ? 'on' : 'off', [['on', 'On'], ['off', 'Off']], (x) => { pref({ sound: x === 'on' }); if (x === 'on') sfx('tick') })}</label>
+            <label>Effect pop ups {seg(prefs.banners ? 'on' : 'off', [['on', 'On'], ['off', 'Off']], (x) => pref({ banners: x === 'on' }))}</label>
+            <label>Auto-pay costs {seg(autoPay ? 'on' : 'off', [['on', 'On'], ['off', 'Off']], (x) => { store.set('cookierun.autopay', x === 'on'); setAutoPay(x === 'on') })}</label>
+            <label>Card preview {seg(prefs.preview, [['standard', 'Standard'], ['large', 'Large']], (x) => pref({ preview: x }))}</label>
+            <button onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.() }}>Full screen on or off</button>
+            <button onClick={() => { setPanel(false); onAgain() }}>New game with the same decks</button>
+            <button onClick={onLeave}>Leave table (the match is kept)</button>
+            <button className="warn" onClick={onMenu}>Concede and leave</button>
           </div>
         </div>
       ) : null}
@@ -379,8 +589,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
             <h2>{pile.title}</h2>
             {pile.uids.length ? (
               <div className="dbody">
-                <div className="dmain"><div className="cards">{pile.uids.map((u) => <Tile key={u} uid={u} onClick={() => setLook(id(u))} />)}</div></div>
-                <Preview cardId={look && pile.uids.some((u) => id(u) === look) ? look : id(pile.uids[0])} />
+                <div className="dmain"><div className="cards">{pile.uids.map((u) => tile(u, u, undefined, () => setLook(id(u))))}</div></div>
+                {preview(look && pile.uids.some((u) => id(u) === look) ? look : id(pile.uids[0]))}
               </div>
             ) : <p>No cards here yet.</p>}
             <div className="btns"><button className="dbtn" onClick={() => setPile(null)}>Close</button></div>
@@ -401,7 +611,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
 
       {over && !peek ? (
         <div className="veil">
-          <div className="dlg">
+          <div className={`dlg endres ${m.s.winner === me ? 'won' : ''}`}>
             <h2>{m.s.winner === me ? 'You win!' : 'CPU wins'}</h2>
             <p>{m.s.reason}</p>
             <div className="btns"><button className="dbtn" onClick={onAgain}>Play again</button><button className="dbtn alt" onClick={onMenu}>Back to menu</button><button className="dbtn alt see" onClick={() => setPeek(true)}>View board</button></div>
