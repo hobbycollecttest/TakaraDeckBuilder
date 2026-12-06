@@ -520,6 +520,8 @@ function act(src: string, attack: boolean): Step {
   let m: RegExpExecArray | null
   let t: Tgt | null
   if (/^Select 1 Cookie from each player\.$/i.test(s)) return { k: 'selectEach' }
+  if (/^Select up to 1 of your opponent's stage cards\. Place that card in your opponent's trash\.$/i.test(s)) return { k: 'trashStage', n: 1 }
+  if ((m = /^Select up to 1 (.*?Cookie) in your opponent's battle area or 1 stage card from either player's stage area\. Place that card on the bottom of its owner's deck\.$/i.exec(s))) return { k: 'cookieOrStage', f: target(m[1]).f, stage: 'either', to: 'bottom', upto: true }
   if ((m = /^Select (\d+) cards to keep in your support area and return the rest to your hand\.$/i.exec(s))) return { k: 'supportKeep', n: N(m[1]) }
   if ((m = /^Select (up to )?(\d+) (?:of )?(.*)\.$/i.exec(s))) {
     const x = target(m[3])
@@ -976,6 +978,7 @@ export function compile(type: string, text: string): Compiled {
   // attack names sometimes come wrapped as "<Name<", and the Your Turn icon is sometimes written "{mt)" or "[mt]".
   text = text.replace(/(^|\n)((?:\[(?:Activate|Once Per Turn|On Play|Your Turn)\]\s*)+(?:<[^>\n]+>\s*)+)\n(?=If |Select |Draw |Place )/g, '$1$2 ').replace(/(^|\n)((?:<(?:\[[RYGBPKN]\])+>\s*)+)\n/g, '$1$2 ').replace(/<([A-Z][^<>[\]\n]*?)<\s*(\d+)/g, ' $1 $2').replace(/\{mt\)|\[mt\]/g, '[Your Turn]')
   text = text.replace(/<[Rr]eveal 1 card from the bottom of your deck\.>\s*/g, 'Reveal 1 card from the bottom of your deck. ').replace(/^(<(?:\[[RYGBPKN]\])+) (?=[A-Z])/gm, '$1> ')
+  text = text.replace(/’/g, "'").replace(/(^|\n)\d+\\*% [A-Za-z]+(?=\n)/, '$1')
   let lines = text.replace(/\n\s*・\s*/g, ' ¶').split('\n').map((l) => l.trim()).filter(Boolean)
   if (type === 'FLIP' && !lines.some((l) => /^FLIP:/.test(l))) lines = lines.flatMap((l) => { const x = /^(<(?:\[[RYGBPKN]\])+>\s*[^<>]*?\d+)\s+((?:<Discard \d+ cards?\.>\s*)?(?:The Cookie with this card attached for HP gains \+\d+ HP\.|Draw up to \d+ cards? from your deck\.))$/.exec(l); return x ? [x[1], `FLIP: ${x[2]}`] : [l] })
   // A FLIP card always has a FLIP effect. When the list left the label off, it is the one line that is not an attack.
