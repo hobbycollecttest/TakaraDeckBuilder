@@ -108,6 +108,8 @@ export class Match {
   fight: { att: number; target: number; p: Side } | null = null
   /** The optional effect being offered right now, so the computer can weigh its price against what it does. */
   offer: { costs: Cost[]; steps: Step[] } | null = null
+  /** The choices of a "select 1 of the following" being offered right now, for the computer. */
+  modes: Step[][] | null = null
 
   constructor(public setup: Setup) {
     this.rand = mulberry32(setup.seed)
@@ -370,6 +372,7 @@ export class Match {
     let spent: number[] = []
     let hand = P.hand.filter((u) => u !== x.self)
     for (const c of costs) {
+      if (c.k === 'either') { if (!this.canPay([c.a], x) && !this.canPay([c.b], x)) return false; continue }
       if (c.k === 'energy') {
         const use = this.canEnergy(x.p, c.c, spent)
         if (!use) return false
@@ -416,7 +419,15 @@ export class Match {
   *pay(costs: Cost[], x: Ctx): Gen {
     const P = this.P(x.p)
     const spent: number[] = []
-    for (const c of costs) {
+    for (const c0 of costs) {
+      let c = c0
+      if (c.k === 'either') {
+        // Two ways to pay: the player picks one they can afford.
+        const okA = this.canPay([c.a], x), okB = this.canPay([c.b], x)
+        const a = okA && okB ? yield { p: x.p, kind: 'payway', text: `${this.name(x.self)}: choose how to pay.`, opts: [{ t: 'a', label: 'Pay with support cards' }, { t: 'b', label: 'Pay the other cost' }] } : okA ? 0 : 1
+        c = a === 0 ? c.a : c.b
+        if (c.k === 'either') continue
+      }
       if (c.k === 'energy') {
         const use = this.canEnergy(x.p, c.c, spent)!
         for (const u of use) { P.support.find((s) => s.uid === u)!.rested = true; spent.push(u) }
@@ -503,7 +514,7 @@ export class Match {
         case 'opt': {
           if (!this.canPay(st.costs, x)) break
           this.offer = { costs: st.costs, steps: st.steps }
-          const a = yield { p: x.p, kind: 'optional', text: `${this.name(x.self)}: pay the extra cost for its next effect?`, opts: [{ t: 'yes', label: 'Pay', uid: x.self }, { t: 'no', label: 'Skip' }], show: [x.self] }
+          const a = yield { p: x.p, kind: 'optional', text: st.costs.length ? `${this.name(x.self)}: pay the extra cost for its next effect?` : `${this.name(x.self)}: use its optional effect?`, opts: [{ t: 'yes', label: st.costs.length ? 'Pay' : 'Use', uid: x.self }, { t: 'no', label: 'Skip' }], show: [x.self] }
           if (a !== 0) break
           yield* this.pay(st.costs, x)
           yield* this.exec(st.steps, x)
@@ -611,7 +622,48 @@ export class Match {
           break
         }
         case 'millBoth': for (const p of [this.s.active, other(this.s.active)]) for (let i = 0; i < st.n; i++) this.toTrash(yield* this.takeTop(p), p); break
-        case 'oppMill': for (let i = 0; i < st.n; i++) this.toTrash(yield* this.takeTop(other(x.p)), other(x.p)); break
+        case 'oppMill': {
+          let n = st.n
+          if (st.upto) {
+            const a = yield { p: x.p, kind: 'draw', text: `${this.name(x.self)}: place up to ${st.n} cards from the top of your opponent's deck in the trash.`, opts: [...Array(st.n + 1).keys()].reverse().map((k) => ({ t: 'n', label: k ? `Place ${k}` : 'Place none' })) }
+            n = st.n - a
+          }
+          for (let i = 0; i < n; i++) this.toTrash(yield* this.takeTop(other(x.p)), other(x.p))
+          break
+        }
+        case 'choose': {
+          this.modes = st.options
+          const a = yield { p: x.p, kind: 'mode', text: `${this.name(x.self)}: choose one.`, opts: st.labels.map((l) => ({ t: 'mode', label: l })) }
+          yield* this.exec(st.options[a], x)
+          break
+        }
+        case 'drawTo': { const n = st.n - this.P(x.p).hand.length; if (n > 0) yield* this.draw(x.p, n); break }
+        case 'toDeckBottom': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) this.toPrivate(u, f.p, 'bottom') } break
+        case 'bothSupportTrash':
+          for (const p of [this.s.active, other(this.s.active)]) {
+            const S = this.P(p)
+            const got = yield* this.choose(p, 'discard', `Place ${st.n} card from your support area in the trash.`, S.support.map((v) => v.uid), st.n, false)
+            for (const u of got) { S.support.splice(S.support.findIndex((v) => v.uid === u), 1); this.toTrash(u, p) }
+          }
+          break
+        case 'toSupport': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { if (isExtra(this.def(u))) this.P(f.p).extra.push(u); else this.P(f.p).support.push({ uid: u, rested: st.rested }) } } break
+        case 'selfToSupport': { const P = this.P(x.p); const i = P.trash.lastIndexOf(x.self); if (i >= 0) { P.trash.splice(i, 1); P.support.push({ uid: x.self, rested: st.rested }) } break }
+        case 'hpToHand':
+          for (const u of this.aim(st.t, x)) {
+            const f = this.find(u)!
+            let n = st.n
+            if (st.upto) { const a = yield { p: x.p, kind: 'optional', text: `${this.name(x.self)}: return the top HP card of ${this.name(u)} to your hand?`, opts: [{ t: 'yes', label: 'Return it', uid: u }, { t: 'no', label: 'Skip' }], show: [u] }; if (a !== 0) n = 0 }
+            for (let i = 0; i < n && f.c.hp.length; i++) this.P(f.p).hand.push(f.c.hp.pop()!.uid)
+            if (!f.c.hp.length) this.faint(u)
+          }
+          break
+        case 'brkToTrash': {
+          const P = this.P(x.p)
+          const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: place up to ${st.n} from your break area in your trash.`, P.brk.filter((u) => this.fits(u, st.f)), st.n, true)
+          for (const u of got) { P.brk.splice(P.brk.indexOf(u), 1); this.toTrash(u, x.p) }
+          if (got.length) this.say(`${got.map((u) => this.name(u)).join(', ')} leaves ${this.poss(x.p)} break area (now LV.${this.breakLv(x.p)}).`, { t: 'recover', p: x.p })
+          break
+        }
         case 'freeze': for (const u of this.aim(st.t, x)) this.find(u)!.c.frozen = true; break
         case 'toBreak': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { this.toBrk(u, f.p); this.say(`${this.name(u)} is placed in ${this.poss(f.p)} break area (LV.${this.breakLv(f.p)}).`, { t: 'faint', p: f.p, uid: u }); this.checkBreak(f.p) } } break
         case 'toDeckTop': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) this.toPrivate(u, f.p, 'top') } break
@@ -918,6 +970,12 @@ export class Match {
         const b = this.rl(c.uid).blocker
         if (b && c.uid !== target && this.canPay(b, { p: o, self: c.uid, sel: [] })) opts.push({ t: 'block', label: `Block with ${this.name(c.uid)}`, uid: c.uid })
       }
+      // 7-1-2-1-2: a Cookie's own "when your opponent's Cookie attacks" effect is another choice for this one action.
+      for (const c of this.cookies(o)) this.rl(c.uid).onAttacked.forEach((ab, i) => {
+        if (ab.selfOnly && c.uid !== target) return
+        if (ab.once && c.once.includes(`r${i}@${this.s.turn}`)) return
+        if (this.canPay(ab.costs, { p: o, self: c.uid, sel: [] })) opts.push({ t: 'react', label: `${this.name(c.uid)}: ${ab.text.replace(/^(\[[^\]]+\]\s*)+/, '')}`, uid: c.uid, a: i })
+      })
       if (opts.length) {
         opts.push({ t: 'none', label: 'Do nothing' })
         const i = yield { p: o, kind: 'trap', text: `${this.name(att)} attacks ${this.name(target)} for ${this.damage(att, a, target)}. Use a Trap or a Blocker?`, opts, show: [att, target] }
@@ -930,6 +988,10 @@ export class Match {
           this.toTrash(pick.uid!, o)
           this.say(`${this.sv(o, 'uses')} the Trap ${this.name(pick.uid!)}.`, { t: 'trap', p: o, uid: pick.uid })
           yield* this.exec(ab.steps, tx)
+        } else if (pick.t === 'react') {
+          const ab = this.rl(pick.uid!).onAttacked[pick.a!]
+          if (ab.once) this.find(pick.uid!)!.c.once.push(`r${pick.a}@${this.s.turn}`)
+          yield* this.use(ab, { p: o, self: pick.uid!, sel: [] }, `${this.name(pick.uid!)}'s effect`)
         } else if (pick.t === 'block') {
           yield* this.pay(this.rl(pick.uid!).blocker!, { p: o, self: pick.uid!, sel: [] })
           this.fight.target = pick.uid!

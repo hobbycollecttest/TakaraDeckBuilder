@@ -59,6 +59,12 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'toDeckTop': v -= 10; break
       case 'supportOut': v -= st.to === 'hand' ? 4 : 9; break
       case 'oppRandomDiscard': case 'oppMill': v += st.n * 3; break
+      case 'choose': v += Math.max(...st.options.map((o) => worth(m, p, o, spend, self))); break
+      case 'drawTo': v += Math.max(0, st.n - m.P(p).hand.length) * 4; break
+      case 'brkToTrash': v += 12; break
+      case 'hpToHand': v += 2; break
+      case 'toDeckBottom': case 'toSupport': v += st.t === 'this' ? -10 : 8; break
+      case 'selfToSupport': v += 5; break
       case 'if': if (m.holds(st.c, { p, self: -1, sel: [] })) { if (st.steps[0]?.k === 'select') none = !m.targets(st.steps[0].sel, { p, self, sel: [] }).length; else v += worth(m, p, st.steps, spend, self) } else if (st.steps[0]?.k === 'select') none = true; break
       case 'opt': v += Math.max(0, worth(m, p, st.steps, spend, self) - price(st.costs)); break
       default: break
@@ -72,6 +78,7 @@ function price(costs: Cost[]): number {
   for (const c of costs) {
     switch (c.k) {
       case 'energy': v += c.c.length * 1.5; break
+      case 'either': v += 3; break
       case 'discard': v += c.n * 4; break
       case 'trashSupport': v += c.n * 12; break
       case 'bounceSupport': v += c.n * 9; break
@@ -137,11 +144,13 @@ function score(m: Match, x: Opt, i: number): number {
       const dmg = Math.max(...m.rl(f.att).attacks.map((_, a) => (att ? m.damage(f.att, a, f.target) : 0)))
       const dies = dmg >= t.c.hp.length
       if (x.t === 'none') return 10
+      if (x.t === 'react') { const ab = m.rl(x.uid!).onAttacked[x.a!]; const v = worth(m, p, ab.steps, energy(ab.costs), x.uid!) - price(ab.costs); return dies ? 22 + v : v > 3 ? 11 : 0 }
       if (x.t === 'block') { const b = m.find(x.uid!)!; return dies && b.c.hp.length > dmg ? 30 + m.def(f.target).lv * 5 : 0 }
       return dies ? 25 + m.def(f.target).lv * 5 : 4
     }
     case 'flip': return x.t === 'yes' ? (P.hand.length <= 1 && m.rl(x.uid!).flip!.costs.some((c) => c.k === 'discard') ? -1 : 5) : 0
     case 'optional': { const of = m.offer; return x.t === 'yes' ? (of ? worth(m, p, of.steps, energy(of.costs), x.uid ?? -1) - price(of.costs) : 5) : 0 }
+    case 'mode': return m.modes?.[i] ? worth(m, p, m.modes[i], 0) : -i
     case 'draw': return -i
     case 'replace': return x.t === 'none' ? 0 : 40 + m.def(x.uid!).hp * 2 - m.def(x.uid!).lv
     case 'discard': return x.uid == null ? 0 : 10 - keep(m, p, x.uid)
