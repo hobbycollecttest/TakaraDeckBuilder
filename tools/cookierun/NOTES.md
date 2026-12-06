@@ -314,3 +314,14 @@ Jeff: the bot uses the Stage with no free place, and plays Strawberry Crepe earl
 - `swapSup` 4: a skill that trashes a support card and puts a new one there (Strawberry Crepe Cookie: also draws 1) is a swap, not a loss. Used while the support area has 4 cards or fewer, as Jeff does in the early turns.
 - `bash tools/cookierun/shadow-all.sh [--w=...] [full]` runs the shadow test over every record on the right engine (it makes the worktrees itself; new records are added to MAP in the script).
 Shadow score now: 483 of 714 = 67.6% (main 69%, replace 93%, target 82%, flip 72%, optional 63%, trap 62%, discard 59%, take 49%, support 33%). Weakest: which card goes to the support area.
+
+### Card data check: the official English text is wrong for some cards (2026-12-06 23:50)
+
+Jeff: Chamomile Cookie (BS12-042) attacked for 3 with a cost of 3 Green. The printed card says <G> Chamomile Breeze 1.
+Cause: the official English card list (cookierunbraverse.com /data/json/cardList_en.json), which our card data was taken from, is itself wrong in two places. Checked against the printed card pictures.
+- BS12-038 to BS12-044: the attack line of each card was the next card's (Chamomile had Coffee Candy's). Fixed from the pictures: Greenbell <GN> Vento Marcato 2, Melon Soda <NNN> Soda Splash Party 4, Baguette <GGN> Troubleshooting 3, Basil Pesto <N> Ultimate Culinary Treat 1, Chamomile <G> Chamomile Breeze 1, Coffee Candy <GGG> Luggage Carrying 3, Herb Teapot <GG> Sprinkle Water 2.
+- BS6: the attack damage of 52 cards was wrong (Crowberry LV.1 hit for 4, Croissant LV.3 for 2). The Korean official list (cardList_ko.json) has the right numbers; six pictures were checked and agree with it. All 52 corrected (64 entries with alternate arts).
+How it was found: every card's attack cost, damage, level and HP compared between the English and the Korean official lists (1,146 cards in both: BS1-BS9, ST1-ST10, part of P). `tools/cookierun/sig.ts` prints the same values as the game uses them.
+NOT covered by a second source: BS10, BS11, BS12 (apart from 038-044), ST11 and most promos: the Korean list does not have them. BS12 and ST11 carry a Chinese copy of the text inside the English entry; the card names in it line up everywhere except 038-049. Three promos differ in cost colour between the lists and were left as they are (P-015 RRR or RRRR, P-076 NN or RR, P-089 GGNN or GGGG): to check on the printed cards.
+Only attack cost, damage, level and HP were compared. Effect texts were not.
+Old records keep replaying on their own commit (shadow-all.sh pins game 30 to f5e6b39 now).
