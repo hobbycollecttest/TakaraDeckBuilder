@@ -69,6 +69,10 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'noFlip': v += 1; break
       case 'eitherMill': v += 1; break
       case 'oppBrkToTrash': v -= 4; break
+      case 'defFx': v += 2; break
+      case 'capAtk': v += 3; break
+      case 'noHeal': v += 2; break
+      case 'atTurnEnd': v += worth(m, p, st.steps, spend, self) * 0.8; break
       case 'revealBottom': v += 3 + worth(m, p, st.steps, spend, self) * 0.4; break
       case 'oppSupport': v += st.n * (st.act === 'trash' ? 7 : 3); break
       case 'recycle': v += 2; break
