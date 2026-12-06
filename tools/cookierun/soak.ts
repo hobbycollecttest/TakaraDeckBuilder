@@ -1,15 +1,32 @@
 // Plays many CookieRun matches with random choices to shake out crashes and rule breaks.
 // Run: npx tsx tools/cookierun/soak.ts [games]
-import { Match, type Side } from '../../src/sim/cr/engine.js'
+import { DEFS, Match, isCookie, playable, type Side } from '../../src/sim/cr/engine.js'
 import { PRACTICE } from '../../src/sim/cr/decks.js'
 const games = Number(process.argv[2] || 200)
 let seed = 12345
 const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
 const stats = { done: 0, stuck: 0, turns: 0, steps: 0, wins: [0, 0], reasons: new Map<string, number>(), kinds: new Map<string, number>() }
-for (const d of PRACTICE) console.log(d.name, d.ids.length)
+// Besides the practice decks: random 60-card piles from every card the simulator knows, so every taught card gets played.
+const pool = [...DEFS.values()].filter((d) => playable(d.id))
+const used = new Set<string>()
+function randomDeck(): string[] {
+  const colors = [...new Set(pool.map((d) => d.color))]
+  const col = colors[Math.floor(rnd() * colors.length)]
+  const mine = pool.filter((d) => d.color === col || rnd() < 0.08)
+  const ids: string[] = []
+  let flips = 0
+  while (ids.length < 60) {
+    const d = mine[Math.floor(rnd() * mine.length)]
+    if (d.type === 'FLIP' && flips >= 16) continue
+    if (ids.length < 24 && !isCookie(d)) continue
+    if (d.type === 'FLIP') flips++
+    ids.push(d.id); used.add(d.no)
+  }
+  return ids
+}
 for (let g = 0; g < games; g++) {
-  const a = PRACTICE[g % 5], b = PRACTICE[(g * 3 + 1) % 5]
-  const m = new Match({ seed: g + 1, decks: [a.ids, b.ids], names: ['A', 'B'] })
+  const wild = g % 4 !== 0
+  const m = new Match({ seed: g + 1, decks: wild ? [randomDeck(), randomDeck()] : [PRACTICE[g % 5].ids, PRACTICE[(g * 3 + 1) % 5].ids], names: ['A', 'B'] })
   let steps = 0
   while (m.req && steps < 5000) {
     const kind = m.req.kind
@@ -35,5 +52,6 @@ for (let g = 0; g < games; g++) {
   if (r.s.winner !== m.s.winner || r.log.length !== m.log.length) throw new Error(`game ${g}: replay differs`)
 }
 console.log(`${stats.done} finished, ${stats.stuck} cut off, ${(stats.turns / games).toFixed(1)} turns and ${(stats.steps / games).toFixed(0)} choices a game`)
+console.log(used.size, 'different card numbers were played in random decks, of', new Set(pool.map((d) => d.no)).size, 'taught')
 console.log('first player wins', stats.wins[0], 'second', stats.wins[1])
 console.log([...stats.reasons], [...stats.kinds])

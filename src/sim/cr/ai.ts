@@ -47,11 +47,18 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'draw': v += st.n * 4; break
       case 'hpTrash': v += st.n * 8; break
       case 'trashStage': v += m.P(o).stage ? 6 : -3; break
-      case 'bounce': case 'faint': case 'trash': v += 10; break
+      case 'bounce': case 'faint': case 'trash': v += st.t === 'this' ? -12 : 10; break
       case 'oppDiscard': v += st.n * 4; break
       case 'oppRestSupport': v += st.n * 3; break
       case 'activeSupport': v += st.n * 3; break
-      case 'deckToSupport': v += st.n * 5; break
+      case 'deckToSupport': case 'handToSupport': v += st.n * 5; break
+      case 'recover': v += st.n * 5; break
+      case 'revive': v += 8; break
+      case 'freeze': v += 6; break
+      case 'toBreak': v += st.t === 'that' ? 14 : -20; break
+      case 'toDeckTop': v -= 10; break
+      case 'supportOut': v -= st.to === 'hand' ? 4 : 9; break
+      case 'oppRandomDiscard': case 'oppMill': v += st.n * 3; break
       case 'if': if (m.holds(st.c, { p, self: -1, sel: [] })) { if (st.steps[0]?.k === 'select') none = !m.targets(st.steps[0].sel, { p, self, sel: [] }).length; else v += worth(m, p, st.steps, spend, self) } else if (st.steps[0]?.k === 'select') none = true; break
       case 'opt': v += Math.max(0, worth(m, p, st.steps, spend, self) - price(st.costs)); break
       default: break
@@ -62,7 +69,22 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
 /** What paying a cost gives up. Energy is cheap (it comes back next turn); cards and HP are not. */
 function price(costs: Cost[]): number {
   let v = 0
-  for (const c of costs) v += c.k === 'energy' ? c.c.length * 1.5 : c.k === 'discard' ? c.n * 4 : c.k === 'trashSupport' ? c.n * 12 : c.k === 'bounceSupport' ? c.n * 9 : c.k === 'hpTop' ? c.n * 7 : c.k === 'restThis' ? 6 : c.k === 'handToBreak' ? 14 : c.k === 'trashThis' ? 15 : c.n * 2
+  for (const c of costs) {
+    switch (c.k) {
+      case 'energy': v += c.c.length * 1.5; break
+      case 'discard': v += c.n * 4; break
+      case 'trashSupport': v += c.n * 12; break
+      case 'bounceSupport': v += c.n * 9; break
+      case 'hpTop': case 'hpTopAny': v += c.n * 7; break
+      case 'restThis': v += 6; break
+      case 'handToBreak': v += 14; break
+      case 'mill': v += c.n * 2; break
+      case 'discardAll': v += 14; break
+      case 'ownCookie': v += c.to === 'hand' ? 8 : c.to === 'trash' ? 12 : 20; break
+      case 'faintThis': case 'thisToBreak': v += 22; break
+      default: v += 14
+    }
+  }
   return v
 }
 const energy = (costs: Cost[]) => costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 0), 0)
