@@ -31,7 +31,7 @@
   <body>
     <header class="nav">
       <a class="mark" href="/" data-noi18n>TCGsimu</a>
-      <nav><a id="nav-decks" href="/cookierun">Decks</a><a id="nav-learn" href="/how-to-play">Learn</a></nav>
+      <nav><a id="nav-learn" href="/how-to-play">Learn</a></nav>
       <span class="right"><span data-i18n-picker></span><span data-account></span></span>
     </header>
     <div class="shelf" id="shelf" role="tablist" aria-label="Choose a game">
@@ -50,18 +50,18 @@
       <div class="cards" id="cards" aria-hidden="true"></div>
     </main>
     <footer class="foot">
-      <p>HORO-BEAT card images and text © Shogakukan / TOMY. Haikyu!! card images and text © H. Furudate / Shueisha, "Haikyu!!" Project, MBS © TOMY. CookieRun: Braverse card images and text © Devsisters Corp.</p>
+      <p id="rights"></p>
     </footer>
     <script type="module" src="/src/account-mount.tsx"></script>
     <script>
       const CR = (id) => 'https://cookierunbraverse.com/data/en_storage/' + id + '.webp'
       const GAMES = {
-        cr: { name: 'CookieRun: Braverse', logo: '/logos/cookierun.webp', theme: 'cr', n: '2,287 cards', cards: ['CQo4UaGjVxvPh9wuJFjicw', 'P4p94quT_vgDozYLtL3WhQ', 'mL8M1J_t1h1AdgzdO-rVKg'].map(CR),
-          play: null, build: '/cookierun', learn: null, head: 'Build your deck now.', line: 'Cookies battle with HP cards and FLIP effects. The deck builder is open, and the simulator is being built.' },
-        hb: { name: 'HORO-BEAT', logo: '/logos/horobeat.svg', inv: true, theme: 'hb', n: '195 cards', cards: ['hb01-031-dr', 'hb01-033-sec', 'hb01-002-dr'].map((x) => '/cards/horobeat/en/' + x + '.webp'),
-          play: '/play', build: '/horobeat', learn: '/how-to-play', head: 'Play it right now.', line: 'A supernatural battle game by Takara Tomy. Fight across five lines with your Horobeat.' },
-        hq: { name: 'Haikyu!! VOBACA!! BREAK', logo: '/logos/haikyu.svg', theme: 'hq', n: '707 cards', cards: ['hv-p01-017-secret', 'hv-p01-001-secret', 'hv-p01-005-secret'].map((x) => '/cards/haikyu/en/' + x + '.webp'),
-          play: '/haikyu/play', build: '/haikyu', learn: '/haikyu/rules', head: 'Play it right now.', line: 'Volleyball as a card game. Serve, receive, set and attack to take the set.' },
+        cr: { name: 'CookieRun: Braverse', logo: '/logos/cookierun.webp', theme: 'cr', cards: ['CQo4UaGjVxvPh9wuJFjicw', 'P4p94quT_vgDozYLtL3WhQ', 'mL8M1J_t1h1AdgzdO-rVKg'].map(CR),
+          rights: 'CookieRun: Braverse card images and text © Devsisters Corp.', play: null, build: '/cookierun', learn: null, head: 'Build your deck now.', line: 'Cookies battle with HP cards and FLIP effects. The deck builder is open, and the simulator is being built.' },
+        hb: { name: 'HORO-BEAT', logo: '/logos/horobeat.svg', inv: true, theme: 'hb', cards: ['hb01-031-dr', 'hb01-033-sec', 'hb01-002-dr'].map((x) => '/cards/horobeat/en/' + x + '.webp'),
+          rights: 'HORO-BEAT card images and text © Shogakukan / TOMY.', play: '/play', build: '/horobeat', learn: '/how-to-play', head: 'Play it right now.', line: 'A supernatural battle game by Takara Tomy. Fight across five lines with your Horobeat.' },
+        hq: { name: 'Haikyu!! VOBACA!! BREAK', logo: '/logos/haikyu.svg', theme: 'hq', cards: ['hv-p01-017-secret', 'hv-p01-001-secret', 'hv-p01-005-secret'].map((x) => '/cards/haikyu/en/' + x + '.webp'),
+          rights: 'Haikyu!! card images and text © H. Furudate / Shueisha, "Haikyu!!" Project, MBS © TOMY.', play: '/haikyu/play', build: '/haikyu', learn: '/haikyu/rules', head: 'Play it right now.', line: 'Volleyball as a card game. Serve, receive, set and attack to take the set.' },
       }
       const $ = (id) => document.getElementById(id)
       const tr = (s) => (window.TDi18n ? window.TDi18n.t(s) : s)
@@ -69,12 +69,12 @@
         const g = GAMES[k]
         document.documentElement.dataset.theme = g.theme
         $('logo').src = g.logo; $('logo').className = 'logo' + (g.inv ? ' inv' : ''); $('logo').alt = g.name
-        $('h').textContent = g.head; $('line').textContent = g.line
+        $('rights').textContent = g.rights; $('h').textContent = g.head; $('line').textContent = g.line
         $('play').textContent = g.play ? 'Play' : 'Simulator coming'; $('play').href = g.play || g.build; $('play').className = 'pill ' + (g.play ? 'main' : 'off')
         $('build').href = g.build; $('build').className = 'pill' + (g.play ? '' : ' main')
-        $('small').innerHTML = '<span>' + g.n + '</span>' + (g.learn ? '<a href="' + g.learn + '">How to play</a>' : '') + '<a href="' + g.build + '">Public decks</a>'
+        $('small').innerHTML = g.learn ? '<a href="' + g.learn + '">How to play</a>' : ''
         $('cards').innerHTML = g.cards.map((c) => '<img src="' + c + '" alt="" width="300" height="419">').join('')
-        $('nav-decks').href = g.build; $('nav-learn').href = g.learn || '#'; $('nav-learn').style.display = g.learn ? '' : 'none'
+        $('nav-learn').href = g.learn || '#'; $('nav-learn').style.display = g.learn ? '' : 'none'
         for (const b of $('shelf').children) { const on = b.dataset.g === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on) }
         if (keep) try { localStorage.setItem('td.home', k) } catch (e) { /* private window */ }
       }

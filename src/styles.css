@@ -449,3 +449,13 @@ select, .toolbar input, .namebox input { border-radius: 12px; padding: 9px 12px;
   .app:not(.in-match) > .top { height: auto; flex-wrap: wrap; justify-content: flex-start; padding: 6px 12px; row-gap: 6px; }
   .seg-label { display: none; }
 }
+
+/* The deck search keeps a usable width beside the color buttons, and pale colors keep an edge on white */
+.pubview .toolbar { flex-wrap: wrap; }
+.pubview .toolbar input { flex: 1 1 260px; }
+.pubview .pcolors { flex-wrap: wrap; }
+.chip i, .dot { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.28); }
+
+/* Page buttons stay on one line */
+.pager .gap { align-self: center; padding: 0 2px; color: var(--ink-2); }
+@media (max-width: 520px) { .pager { gap: 3px; } .pager button { min-width: 30px; padding: 7px 5px; } }

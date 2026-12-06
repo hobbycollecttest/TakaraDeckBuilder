@@ -40,7 +40,7 @@ export type Game = {
   tagHex: Record<string, string>
   tagsOf: (c: Card) => string[]
   tagMin: number // cards of a tag a deck needs before the tag is shown on it
-  pip: (c: Card) => { text: string; color: string }
+  pip: (c: Card) => { text: string; color: string; ink?: string }
   curve: { title: string; labels: string[]; bucket: (c: Card) => number | null }
   extraStats: (entries: Entry[]) => [string, number | string][]
   search: (c: Card) => string

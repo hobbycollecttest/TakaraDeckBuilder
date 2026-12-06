@@ -35,6 +35,19 @@ function toggle<T>(set: Set<T> | undefined, value: T) {
 }
 const hue = (color: string) => ({ '--c': color }) as React.CSSProperties
 
+/** Page buttons that fit one line: first, last and the pages around the current one. -1 marks a gap. */
+function pageList(page: number, pages: number): number[] {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i)
+  const from = Math.max(1, Math.min(page - 1, pages - 5))
+  const to = Math.min(pages - 2, Math.max(page + 1, 4))
+  const out = [0]
+  if (from > 1) out.push(-1)
+  for (let i = from; i <= to; i++) out.push(i)
+  if (to < pages - 2) out.push(-1)
+  out.push(pages - 1)
+  return out
+}
+
 export default function App({ game }: { game: Game }) {
   const CARDS = game.cards
   const BY_ID = useMemo(() => new Map(CARDS.map((c) => [c.id, c])), [CARDS])
@@ -564,7 +577,9 @@ export default function App({ game }: { game: Game }) {
           {pages > 1 ? (
             <nav className="pager" aria-label="Pages">
               <button onClick={() => goPage(page - 1)} disabled={page === 0}>Previous</button>
-              {Array.from({ length: pages }, (_, i) => (
+              {pageList(page, pages).map((i, k) => i < 0 ? (
+                <span key={`gap${k}`} className="gap" aria-hidden="true">…</span>
+              ) : (
                 <button key={i} className={i === page ? 'on' : ''} onClick={() => goPage(i)} aria-current={i === page ? 'page' : undefined}>{i + 1}</button>
               ))}
               <button onClick={() => goPage(page + 1)} disabled={page >= pages - 1}>Next</button>
@@ -585,7 +600,7 @@ export default function App({ game }: { game: Game }) {
             <>
               <div className="toolbar">
                 <input type="search" placeholder="Search deck name, player or a card in the deck" value={pq} onChange={(e) => setPq(e.target.value)} />
-                {game.tags.length > 4 ? (
+                {game.tags.length > 8 ? (
                   <select className="ptag" aria-label="School" value={[...pColors][0] || ''} onChange={(e) => setPColors(new Set(e.target.value ? [e.target.value] : []))}>
                     <option value="">Any school</option>
                     {game.tags.map((c) => <option key={c}>{c}</option>)}
@@ -610,10 +625,11 @@ export default function App({ game }: { game: Game }) {
                   </select>
                 </label>
               </div>
-              <div className="count">
-                {publicShown.length} of {publicDecks.length - publicDecks.filter((d) => cloud.some((c) => c.id === d.id && !c.isPublic)).length} public decks
-                {pq || pColors.size ? <button className="link" onClick={() => { setPq(''); setPColors(new Set()) }}>Clear filters</button> : null}
-              </div>
+              {pq || pColors.size ? (
+                <div className="count">
+                  <button className="link" onClick={() => { setPq(''); setPColors(new Set()) }}>Clear filters</button>
+                </div>
+              ) : null}
               {publicShown.length === 0 ? <p className="empty">No public decks match. Try a different search or remove a filter.</p> : null}
               <ul className="pubs">
                 {publicShown.map(({ d, cards, key: dk, colors: colorsIn }) => {
