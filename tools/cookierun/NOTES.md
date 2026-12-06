@@ -124,3 +124,6 @@ Still missing compared with CookieRift (ordered by how much it hurts):
 - Per step: attack arrow + attacker leans in, damaged Cookie shakes with a floating -N, heal +N, turn flag, banner for item/effect/trap/flip/block/stage. Keyframes use `translate`/`scale` so they do not fight the rested rotation.
 - sfx.ts: all sounds synthesized with WebAudio, no files.
 - Also: Trap step panel, why a card cannot act, HP n/max and ATK badge, Undo (replays to the previous own decision), table menu (animations, sound, pop ups, auto-pay, preview size, full screen, new game, concede), clickable card names in the log, starting Cookies face down.
+
+## 2026-12-06 14:00: round 4
+Engine: `beat()` pushes a muted event (shown, not logged): `draw1` per card drawn, `hp` per HP card lost. "Draw 0" label. Table: the attacker flies at the target (WAAPI id 'strike', uses `translate` so it composes with the rested rotation) instead of an arrow; -1 floats per HP card; ATK badge under the Cookie; break area one column; tracker top left, CPU hand top centre; small pop ups (FLIP, yes/no, payment) open at the right side like the Trap step, the mat steps left and the hover preview moves to the left. Sound samples page sent to Jeff (set A current, set B fuller); waiting for his pick.

@@ -285,3 +285,47 @@
   .crt .floaty { font-size: 34px; }
 }
 @media (prefers-reduced-motion: reduce) { .crt .cd, .crt .floaty, .crt .turnflag, .crt .fxcard { animation-duration: 0.01s !important; } }
+
+/* ---------- round 4: one column break area, tracker on the left, pop ups at the side ---------- */
+.crt .zbrk { width: calc(var(--cw) * 0.95); padding-left: 4px; padding-right: 4px; }
+.crt .fan { grid-template-columns: auto; justify-items: center; }
+.crt .fan .cd, .crt .fan .cd:nth-child(-n + 2) { margin-top: calc(-1 * (var(--cw) * 0.868 - min(var(--cw) * 0.5, var(--cw) * 1.75 / max(1, var(--n) - 1)))); }
+.crt .fan .cd:first-child { margin-top: 0; }
+.crt .zsup { min-width: calc(var(--cw) * 5.6); }
+.crt .battle { gap: calc(var(--u) * 0.55); }
+.crt .track { justify-self: start; }
+.crt .vs { justify-self: center; }
+.crt .vs .backs { padding-left: 20px; }
+.crt .vs .cback { width: 30px; margin-left: -20px; }
+.crt .atk { bottom: -10px; z-index: 5; }
+.crt .cd.lunge { animation: none; position: relative; z-index: 60; }
+.crt .pside:has(.lunge) { position: relative; z-index: 6; }
+.crt .veil.aside { background: none; pointer-events: none; place-items: start end; padding: 76px 14px 14px; z-index: 19; }
+.crt .veil.aside .dlg { pointer-events: auto; width: min(350px, 26vw); padding: 18px; animation: crt-slide 0.22s ease-out; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75); }
+.crt .veil.aside .dlg.pay { width: min(470px, 34vw); }
+.crt .veil.aside .dlg h2 { font-size: 19px; }
+.crt .veil.aside .solo { grid-template-columns: 1fr; justify-items: center; gap: 10px; }
+.crt .veil.aside .solo img { width: 62%; }
+.crt .veil.aside .solo > div { justify-items: center; text-align: center; }
+.crt .veil.aside .solo .fx { text-align: left; }
+.crt .veil.aside .btns { gap: 8px; }
+.crt .veil.aside .dbtn { padding: 9px 16px; }
+.crt .veil.aside .payrow { grid-template-columns: auto 1fr auto; gap: 8px; padding: 6px 8px 6px 6px; }
+.crt .veil.aside .payrow .cd { width: 38px; }
+.crt .veil.aside .payrow b { font-size: 12.5px; }
+@keyframes crt-slide { from { opacity: 0; translate: 30px 0; } to { opacity: 1; translate: 0 0; } }
+/* with a pop up on the right, the card preview moves to the left so it is never covered */
+.crt.sided .crt-zoom { right: auto; left: 14px; top: 76px; z-index: 26; width: min(236px, 16vw); }
+.crt.sided .crt-zoom p { display: none; }
+@media (max-width: 900px) {
+  .crt .veil.aside { place-items: end center; padding: 8px; }
+  .crt .veil.aside .dlg, .crt .veil.aside .dlg.pay { width: 100%; }
+  .crt .veil.aside .solo img { width: 30%; }
+  .crt .track { justify-self: start; }
+}
+/* the mat steps left to make room for a pop up at the side */
+.crt .pmat, .crt .myhand { transition: translate 0.25s ease; }
+.crt.sided .pmat, .crt.sided .myhand { translate: -9vw 0; }
+.crt .veil.aside .dlg.pay { width: min(500px, 36vw); }
+.crt .veil.aside .dlg.pay .dbtn { padding: 8px 12px; font-size: 13px; }
+@media (max-width: 900px) { .crt.sided .pmat, .crt.sided .myhand { translate: 0 0; } }

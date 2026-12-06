@@ -17,13 +17,13 @@ const PHASES = ['Active', 'Draw', 'Support', 'Main', 'End']
 const COLOR: Record<string, string> = { R: 'Red', Y: 'Yellow', G: 'Green', B: 'Blue', P: 'Purple', K: 'Black', N: 'Any color' }
 const TITLE: Record<string, string> = { mulligan: 'Keep this hand?', flip: 'FLIP revealed!', trap: 'Trap step', order: 'Choose the order', look: 'Look at these cards', take: 'Choose cards', discard: 'Choose cards', target: 'Choose a target', refresh: 'Refresh', draw: 'Draw cards' }
 // How long each step of the playback stays on screen, and the sound it makes.
-const HOLD: Record<string, number> = { turn: 1100, draw: 480, attack: 750, damage: 700, heal: 600, play: 650, support: 600, stage: 650, item: 1300, effect: 1300, trap: 1400, flip: 1300, block: 1200, faint: 800, victory: 500, note: 280 }
-const SOUND: Record<string, string> = { turn: 'turn', draw: 'draw', attack: 'attack', damage: 'hit', heal: 'heal', play: 'place', support: 'place', stage: 'place', item: 'effect', effect: 'effect', trap: 'trap', flip: 'flip', block: 'block', faint: 'faint', discard: 'discard', trashed: 'discard', equip: 'place', reveal: 'flip', recover: 'draw' }
+const HOLD: Record<string, number> = { turn: 1100, draw: 160, draw1: 190, hp: 520, attack: 720, damage: 300, heal: 600, play: 650, support: 600, stage: 650, item: 1300, effect: 1300, trap: 1400, flip: 1300, block: 1200, faint: 800, victory: 500, note: 280 }
+const SOUND: Record<string, string> = { turn: 'turn', draw1: 'draw', attack: 'attack', hp: 'hit', heal: 'heal', play: 'place', support: 'place', stage: 'place', item: 'effect', effect: 'effect', trap: 'trap', flip: 'flip', block: 'block', faint: 'faint', discard: 'discard', trashed: 'discard', equip: 'place', reveal: 'flip', recover: 'draw' }
 const BANNER: Record<string, string> = { item: 'Item played', effect: 'Effect triggered', trap: 'Trap!', flip: 'FLIP!', block: 'Blocked!', stage: 'Stage placed' }
 type Item = { label: ReactNode; run?: () => void }
 type Menu = { x: number; y: number; title: string; cardId: string; items: Item[] }
 type Aim = { uid: number; picks: { target: number; i: number }[] }
-type Marks = { arrow?: { x1: number; y1: number; x2: number; y2: number }; float?: { x: number; y: number; text: string; good: boolean; k: number } }
+type Marks = { float?: { x: number; y: number; text: string; good: boolean; k: number } }
 
 /** Card text with the energy letters drawn as colored dots. */
 function Rich({ text }: { text: string }) {
@@ -250,7 +250,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const endIdx = loose.find(({ o }) => o.t === 'end')
 
   // What the step on screen does to one card: the attacker leans in, a damaged Cookie shakes, a healed one glows.
-  const fxOf = (uid: number) => (!frame || frame.uid !== uid ? '' : frame.t === 'attack' ? 'lunge' : frame.t === 'damage' ? 'struck' : frame.t === 'heal' ? 'mended' : frame.t === 'block' ? 'guard' : ['play', 'support', 'stage'].includes(frame.t) ? 'landed' : '')
+  const fxOf = (uid: number) => (!frame || frame.uid !== uid ? '' : frame.t === 'attack' ? 'lunge' : frame.t === 'damage' || frame.t === 'hp' ? 'struck' : frame.t === 'heal' ? 'mended' : frame.t === 'block' ? 'guard' : ['play', 'support', 'stage'].includes(frame.t) ? 'landed' : '')
   const face = (uid: number, cls = '', eager = false) => (
     <img key={uid} data-uid={uid} className={`cd ${cls} ${hot(uid) ? 'hot' : ''} ${drag?.uid === uid ? 'lifted' : ''} ${fxOf(uid)}`} src={pic(id(uid))} alt={name(uid)} draggable={false} loading={eager ? 'eager' : 'lazy'} onPointerDown={(e) => grab(uid, e)} onClick={(e) => { e.stopPropagation(); click(uid, e) }} onMouseEnter={() => setZoom(id(uid))} onMouseLeave={() => setZoom(null)} />
   )
@@ -261,11 +261,11 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     const hidden = !!c && v.s.turn === 0 && p !== me
     const atk = c ? v.s.mods.filter((k) => k.k === 'atk' && k.on === c.uid).reduce((n, k) => n + k.n, 0) : 0
     const max = c ? Math.max(DEFS.get(id(c.uid))?.hp || 0, c.hp.length) : 0
-    const hp = <div className="zn hpz"><label>HP</label>{c ? <><div className="hpp">{c.hp.slice(0, 8).map((h, i) => (h.up ? <img key={h.uid} data-uid={h.uid} className="cd tiny" src={pic(id(h.uid))} alt="" style={{ top: i * 4 }} /> : <i key={h.uid} data-uid={h.uid} className="cback" style={{ top: i * 4 }} />))}</div><div className="heart" data-hp={c.uid}>{c.hp.length}<small>/{max}</small></div>{atk ? <div className="atk">ATK {atk > 0 ? '+' : ''}{atk}</div> : null}</> : null}</div>
+    const hp = <div className="zn hpz"><label>HP</label>{c ? <><div className="hpp">{c.hp.slice(0, 8).map((h, i) => (h.up ? <img key={h.uid} data-uid={h.uid} className="cd tiny" src={pic(id(h.uid))} alt="" style={{ top: i * 4 }} /> : <i key={h.uid} data-uid={h.uid} className="cback" style={{ top: i * 4 }} />))}</div><div className="heart" data-hp={c.uid}>{c.hp.length}<small>/{max}</small></div></> : null}</div>
     const fighting = !!c && !!clash && (clash.att === c.uid || clash.target === c.uid)
     const card = (
       <div className={`zn cz ${c?.rested ? 'rested' : ''} ${fighting ? 'fighting' : ''} ${c && drag && optsFor(drag.uid).some((k) => k.o.t === 'attack' && k.o.target === c.uid) ? 'lit' : ''}`} data-drop={c ? `c:${c.uid}` : undefined}>
-        {c ? <>{hidden ? <i className="cback" data-uid={c.uid} /> : face(c.uid)}{c.rested ? <em>Rested</em> : v.s.turn === 0 && p === me ? <em>Face down</em> : null}{c.equip ? <button className="eq" onClick={() => setRead(id(c.equip!.uid))}>{name(c.equip.uid)}</button> : null}</> : null}
+        {c ? <>{hidden ? <i className="cback" data-uid={c.uid} /> : face(c.uid)}{c.rested ? <em>Rested</em> : v.s.turn === 0 && p === me ? <em>Face down</em> : null}{c.equip ? <button className="eq" onClick={() => setRead(id(c.equip!.uid))}>{name(c.equip.uid)}</button> : null}{atk ? <div className="atk">ATK {atk > 0 ? '+' : ''}{atk}</div> : null}</> : null}
       </div>
     )
     return <div className="cookie" key={key}>{flip ? <>{card}{hp}</> : <>{hp}{card}</>}</div>
@@ -282,7 +282,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
       <section className={`pside ${p === me ? 'mine' : 'opp'} ${p === me && drag && optsFor(drag.uid).some((k) => k.o.t !== 'attack') ? 'droppable' : ''}`} data-drop={p === me ? 'mine' : undefined}>
         <button className="zn zbrk" style={{ gridArea: 'brk' }} onClick={openBrk} title="See the cards in the break area">
           <label>Break area</label>
-          <div className="fan">{S.brk.slice(-12).map((u) => <img key={u} data-uid={u} className="cd small" src={pic(id(u))} alt={name(u)} loading="lazy" onMouseEnter={() => setZoom(id(u))} onMouseLeave={() => setZoom(null)} />)}</div>
+          <div className="fan" style={{ ['--n' as string]: Math.max(1, Math.min(12, S.brk.length)) }}>{S.brk.slice(-12).map((u) => <img key={u} data-uid={u} className="cd small" src={pic(id(u))} alt={name(u)} loading="lazy" onMouseEnter={() => setZoom(id(u))} onMouseLeave={() => setZoom(null)} />)}</div>
           {count('Break', <span className={lv >= 7 ? 'danger' : ''}>{lv}/10</span>)}
         </button>
         <div className={`battle ${lit('battle')}`} style={{ gridArea: 'battle' }}>
@@ -319,7 +319,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     el.querySelectorAll<HTMLElement>('[data-uid]').forEach((c) => {
       const k = c.dataset.uid!
       // A card still in flight keeps the place it is flying to.
-      if (c.getAnimations().some((a) => a.id === 'move')) { now.set(k, rects.current.get(k) ?? c.getBoundingClientRect()); return }
+      if (c.getAnimations().some((a) => a.id === 'move' || a.id === 'strike')) { now.set(k, rects.current.get(k) ?? c.getBoundingClientRect()); return }
       const r = c.getBoundingClientRect()
       now.set(k, r)
       if (!on || c.classList.contains('lifted')) return
@@ -346,8 +346,16 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     if (!el || !frame) { setMarks({}); return }
     const mid = (uid: number, sel = `[data-uid="${uid}"]`) => { const r = el.querySelector(sel)?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null }
     const next: Marks = {}
-    if (clash) { const a = mid(clash.att), b = mid(clash.target); if (a && b) next.arrow = { x1: a.x, y1: a.y, x2: b.x, y2: b.y } }
-    if ((frame.t === 'damage' || frame.t === 'heal') && frame.uid != null && frame.n) { const at = mid(frame.uid, `[data-hp="${frame.uid}"]`) ?? mid(frame.uid); if (at) next.float = { ...at, text: `${frame.t === 'heal' ? '+' : '-'}${frame.n}`, good: frame.t === 'heal', k: m.log.length - queue.current.length } }
+    // The attacker flies at its target and back.
+    if (frame.t === 'attack' && frame.uid != null && frame.target != null && prefs.anim !== 'off') {
+      const a = el.querySelector<HTMLElement>(`[data-uid="${frame.uid}"]`), from = mid(frame.uid), to = mid(frame.target)
+      if (a && from && to) {
+        const dx = (to.x - from.x) * 0.82, dy = (to.y - from.y) * 0.82
+        const fly = a.animate([{ translate: '0 0', scale: '1' }, { translate: `${dx * -0.08}px ${dy * -0.08}px`, scale: '1.06', offset: 0.18 }, { translate: `${dx}px ${dy}px`, scale: '1.18', offset: 0.5 }, { translate: `${dx * 0.9}px ${dy * 0.9}px`, scale: '1.12', offset: 0.6 }, { translate: '0 0', scale: '1' }], { duration: prefs.anim === 'fast' ? 340 : 660, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' })
+        fly.id = 'strike'
+      }
+    }
+    if ((frame.t === 'hp' || frame.t === 'heal') && frame.uid != null && frame.n) { const at = mid(frame.uid, `[data-hp="${frame.uid}"]`) ?? mid(frame.uid); if (at) next.float = { ...at, text: `${frame.t === 'heal' ? '+' : '-'}${frame.n}`, good: frame.t === 'heal', k: m.events.length + queue.current.length * 1000 + Date.now() } }
     setMarks(next)
   }, [frame, clash]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -365,7 +373,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     return { map, re: list.length ? new RegExp(`(${list.join('|')})`, 'g') : null }
   }, [m])
   const logLine = (text: string) => (names.re ? text.split(names.re).map((part, i) => { const cid = names.map.get(part); return cid ? <button key={i} className="cn" onClick={() => setRead(cid)} onMouseEnter={() => setZoom(cid)} onMouseLeave={() => setZoom(null)}>{part}</button> : <Rich key={i} text={part} /> }) : <Rich text={text} />)
-  const logTo = m.log.length - (busy ? queue.current.length : 0)
+  const logTo = m.log.length - (busy ? queue.current.filter((e) => !e.mute).length : 0)
 
   // The card shown large beside a dialog: the one under the pointer, or the first one in it.
   const preview = (cardId: string | null) => (cardId ? (
@@ -394,7 +402,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     const big = look ?? (one != null ? id(one) : null)
     const tiles = single ? [] : cardOpts
     return (
-      <div className="veil">
+      <div className={`veil ${single || !big ? 'aside' : ''}`}>
         <div className={`dlg ${mine.kind === 'mulligan' ? 'six' : single ? 'one' : big ? 'wide' : ''}`}>
           <h2>{TITLE[mine.kind] || 'Your decision'}</h2>
           <p><Rich text={mine.text} /></p>
@@ -433,7 +441,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     const parts = [...new Set(cost)].map((l) => ({ l, n: [...cost].filter((k) => k === l).length }))
     const toggle = (u: number) => setPaid(paid.includes(u) ? paid.filter((k) => k !== u) : paid.length < need ? [...paid, u] : paid)
     return (
-      <div className="veil">
+      <div className="veil aside">
         <div className="dlg pay">
           <h2>Choose supports to rest</h2>
           <p>Select {need} active support card{need === 1 ? '' : 's'} to pay for {doing.current || (mine.show?.length ? name(mine.show[0]) : 'this')}.</p>
@@ -489,14 +497,14 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const seg = <T extends string>(val: T, list: [T, string][], set: (x: T) => void) => <span className="pseg">{list.map(([k, l]) => <button key={k} className={k === val ? 'on' : ''} onClick={() => set(k)}>{l}</button>)}</span>
 
   return (
-    <main ref={root} className={`crt ${drag ? 'dragging' : ''} ${busy ? 'busy' : ''} ${prefs.preview === 'large' ? 'bigzoom' : ''} ${aim || (onBoard && !isMain && !isTrap && mine?.kind !== 'support') ? 'picking' : ''}`}>
+    <main ref={root} className={`crt ${!peek && !over && (isTrap || isPay || (inDialog && mine?.kind !== 'mulligan' && (cardOpts.length === 1 || (cardOpts.length === 0 && !mine?.show?.length)))) ? 'sided' : ''} ${drag ? 'dragging' : ''} ${busy ? 'busy' : ''} ${prefs.preview === 'large' ? 'bigzoom' : ''} ${aim || (onBoard && !isMain && !isTrap && mine?.kind !== 'support') ? 'picking' : ''}`}>
       <header className="crt-top">
-        <div className="vs"><span>CPU's hand</span><div className="backs">{v.P(1).hand.slice(0, 10).map((u) => <i key={u} className="cback" />)}</div><b>{v.P(1).hand.length}</b></div>
         <div className="track">
           <div className="turn"><small>{v.s.turn ? `Turn ${v.s.turn}` : 'Setting up'}</small><b>{over ? 'Match over' : v.s.active === me ? 'Your turn' : "CPU's turn"}</b><em className={mine ? 'go' : ''}>{status}</em></div>
           <ol>{PHASES.map((p, i) => <li key={p} className={i === phase ? 'on' : ''}>{p}</li>)}</ol>
           {busy ? <button className="tbtn" onClick={skip}>Skip</button> : null}
         </div>
+        <div className="vs"><span>CPU's hand</span><div className="backs">{v.P(1).hand.slice(0, 10).map((u) => <i key={u} className="cback" />)}</div><b>{v.P(1).hand.length}</b></div>
         <div className="tools">
           <button className="tbtn" disabled={!mine || m.answers.length === 0} onClick={undo} title="Go back to your previous decision">Undo</button>
           <button className="tbtn" onClick={() => setPanel(!panel)}>Menu</button>
@@ -525,12 +533,6 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
         </div>
       </div>
 
-      {marks.arrow ? (
-        <svg className="arrow" aria-hidden="true">
-          <defs><marker id="crt-tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" /></marker></defs>
-          <line x1={marks.arrow.x1} y1={marks.arrow.y1} x2={marks.arrow.x2} y2={marks.arrow.y2} markerEnd="url(#crt-tip)" />
-        </svg>
-      ) : null}
       {marks.float ? <div key={marks.float.k} className={`floaty ${marks.float.good ? 'good' : ''}`} style={{ left: marks.float.x, top: marks.float.y }}>{marks.float.text}</div> : null}
       {frame?.t === 'turn' ? <div key={`t${v.s.turn}`} className={`turnflag ${frame.p === me ? 'me' : ''}`}><small>Turn {v.s.turn}</small>{frame.p === me ? 'Your turn' : "CPU's turn"}</div> : null}
       {banner ? (
@@ -544,7 +546,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
         {logOpen ? <ol ref={logRef}>{m.log.slice(Math.max(0, logTo - 80), logTo).map((l, i) => <li key={i} className={/^Turn \d+/.test(l.text) ? 'turn' : / attacks | damage/.test(l.text) ? 'hit' : / plays | places | awakens /.test(l.text) ? 'put' : ''}>{logLine(l.text)}</li>)}</ol> : null}
         <button className="tbtn" onClick={() => setLogOpen(!logOpen)}>{logOpen ? 'Hide game log' : 'Game log'}</button>
       </aside>
-      {isTrap && !peek ? trapPanel() : <aside className="crt-zoom">{zoom ? <><img src={pic(zoom)} alt="" /><p><Rich text={DEFS.get(zoom)?.text || ''} /></p></> : null}</aside>}
+      {isTrap && !peek ? trapPanel() : null}
+      <aside className="crt-zoom">{zoom ? <><img src={pic(zoom)} alt="" /><p><Rich text={DEFS.get(zoom)?.text || ''} /></p></> : null}</aside>
 
       {isMain && !aim ? (
         <div className="crt-end">
