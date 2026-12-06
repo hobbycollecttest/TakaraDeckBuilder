@@ -650,5 +650,31 @@ eff('hand Cookies to the break area, then play one from there', 'Select [R] card
   run(m2, "Place 1 Cookie from your opponent's break area into the trash. Then, select up to 1 Cookie in your opponent's battle area that is 1 LV. higher than that Cookie. Place the selected Cookie in your opponent's break area.")
   check(m2.breakLv(1) === 0 && m2.cookies(1).length === 1, 'no Cookie exactly 1 level higher: only the break area card moves')
 }
+{
+  // Golden Cheese Cookie (BS3-025): from the break area, once per game for each card, with 1 HP. Not into an empty battle area (official FAQ).
+  const GC = id('BS3-025')
+  const m = new Match({ seed: 15, decks: [deck([G, GC, GC, GC, GC, GC]), plain()], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.label.includes('GingerBrave')); m.answer(0)
+  const P = m.P(0)
+  const gcs = P.hand.filter((u) => m.def(u).no === 'BS3-025')
+  const gc = gcs[0]
+  P.hand.splice(P.hand.indexOf(gc), 1); P.brk.push(gc)
+  for (const u of gcs.slice(1, 3)) { P.hand.splice(P.hand.indexOf(u), 1); P.support.push({ uid: u, rested: false }) }
+  while (m.req!.kind !== 'main') m.answer(m.req!.opts.length - 1)
+  check(m.req!.opts.some((o) => o.t === 'brkPlay'), 'Golden Cheese Cookie can be played from the break area')
+  pick(m, (o) => o.t === 'brkPlay')
+  while (m.req!.kind !== 'main') m.answer(0)
+  const k = m.find(gc)
+  check(!!k && k.c.hp.length === 1 && m.breakLv(0) === 0 && P.support.filter((v) => v.rested).length === 1, 'it comes in with 1 HP and its cost is paid')
+  const f = (m as any).leave(gc); P.brk.push(gc)
+  check(!!f && !m.mainOpts(0).some((o) => o.t === 'brkPlay'), 'the same card cannot do it a second time in the game')
+  const w = compile('Stage', "<[R][Y][G][B][P]> Place in your stage area.\n[Activate] <[R][Y][G][B][P]> <Rest this card.> If your battle area and support area contain 5 different [Ancient] Cookies and 5 different [Soul Jam] cards, you win the game.")
+  check(w.ok && JSON.stringify(w.skills).includes('"win"'), 'Age of Heroes and Kingdoms is read')
+  const h = compile('Extra', "[EXTRA] <Discard 1 card.> You can [Awaken] your [Hollyberry Cookie] with 3 or less HP remaining.\n[On Play] Until the end of your opponent's next turn, this Cookie receives -1 from all damage.\n<[R][R]> Shield of Conviction 2")
+  check(h.ok && h.awaken?.costs?.length === 1 && h.awaken.f.hp?.[1] === 3, 'Hollyberry Cookie (BS10-024) Awaken with its cost and HP limit, read from the card picture')
+  const b = compile('Cookie', "[On Play] If today is your birthday, receive a happy birthday congratulation from your opponent.\n<[R][R]> Happy birthday! 1\nThen, if today is your birthday, during this turn, this Cookie gains +1 attack damage.")
+  check(b.ok, 'Birthday Cake Cookie is read (the simulator cannot know your birthday, so the bonus never applies)')
+}
+eff('level changed for the turn', 'During this turn, the LV. of this Cookie in your battle area becomes 3. If there is a LV.3 Cookie in your battle area, draw 1 card from your deck.', (m) => m.P(0).hand.length === 6)
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)

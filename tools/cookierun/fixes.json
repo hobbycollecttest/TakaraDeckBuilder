@@ -42,5 +42,7 @@
  "BS5-074": "[On Play] <[B]> Draw up to 2 cards from your deck.\n<[B][B][B]> 0Ooo0ooOo! 3\nFLIP: Draw up to 1 card from your deck.",
  "BS2-028": "[Activate] [Once Per Turn] <Discard 1 card.> During this turn, your opponent cannot activate [Blocker].\n<[B][B][B]> Deals 3 damage.",
  "BS6-021": "<[R]> Place in your stage area.\n[Activate] <[R]> <Rest this card.> Select up to 1 of your Cookies that is LV.2 or higher with 3 or less HP remaining. During this turn, that Cookie gains +1 attack damage. Then, if that Cookie's remaining HP is 1, draw up to 1 card from your deck.",
- "P-051": "Magichanical Engineering\n[Activate] [Once Per Turn] <[R]> If your break area is LV.2 or higher, select up to 1 of your opponent's LV.1 Cookies. That Cookie receives 2 damage.\n<[R][R][R][R]> I'll smash you all! 4"
+ "P-051": "Magichanical Engineering\n[Activate] [Once Per Turn] <[R]> If your break area is LV.2 or higher, select up to 1 of your opponent's LV.1 Cookies. That Cookie receives 2 damage.\n<[R][R][R][R]> I'll smash you all! 4",
+ "BS10-024": "Passion Kingdom Protector\n[EXTRA] <Discard 1 card.> You can [Awaken] your [Hollyberry Cookie] with 3 or less HP remaining.\n[On Play] Until the end of your opponent's next turn, this Cookie receives -1 from all damage.\n<[R][R]> Shield of Conviction 2\nThen, <[R][R]> Select up to 1 of your opponent's Cookies. That Cookie receives 2 damage.",
+ "BS10-073": "Victorious Freedom\n[EXTRA] If there are 8 cards or more in your support area, you can [Awaken] your [White Lily Cookie].\n<[G][G][G][G]> Dawn Lily Protection 4\nThen, <return 1 Cookie from your support area to your hand.> Place up to 1 card from the top of your deck in your support area as rested."
 }
