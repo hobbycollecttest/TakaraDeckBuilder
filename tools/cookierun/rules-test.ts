@@ -480,5 +480,27 @@ cst('"set as active" cost with a rested Cookie', '<Set 1 [R] Cookie in your batt
   g = m.exec(bounce, { p: 0, self: tk, sel: [] }); r = g.next(); while (!r.done) r = g.next(0)
   check(m.cookies(1).length === 0, "Timekeeper Cookie's owner can still move the opponent's Cookies")
 }
+{
+  // Chess Piece Strawberry Cookie (BS9-106): discarded by a Shadow Milk Cookie, even as a cost (Jeff's ruling), it draws up to 2.
+  const CP = id('BS9-106'), SM = id('BS9-079')
+  for (const [src, want, what] of [[SM, 2, 'a discard paid as a Shadow Milk Cookie cost sets off the Chess Piece Cookie'], [G, 0, 'a discard for any other Cookie does not']] as const) {
+    const m = new Match({ seed: 12, decks: [deck([G, CP, G, G, G, G, src]), plain()], names: ['A', 'B'], fixed: 0 })
+    pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); m.answer(0); m.answer(0)
+    const P = m.P(0)
+    const cp = P.hand.find((u) => m.def(u).no === 'BS9-106')!
+    const self = m.s.cards.findIndex((c, u) => c === src && u !== cp && u < 60)
+    const hand = P.hand.length
+    const run2 = (g: Generator<Req, unknown, number>) => { let r = g.next(); while (!r.done) r = g.next(r.value.kind === 'discard' ? r.value.opts.findIndex((o) => o.uid === cp) : 0) }
+    run2(m.pay([{ k: 'discard', n: 1, f: {} }], { p: 0, self, sel: [] }))
+    run2((m as any).settle())
+    check(P.hand.length === hand - 1 + want, what)
+  }
+  // Shadow Milk Cookie (BS9-030): a discarded FLIP is used with no Cookie attached, so "the Cookie with this card attached" parts do nothing (Jeff's ruling).
+  const m = board()
+  const flip = compile('FLIP', '<[R]> Deals 1 damage.\nFLIP: The Cookie with this card attached for HP gains +1 HP.')
+  check(flip.ok && !!flip.flip, 'test FLIP reads')
+  const g = m.exec(flip.flip!.steps, { p: 0, self: m.P(0).hand[0], sel: [] }); let r = g.next(); while (!r.done) r = g.next(0)
+  check(hp(m, 0) === 2, 'a FLIP with no Cookie attached heals nobody')
+}
 console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
 process.exit(failed ? 1 : 0)

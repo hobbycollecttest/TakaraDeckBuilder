@@ -40,11 +40,20 @@ for (let g = 0; g < games; g++) {
     if (t === 'extra' || (t === 'play' && m.req.opts[i].label.startsWith('Special'))) stats.kinds.set(t === 'extra' ? 'EXTRA PLAYED' : 'SPECIAL PLAYED', (stats.kinds.get(t === 'extra' ? 'EXTRA PLAYED' : 'SPECIAL PLAYED') || 0) + 1)
     m.answer(i)
     steps++
-    // Card count must never change: 60 each.
-    for (const p of [0, 1] as Side[]) {
-      const P = m.P(p)
-      const n = -(m.setup.extras?.[p].length ?? 0) + P.extra.length + P.deck.length + P.hand.length + P.trash.length + P.brk.length + P.support.length + (P.stage ? 1 : 0) + P.battle.reduce((s, c) => s + (c ? 1 + c.hp.length + (c.under?.length ?? 0) : 0), 0) + [0, 1].reduce((s, q) => s + m.cookies(q as Side).filter((c) => c.equip?.owner === p).length, 0)
-      if (n !== 60 && m.req?.kind === 'main') throw new Error(`game ${g}: player ${p} has ${n} cards after "${m.log[m.log.length - 1]?.text}"`)
+    // Every card is in exactly one place, and private zones only hold their owner's cards (9-5-1). Checked between actions.
+    if (m.req?.kind === 'main') {
+      const seen = new Map<number, number>()
+      const put = (u: number) => seen.set(u, (seen.get(u) || 0) + 1)
+      for (const p of [0, 1] as Side[]) {
+        const P = m.P(p)
+        for (const u of [...P.extra, ...P.deck, ...P.hand, ...P.trash]) { put(u); if (m.own(u) !== p) throw new Error(`game ${g}: card ${u} is in the other player's deck, hand or trash after "${m.log[m.log.length - 1]?.text}"`) }
+        for (const u of P.brk) put(u)
+        for (const v of P.support) put(v.uid)
+        if (P.stage) put(P.stage.uid)
+        for (const c of P.battle) if (c) { put(c.uid); c.hp.forEach((h) => put(h.uid)); c.under?.forEach(put); if (c.equip) put(c.equip.uid) }
+      }
+      const total = m.s.cards.length
+      if (seen.size !== total || [...seen.values()].some((n) => n !== 1)) throw new Error(`game ${g}: ${seen.size} of ${total} cards accounted for after "${m.log[m.log.length - 1]?.text}"`)
     }
   }
   stats.steps += steps

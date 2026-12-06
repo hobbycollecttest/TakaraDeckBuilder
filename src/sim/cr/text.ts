@@ -129,6 +129,7 @@ export type Step =
   | { k: 'hpSteal'; n: number; to: 'this' | 'yours' }
   | { k: 'handSteal'; n: number }
   | { k: 'shownToBreak' }
+  | { k: 'shownFlip' }
   | { k: 'defFx'; t: Tgt; n: number }
   | { k: 'capAtk'; t: Tgt; min: number; to: number }
   | { k: 'noHeal' }
@@ -213,6 +214,8 @@ export type Compiled = {
   onAttacked: Ability[]
   flip: Ability | null
   blocker: Cost[] | null
+  /** "When this Cookie is placed from your hand into your trash by the effect of your [X]". */
+  onDiscardBy?: { name: string; steps: Step[] }
   /** "When this Cookie attacks": before damage. */
   onAttack?: Step[]
   /** "At the end of your opponent's turn". */
@@ -518,6 +521,7 @@ function act(src: string, attack: boolean): Step {
   if ((m = /^Add (\d+) cards? from the top of that Cookie's HP face-up to the bottom of (this|your) Cookie's HP\.$/i.exec(s))) return { k: 'hpSteal', n: N(m[1]), to: m[2].toLowerCase() === 'this' ? 'this' : 'yours' }
   if ((m = /^Add up to (\d+) cards? from your opponent's hand face-up to the bottom of this Cookie's HP\.$/i.exec(s))) return { k: 'handSteal', n: N(m[1]) }
   if (/^Place the revealed Cookie in your break area\.$/i.test(s)) return { k: 'shownToBreak' }
+  if (/^Activate the discarded card's FLIP effect\.$/i.test(s)) return { k: 'shownFlip' }
   if ((m = /^It gains an additional \+(\d+) HP\.$/i.exec(s))) return { k: 'heal', t: 'that', n: N(m[1]) }
   if ((m = /^Play up to (\d+) (.*?) from your break area and set its HP to (\d+)\.$/i.exec(s))) return { k: 'revive', n: N(m[1]), f: { type: 'Cookie', ...cardFilter(m[2]) }, from: 'brk', setHp: N(m[3]) }
   if ((m = /^All (?:of )?your Cookies that have (\d+) or less HP gain \+(\d+) HP\.$/i.exec(s))) return { k: 'heal', t: 'allYou', n: N(m[2]), maxHp: N(m[1]) }
@@ -964,6 +968,7 @@ export function compile(type: string, text: string): Compiled {
         else { if (!cookie) miss(s); c.onFaint.push({ ...made, steps: [{ k: 'if', c: cond(when[1]), steps: made.steps }] }) }
         continue
       }
+      if ((m = /^When this Cookie is placed from your hand into your trash by the effect of your \[([^\]]+)\], (.*)$/.exec(s)) && cookie && !tags.size) { c.onDiscardBy = { name: m[1], steps: steps(m[2][0].toUpperCase() + m[2].slice(1), false) }; continue }
       if ((m = /^When this Cookie attacks, (.*)$/.exec(s)) && cookie && !tags.size) { c.onAttack = steps(m[1][0].toUpperCase() + m[1].slice(1), false); continue }
       if ((m = /^At the end of your opponent's turn, (.*)$/.exec(s)) && cookie && !tags.size) { c.onOppTurnEnd = steps(m[1][0].toUpperCase() + m[1].slice(1), false); continue }
       const react = /^When your opponent attacks this Cookie, (.*)$/.exec(s) || /^When (?:one of )?your opponent's Cookies? attacks, (.*)$/.exec(s)

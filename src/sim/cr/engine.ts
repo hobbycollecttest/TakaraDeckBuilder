@@ -559,7 +559,8 @@ export class Match {
       } else if (c.k === 'discard') {
         const got = yield* this.choose(x.p, 'discard', `Discard ${c.n} card${c.n === 1 ? '' : 's'} to pay.`, P.hand.filter((u) => u !== x.self && this.fits(u, c.f)), c.n, false)
         if (c.more) got.push(...(yield* this.choose(x.p, 'discard', 'Discard more cards if you want to.', P.hand.filter((u) => u !== x.self && !got.includes(u)), P.hand.length, true)))
-        for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); this.toTrash(u, x.p) }
+        for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); this.toTrash(u, x.p); this.thrown(u, x) }
+        x.shown = got
         this.say(`${this.sv(x.p, 'discards')} ${got.map((u) => this.name(u)).join(', ')}.`, { t: 'discard', p: x.p })
       } else if (c.k === 'hpTopToHand') {
         const f = this.find(x.self)!
@@ -760,7 +761,7 @@ export class Match {
         case 'discard': {
           const P = this.P(x.p)
           const got = yield* this.choose(x.p, 'discard', `Discard ${st.n}.`, [...P.hand], st.n, false)
-          for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); this.toTrash(u, x.p) }
+          for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); this.toTrash(u, x.p); this.thrown(u, x) }
           break
         }
         case 'mill': for (let i = 0; i < st.n; i++) this.toTrash(yield* this.takeTop(x.p), x.p); break
@@ -845,6 +846,21 @@ export class Match {
           }
           break
         }
+        case 'shownFlip':
+          // Jeff's ruling: no Cookie has this card as HP, so parts that act on "the Cookie with this card attached" do nothing.
+          for (const u of x.shown || []) {
+            const fl = this.rl(u).flip
+            const fx: Ctx = { p: x.p, self: u, sel: [] }
+            if (!fl || !this.canPay(fl.costs, fx)) continue
+            if (fl.costs.length) {
+              const a = yield { p: x.p, kind: 'optional', text: `${this.name(u)}: pay for its FLIP? ${fl.text.replace(/^FLIP:\s*/, '')}`, opts: [{ t: 'yes', label: 'Pay', uid: u }, { t: 'no', label: 'Skip' }], show: [u] }
+              if (a !== 0) continue
+              yield* this.pay(fl.costs, fx)
+            }
+            this.say(`${this.sv(x.p, 'uses')} the FLIP of ${this.name(u)}.`, { t: 'flip', p: x.p, uid: u })
+            yield* this.exec(fl.steps, fx)
+          }
+          break
         case 'shownToBreak': {
           const P = this.P(x.p)
           for (const u of x.shown || []) if (P.hand.includes(u)) { P.hand.splice(P.hand.indexOf(u), 1); this.toBrk(u, x.p); this.say(`${this.name(u)} is placed in ${this.poss(x.p)} break area (LV.${this.breakLv(x.p)}).`, { t: 'faint', p: x.p, uid: u }) }
@@ -1238,7 +1254,18 @@ export class Match {
    * (turn player first), then each player may play a new Cookie from hand for each one that left.
    * 9-2-1-2: a player with no Cookie in the battle area and none in hand to play loses.
    */
+  /** Cards discarded by a named Cookie's cost or effect, waiting for their own effect (Chess Piece Cookies). Jeff's ruling: a discard paid as a cost counts. */
+  private thrownFx: { p: Side; uid: number }[] = []
+  private thrown(uid: number, x: Ctx) {
+    const d = this.rl(uid).onDiscardBy
+    if (d && this.own(uid) === x.p && this.def(x.self)?.name === d.name) this.thrownFx.push({ p: x.p, uid })
+  }
   private *settle(): Gen {
+    while (this.thrownFx.length) {
+      const t = this.thrownFx.shift()!
+      this.say(`${this.name(t.uid)} was discarded and its effect happens.`, { t: 'flip', p: t.p, uid: t.uid })
+      yield* this.exec(this.rl(t.uid).onDiscardBy!.steps, { p: t.p, self: t.uid, sel: [] })
+    }
     for (let guard = 0; guard < 40; guard++) {
       const order = [this.s.active, other(this.s.active)]
       let next = order.map((p) => this.pendingFaint.find((f) => f.p === p)).find(Boolean)
