@@ -9,7 +9,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 0, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 6, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 0, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5 }
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 0, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 6, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -333,7 +333,7 @@ function score(m: Match, x: Opt, i: number): number {
         // Learned from Jeff's recorded games, for every deck: a second Cookie comes down when it has work to do this turn, not to fill the table.
         // One Cookie on the table is one target; the others are safer in hand, and the place stays free for effects that bring a Cookie in.
         // The free place belongs to the Cookie my Stage can bring out of the support area this turn.
-        if (W.enginePlay && m.cookies(p).length >= 1 && engineReady(m, p, true) && !tucks(m, x.uid!)) return 5
+        if (W.enginePlay && m.cookies(p).length >= 1 && engineReady(m, p, true) && !tucks(m, x.uid!)) return -1
         // In such a deck the Cookies that come down from hand next to another are the ones that move it to the support area (Jeff: Moon Rabbit Cookie 9 of 15 plays from hand).
         if (W.loopHand && m.cookies(p).length >= 1 && playsFromSupport(m, p) && !tucks(m, x.uid!)) return -1
         if (W.solo && m.cookies(p).length >= 1 && !twoDeck(m, p)) {
@@ -570,6 +570,8 @@ export function searchGame(real: Match): SearchGame<Match> {
     // The same goes for a move the habits call a mistake (a Cookie played with nothing to do, an effect that does nothing): thought about, taken only when clearly ahead.
     doubt: (c) => {
       const q = real.req!
+      // Rulebook over thinking: putting a Cookie in a fainted one's place when the habits would leave it empty is doubted the same way.
+      if (q.kind === 'replace' && W.doubtBad) { const none = q.opts.findIndex((o) => o.t === 'none'); return none >= 0 && c !== none && score(real, q.opts[none], none) > score(real, q.opts[c], c) }
       if (q.kind !== 'main') return false
       if (W.noPass > 0 && q.opts[c]?.t === 'end' && q.opts.some((o) => o.t === 'attack')) return true
       if (!W.doubtBad || q.opts[c]?.t === 'end') return false
