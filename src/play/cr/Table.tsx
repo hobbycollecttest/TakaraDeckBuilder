@@ -82,8 +82,9 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
     else if (ev.t === 'block' && ev.uid != null) setClash((c) => (c ? { ...c, target: ev.uid! } : c))
     else if (['turn', 'support', 'play', 'draw', 'item', 'stage'].includes(ev.t)) setClash(null)
     if (prefsRef.current.sound) sfx(ev.t === 'victory' ? (ev.p === me ? 'win' : 'lose') : SOUND[ev.t] || '')
-    const quiet = !prefsRef.current.banners && BANNER[ev.t]
-    timer.current = window.setTimeout(pump, (quiet ? 500 : HOLD[ev.t] ?? 420) * (prefsRef.current.anim === 'fast' ? 0.5 : 1))
+    // A card's effect stays on screen until the player presses Continue.
+    if (prefsRef.current.banners && BANNER[ev.t] && ev.uid != null) return
+    timer.current = window.setTimeout(pump, (BANNER[ev.t] ? 500 : HOLD[ev.t] ?? 420) * (prefsRef.current.anim === 'fast' ? 0.5 : 1))
   }
   const skip = () => { queue.current = []; pump() }
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -234,7 +235,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
   const click = (uid: number, e: MouseEvent) => {
     if (dragged.current) return
     setZoom(null)
-    if (busy) { skip(); return }
+    if (busy) { if (!banner) skip(); return }
     if (aim) { const k = aim.picks.find((x) => x.target === uid); if (k) start(k.i); return }
     const os = optsFor(uid)
     if (!os.length) {
@@ -529,7 +530,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
         </div>
       ) : <div className="say" />}
 
-      <div className="stagewrap" onClick={busy ? skip : undefined}>
+      <div className="stagewrap" onClick={busy && !banner ? skip : undefined}>
         <div className="pmat">
           {side(1)}
           <div className="pmid" />
@@ -543,9 +544,9 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave }: { save
       {marks.float ? <div key={marks.float.k} className={`floaty ${marks.float.good ? 'good' : ''}`} style={{ left: marks.float.x, top: marks.float.y }}>{marks.float.text}</div> : null}
       {frame?.t === 'turn' ? <div key={`t${v.s.turn}`} className={`turnflag ${frame.p === me ? 'me' : ''}`}><small>Turn {v.s.turn}</small>{frame.p === me ? 'Your turn' : "CPU's turn"}</div> : null}
       {banner ? (
-        <div key={`b${logTo}`} className={`fxcard ${banner.p === me ? 'me' : 'them'}`} onClick={skip}>
+        <div key={`b${logTo}`} className={`fxcard ${banner.p === me ? 'me' : 'them'}`}>
           <img src={pic(id(banner.uid!))} alt="" />
-          <div><small>{banner.p === me ? 'You' : 'CPU'} · {BANNER[banner.t]}</small><b>{name(banner.uid!)}</b><p><Rich text={DEFS.get(id(banner.uid!))?.text || ''} /></p></div>
+          <div><small>{banner.p === me ? 'You' : 'CPU'} · {BANNER[banner.t]}</small><b>{name(banner.uid!)}</b><p><Rich text={DEFS.get(id(banner.uid!))?.text || ''} /></p><button className="dbtn" autoFocus onClick={pump}>Continue</button></div>
         </div>
       ) : null}
 
