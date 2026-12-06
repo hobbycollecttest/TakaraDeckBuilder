@@ -18,9 +18,14 @@ const best = (opts: Opt[], score: (o: Opt, i: number) => number) => {
  */
 export const WEIGHTS = {
   mullEarly: 2, mullCost: 3,
-  chargeTo: 6, chargeMax: 9, chargeHand: 3, opensColor: 3,
+  // Shadowing Jeff's recorded wins (2026-12-07, tools/bot-lab/shadow.ts): he charges every round, also past 6 Ena (tuned values were 6 and 9).
+  chargeTo: 12, chargeMax: 12, chargeHand: 3, opensColor: 3,
   keepWaza: 2.4, wazaGlut: 2, twinWaza: 0.3, soonNow: 2, soonNext: 4, soonLate: 2, keepPower: 0.5, twin: 0.5,
+  // Jeff ends the Summon Phase with Ena left once three Horobeats are out. reserve 3 with reserveBodies 3 matched him in 3 more choices of 732
+  // but lost 2.7 points of 6,000 Normal games, so the tuned values stay.
   body: 2, power: 2, downed: 3.5, cover: 0.1, worthIt: 0.55, reserve: 2, reserveBodies: 4,
+  // He passes on a tied line (18 of 22: both Horobeats are damaged and nobody takes damage), and takes a free Waza use an effect offers (9 of 10).
+  tiePass: 1, freeUse: 1,
   // Reading the other side of the board, and what the card itself does (see `read` below).
   openFirst: 0, openSure: 0, beats: 0, loses: 0, flips: 0, dd: 0, etbDraw: 0, winDraw: 0, engineSave: 0, engineGo: 0,
   // How the deck's own make-up bends the numbers above (see `planFor` below).
@@ -604,6 +609,7 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
     const theirs = m.power(o, line)
     const mine = m.power(p, line)
     if (mine > theirs) return pass
+    if (W.tiePass && mine === theirs && m.top(p, line) != null) return pass
     if (level === 'easy' && rnd() < 0.4) return pass
     const plays = powerPlays(m, p, line, opts)
     const need = theirs - mine
@@ -617,6 +623,8 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
     return total > need && chain.length ? chain[0].i : pass
   }
 
+  // A Waza an effect lets me use for free is used.
+  if (W.freeUse && req.kind === 'pick' && /for free\?$/.test(req.text) && opts.some((x) => x.t === 'card')) return best(opts, (x) => (x.t === 'card' ? x.w ?? 0 : -99))
   // Everything else carries a hint from the card that asked: take the best-rated choice.
   return best(opts, (x) => x.w ?? 0)
 }

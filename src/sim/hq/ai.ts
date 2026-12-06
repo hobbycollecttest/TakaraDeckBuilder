@@ -247,11 +247,14 @@ export const WEIGHTS = {
   rcKeeps: 2, rcOver: 0, rcAt: 0.3,
   stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5,
   atW: 3, atEnter: 0,
-  freeKeep: 2,
+  // Jeff keeps no cards back in a free step: he plays them (17 of 25 times in the Attack Phase with 2 cards or fewer). Tuned value was 2.
+  freeKeep: 0,
+  // Learned from Jeff's recorded wins (2026-12-07, tools/bot-lab/shadow.ts). 0 switches a habit off.
+  manyRecv: 1, dearUse: 1, recvEvent: 1,
 }
 export type Weights = typeof WEIGHTS
 /** The first values, kept for the tutorials' suggested moves so the lessons never change. */
-const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3 }
+const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3, manyRecv: 0, dearUse: 0, recvEvent: 0 }
 /** Lets the bot lab give each seat its own numbers when it tests one set against another. */
 export const seatWeights: [Weights | null, Weights | null] = [null, null]
 
@@ -293,6 +296,8 @@ function habit(g: HQ, level: 'easy' | 'normal', rnd: () => number, classic = fal
     const rally = fullRally(g, chars, off)
     // Block when the hand cannot carry a rally, and whenever one blocker is enough: it costs one card
     // where a receive, set and attack cost three.
+    // Shadowing Jeff: a block that needs two or three blockers is not worth those cards; he receives instead (21 of 26 times, even with the receive short).
+    if (W.manyRecv && canBlock && plan.picks.length > W.blockCards) return find('receive')
     if (canBlock && (!rally || plan.picks.length <= W.blockCards)) return find('block')
     if (rally || bestRc >= off) return find('receive')
     if (find('block') >= 0 && plan.sum > bestRc) return find('block')
@@ -339,7 +344,8 @@ function habit(g: HQ, level: 'easy' | 'normal', rnd: () => number, classic = fal
     if (phase === 'block') short = off - g.blockers(p).reduce((a, x) => a + (g.param(x.uid, 'bl') ?? 0), 0)
     const plays = opts.filter((x) => x.t === 'event' || x.t === 'hand')
     if (!plays.length) return find('done')
-    const want = short > 0 || phase === 'attack' || phase === 'draw' || phase === 'serve' || phase === 'set'
+    // Shadowing Jeff: Events are also played in the Receive Phase with the receive already made (49 of 113 times), for the card they draw and what they set up.
+    const want = short > 0 || phase === 'attack' || phase === 'draw' || phase === 'serve' || phase === 'set' || (W.recvEvent > 0 && phase === 'receive' && plays.some((x) => x.t === 'event'))
     if (!want) return find('done')
     if (level === 'easy' && rnd() < 0.4) return find('done')
     // Keep a card or two for the next turn unless the point is at stake right now.
@@ -347,6 +353,9 @@ function habit(g: HQ, level: 'easy' | 'normal', rnd: () => number, classic = fal
     return best(opts, (x) => (x.t === 'event' ? 3 : x.t === 'hand' ? (short > 0 ? 2 : -1) : x.t === 'done' ? 0 : -9))
   }
 
+  // Shadowing Jeff: a skill whose cost is a card from hand (discard, or send one to the Drop Area) is used even with a small hand (39 of 46 times with 1 to 3 cards).
+  // The card hint asks for 4 cards in hand; the tutorials keep that hint.
+  if (req.kind === 'confirm' && W.dearUse && /^Use the skill of /.test(req.text) && opts[0]?.t === 'yes' && opts[0].w === -1) return 0
   if (req.kind === 'name') return 0
   return best(opts, (x) => (x.w ?? 0) + sloppy() * 0.2)
 }
