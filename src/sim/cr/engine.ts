@@ -81,7 +81,7 @@ export type State = {
   winner: Side | null
   reason: string
 }
-export type Ev = { t: string; text: string; p?: Side; uid?: number; target?: number; n?: number; view: State }
+export type Ev = { t: string; text: string; p?: Side; uid?: number; target?: number; n?: number; view: State; /** A step that is only shown, not written in the log. */ mute?: boolean }
 /** `fixed` is for rule tests only: decks keep their order (last card on top) and that player goes first. */
 export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; fixed?: Side; extras?: [string[], string[]]; /** Players who choose for themselves which support cards to rest. */ manualPay?: [boolean, boolean] }
 export type Gen<T = void> = Generator<Req, T, number>
@@ -310,6 +310,11 @@ export class Match {
     if (this.record) this.events.push({ t: 'note', ...fx, text, view: structuredClone(this.s) })
   }
 
+  /** A step worth showing on its own (one card drawn, one HP card lost) that the log does not need a line for. */
+  private beat(text: string, fx: Omit<Ev, 'text' | 'view'>) {
+    if (this.record) this.events.push({ ...fx, text, mute: true, view: structuredClone(this.s) })
+  }
+
   // ---------- moving cards ----------
   private shuffle(a: number[]) {
     for (let i = a.length - 1; i > 0; i--) {
@@ -378,7 +383,7 @@ export class Match {
     return u
   }
   *draw(p: Side, n: number): Gen {
-    for (let i = 0; i < n; i++) this.P(p).hand.push(yield* this.takeTop(p))
+    for (let i = 0; i < n; i++) { this.P(p).hand.push(yield* this.takeTop(p)); this.beat(`${this.sv(p, 'draws')} a card.`, { t: 'draw1', p }) }
     if (n) this.say(`${this.sv(p, 'draws')} ${n} card${n === 1 ? '' : 's'}.`, { t: 'draw', p, n })
   }
   private *addHp(c: Cookie, p: Side, n: number, gain = false): Gen {
@@ -478,6 +483,7 @@ export class Match {
       if (c.hp.length === 1 && this.s.mods.some((m) => m.k === 'floor' && m.on === uid)) { this.say(`${this.name(uid)} cannot go below 1 HP this battle.`, { t: 'mod', uid }); break }
       const h = c.hp.pop()!
       this.toTrash(h.uid, f.p)
+      this.beat(`${this.name(uid)} loses an HP card.`, { t: 'hp', p: f.p, uid, target: h.uid, n: 1 })
       const fl = this.def(h.uid).type === 'FLIP' && !h.up && !this.fight?.ban?.includes('flip') && !this.s.mods.some((m) => m.k === 'noFlip' && m.on === uid) ? this.rl(h.uid).flip : null
       if (fl) yield* this.useFlip(f.p, h.uid, uid, fl)
     }
@@ -884,7 +890,7 @@ export class Match {
           let n = st.byCount ? x.count || 0 : st.perFaint ? st.n * this.s.seen.fainted[other(x.p)] : st.perCookies ? st.n * [0, 1].flatMap((q) => this.cookies(q as Side)).filter((k) => this.fits(k.uid, st.perCookies!, k.hp.length)).length : st.per ? st.n * this.P(x.p).brk.filter((u) => this.fits(u, st.per!)).length : st.n
           const most = n
           if (st.upto && most > 0) {
-            const a = yield { p: x.p, kind: 'draw', text: `${this.name(x.self)}: draw up to ${most}.`, opts: [...Array(most + 1).keys()].reverse().map((k) => ({ t: 'n', label: k ? `Draw ${k}` : 'Draw none' })) }
+            const a = yield { p: x.p, kind: 'draw', text: `${this.name(x.self)}: draw up to ${most}.`, opts: [...Array(most + 1).keys()].reverse().map((k) => ({ t: 'n', label: k ? `Draw ${k}` : 'Draw 0' })) }
             n = most - a
           }
           yield* this.draw(x.p, n)
