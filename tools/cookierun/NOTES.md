@@ -1,0 +1,36 @@
+# CookieRun simulator: working notes (so the work can be picked up again at any point)
+
+Branch `claude/cookierun-sim`, PR 34, preview only. Jeff has NOT said publish. Do not merge until he does.
+Jeff's instruction (2026-12-06): no animations or extras for now, get every ruling right first, ask when unsure, test everything.
+
+## Where things are
+- `src/sim/cr/text.ts` reads card text into steps. A card is only playable when every sentence was understood.
+- `src/sim/cr/engine.ts` the rules (Comprehensive Rules 1.8, `rules/rules-1.8.txt`). `ai.ts` the bot. `decks.ts` practice decks.
+- `src/sim/cr/tags.json` card tags (Arena, Ancient, Beast, Dragon) from the official card list. `hold.json` cards kept out.
+- `tools/cookierun/icons.json` + `icons.py`: On Play / Activate / Once Per Turn / Your Turn / Blocker icons of older cards, read from the official list. `fixes.json`: full corrected texts. Both are applied by `build.py` and were applied to `src/cookierun.json`.
+- Tests: `npx tsx tools/cookierun/rules-test.ts` (rule checks), `soak.ts 1200` (random matches), `coverage.ts 60` (what is not taught and why), `ladder.ts normal beginner 60`.
+- Rulings: `rules/cookierift-rulings.md` (CookieRift patch notes + judge material digest), `rules/official-faq.md` (181 official Q&A).
+- Official data: cookierunbraverse.com is only reachable through the built-in browser on Jeff's Mac. `/data/json/cardList_en.json` (fields card_skill_text, card_attack_text, card_flip, card_keyword, card_is_extra; icons {ap}=On Play {mob}=Activate {t1}=Once Per Turn {mt}=Your Turn {bl}=Blocker {mou}=Equip {da}=damage {sk}=skill name) and `/data/json/faq_en.json`. Output over 50,000 characters is cut, so pull small pieces.
+
+## Rulings from Jeff (2026-12-06)
+- +1 HP goes on top of the HP pile. A FLIP +1 HP on the last HP card keeps the Cookie in play.
+- A rested Cookie can use Blocker unless the cost says rest this Cookie.
+- Refresh: the player chooses the Cookie. Damage to several Cookies: the effect's player chooses the order.
+- "During this turn, if X happened" looks back at the turn so far.
+- Captain Ice Cookie: the reduction works once per turn.
+- Soul Jam: Light of Abundance +2 HP is a one-time gain. Light of Resolution only stops effects that place the Cookie in the trash; it can still faint.
+- Tags are printed in the lower left corner of the card.
+
+## Built since the first notes
+Extra Deck, Special Play, Equip, end-of-turn effects, played-from-trash/support effects, reactions to attacks, choose-one, either-or costs, reveal and look-at-deck effects. `rules-test.ts` has a helper `eff(what, text, test)` that checks one card text against a quiet board: add a line there for every new effect type.
+
+## Known data problems
+The official card list itself has gaps (missing damage numbers, missing FLIP labels, "<Name<"). Read the card picture with the built-in browser (`tab.zoom` on `https://cookierunbraverse.com/data/en_storage/<pic>.webp`) and put the full corrected text in `fixes.json`. Waiting in `hold.json`: P-061 (listed as FLIP but the picture shows no FLIP), P-130 (effect printed under the attack with no "Then"), P-099, P-100, P-024 (need pictures read), BS3-025, BS3-095, BS3-121 (special rules).
+
+## Not built yet
+Awaken (4 cards), "when ..." triggers other than the ones above, opponent restrictions ("cannot activate Blocker this turn"), cost reductions, effect-damage bonuses, counting effects ("for each LV.3 Cookie in your break area"), opponent's cards as HP (Shadow Milk), online play, replays, tutorial, animations.
+
+## State on 2026-12-06, late morning
+1,147 of 1,698 cards taught (68%); weighted by the official usage numbers (`usage.json`, `todo.ts`) 70.6%. 87 rule checks pass.
+Jeff said: "teach all the remaining cards and then publish". Not all cards are taught, so it is NOT published. Work down `npx tsx tools/cookierun/todo.ts 60`.
+Big pieces still missing: Awaken (BS8-027, BS8-104, BS9-088, BS11-116), Shadow Milk Cookie (opponent's cards as HP, Extra Deck reveals), abilities used from the break area (Cake Hounds, Golden Cheese), turn records not kept yet (Item activated this turn, Special Play this turn, support cards trashed this turn, fainted during the opponent's previous turn), cost changes (attack cost reduced or increased), protection ("cannot be moved by effects", "unaffected by trap effects", "-N damage from effects").

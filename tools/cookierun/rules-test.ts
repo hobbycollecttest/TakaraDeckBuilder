@@ -1,0 +1,270 @@
+// Rule tests for the CookieRun engine: small arranged matches that check one rule each.
+// Run: npx tsx tools/cookierun/rules-test.ts   (rule numbers are from Comprehensive Rules 1.8)
+import { DEFS, Match, type Ctx, type Gen, type Opt, type Req, type Side } from '../../src/sim/cr/engine.js'
+import { compile } from '../../src/sim/cr/text.js'
+const id = (no: string) => [...DEFS.values()].find((d) => d.no === no)!.id
+const G = id('ST1-011') // GingerBrave: LV.1, 2 HP, <N> 1 damage
+const C = id('ST1-004') // Carrot Cookie: FLIP, LV.1, 1 HP; FLIP: <Discard 1 card.> +1 HP
+const P = id('ST1-014') // Peperoncino Cookie: LV.3, 6 HP, <NNN> 3 damage
+let failed = 0
+const check = (ok: boolean, what: string) => { if (!ok) { failed++; console.log('FAIL', what) } else console.log('ok  ', what) }
+/** A deck given in the order it will be drawn. */
+const deck = (drawn: string[]) => [...drawn, ...Array(60 - drawn.length).fill(G)].reverse()
+const pick = (m: Match, f: (o: Opt) => boolean) => { const i = m.req!.opts.findIndex(f); if (i < 0) throw new Error(`no such option in ${m.req!.kind}: ${m.req!.opts.map((o) => o.t + ':' + o.label).join(' | ')}`); m.answer(i) }
+const endTurn = (m: Match) => pick(m, (o) => o.t === 'end')
+const support = (m: Match) => pick(m, (o) => o.t === 'support')
+const attack = (m: Match) => pick(m, (o) => o.t === 'attack')
+const hp = (m: Match, p: Side) => m.cookies(p)[0]?.hp.length
+
+// Hand of six GingerBrave; the starting Cookie gets a Carrot (bottom) and a GingerBrave (top) as HP.
+const plain = () => deck([G, G, G, G, G, G, C, G])
+{
+  const m = new Match({ seed: 1, decks: [plain(), plain()], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); m.answer(0); m.answer(0)
+  check(m.s.turn === 1 && m.req!.kind === 'support' && m.P(0).hand.length === 5, '6-3-1: the first player does not draw on the first turn')
+  support(m)
+  check(!m.req!.opts.some((o) => o.t === 'attack'), '6-5-4-1: the first player cannot attack on the first turn')
+  check(m.req!.opts.some((o) => o.t === 'play'), '3-5-6: a second Cookie can be played while a slot is free')
+  endTurn(m)
+  check(m.s.turn === 2 && m.P(1).hand.length === 7, '6-3-1: the second player draws two')
+  support(m)
+  attack(m)
+  check(hp(m, 0) === 1 && m.req!.kind === 'main', '4-6-2: 1 damage turns up the top HP card; a card that is not a FLIP card offers nothing')
+  check(m.find(m.cookies(1)[0].uid)!.c.rested, '7-1-1-1: the attacker is rested')
+  check(!m.req!.opts.some((o) => o.t === 'attack'), '7-1: a rested Cookie cannot attack again')
+  endTurn(m)
+  support(m); attack(m); endTurn(m)
+  support(m); attack(m)
+  check(m.req!.kind === 'flip' && m.req!.p === 0, '4-6-3: a FLIP card turned up by damage may be used by its owner')
+  pick(m, (o) => o.t === 'yes')
+  check(m.req!.kind === 'discard', '8-2: the FLIP cost (discard 1) is paid first')
+  m.answer(0)
+  check(m.cookies(0).length === 1 && hp(m, 0) === 1 && m.breakLv(0) === 0, 'FLIP +1 HP on the last HP card keeps the Cookie in play')
+  endTurn(m)
+  support(m); attack(m)
+  check(m.req!.kind === 'flip' && m.req!.p === 1, 'the defender is offered its own FLIP')
+  pick(m, (o) => o.t === 'no')
+  check(m.breakLv(1) === 1, '7-1-3-2, 10-2-1: at 0 HP the Cookie faints and its level is added to the break area')
+  check(m.req!.kind === 'replace' && m.req!.p === 1 && !m.req!.opts.some((o) => o.t === 'none'), '9-6: the player must replace the Cookie when the battle area is empty')
+  m.answer(0)
+  check(m.cookies(1).length === 1 && m.req!.kind === 'main' && m.req!.p === 0, '9-6-1: play continues in the attacker\'s Main Phase')
+}
+// Break area LV.10 ends the game: Peperoncino (LV.3) with 1 HP card left faints four times in a row.
+{
+  const strong = deck([P, P, P, P, P, P, G, G, G, G, G, G])
+  const weak = deck([P, P, P, P, P, P])
+  const m = new Match({ seed: 1, decks: [strong, weak], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); m.answer(0); m.answer(0)
+  let guard = 0
+  while (m.req && guard++ < 400) {
+    const r = m.req
+    // B never attacks; A attacks whenever it can.
+    if (r.kind === 'support') support(m)
+    else if (r.kind === 'main') { if (r.p === 0 && r.opts.some((o) => o.t === 'attack')) attack(m); else endTurn(m) }
+    else m.answer(0)
+  }
+  check(m.s.winner === 0 && /break area reached LV\.1[0-2]/.test(m.s.reason), `1-2-1-1-1: a break area of LV.10 or more loses the game (${m.s.reason})`)
+}
+// Refresh: an empty deck takes one Cookie from the trash to the break area.
+{
+  const m = new Match({ seed: 3, decks: [plain(), plain()], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); m.answer(0); m.answer(0)
+  const P0 = m.P(0)
+  P0.trash.push(...P0.deck.splice(0, P0.deck.length - 1))
+  support(m); endTurn(m); support(m); endTurn(m)
+  check(P0.refreshed && m.breakLv(0) === 1 && P0.deck.length > 40, '9-3: drawing the last card refreshes: one Cookie goes to the break area and the trash becomes the deck')
+}
+// Icons on older cards: On Play happens once when the Cookie is played; Activate with Once Per Turn can be used once each turn.
+{
+  const N2 = id('ST1-002') // Ninja Cookie: [On Play] <R> ...
+  const D = id('ST1-003') // Dino-Sour Cookie: [Activate] [Once Per Turn] <RRNN> 2 damage to up to 2 Cookies
+  const m = new Match({ seed: 5, decks: [deck([G, N2, D, G, G, G]), plain()], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.label === 'GingerBrave'); m.answer(0)
+  const P0 = m.P(0)
+  // Give A five Red support cards so costs can be paid.
+  for (let i = 0; i < 5; i++) P0.support.push({ uid: P0.deck.shift()!, rested: false })
+  pick(m, (o) => o.t === 'none')
+  pick(m, (o) => o.t === 'play' && o.label.includes('Dino'))
+  const skills = () => m.req!.opts.filter((o) => o.t === 'skill').length
+  check(m.req!.kind === 'main' && skills() === 1, 'Activate: the skill is offered in the Main Phase')
+  pick(m, (o) => o.t === 'skill')
+  while (m.req!.kind !== 'main') m.answer(0)
+  check(skills() === 0 && hp(m, 1) === 0 + (m.cookies(1)[0]?.hp.length ?? 0), 'Once Per Turn: the skill is not offered again this turn')
+  check(m.log.some((l) => /takes 2 damage from Dino-Sour/.test(l.text)), 'the skill dealt its 2 damage')
+}
+{
+  const N2 = id('ST1-002')
+  const m = new Match({ seed: 6, decks: [deck([G, N2, G, G, G, G]), plain()], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.label === 'GingerBrave'); m.answer(0)
+  const P0 = m.P(0)
+  for (let i = 0; i < 3; i++) P0.support.push({ uid: P0.deck.shift()!, rested: false })
+  pick(m, (o) => o.t === 'none')
+  pick(m, (o) => o.t === 'play' && o.label.includes('Ninja'))
+  check(m.req!.kind === 'optional', 'On Play: the effect is offered once, at the moment the Cookie is played')
+  pick(m, (o) => o.t === 'no')
+  check(m.req!.kind === 'main' && !m.req!.opts.some((o) => o.t === 'skill'), 'On Play: it cannot be used again later like an Activate skill')
+}
+// Captain Ice Cookie: once per turn it takes 1 less attack damage from LV.1 Cookies (ruling from Jeff, 2026-12-06).
+{
+  const ICE = id('BS4-080')
+  const m = new Match({ seed: 7, decks: [plain(), deck([ICE, G, G, G, G, G])], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); m.answer(0); pick(m, (o) => o.label.includes('Captain Ice'))
+  const P0 = m.P(0)
+  for (let i = 0; i < 3; i++) P0.support.push({ uid: P0.deck.shift()!, rested: false })
+  pick(m, (o) => o.t === 'none'); pick(m, (o) => o.t === 'play'); endTurn(m)
+  pick(m, (o) => o.t === 'none'); endTurn(m)
+  pick(m, (o) => o.t === 'none')
+  const before = hp(m, 1)!
+  attack(m)
+  while (m.req!.kind !== 'main') pick(m, (o) => o.t === 'none' || o.t === 'no')
+  check(hp(m, 1) === before, 'once per turn: the first attack from a LV.1 Cookie is reduced by 1 (to 0)')
+  attack(m)
+  while (m.req && m.req.kind !== 'main') pick(m, (o) => o.t === 'none' || o.t === 'no')
+  check(hp(m, 1) === before - 1, 'once per turn: the second attack that turn deals its full damage')
+}
+// Special Play (4-10): only in your own Main Phase, by giving up what the card asks for; never as a starting or replacement Cookie.
+{
+  const MOLD = id('BS11-111') // [Special Play] Place 1 Black LV.1 Cookie from your battle area into your trash.
+  const K1 = [...DEFS.values()].find((d) => d.color === 'Black' && d.lv === 1 && d.type === 'Cookie' && !/Special Play/.test(d.text))!.id
+  const m = new Match({ seed: 8, decks: [deck([MOLD, K1, G, G, G, G]), plain()], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep')
+  check(!m.req!.opts.some((o) => o.label.includes('Mold')), '4-10-1-1: a Special Play Cookie cannot be the starting Cookie')
+  pick(m, (o) => o.label === 'GingerBrave'); m.answer(0)
+  pick(m, (o) => o.t === 'none')
+  check(!m.req!.opts.some((o) => o.t === 'play' && o.label.includes('Mold')), 'Special Play is not offered without the Cookie it asks for')
+  pick(m, (o) => o.t === 'play' && !o.label.includes('Ginger') && !o.label.includes('Mold'))
+  while (m.req!.kind !== 'main') m.answer(m.req!.opts.length - 1)
+  check(m.req!.opts.some((o) => o.t === 'play' && o.label.includes('Mold')), 'Special Play is offered once a Black LV.1 Cookie is in the battle area, even with both slots full')
+  pick(m, (o) => o.t === 'play' && o.label.includes('Mold'))
+  while (m.req!.kind !== 'main') m.answer(0)
+  check(m.cookies(0).some((c) => m.name(c.uid).includes('Mold')) && m.P(0).trash.some((u) => m.s.cards[u] === K1) && m.cookies(0).length === 2, 'the Black LV.1 Cookie went to the trash and the Special Play Cookie took its place')
+}
+// Extra Deck (6-5-2-2, 9-4): one Extra Cookie a turn when its condition is met; it never goes to the hand.
+{
+  const SW = id('BS10-123') // [EXTRA] If you refreshed during this game, <discard 2 cards.> Play this Cookie.
+  const m = new Match({ seed: 9, decks: [plain(), plain()], extras: [[SW, SW], []], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); m.answer(0); m.answer(0)
+  pick(m, (o) => o.t === 'none')
+  check(!m.req!.opts.some((o) => o.t === 'extra'), 'an Extra Cookie is not offered while its condition is not met')
+  m.P(0).refreshed = true
+  endTurn(m); pick(m, (o) => o.t === 'none'); endTurn(m); pick(m, (o) => o.t === 'none')
+  check(m.req!.opts.filter((o) => o.t === 'extra').length === 1, 'it is offered once the condition is met')
+  const hand = m.P(0).hand.length
+  pick(m, (o) => o.t === 'extra')
+  while (m.req!.kind !== 'main') m.answer(0)
+  check(m.cookies(0).length === 2 && m.P(0).hand.length === hand - 2 && m.P(0).extra.length === 1, 'its cost (discard 2) was paid and it came from the Extra Deck')
+  check(!m.req!.opts.some((o) => o.t === 'extra'), '6-5-2-2: only one Extra Cookie can be played each turn')
+}
+// 6-6-1-1: "When your turn ends" effects happen in the End Phase of their owner's turn only.
+{
+  const LB = id('BS1-066') // Lillybell Cookie: When your turn ends, set 1 card from your support area as active.
+  const m = new Match({ seed: 10, decks: [deck([LB, G, G, G, G, G]), plain()], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.label.includes('Lillybell')); m.answer(0)
+  const P0 = m.P(0)
+  for (let i = 0; i < 2; i++) P0.support.push({ uid: P0.deck.shift()!, rested: true })
+  pick(m, (o) => o.t === 'none'); endTurn(m)
+  check(P0.support.filter((x) => x.rested).length === 1, 'the end-of-turn effect set exactly 1 support card as active')
+  check(m.log.filter((l) => /end-of-turn effect of Lillybell/.test(l.text)).length === 1, 'it was used once')
+  pick(m, (o) => o.t === 'none'); endTurn(m)
+  check(m.log.filter((l) => /end-of-turn effect of Lillybell/.test(l.text)).length === 1 && m.s.turn === 3, 'it does not happen at the end of the opponent\'s turn')
+}
+// ---------- one effect at a time ----------
+// A quiet board: each side has a GingerBrave with 2 HP, five cards in hand and three active support cards.
+function board() {
+  const m = new Match({ seed: 20, decks: [plain(), plain()], names: ['A', 'B'], fixed: 0 })
+  pick(m, (o) => o.t === 'keep'); pick(m, (o) => o.t === 'keep'); m.answer(0); m.answer(0)
+  for (const p of [0, 1] as Side[]) for (let i = 0; i < 3; i++) m.P(p).support.push({ uid: m.P(p).deck.shift()!, rested: false })
+  return m
+}
+/** Carries out one card text for player A. `choose` answers the questions it asks (default: the first option). */
+function run(m: Match, text: string, choose: (r: Req) => number = () => 0) {
+  const c = compile('Item', text)
+  if (!c.ok) throw new Error(`not understood: ${text}: ${c.why.join(' | ')}`)
+  const x: Ctx = { p: 0, self: m.cookies(0)[0].uid, sel: [] }
+  const g: Gen = m.exec(c.play!.steps, x)
+  let r = g.next()
+  while (!r.done) r = g.next(choose(r.value))
+}
+const eff = (what: string, text: string, test: (m: Match) => boolean, prep?: (m: Match) => void, choose?: (r: Req) => number) => {
+  const m = board()
+  prep?.(m)
+  let ok = false
+  try { run(m, text, choose); ok = test(m) } catch (e) { console.log('   ', String(e)) }
+  check(ok, `${what}: "${text.replace(/¶/g, ' / ')}"`)
+}
+const last = (r: Req) => r.opts.length - 1
+eff('draw to a hand size', 'Draw cards from your deck until there are 7 cards in your hand.', (m) => m.P(0).hand.length === 7)
+eff('heal all your Cookies', 'All of your Cookies gain +1 HP.', (m) => hp(m, 0) === 3 && hp(m, 1) === 2)
+eff('draw then discard', 'Draw up to 2 cards from your deck and discard 1 card.', (m) => m.P(0).hand.length === 6 && m.P(0).trash.length === 1)
+eff('choose one (second choice)', 'Select 1 of the following.¶Draw up to 1 card from your deck.¶All of your Cookies gain +1 HP.', (m) => hp(m, 0) === 3 && m.P(0).hand.length === 5, undefined, (r) => (r.kind === 'mode' ? 1 : 0))
+eff('break area to trash lowers the level', 'Place up to 1 LV.1 Cookie from your break area into your trash.', (m) => m.breakLv(0) === 0 && m.P(0).trash.length === 1, (m) => { m.P(0).brk.push(m.P(0).deck.shift()!) })
+eff('return a Cookie from the trash', 'Return up to 1 Cookie from your trash to your hand.', (m) => m.P(0).hand.length === 6 && m.P(0).trash.length === 0, (m) => { m.P(0).trash.push(m.P(0).deck.shift()!) })
+eff('play a Cookie from the trash', 'Play up to 1 Cookie from your trash.', (m) => m.cookies(0).length === 2 && m.cookies(0)[1].hp.length === 2, (m) => { m.P(0).trash.push(m.P(0).deck.shift()!) })
+eff('no third Cookie', 'Play up to 1 Cookie from your trash.', (m) => m.cookies(0).length === 2 && m.P(0).trash.length === 1, (m) => { const P = m.P(0); P.trash.push(P.deck.shift()!); P.battle[1] = { uid: P.deck.shift()!, rested: false, hp: [], once: [] } })
+eff('freeze', "Select up to 1 of your opponent's Cookies. That Cookie is not set as active during your opponent's next Active Phase.", (m) => m.cookies(1)[0].frozen === true)
+eff('placed in the break area is not a faint', "Select up to 1 of your opponent's Cookies. Place that Cookie in your opponent's break area.", (m) => m.breakLv(1) === 1 && m.cookies(1).length === 0 && m.s.seen.fainted[1] === 0 && m.P(1).owed === 1)
+eff('both players mill', 'Both players place 2 cards from the top of their decks into the trash.', (m) => m.P(0).trash.length === 2 && m.P(1).trash.length === 2)
+eff('a required choice that cannot be made stops the rest', 'Select 1 of your Cookies whose remaining HP is 9 or more. Draw 2 cards from your deck.', (m) => m.P(0).hand.length === 5)
+eff('an "up to" choice of none lets the rest happen', "Select up to 1 of your opponent's Cookies whose remaining HP is 9 or more. Draw 2 cards from your deck.", (m) => m.P(0).hand.length === 7)
+eff('each player trashes a support card', "Place 1 card from each player's support area into their trash.", (m) => m.P(0).support.length === 2 && m.P(1).support.length === 2)
+eff('damage to every Cookie', 'All Cookies receive 1 damage.', (m) => hp(m, 0) === 1 && hp(m, 1) === 1)
+eff('damage that empties the HP pile makes the Cookie faint', "All of your opponent's Cookies receive 2 damage.", (m) => m.cookies(1).length === 0 && m.breakLv(1) === 1 && m.s.seen.fainted[1] === 1, undefined, last)
+eff('attack damage up for the turn', 'Select up to 1 of your Cookies. During this turn, that Cookie gains +2 attack damage.', (m) => m.damage(m.cookies(0)[0].uid, 0, m.cookies(1)[0].uid) === 3)
+eff('attack damage never goes below 0', "Select up to 1 of your opponent's Cookies. During this turn, that Cookie deals -3 attack damage.", (m) => m.damage(m.cookies(1)[0].uid, 0, m.cookies(0)[0].uid) === 0)
+eff('HP card to hand', "Select up to 1 of your Cookies. Return 1 card from the top of that Cookie's HP to your hand.", (m) => hp(m, 0) === 1 && m.P(0).hand.length === 6)
+eff('trashing HP cards is not damage (no FLIP)', "Select up to 1 of your opponent's Cookies. Place 1 card from the top of that Cookie's HP into the trash.", (m) => hp(m, 1) === 1 && m.P(1).trash.length === 1)
+eff('opponent discards by their own choice', 'Your opponent places 1 card from their hand into their trash.', (m) => m.P(1).hand.length === 4)
+eff('random discard', "Place 1 random card from your opponent's hand into the trash.", (m) => m.P(1).hand.length === 4 && m.P(1).trash.length === 1)
+eff('support from the deck', 'Take 1 card from the top of your deck and place it in your support area as rested.', (m) => m.P(0).support.length === 4 && m.P(0).support[3].rested)
+eff('looks back: nobody fainted yet', "During this turn, if your opponent's Cookie fainted, draw up to 1 card from your deck.", (m) => m.P(0).hand.length === 5)
+eff('looks back: a Cookie fainted', "During this turn, if your opponent's Cookie fainted, draw up to 1 card from your deck.", (m) => m.P(0).hand.length === 6, (m) => { m.s.seen.fainted[1] = 1 })
+eff('bounce', "Select up to 1 of your opponent's Cookies. Return that Cookie to its owner's hand.", (m) => m.cookies(1).length === 0 && m.P(1).hand.length === 6 && m.P(1).trash.length === 2)
+eff('reveal the top card: it matches', 'Reveal 1 card from the top of your deck. If that card is a [R] LV.1 Cookie, draw up to 2 cards from your deck.', (m) => m.P(0).hand.length === 7 && m.log.some((l) => /reveals GingerBrave/.test(l.text)))
+eff('reveal the top card: it does not match', 'Reveal 1 card from the top of your deck. If that card is a [B] LV.2 Cookie, draw up to 2 cards from your deck.', (m) => m.P(0).hand.length === 5 && m.P(0).deck.length === 49)
+eff('a failed reveal does not reuse an earlier choice', "Select up to 1 of your opponent's Cookies. That Cookie receives 1 damage. Then, reveal 1 card from the top of your deck. If that card is a [B] LV.2 Cookie, select up to 1 of your opponent's Cookies. That Cookie receives 1 damage.", (m) => hp(m, 1) === 1)
+eff('look at the top cards and take one', 'View 3 cards from the top of your deck, reveal up to 1 [R] card from the viewed cards, and add it to your hand. Then, place the remaining cards in the trash.', (m) => m.P(0).hand.length === 6 && m.P(0).trash.length === 2 && m.P(0).deck.length === 46)
+eff('look at the top cards with only two left: no Refresh in the middle', 'View 3 cards from the top of your deck, reveal up to 1 [R] card from the viewed cards, and add it to your hand. Then, place the remaining cards in the trash.', (m) => m.P(0).hand.length === 6 && m.P(0).refreshed && m.breakLv(0) === 1, (m) => { const P = m.P(0); P.trash.push(...P.deck.splice(0, P.deck.length - 2)) })
+eff('reorder the top of the deck', 'View 3 cards from the top of your deck; place them back to the top of your deck in any order.', (m) => m.P(0).deck.length === 49 && m.P(0).hand.length === 5)
+// Equip (10-1-7): the card goes under the Cookie, gives what it says, and is trashed when the Cookie leaves.
+{
+  const SJ = id('BS3-019') // Soul Jam: Light of Passion: 2 damage, then you can Equip to Hollyberry Cookie: +1 attack damage
+  const HOLLY = [...DEFS.values()].find((d) => d.name === 'Hollyberry Cookie' && d.type === 'Cookie')!.id
+  const m = board()
+  const P0 = m.P(0)
+  m.s.cards[m.cookies(0)[0].uid] = HOLLY
+  const sj = P0.hand[0]
+  m.s.cards[sj] = SJ
+  const before = m.damage(m.cookies(0)[0].uid, 0, m.cookies(1)[0].uid)
+  pick(m, (o) => o.t === 'none')
+  pick(m, (o) => o.t === 'item')
+  pick(m, (o) => o.t === 'none') // 2 damage: choose nobody, to keep the board
+  check(m.req!.kind === 'optional', 'Equip with "you can" is offered as a choice')
+  pick(m, (o) => o.t === 'yes')
+  while (m.req!.kind !== 'main') m.answer(0)
+  const c = m.cookies(0)[0]
+  check(c.equip?.uid === sj && !P0.trash.includes(sj), 'the Soul Jam sits under the Cookie, not in the trash')
+  check(m.damage(c.uid, 0, m.cookies(1)[0].uid) === before + 1, 'the equipped Cookie deals +1 attack damage')
+  m.s.cards[P0.hand[0]] = SJ
+  check(!m.req!.opts.some((o) => o.t === 'item') || (() => { pick(m, (o) => o.t === 'item'); pick(m, (o) => o.t === 'none'); return m.req!.kind === 'main' })(), '10-1-7-2: a second card cannot be equipped to the same Cookie')
+  const g = m.exec([{ k: 'bounce', t: 'this' }], { p: 0, self: c.uid, sel: [] })
+  let r = g.next(); while (!r.done) r = g.next(0)
+  check(P0.trash.includes(sj), '10-1-7-1: when the Cookie leaves, the equipped card goes to the trash')
+}
+eff('damage for each Cookie in your break area', "Select up to 1 of your opponent's Cookies. That Cookie receives 1 damage for each LV.1 Cookie in your break area.", (m) => hp(m, 1) === 1, (m) => { m.P(0).brk.push(m.P(0).deck.shift()!) })
+eff('damage for each: none in the break area', "Select up to 1 of your opponent's Cookies. That Cookie receives 1 damage for each LV.1 Cookie in your break area.", (m) => hp(m, 1) === 2)
+eff('no Blocker this turn', 'During this turn, your opponent cannot activate [Blocker].', (m) => m.s.seen.noBlock[1] && !m.s.seen.noBlock[0])
+eff('break area Cookie to the trash, two-sentence wording', 'Select up to 1 LV.2 or lower Cookie from your break area. Place that Cookie in the trash.', (m) => m.breakLv(0) === 0, (m) => { m.P(0).brk.push(m.P(0).deck.shift()!) })
+eff('weaker attacks during the opponent\'s next turn', "Select up to 2 of your opponent's Cookies. Those Cookies deal -1 attack damage each during your opponent's next turn.", (m) => m.damage(m.cookies(1)[0].uid, 0, m.cookies(0)[0].uid) === 0)
+eff('HP cannot reach 0 this battle', "Select up to 1 of your Cookies. That Cookie's HP cannot reach 0 during this battle. Then, all Cookies receive 3 damage.", (m) => hp(m, 0) === 1 && m.cookies(1).length === 0, undefined, (r) => (r.kind === 'order' ? 0 : 0))
+eff('return your own Cookie to hand', 'Return 1 [R] Cookie whose remaining HP is 2 or more to your hand.', (m) => m.cookies(0).length === 0 && m.P(0).hand.length === 6 && m.cookies(1).length === 1)
+eff('draw then put one back on top', 'Draw up to 2 cards from your deck and place 1 card from your hand on the top of your deck.', (m) => m.P(0).hand.length === 6 && m.P(0).deck.length === 48)
+eff('your Cookie to the support area', 'Select 1 Cookie from your battle area that is LV.2 or lower and place it in your support area as active.', (m) => m.cookies(0).length === 0 && m.P(0).support.length === 4 && m.P(0).trash.length === 2)
+eff('trash an opposing Cookie', "Place up to 1 Cookie that is LV.2 or lower from your opponent's battle area into their trash.", (m) => m.cookies(1).length === 0 && m.breakLv(1) === 0 && m.P(1).trash.length === 3)
+eff('top HP card of every opposing Cookie', "Place 1 card from the top of all of your opponent's Cookies' HP into the trash.", (m) => hp(m, 1) === 1)
+eff('only on your turn', 'If activated during your turn, draw up to 1 card from your deck.', (m) => m.P(0).hand.length === 6)
+eff('"if you did": it happened', 'Take 1 card from your support area to your hand. If you did, you can draw 1 card from your deck.', (m) => m.P(0).hand.length === 7 && m.P(0).support.length === 2)
+eff('"if you did": it could not happen', 'Take 1 card from your support area to your hand. If you did, you can draw 1 card from your deck.', (m) => m.P(0).hand.length === 5, (m) => { m.P(0).support.length = 0 })
+eff('freeze that can be bought off', "Select up to 1 of your opponent's Cookies. During your opponent's next Active Phase, that Cookie is not set as active unless your opponent discards 2 cards from their hand.", (m) => m.cookies(1)[0].frozen === true && m.cookies(1)[0].thaw === 2)
+eff('set your Cookie as active', 'Set up to 1 of your Cookies as active.', (m) => !m.cookies(0)[0].rested, (m) => { m.cookies(0)[0].rested = true })
+console.log(failed ? `${failed} FAILED` : 'All rule tests passed.')
+process.exit(failed ? 1 : 0)

@@ -1,0 +1,22 @@
+{
+ "BS12-045": "Various Melodies\n[On Play] If there are 5 cards or more in your support area, draw up to 1 card from your deck.\n<[G][N]> Small Melody 2",
+ "BS6-061": "<[G][G]> A Case? Leave it to me! 2\nThen, <return 1 Cookie from your support area to your hand.> Select up to 1 of your Cookies with 5 or less HP remaining. That Cookie gains +1 HP.",
+ "BS1-054": "[Your Turn] [On Play] <Place 1 card from your support area in the trash.> Deals 1 damage to all of your opponent's Cookies.\n<[G][G][G][G]> Deals 4 damage.",
+ "BS2-031": "[Your Turn] [On Play] <Discard 3 cards.> Select up to 2 of your opponent's Cookies. Deals 2 damage to 1 of the Cookies and 1 damage to the other.\n<[B][B][B]> Deals 3 damage.",
+ "BS3-010": "[Your Turn] [On Play] Select up to 1 of your opponent's LV.1 Cookies. Make that Cookie faint.\n<[R][R][R]> Endt Ihn Daond! 3\nThen, <can be used as [R].> Select up to 1 of your opponent's Cookies. That Cookie receives 1 damage.",
+ "BS3-076": "[Your Turn] [On Play] Select up to 1 Cookie that is LV.2 or lower from either player's battle area. Place that Cookie on the top of the owner's deck.\n<[B][B][B]> Crepe Thrust 3\nThen, <can be used as [B].> Reveal 1 card from the top of your deck. If that card is a [B] LV.2 Cookie, deals 2 damage.",
+ "BS4-004": "Flaming Mala\n[On Play] <Place 1 card from the top of this Cookie's HP into the trash.> Select up to 1 of your opponent's Cookies. That Cookie receives 1 damage.\n<[R]> Too Spicy For Ya?! 1",
+ "BS4-073": "[On Play] <[B]> <Place 1 LV.2 or lower Cookie from your battle area on the bottom of your deck.> Deals 1 damage to all of your opponent's Cookies.\n<[B][B][B]> Tidal Wave 2\nThen, <can be used as [B].> If your hand contains 5 cards or more, deals 2 damage.",
+ "BS4-080": "[Blocker] <Rest this card.> (When one of your opponent's Cookies attacks, you can redirect the attack to this Cookie.)\n[Once Per Turn] This Cookie receives -1 attack damage from LV.1 Cookies.\n<[B][B][N]> Set Sail! 2",
+ "P-001": "[Your Turn] If there are 3 cards or less in your hand, this Cookie gains +1 attack damage.\n<[R][R]> Deals 1 damage.",
+ "P-017": "[Your Turn] [Once Per Turn] When a card is placed from your support area into your trash, <[G]> place 1 card from the top of your deck in your support area as rested.\n<[G][G]> Rage Tornado 1",
+ "P-018": "[Your Turn] [On Play] <Discard 1 card.> Deals 1 damage to all Cookies other than this Cookie.\n<[B][B]> Deals 2 damage.",
+ "P-030": "[Your Turn] [On Play] <Discard 2 cards.> Deals 1 damage to all of your opponent's Cookies.\n<[B][N]> Frost shards, away! 3\nThen, <discard 1 card.> Select up to 1 of your opponent's Cookies. That Cookie receives 1 damage.",
+ "ST3-022": "<[G]> Place in your stage area.\n[Activate] <Rest this card.> Take 1 card from your support area to your hand. If you did, you can draw 1 card from your deck.",
+ "BS6-018": "<[R][R]> Victory is a matter of a moment! 1\nThen, if this Cookie's remaining HP is 1, select up to 1 of your Cookies. During this turn, that Cookie gains +1 attack damage.",
+ "BS6-040": "<[N][N]> Always follow your heart! 3",
+ "BS6-083": "My only rival is myself!\nWhen this Cookie faints, draw up to 2 cards from your deck and discard 1 card.\n<[B][B]> Continuous Effort 2",
+ "BS6-104": "<[P][P]> A sub would be... Terrific! 2\nFLIP: Draw up to 1 card from your deck.",
+ "P-123": "<[B][B][B]> Wave Splitter 3\nThen, if there are 5 cards or less in your hand, draw up to 1 card from your deck.",
+ "P-061": "<[P][P]> Blessed Power 1\nThen, <return 2 non-Cookie cards from your trash to your deck and shuffle it.> Place this Cookie in the trash."
+}
