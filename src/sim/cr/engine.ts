@@ -40,8 +40,8 @@ export const tagOf = (d: Def) => TAGS[d.no] || ''
 export const isCookie = (d: Def) => d.type === 'Cookie' || d.type === 'FLIP'
 const isExtra = (d: Def) => d.type === 'Extra'
 
-export type Opt = { t: string; label: string; uid?: number; a?: number; target?: number }
-export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: number[] }
+export type Opt = { t: string; label: string; uid?: number; a?: number; target?: number; /** The support cards one way of paying would rest. */ uids?: number[] }
+export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: number[]; /** The energy being paid, as color letters. */ cost?: string }
 export type HP = { uid: number; up: boolean }
 /** A Cookie in the battle area. The last HP card is the top one. */
 export type Cookie = { uid: number; rested: boolean; hp: HP[]; once: string[]; frozen?: boolean; /** HP count when last looked at, and the turn it last went down. */ seenHp?: number; lost?: number; /** The turn an effect last set it as active. */ woke?: number; /** Where it was played from and on which turn, for Awaken conditions. */ from?: string; at?: number; /** The Cookie under an Awakened Cookie (4-9). */ under?: number[]; /** Cards the controller may discard at the Active Phase to set it active anyway. */ thaw?: number; /** The card equipped to it and what that gives (10-1-7). */ equip?: { uid: number; owner: Side; grant: Grant }; /** The turn its once-a-turn damage reduction was last used. */ shielded?: number }
@@ -83,7 +83,7 @@ export type State = {
 }
 export type Ev = { t: string; text: string; p?: Side; uid?: number; target?: number; n?: number; view: State }
 /** `fixed` is for rule tests only: decks keep their order (last card on top) and that player goes first. */
-export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; fixed?: Side; extras?: [string[], string[]] }
+export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; fixed?: Side; extras?: [string[], string[]]; /** Players who choose for themselves which support cards to rest. */ manualPay?: [boolean, boolean] }
 export type Gen<T = void> = Generator<Req, T, number>
 /** What an effect knows while it runs. */
 export type Ctx = { p: Side; self: number; sel: number[]; attached?: number; battle?: number; killed?: boolean; /** The last optional or moving step really happened ("if you did"). */ did?: boolean; /** Cards revealed or discarded to pay, for effects that refer back to them. */ shown?: number[]; /** How many cards an effect rested, for damage that depends on it. */ count?: number; /** Cards taken off the deck to be looked at, waiting to be put somewhere. */ viewed?: number[]; /** A required step could not be done, so the rest of the effect does not happen (official FAQ, Cookies of Legend). */ stop?: boolean }
@@ -515,6 +515,24 @@ export class Match {
     }
     return use
   }
+  /** Every set of active support cards that pays this cost. The one the game would pick itself comes first. */
+  private energyWays(p: Side, cost: string, spent: number[], first: number[]): number[][] {
+    const pool = this.active(p).filter((x) => !spent.includes(x.uid)).map((x) => x.uid)
+    const need: Record<string, number> = {}
+    for (const l of cost) if (l !== 'N') need[l] = (need[l] || 0) + 1
+    const out: number[][] = [first]
+    const same = (a: number[], b: number[]) => a.length === b.length && a.every((u) => b.includes(u))
+    const walk = (i: number, got: number[]) => {
+      if (got.length === cost.length) {
+        if (Object.entries(need).every(([l, n]) => got.filter((u) => this.letter(u) === l).length >= n) && !same(got, first)) out.push(got)
+        return
+      }
+      if (out.length >= 400) return
+      for (let j = i; j < pool.length; j++) walk(j + 1, [...got, pool[j]])
+    }
+    walk(0, [])
+    return out
+  }
   canPay(costs: Cost[], x: Ctx): boolean {
     const P = this.P(x.p)
     let spent: number[] = []
@@ -622,7 +640,12 @@ export class Match {
         if (c.k === 'either') continue
       }
       if (c.k === 'energy') {
-        const use = this.canEnergy(x.p, c.c, spent)!
+        let use = this.canEnergy(x.p, c.c, spent)!
+        if (this.setup.manualPay?.[x.p] && use.length) {
+          const ways = this.energyWays(x.p, c.c, spent, use)
+          const a = yield { p: x.p, kind: 'pay', text: `${this.name(x.self)}: choose which support cards to rest.`, opts: ways.map((w) => ({ t: 'pay', label: w.map((u) => this.name(u)).join(', '), uids: w })), show: [x.self], cost: c.c }
+          use = ways[a]
+        }
         for (const u of use) { P.support.find((s) => s.uid === u)!.rested = true; spent.push(u) }
       } else if (c.k === 'discard') {
         const got = yield* this.choose(x.p, 'discard', `Discard ${c.n} card${c.n === 1 ? '' : 's'} to pay.`, P.hand.filter((u) => u !== x.self && this.fits(u, c.f)), c.n, false)
