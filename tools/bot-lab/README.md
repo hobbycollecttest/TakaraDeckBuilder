@@ -24,6 +24,8 @@ Run everything from the repo root.
 | `npx tsx tools/bot-lab/tune.ts haikyu --minutes=35 --games=6000` | Tunes the numbers behind the Normal habits by self-play. |
 | `npx tsx tools/bot-lab/read-stats.ts horobeat normal 1500` | What kinds of card players tend to hold, compared with chance. |
 | `npx tsx tools/bot-lab/shadow.ts haikyu tools/bot-lab/records/haikyu-2026-12-06.json all` | The shadow score: how often Normal makes the same choice as Jeff in his recorded wins (sum it with `python3 tools/cookierun/shadow-sum.py`). Since 2026-12-07 this is the score that decides; bot against bot is a safety check. |
+| `npx tsx tools/bot-lab/shadow.ts haikyu <records.json> all --level=hard` | The same score for Hard or Expert (`--level=expert`): the level thinks with its real number of sample games (300 and 600) and no clock. Jeff plays against these levels, so they are measured too. |
+| `npx tsx tools/bot-lab/cpu-moves.ts horobeat tools/bot-lab/records/horobeat-2026-12-06.json` | How the CPU itself played in the recorded games: the mistakes it was taught, counted per level, and its win rate against the player. |
 
 A player is written as a level with optional settings: `normal`, `hard`, `expert`, `hard:sims=150`,
 `hard:plain` (the first, simpler thinking method, kept for comparisons), `hard:plan` and `hard:lean`
@@ -76,6 +78,8 @@ When someone reports "the bot does X and it is a waste":
 | 2026-11-29 | HORO-BEAT | Play Gather, Brethren! Leo & Jin first and take the level 2 free, instead of paying for the level 2 (a default, not a ban); never pay for a card just turned down for free; never turn down a free card (Waza back from the Graveyard, reveal to draw, Waza from the top 5) unless the deck is nearly empty | Found by the new `hunt.ts`: Hard 4 wasteful turns in 120 games, Normal 3 in 60. After: Normal 0 in 60, Hard 0 in 60 on the first batch |
 | 2026-12-07 | HORO-BEAT | Shadowing Jeff: pass on a tied line (`tiePass`), use a Waza an effect offers for free (`freeUse`), keep charging Ena past 6 (`chargeTo`/`chargeMax` 12) | Same choice as Jeff 378 to 400 of 732 (51.6% to 54.6%); 4,000 Normal games new against old about even |
 | 2026-12-07 | Haikyu | Shadowing Jeff: receive instead of a block that needs 2 or 3 blockers (`manyRecv`), use skills whose cost is a card from hand (`dearUse`), play Events in the Receive Phase (`recvEvent`), keep no cards back in free steps (`freeKeep` 0) | Same choice as Jeff 2,122 to 2,174 of 3,162 (67.1% to 68.8%); new beats old 53.2% of 4,000 Normal games |
+| 2026-12-07 | Haikyu | Second study: receive, do not block, when no single blocker stops the ball, even with the receive short (`shortRecv`, Jeff 170 of 184); use a skill from the hand in the Attack Phase (`handAtk`, 23 of 27); Hard and Expert keep the habit's choice unless their sample games show another clearly ahead (`trust`) | Normal 2,210 to 2,245 of 3,211 (68.8% to 69.9%); Hard and Expert numbers in tools/cookierun/NOTES.md; old against new 49.6% of 4,000 Normal games |
+| 2026-12-07 | HORO-BEAT | Second study: a Waza is charged before a Horobeat that can be played now (`keepWaza` 2.4 to 2) | Normal 400 to 409 of 732 (54.6% to 55.9%); new wins 48.5% of 4,000 Normal games against old |
 | 2026-11-22 | Haikyu | Block when the block is certain and the hand cannot finish a rally | +3.4 points |
 | 2026-11-22 | Haikyu | Block when one blocker is enough | +3.4 points; new beats old 58% over 1,600 Normal games |
 

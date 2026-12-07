@@ -180,6 +180,8 @@ export function cpuChoice(g: HQ, level: Level, rnd: () => number = Math.random, 
   }
   if (level === 'easy' || level === 'normal') return habit(g, level, rnd)
   const e = effort ?? EFFORT[level]!
+  // Block or receive is settled by the rules for Hard and Expert too: their sample games had Hard blocking 47 times where Jeff receives, even when only clearly better choices were allowed.
+  if (g.req!.kind === 'start' && (seatWeights[g.req!.p] ?? WEIGHTS).ruleStart > 0) return habit(g, 'normal', rnd)
   if ((g.req!.kind === 'start' || g.req!.kind === 'enter') && e.plan) {
     const planned = planTurn(g, e, rnd)
     if (planned != null) return planned
@@ -255,11 +257,11 @@ export const WEIGHTS = {
   // Learned from Jeff's recorded wins (2026-12-07, tools/bot-lab/shadow.ts). 0 switches a habit off.
   manyRecv: 1, dearUse: 1, recvEvent: 1,
   // 2026-12-07, second study.
-  shortRecv: 1, handAtk: 1, trust: 1,
+  shortRecv: 1, handAtk: 1, trust: 1, ruleStart: 1,
 }
 export type Weights = typeof WEIGHTS
 /** The first values, kept for the tutorials' suggested moves so the lessons never change. */
-const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3, manyRecv: 0, dearUse: 0, recvEvent: 0, shortRecv: 0, handAtk: 0, trust: 0 }
+const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3, manyRecv: 0, dearUse: 0, recvEvent: 0, shortRecv: 0, handAtk: 0, trust: 0, ruleStart: 0 }
 /** Lets the bot lab give each seat its own numbers when it tests one set against another. */
 export const seatWeights: [Weights | null, Weights | null] = [null, null]
 

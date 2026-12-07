@@ -769,7 +769,7 @@ export function searchGame(real: Match): SearchGame<Match> {
 }
 
 /** The kinds of choice the rules settle for Hard and Expert as well (see cpuChoice). */
-const RULED = new Set(['support', 'trap', 'optional', 'replace', 'discard', 'refresh'])
+const RULED = new Set(['support', 'trap', 'optional', 'replace', 'discard', 'refresh', 'flip', 'draw'])
 
 export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
   const n = m.req!.opts.length
@@ -780,7 +780,7 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   // The hidden opening choices are not worth sample games. Which support cards to rest is settled by habit: sample games never showed a difference worth the time.
   if (m.req!.kind === 'mulligan' || m.req!.kind === 'start' || m.req!.kind === 'pay') return fav
   // Jeff, 2026-12-07: Hard and Expert must follow the rules too. In these kinds of choice their sample games moved them away from what Jeff does in his recorded wins
-  // (support card, Trap, optional cost, replacing a fainted Cookie, discard, Refresh), so the rules decide there. `ruled` 0 gives the thinking back.
+  // (support card, Trap, optional cost, replacing a fainted Cookie, discard, Refresh, using a FLIP, drawing), so the rules decide there. They still think about the main step, targets, which Cookie to bring out and effect modes. `ruled` 0 gives the thinking back.
   if (W.ruled && RULED.has(m.req!.kind)) return fav
   const pick = searchChoice(searchGame(m), n, fav, e, rnd)
   // A move that cannot do anything (the Stage used to bring a Cookie out with no free place in the battle area) is never taken, whatever the sample games say.
