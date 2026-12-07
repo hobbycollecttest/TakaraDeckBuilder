@@ -8,6 +8,7 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - First Cookie: LV.1 or LV.2 depending on the deck. LV.3 only for very specific decks.
 - Mulligan: too many FLIP cards, not enough Cookies, or no good opening Cookie.
 
+- (2026-12-07, review page, game 178) Hand of Plantain, Sting Durian, Sting Durian, Moon Rabbit, Stadium, Windmill: redraw. "Too many FLIPs with 3 in hand and no good starting Cookie."
 - (23:30) With only a LV.3 and FLIP cards in the opening hand, start with the FLIP card: less commitment, and it can be tucked later. A LV.3 (Mystic Flour) on turn 1 is the worst start.
 
 ## Support area
@@ -17,6 +18,11 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - In some decks: the Cookies that are played from the support area.
 - Items and Traps rarely, only extra copies or with nothing else to place.
 - When a support card must be trashed: a rested FLIP card first.
+- (2026-12-07, review page, game 178) Turn 1, between two Traps: Beautiful Harmony goes to the support area. "Beautiful Harmony comes into play at 7 support so we can let go of that for now."
+- (2026-12-07, review page, game 178) "I already have 2 Strawberry Crepe in hand, I do not need more than that": the extra copy goes to the support area. About the CPU's turn 2: "Gaze would have been better since we have 2 already."
+- (2026-12-07, review page, game 178) With one Green Tea Mousse promo already in the support area, the other printing goes there next: "just one of them is enough, the other one needs to be played from support as well to fully maximize its effects."
+- (2026-12-07, review page, game 178) Late in the game: "Ancient Healer's Gaze is rarely played this late", so it can go to the support area (Chamomile Cookie is fine too).
+- (2026-12-07, review page, game 178) With two Divine Light Crystal and Mystic Flour Cookie in hand: the extra Divine Light Crystal goes there, not Mystic Flour. "We only have a few Mystic Flours in the deck; Mystic Flour is one of the best game enders so we keep."
 
 ## Cookies on the table
 - One Cookie is the normal. Two when: a Blocker, Red Arena, both can attack and one can still be tucked, two really big bodies at the end, to kill a pesky Cookie, double Sherbet Cookie for the double discard, Forbidden Grimoire plays, other deck-specific plays.
@@ -24,12 +30,19 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - My last Cookie fainted: depends on the opponent's energy. If they have none left, do my set-up combo. If they have a lot, play safe: a low level with high HP (a LV.2 with 5 HP), or a LV.1 as bait if it can be tucked later and will not be dead weight.
 - FLIP cards as Cookies: only when it will be tucked the same turn, or to end the game.
 - (2026-12-07) My last Cookie fainted at LV.8 or LV.9: put down the big body, not a LV.1 as bait.
+- (2026-12-07, review page, game 178) Strawberry Crepe Cookie comes down next to Truffle Cookie on turn 3. "Crepe for draw, and we still have a Trap just in case they try to kill Truffle, who is just a LV.1 so it will not hurt as much anyway."
+- (2026-12-07, review page, game 178) Truffle Cookie at 1 HP uses its skill before the other Cookie attacks. "Truffle was at 1 HP and will die next turn for sure, so I tucked it in first."
+- (2026-12-07, review page, game 178) Apple Faerie Cookie from the Extra Deck with 1 support card left: no. "What will Apple Faerie do when played? Nothing, just sit there."
+- (2026-12-07, review page, game 178) Moon Rabbit Cookie from hand instead of the Stadium: "Moon Rabbit can tuck and can deal 1 damage for 1 support to kill Choco Drizzle using minimal resources, and keeping my board with just 1 Cookie, not 2." And: "for Arena Green it is best to have only 1 Cookie at the end of your turn."
+- (2026-12-07, review page, game 178) My last Cookie fainted and the opponent has no active support left: Sting Durian Cookie, not Strawberry Crepe. "They will very likely pass the turn, then Sting Durian can attack Choco Drizzle to kill it without the fear of heal FLIPs since it is 2 damage against 1 HP, and we can tuck it next turn."
 - LV.3 from hand: when it can attack that turn, when the opponent cannot faint it next turn, or late as a big body.
 
 ## Attacking
 - Target: the biggest threat to me, or the one I can faint this turn.
 - Nothing can be fainted: the damage goes on the Cookie they cannot heal or tuck.
 - Not attacking is right to keep energy for a Trap, or when the attack does nothing useful.
+- (2026-12-07, review page, game 178) "Usually 2 support for 1 damage with no Then effects is a bad move." About the CPU's 1-damage attack on turn 4: "End turn, just in case they have a big play next turn I have my Traps."
+- (2026-12-07, review page, game 178) "We went for the kill on Green Tea because it can tuck next turn and all our damage will be useless."
 - All in or hold back: if the Cookie will faint and the opponent has no good comeback, attack with everything. Otherwise read whether trapping is better in the long run.
 - Against a deck that heals or tucks: all damage on the Cookie that cannot be tucked. If both can be, make sure the faint is certain before going all out; if it is not, make them use up their Traps. And do not forget to protect myself.
 - Finishing (opponent one faint from LV.10): all in only when it is sure to work.
@@ -39,8 +52,11 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 
 ## Traps, FLIP, heals
 - A Trap is for wasting as much of the opponent's resources as possible.
+- (2026-12-07, review page, game 178) "Most of the time you trap the one that attacks."
+- (2026-12-07, review page, game 178) "Piercing Arrow will -2 at 5 support. It would be a waste to -2 a 1 damage attack, I would rather save it for a potential bigger attack."
 - An opponent only uses a Trap when they know it saves their Cookie. To beat a trap deck (Arena Green): make them use up all their Traps.
 - FLIP with a discard cost: when it saves my Cookie, and may make the opponent spend more than they planned.
+- (2026-12-07, review page, game 178) Chamomile Cookie's FLIP (discard 1, +1 HP) skipped on Truffle Cookie. "Truffle will not die this turn: the opponent has 1 support card left and I have a Trap in hand with enough support. It would be a waste of a card to discard for the FLIP; I will just tuck Truffle next turn anyway." (In his recorded wins he does use that FLIP for his other Cookies, 19 times of 22.)
 - Heals (Ancient Healer's Gaze): as soon as a Cookie is hurt, on a Cookie in danger, and to make the opponent waste a turn of damage.
 
 ## Hand and deck
@@ -48,7 +64,9 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - Discard first: FLIP cards, a second Stage, Cookies I want in the trash.
 - (2026-12-07) Shine Muscat Cookie (3 HP, hits for 3) stays in hand rather than going to the support area: it can be played in the most dire situations. (It can still be the card discarded.)
 - A draw is refused only when the deck is nearly empty and the Refresh would lose the game.
+- (2026-12-07, review page, game 178) Refresh: "Almost always we just put a LV.1. Very rare scenarios where we want a LV.2 or higher, unless we are aiming for a high break area or a specific number on the break area."
 - Stage: early, turn 1 to 4, above all with spare support.
+- (2026-12-07, review page, game 178) Draw first. "Drawing with Crepe first is important, then we can attack if that is the best move after."
 
 ## Arena Green
 - The end of the turn is what matters, not the attacks: a full-HP Green Tea Mousse Cookie on the table, Moon Rabbit Cookie back in hand, and if possible Traps. Green Tea Mousse should deal damage at least once.
@@ -57,6 +75,7 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - Both Green Tea Mousse cards belong in support, the promo (P-104) mostly; the SR (BS7-046) can sometimes stay in hand. The SR's effect when played from support (discard 1, top card to support) is always used.
 - The Stadium brings Choco Drizzle instead of Green Tea Mousse when its 2 damage finishes a Cookie, or late for the big body. Choco Drizzle from hand only in specific situations. It is not a first Cookie: it cannot be tucked. Start with a LV.2 with high HP that can take early damage and be tucked later.
 - Green Tea Mousse's "take a card back, 1 damage" without Moon Rabbit in support: only if the 1 damage finishes a Cookie.
+- (2026-12-07, review page, game 178) Skipped twice: "Choco Drizzle will not die yet and I do not want to be behind in support."
 - (2026-12-07) In general: skip it when the extra 1 damage will not faint the Cookie. (His recorded games: with Moon Rabbit in support he still pays 16 of 22 times, to take Moon Rabbit back to hand.)
 - Strawberry Crepe's skill: early turns only; in the middle of the game only when things are dire.
 - Truffle is another Stage: it brings Cookies out of support and almost never attacks. With no Stadium, Truffle stands in, and the Moon Rabbit and Green Tea Mousse loop deals damage and stalls.

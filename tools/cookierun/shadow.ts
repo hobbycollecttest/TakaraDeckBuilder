@@ -7,7 +7,9 @@ import { Match } from '../../src/sim/cr/engine.js'
 import { cpuChoice, habit, W } from '../../src/sim/cr/ai.js'
 import { EFFORT, rng, type Level } from '../../src/sim/search.js'
 // --level=hard or --level=expert asks that level (with its live thinking time) instead of the Normal habits.
+// --noclock gives it its full number of sample games with no time limit: the run then repeats and does not depend on how busy the machine is.
 const level = (process.argv.find((a) => a.startsWith('--level='))?.slice(8) ?? 'normal') as Level
+const effort = EFFORT[level] && process.argv.includes('--noclock') ? { ...EFFORT[level]!, ms: 1e9 } : EFFORT[level]
 for (const kv of process.argv.find((a) => a.startsWith('--w='))?.slice(4).split(',') ?? []) { const [k, v] = kv.split(':'); W[k] = Number(v) }
 const rows = JSON.parse(readFileSync(process.argv[2], 'utf8'))
 const ids = process.argv[3].split(',').map(Number)
@@ -21,7 +23,7 @@ for (const r of rows) {
     if (q.p === me && q.opts.length > 1 && q.kind !== 'pay' && q.kind !== 'mulligan') {
       const nm = (o: any) => (o.t === 'attack' ? `attack with ${m.def(o.uid).name}` : o.uid != null ? `${o.t} ${m.def(o.uid).name}` : `${o.t} ${o.label}`)
       let b = 0
-      try { b = level === 'normal' ? habit(m, 'normal', rng(7)) : cpuChoice(m, level, rng(7), EFFORT[level]) } catch { b = -1 }
+      try { b = level === 'normal' ? habit(m, 'normal', rng(7)) : cpuChoice(m, level, rng(7), effort) } catch { b = -1 }
       const same = b >= 0 && (b === a || (nm(q.opts[b]) === nm(q.opts[a]) && q.opts[b].t !== 'attack') || (q.opts[b].t === 'attack' && q.opts[a].t === 'attack' && q.opts[b].uid === q.opts[a].uid))
       console.log(JSON.stringify({ g: r.id, turn: m.s.turn, own: m.s.active === me, kind: q.kind, jeff: nm(q.opts[a]), bot: b < 0 ? 'error' : nm(q.opts[b]), same, src: (q.text || '').split(':')[0].slice(0, 40) }))
     }

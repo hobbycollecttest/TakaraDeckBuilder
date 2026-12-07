@@ -9,7 +9,9 @@ import { cpuChoice as hbChoice, WEIGHTS as HBW } from '../../src/sim/ai.js'
 import { cpuChoice as hqChoice, WEIGHTS as HQW } from '../../src/sim/hq/ai.js'
 import { EFFORT, rng, type Level } from '../../src/sim/search.js'
 // --level=hard or --level=expert asks that level (with its live thinking time) instead of the Normal habits.
+// --noclock gives it its full number of sample games with no time limit: the run then repeats and does not depend on how busy the machine is.
 const level = (process.argv.find((a) => a.startsWith('--level='))?.slice(8) ?? 'normal') as Level
+const effort = EFFORT[level] && process.argv.includes('--noclock') ? { ...EFFORT[level]!, ms: 1e9 } : EFFORT[level]
 const game = process.argv[2]
 const W: Record<string, number> = game === 'haikyu' ? HQW : HBW
 for (const kv of process.argv.find((a) => a.startsWith('--w='))?.slice(4).split(',') ?? []) { const [k, v] = kv.split(':'); W[k] = Number(v) }
@@ -29,7 +31,7 @@ for (const r of rows) {
     if (a < 0 || a >= q.opts.length) { m.answer(a); n++; continue }
     if (q.p === me && q.opts.length > 1 && q.kind !== 'mulligan' && q.kind !== 'pay') {
       let b = -1
-      try { b = choose(m, level, rng(7), level === 'normal' ? undefined : EFFORT[level]) } catch { b = -1 }
+      try { b = choose(m, level, rng(7), level === 'normal' ? undefined : effort) } catch { b = -1 }
       const label = (i: number) => (i < 0 ? 'error' : `${q.opts[i].t} ${q.opts[i].uid != null ? m.def(q.opts[i].uid).name : q.opts[i].label}${q.opts[i].line != null ? ` @${q.opts[i].line}` : ''}${q.opts[i].area ? ` @${q.opts[i].area}` : ''}`)
       const same = b === a || (b >= 0 && label(b) === label(a))
       console.log(JSON.stringify({ g: r.id, turn: m.s.round ?? m.s.turn, kind: q.kind, jeff: label(a), bot: label(b), same, won: r.match.winner === me, src: (q.text || '').slice(0, 60) }))

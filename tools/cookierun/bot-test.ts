@@ -48,5 +48,43 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
     check(h === 6, `game 3, answer ${n}: Hard and Expert do not put one down either (${h} of 6 tries)`)
   }
 }
+{
+  // Game 171 (2026-12-07, Jeff beat Expert 12 to 9): Expert put down Cookies with nothing to do. Turn 7: Sting Durian Cookie (2 HP) next to Green Tea Mousse Cookie, no attack; it fainted for LV.2.
+  // Turns 8, 14 and 16: a fainted Cookie replaced at once with another still out (the rulebook says wait); on turn 18 both LV.3 Cookies fainted to Mystic Flour Cookie's skill, LV.6 to LV.12.
+  // (The game was played before P-104 was fixed and replays on today's engine up to answer 172; the four positions come before that.)
+  const r = (JSON.parse(readFileSync(new URL('./records/2026-12-07b.json', import.meta.url), 'utf8')) as typeof rows).find((x) => x.id === 171)!
+  const cpu = 1
+  const spots: { m: Match; turn: number; kind: string }[] = []
+  const m = new Match(r.match.setup)
+  for (const a of r.match.answers) {
+    const q = m.req
+    if (!q || a >= q.opts.length) break
+    if (q.p === cpu && ((q.kind === 'replace' && q.opts.some((o) => o.t === 'none') && q.opts[a].t === 'pick' && [8, 14, 16].includes(m.s.turn)) || (q.kind === 'main' && m.s.turn === 7 && q.opts[a].t === 'play'))) spots.push({ m: Match.replay(r.match.setup, m.answers), turn: m.s.turn, kind: q.kind })
+    try { m.answer(a) } catch { break }
+  }
+  check(spots.length === 4, `game 171: the four positions were found (${spots.length})`)
+  for (const sp of spots) {
+    let good = 0
+    for (let s = 0; s < 10; s++) { const o = sp.m.req!.opts[cpuChoice(sp.m, s % 2 ? 'expert' : 'hard', rng(30 + s), { sims: 200, ms: 1e9, maxSteps: 500 })]; if (sp.kind === 'replace' ? o.t === 'none' : o.t !== 'play') good++ }
+    check(good === 10, sp.kind === 'replace' ? `game 171, turn ${sp.turn}: Hard and Expert do not replace a fainted Cookie at once with another still out (${good} of 10 tries)` : `game 171, turn ${sp.turn}: Hard and Expert do not play a second Cookie with nothing to do (${good} of 10 tries)`)
+  }
+}
+{
+  // Game 178, Jeff's own answers on the review page (2026-12-07), in his words in RULEBOOK.md. Each position must now be answered his way by the rules.
+  const r = (JSON.parse(readFileSync(new URL('./records/2026-12-07b.json', import.meta.url), 'utf8')) as typeof rows).find((x) => x.id === 178)!
+  const want: [number, string, string][] = [
+    [0, 'Redraw', 'redraws a hand with three FLIP cards'], [4, 'Beautiful Harmony (Green)', 'places the Trap that needs 7 support cards'],
+    [13, 'Play Strawberry Crepe Cookie', 'plays Strawberry Crepe Cookie for its draw'], [14, 'Strawberry Crepe Cookie: skill', 'draws with the skill before attacking'],
+    [20, 'Skip', 'does not discard for a heal on Truffle Cookie'], [23, 'Truffle Cookie: skill', 'takes Truffle Cookie at 1 HP off the table first'],
+    [53, 'Do nothing', 'does not spend a Trap that takes off 2 on a 1 damage hit'], [90, 'Strawberry Crepe Cookie (Green)', 'puts the card it holds two of in the support area'],
+    [122, 'Apple Faerie Cookie', 'aims the Trap at the Cookie that attacks'], [203, 'Truffle Cookie: skill', 'does not pay 2 energy for 1 damage'], [216, 'End turn', 'does not play an Extra Deck Cookie that cannot pay for its attack'],
+  ]
+  for (const [n, label, what] of want) {
+    const m = new Match(r.match.setup)
+    for (const a of r.match.answers.slice(0, n)) m.answer(a)
+    const o = m.req!.opts[habit(m, 'normal', rng(1))]
+    check(o.label === label, `game 178, choice ${n}: Normal ${what} (it chose: ${o.label})`)
+  }
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
