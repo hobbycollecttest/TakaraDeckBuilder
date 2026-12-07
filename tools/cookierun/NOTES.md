@@ -392,3 +392,12 @@ Safety: Hard still beats Normal (24 sample games): CookieRun 62 of 96, HORO-BEAT
 
 Expert against Jeff in all recorded games so far: HORO-BEAT 40 of 60 (67%), Haikyu 24 of 64 (38%), CookieRun 0 of 11. Haikyu and CookieRun Expert are below his 50% target.
 Not done yet: Easy as a defensive staller. The tutorials use the Easy bot as the opponent and must not change, so Jeff was asked first whether the tutorials should keep the old Easy.
+
+### Review page: Jeff and the bot go through recorded games together (2026-12-07)
+
+Jeff asked for a sandbox of the recorded games where the bot gives its move with its reasoning, and he answers yes or no with his own move and reason.
+- `/review` on the site (review.html, src/review/). Site owner only (the admin account; the API checks it). Pick a game (CookieRun, Haikyu, HORO-BEAT), pick a recorded game, and go through it choice by choice: "My choices" or "CPU's choices", and by default only the choices where the rules pick differently from what was played.
+- At each choice: the position with every card open, the options, the bot's move (Expert), the rule that decided it (the rule's own comment in ai.ts: every return in the CookieRun `score()` and the HORO-BEAT and Haikyu `habit()` now reports its rule through `say()`, without changing any choice), Expert's sample games (how often each move won), and every option's score by the rules (CookieRun).
+- Jeff's answer (Yes or No, his move, his reason) is saved in takaradecks_reports with a note starting "[review]" and the details in the match column: { record, step, seat, kind, question, options, recorded, bot: { level, pick, rules, rulesWhy, stats }, agree, jeff, reason, mode }. Reading them: `GET /api/report?reviews=<game>` (admin) or SQL on the table.
+- Games played on an older engine replay only as far as they still fit (the page says so). The daily study should read the [review] rows first: Jeff's own reasons are the best source for new rules.
+- Search can now hand back its numbers (`Effort.stats`), used only by the review page.

@@ -267,6 +267,15 @@ export const seatWeights: [Weights | null, Weights | null] = [null, null]
 /** The Normal player as it was when the tutorials were written. The tutorials' suggested moves stay on it so they never change. */
 export const tutorChoice = (g: HQ) => (g.req!.opts.length <= 1 ? 0 : habit(g, 'normal', Math.random, true))
 
+/** Which rule decided the habit's last choice (for the review page: "why this move"). The text is the rule's own comment in this file. */
+let whyNow = ''
+const say = (v: number, why: string) => { whyNow = why; return v }
+/** The Normal habit's choice and the rule that decided it. */
+export function explainHabit(g: HQ): { pick: number; why: string } {
+  whyNow = ''
+  const pick = g.req!.opts.length <= 1 ? 0 : habit(g, 'normal', () => 0.5)
+  return { pick, why: whyNow }
+}
 function habit(g: HQ, level: 'easy' | 'normal', rnd: () => number, classic = false): number {
   const req = g.req!
   const p = req.p
@@ -281,7 +290,7 @@ function habit(g: HQ, level: 'easy' | 'normal', rnd: () => number, classic = fal
 
   if (req.kind === 'mulligan') {
     const chars = P.hand.filter((u) => g.isChar(u)).length
-    return find(chars >= W.mullChars || level === 'easy' ? 'keep' : 'pick')
+    return say(find(chars >= W.mullChars || level === 'easy' ? 'keep' : 'pick'), 'Keep a hand with enough characters; otherwise put some back.')
   }
 
   if (req.kind === 'start') {
@@ -293,38 +302,39 @@ function habit(g: HQ, level: 'easy' | 'normal', rnd: () => number, classic = fal
       const setters = chars.filter((u) => (g.def(u).st ?? -1) >= 0).length
       const attackers = chars.filter((u) => g.def(u).at != null).length
       const canReceive = bestRc + 1 >= off && chars.length >= 3 && setters >= 1 && attackers >= 2
-      if (canReceive && (off > 0 || !canBlock || level === 'easy')) return find('receive')
-      if (canBlock) return find('block')
-      if (find('block') >= 0 && plan.sum > bestRc) return find('block')
-      return find('receive')
+      if (canReceive && (off > 0 || !canBlock || level === 'easy')) return say(find('receive'), 'Easy receives when the hand can make a whole rally.')
+      if (canBlock) return say(find('block'), 'Easy blocks when the block is certain.')
+      if (find('block') >= 0 && plan.sum > bestRc) return say(find('block'), 'Easy blocks when blocking reaches further than receiving.')
+      return say(find('receive'), 'Easy receives otherwise.')
     }
     // Can the hand as it stands make a whole receive, set and attack out of three different characters?
     const rally = fullRally(g, chars, off)
     // Block when the hand cannot carry a rally, and whenever one blocker is enough: it costs one card
     // where a receive, set and attack cost three.
     // Shadowing Jeff: a block that needs two or three blockers is not worth those cards; he receives instead (21 of 26 times, even with the receive short).
-    if (W.manyRecv && canBlock && plan.picks.length > W.blockCards) return find('receive')
-    if (canBlock && (!rally || plan.picks.length <= W.blockCards)) return find('block')
-    if (rally || bestRc >= off) return find('receive')
-    if (find('block') >= 0 && plan.sum > bestRc) return find('block')
-    return find('receive')
+    if (W.manyRecv && canBlock && plan.picks.length > W.blockCards) return say(find('receive'), 'Block when the hand cannot carry a rally, and whenever one blocker is enough: it costs one card where a receive, set and attack cost three. Shadowing Jeff: a block that needs two or three blockers is not worth those cards; he receives instead (21 of 26 times, even with the receive short).')
+    if (canBlock && (!rally || plan.picks.length <= W.blockCards)) return say(find('block'), 'Block when one blocker is enough, or when the hand cannot carry a rally: it costs one card where a receive, set and attack cost three.')
+    if (rally || bestRc >= off) return say(find('receive'), 'Receive: the hand can make the receive, set and attack.')
+    if (find('block') >= 0 && plan.sum > bestRc) return say(find('block'), 'No rally: block, since the blockers reach further than the best receiver.')
+    return say(find('receive'), 'Nothing better: receive.')
   }
 
   if (req.kind === 'enter') {
     const lost = find('lost')
     const done = find('done')
     const cand = opts.filter((x) => x.t === 'enter')
-    if (!cand.length) return done >= 0 ? done : lost
+    if (!cand.length) return say(done >= 0 ? done : lost, 'No character can enter: finish, or declare the set lost.')
     const area = cand[0].area!
     const value = (u: number) => g.worth(u)
     if (area === 'center' || area === 'sides') {
       const blocked = g.blockers(p).reduce((a, x) => a + (g.param(x.uid, 'bl') ?? 0), 0)
-      if (area === 'sides' && blocked >= off && done >= 0) return done
-      return best(opts, (x) => (x.t === 'enter' ? (g.def(x.uid!).bl ?? 0) * W.blW - value(x.uid!) * W.blWorth + sloppy() : -99))
+      if (area === 'sides' && blocked >= off && done >= 0) return say(done, 'The block is already enough: no more side blockers.')
+      return say(best(opts, (x) => (x.t === 'enter' ? (g.def(x.uid!).bl ?? 0) * W.blW - value(x.uid!) * W.blWorth + sloppy() : -99)), 'The blocker with the highest Block, keeping the more valuable cards.')
     }
-    if (area === 'serve') return best(opts, (x) => (x.t === 'enter' ? (g.def(x.uid!).sv ?? 0) * W.svW - Math.max(g.def(x.uid!).rc ?? 0, g.def(x.uid!).at ?? 0) * W.svKeep + sloppy() : -99))
+    if (area === 'serve') return say(best(opts, (x) => (x.t === 'enter' ? (g.def(x.uid!).sv ?? 0) * W.svW - Math.max(g.def(x.uid!).rc ?? 0, g.def(x.uid!).at ?? 0) * W.svKeep + sloppy() : -99)), 'The best server, keeping the best receivers and attackers in hand.')
     if (area === 'receive') {
       // The cheapest card that still makes the receive, keeping a setter and an attacker in hand.
+      whyNow = 'The cheapest card that still makes the receive, keeping a setter and an attacker in hand.'
       return best(opts, (x) => {
         if (x.t !== 'enter') return -99
         const d = g.def(x.uid!)
@@ -335,12 +345,13 @@ function habit(g: HQ, level: 'easy' | 'normal', rnd: () => number, classic = fal
         return makes + keeps - (d.at ?? 0) * W.rcAt + sloppy()
       })
     }
+    whyNow = 'The best setter that still leaves an attacker in hand.'
     if (area === 'set') return best(opts, (x) => {
       if (x.t !== 'enter') return -99
       const rest = P.hand.filter((u) => u !== x.uid && g.isChar(u) && g.def(u).at != null && g.def(u).name !== g.def(x.uid!).name)
       return (g.def(x.uid!).st ?? 0) * W.stW + (rest.length ? W.stHasAtk : -W.stNoAtk) - (g.def(x.uid!).at ?? 0) * W.stAt + sloppy()
     })
-    return best(opts, (x) => (x.t === 'enter' ? (g.def(x.uid!).at ?? 0) * W.atW + (g.sc(x.uid!).enter ? W.atEnter : 0) + sloppy() : -99))
+    return say(best(opts, (x) => (x.t === 'enter' ? (g.def(x.uid!).at ?? 0) * W.atW + (g.sc(x.uid!).enter ? W.atEnter : 0) + sloppy() : -99)), 'The attacker with the highest Attack.')
   }
 
   if (req.kind === 'free') {
@@ -349,19 +360,19 @@ function habit(g: HQ, level: 'easy' | 'normal', rnd: () => number, classic = fal
     if (phase === 'receive') { const r = g.top(p, 'receive'); short = off - (r != null ? g.param(r, 'rc') ?? 0 : 0) }
     if (phase === 'block') short = off - g.blockers(p).reduce((a, x) => a + (g.param(x.uid, 'bl') ?? 0), 0)
     const plays = opts.filter((x) => x.t === 'event' || x.t === 'hand')
-    if (!plays.length) return find('done')
+    if (!plays.length) return say(find('done'), 'Nothing to play.')
     // Shadowing Jeff: Events are also played in the Receive Phase with the receive already made (49 of 113 times), for the card they draw and what they set up.
     const want = short > 0 || phase === 'attack' || phase === 'draw' || phase === 'serve' || phase === 'set' || (W.recvEvent > 0 && phase === 'receive' && plays.some((x) => x.t === 'event'))
-    if (!want) return find('done')
-    if (level === 'easy' && rnd() < 0.4) return find('done')
+    if (!want) return say(find('done'), 'Shadowing Jeff: Events are also played in the Receive Phase with the receive already made (49 of 113 times), for the card they draw and what they set up.')
+    if (level === 'easy' && rnd() < 0.4) return say(find('done'), 'Easy sometimes holds its cards.')
     // Keep a card or two for the next turn unless the point is at stake right now.
-    if (short <= 0 && P.hand.length <= W.freeKeep && phase !== 'draw') return find('done')
-    return best(opts, (x) => (x.t === 'event' ? 3 : x.t === 'hand' ? (short > 0 ? 2 : -1) : x.t === 'done' ? 0 : -9))
+    if (short <= 0 && P.hand.length <= W.freeKeep && phase !== 'draw') return say(find('done'), 'Keep a card or two for the next turn unless the point is at stake right now.')
+    return say(best(opts, (x) => (x.t === 'event' ? 3 : x.t === 'hand' ? (short > 0 ? 2 : -1) : x.t === 'done' ? 0 : -9)), 'Play an Event first, a card from hand only when the point is short.')
   }
 
   // Shadowing Jeff: a skill whose cost is a card from hand (discard, or send one to the Drop Area) is used even with a small hand (39 of 46 times with 1 to 3 cards).
   // The card hint asks for 4 cards in hand; the tutorials keep that hint.
-  if (req.kind === 'confirm' && W.dearUse && /^Use the skill of /.test(req.text) && opts[0]?.t === 'yes' && opts[0].w === -1) return 0
-  if (req.kind === 'name') return 0
-  return best(opts, (x) => (x.w ?? 0) + sloppy() * 0.2)
+  if (req.kind === 'confirm' && W.dearUse && /^Use the skill of /.test(req.text) && opts[0]?.t === 'yes' && opts[0].w === -1) return say(0, 'Shadowing Jeff: a skill whose cost is a card from hand (discard, or send one to the Drop Area) is used even with a small hand (39 of 46 times with 1 to 3 cards). The card hint asks for 4 cards in hand; the tutorials keep that hint.')
+  if (req.kind === 'name') return say(0, 'Naming: the first name.')
+  return say(best(opts, (x) => (x.w ?? 0) + sloppy() * 0.2), 'The card\'s own hint for this choice.')
 }
