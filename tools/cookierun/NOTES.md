@@ -507,3 +507,22 @@ Arena Yellow against all eight decks (Normal against the published Normal, 12,00
 Found while reading the cards: "Then, if X, select up to 1 Cookie. During this turn, that Cookie deals -1" gave the second -1 even without X (Valiant Victor's Salvation took 2 off one attack with fewer than 3 [Arena] Cookies in the break area). The sentence about "that Cookie" now goes inside its If (text.ts). 117 cards compile differently; in all of them the selection is inside the If, so the effect simply follows its own condition now. Card test added.
 
 No recorded games of Jeff's with Arena Yellow exist yet, so this is judged by the card text and bot-against-bot games only. Shadow score unchanged: 756 of 979. Checks: rules-test, cards-test (135), bot-test, `npm run bot:check`, tsc, build. `shadow-all.sh` now copies plan.ts into the pinned worktrees. `ai-2026-12-06c.ts` refreshed.
+
+### Each deck's plan chooses its lines, tested in mirror matches; the site shows the CPU's plan (2026-12-07, night)
+
+Jeff: "First figure out what deck you are playing and what it wants to do. When testing your gameplay don't fight other decks, fight it in a mirror match to see which gameplay/combo/line is ideal. Some decks will be just stronger than your deck, so the best measuring stick is fighting the same deck with different gameplays/combos/lines. This should be a feature on the site: every time someone plays a bot, the bot reads the deck first and chooses the gameplay."
+
+How it works now: when a game starts the CPU reads its deck (plan.ts) and plays with the lines of that plan (`PLAN_LINES` in ai.ts, on top of the general weights; in Hard and Expert's sample games each side plays its own plan's lines). The player can open "CPU plan" next to the game log to read it. It works for any deck, including decks players build, because it reads the card text.
+
+New measuring tools: `mirror.ts` (one deck against itself, a line against another), `mirror-sweep.ts`, `mirror-check.sh`.
+
+Sweep: 16 lines on each of the eight decks, 2,000 mirror games each (a line that changes nothing scores 48 to 51 there, depending on the deck). Confirmed with 6,000:
+- Purple: replacing a fainted Cookie right away (`soloReplace` 0): 60.1%. Reading its cards found why: 13 of its cards use up its own small Cookies from the table (Forbidden Grimoire, Little Star, Starfruit Cookie, Stardust Cookie, Moonlight Cookie) and three Cookies do something when they go. New plan: "Sacrifice engine". Holding Cookies back in hand (`solo` 0) still loses (40.5%), so only the replacement changes.
+- Purple Arena ("Blocker wall"): a LV.3 may take a fainted Cookie's place early (`bigLate` 0): 55.5%.
+- Arena Blue ("Fair fight"): playing Cookies from hand even with a fair chance they faint (`riskPlay` 60): 53.0%.
+- Black DEC ("Special Play bodies"): the same, 52.9%; Black Arena 50.1%, so it is kept for the whole plan.
+- Arena Yellow ("Break-area engine"): its four rules of earlier tonight, in mirror: 52.1% of 8,000.
+- Arena Green, Red Arena: no line beat the general weights. Holding Traps (`trapKeep` lower) and two Cookies on the table (`solo` 0) lose for almost every deck.
+Check, each deck with its plan's lines against the same bot without them, 4,000 mirror games: Arena Blue 52.8, Arena Green 49.4, Arena Yellow 50.0 (its rules are not lines, see above), Black Arena 50.4, Black DEC 52.8, Purple Arena 55.9, Purple 60.1, Red Arena 49.6.
+
+Jeff's recorded games are Arena Green mirrors, which have no lines, so the shadow score is unchanged (756 of 979). Review answers 26 of 35. rules-test, cards-test (135), bot-test, `npm run bot:check`, tsc, build pass. `ai-2026-12-06c.ts` refreshed.

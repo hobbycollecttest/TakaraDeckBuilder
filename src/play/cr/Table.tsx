@@ -4,7 +4,7 @@
 // What happens between two decisions is played back one step at a time, with cards moving, hits, banners and sound.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { DEFS, Match, isCookie, type Cookie, type Ev, type Opt, type Req, type Setup, type Side } from '../../sim/cr/engine'
-import { cpuChoice, type Level } from '../../sim/cr/ai'
+import { cpuChoice, deckPlan, type Level } from '../../sim/cr/ai'
 import { recordGame } from '../../cloud'
 import { store } from '../../game'
 import { sfx } from './sfx'
@@ -85,6 +85,9 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record }
   // Where my current action started, so a payment can still be cancelled. Cleared once the CPU has answered anything.
   const anchor = useRef<number | null>(null)
   const me: Side = 0
+  // The CPU reads its deck before the game and plays the plan its cards ask for (src/sim/cr/plan.ts). The player can read that plan from the game log corner.
+  const cpuPlan = useMemo(() => deckPlan(m, 1), [m])
+  const [planOpen, setPlanOpen] = useState(false)
 
   const pump = () => {
     clearTimeout(timer.current)
@@ -578,7 +581,11 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record }
 
       <aside className={`crt-log ${logOpen ? '' : 'shut'}`}>
         {logOpen ? <ol ref={logRef}>{m.log.slice(Math.max(0, logTo - 80), logTo).map((l, i) => <li key={i} className={/^Turn \d+/.test(l.text) ? 'turn' : / attacks | damage/.test(l.text) ? 'hit' : / plays | places | awakens /.test(l.text) ? 'put' : ''}>{logLine(l.text)}</li>)}</ol> : null}
-        <button className="tbtn" onClick={() => setLogOpen(!logOpen)}>{logOpen ? 'Hide game log' : 'Game log'}</button>
+        {planOpen ? <div className="crt-plan"><b>The CPU read its deck: {cpuPlan.name}</b><ul>{cpuPlan.lines.map((l, i) => <li key={i}>{l}</li>)}</ul></div> : null}
+        <div className="crt-logbtns">
+          <button className="tbtn" onClick={() => setLogOpen(!logOpen)}>{logOpen ? 'Hide game log' : 'Game log'}</button>
+          <button className="tbtn" onClick={() => setPlanOpen(!planOpen)} title="The game plan the CPU chose after reading its deck">{planOpen ? 'Hide CPU plan' : `CPU plan: ${cpuPlan.name}`}</button>
+        </div>
       </aside>
       {isTrap && !peek ? trapPanel() : null}
       <aside className="crt-zoom">{zoom ? <><img src={pic(zoom)} alt="" /><p><Rich text={DEFS.get(zoom)?.text || ''} /></p></> : null}</aside>
