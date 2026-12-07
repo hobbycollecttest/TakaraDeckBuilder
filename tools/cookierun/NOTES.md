@@ -573,3 +573,17 @@ The other decks (`planLine`), plans by Claude in Jeff's format, waiting for his 
 - Arena Yellow ("Break-area engine"): `yKouign` (Kouign-Amann for its 2 damage once the engine is on) 44. Left out.
 
 Shadow score 759 to 765 of 979; review answers 26 of 35; rules-test, cards-test, bot-test, `npm run bot:check`, tsc, build pass. `ai-2026-12-06c.ts` refreshed.
+
+### Arena Yellow, Red Arena, Black Arena, Black DEC: more stage lines (2026-12-07, night)
+
+Jeff: "do the rest except for both Purples, they are still wrong" (both Purple plans wait for his guidance).
+
+Black DEC now reads as its own plan, "Special Play boss" (a LV.3 paid for with its own Special Play Cookies: Dark Enchantress Cookie), apart from Black Arena's "Special Play bodies"; it keeps the same `riskPlay` 60 line.
+
+100 mirror games per line. The same 100 games with nothing changed give Arena Yellow 44, Red Arena 47, Black Arena 53, Black DEC 47, so a line is judged against that, not against 50:
+- `xOpen` (the highest-HP LV.1 or LV.2 starts): 44 / 47 / 53 / 47, exactly the no-change results: the bot already starts that way.
+- Arena Yellow: `yExtra` (Clotted Cream from the Extra Deck with the engine on) 46, `yBig` (LV.3s late or to finish) 45; together with `xOpen` 47; on a second set of 100 games 42 against 50 with nothing changed. Left out.
+- Red Arena: `rBacon` (Bacon Roll when a Cookie has attacked) 47, `rRuin` (Avatar of Ruin at once) 47: no move changed. Together 47; second set 50 against 49. Left out.
+- Black Arena: `kStage` (Stage early) 53, `kMush` (Poison Mushroom at once) 52, `kSpecial` 54; together 55; second set 49 against 52. Left out.
+- Black DEC: `kDEC` 49, `kAwaken` 47, `kStage` 46; together 48; second set 46 against 45. Left out.
+None of these clearly beats the bot as it is: they mostly write down what it already does. The big gains came where Jeff's own stage guidance changed a habit (Arena Blue: tuck the hurt Cookie early, 63 of 100). These four decks wait for the same kind of guidance.
