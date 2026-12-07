@@ -8,6 +8,7 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - First Cookie: LV.1 or LV.2 depending on the deck. LV.3 only for very specific decks.
 - Mulligan: too many FLIP cards, not enough Cookies, or no good opening Cookie.
 
+- (2026-12-07, review page, game 178) Hand of Plantain, Sting Durian, Sting Durian, Moon Rabbit, Stadium, Windmill: redraw. "Too many FLIPs with 3 in hand and no good starting Cookie."
 - (23:30) With only a LV.3 and FLIP cards in the opening hand, start with the FLIP card: less commitment, and it can be tucked later. A LV.3 (Mystic Flour) on turn 1 is the worst start.
 
 ## Support area
@@ -17,6 +18,8 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - In some decks: the Cookies that are played from the support area.
 - Items and Traps rarely, only extra copies or with nothing else to place.
 - When a support card must be trashed: a rested FLIP card first.
+- (2026-12-07, review page, game 178) Turn 1, between two Traps: Beautiful Harmony goes to the support area. "Beautiful Harmony comes into play at 7 support so we can let go of that for now."
+- (2026-12-07, review page, game 178) With two Divine Light Crystal and Mystic Flour Cookie in hand: the extra Divine Light Crystal goes there, not Mystic Flour. "We only have a few Mystic Flours in the deck; Mystic Flour is one of the best game enders so we keep."
 
 ## Cookies on the table
 - One Cookie is the normal. Two when: a Blocker, Red Arena, both can attack and one can still be tucked, two really big bodies at the end, to kill a pesky Cookie, double Sherbet Cookie for the double discard, Forbidden Grimoire plays, other deck-specific plays.
@@ -24,6 +27,8 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - My last Cookie fainted: depends on the opponent's energy. If they have none left, do my set-up combo. If they have a lot, play safe: a low level with high HP (a LV.2 with 5 HP), or a LV.1 as bait if it can be tucked later and will not be dead weight.
 - FLIP cards as Cookies: only when it will be tucked the same turn, or to end the game.
 - (2026-12-07) My last Cookie fainted at LV.8 or LV.9: put down the big body, not a LV.1 as bait.
+- (2026-12-07, review page, game 178) Strawberry Crepe Cookie comes down next to Truffle Cookie on turn 3. "Crepe for draw, and we still have a Trap just in case they try to kill Truffle, who is just a LV.1 so it will not hurt as much anyway."
+- (2026-12-07, review page, game 178) Truffle Cookie at 1 HP uses its skill before the other Cookie attacks. "Truffle was at 1 HP and will die next turn for sure, so I tucked it in first."
 - LV.3 from hand: when it can attack that turn, when the opponent cannot faint it next turn, or late as a big body.
 
 ## Attacking
@@ -41,6 +46,7 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - A Trap is for wasting as much of the opponent's resources as possible.
 - An opponent only uses a Trap when they know it saves their Cookie. To beat a trap deck (Arena Green): make them use up all their Traps.
 - FLIP with a discard cost: when it saves my Cookie, and may make the opponent spend more than they planned.
+- (2026-12-07, review page, game 178) Chamomile Cookie's FLIP (discard 1, +1 HP) skipped on Truffle Cookie. "Truffle will not die this turn: the opponent has 1 support card left and I have a Trap in hand with enough support. It would be a waste of a card to discard for the FLIP; I will just tuck Truffle next turn anyway." (In his recorded wins he does use that FLIP for his other Cookies, 19 times of 22.)
 - Heals (Ancient Healer's Gaze): as soon as a Cookie is hurt, on a Cookie in danger, and to make the opponent waste a turn of damage.
 
 ## Hand and deck
@@ -49,6 +55,7 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - (2026-12-07) Shine Muscat Cookie (3 HP, hits for 3) stays in hand rather than going to the support area: it can be played in the most dire situations. (It can still be the card discarded.)
 - A draw is refused only when the deck is nearly empty and the Refresh would lose the game.
 - Stage: early, turn 1 to 4, above all with spare support.
+- (2026-12-07, review page, game 178) Draw first. "Drawing with Crepe first is important, then we can attack if that is the best move after."
 
 ## Arena Green
 - The end of the turn is what matters, not the attacks: a full-HP Green Tea Mousse Cookie on the table, Moon Rabbit Cookie back in hand, and if possible Traps. Green Tea Mousse should deal damage at least once.
