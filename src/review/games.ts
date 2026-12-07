@@ -10,7 +10,11 @@ import { EFFORT, rng, type Level } from '../sim/search'
 
 export type GameId = 'cookierun' | 'haikyu' | 'horobeat'
 export const GAME_NAMES: Record<GameId, string> = { cookierun: 'CookieRun: Braverse', haikyu: 'Haikyu!! VOBACA!! BREAK', horobeat: 'HORO-BEAT' }
-export type Section = { title: string; lines: string[] }
+/** One card drawn on the review board: its picture, its name (shown on hover) and a short badge (HP, power, rested). */
+export type CardPic = { src: string; name: string; badge?: string; dim?: boolean }
+/** A zone of the board: a label and its cards, or just a line of text. */
+export type Zone = { label: string; cards?: CardPic[]; text?: string; big?: boolean }
+export type Section = { title: string; zones: Zone[] }
 export type Rules = { pick: number; why: string; scores?: { i: number; score: number; why: string }[] }
 export type Thinking = { pick: number; stats: { i: number; win: number; games: number }[] }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -43,6 +47,15 @@ function thinkWith(choose: Any, m: Any, level: Level): Thinking {
 }
 
 const who = (me: number, p: number) => (p === me ? 'You' : 'CPU')
+const crPic = (m: Any, uid: number) => `https://cookierunbraverse.com/data/en_storage/${m.def(uid).pic}.webp`
+const hbPic = (m: Any, uid: number) => { const d = m.def(uid); return `/cards/horobeat/en/${m.s.cards[uid]}.webp${d?.v ? `?v=${d.v}` : ''}` }
+const hqPic = (m: Any, uid: number) => { const d = m.def(uid); return `/cards/haikyu/${d?.en ? 'en' : 'jp'}/${m.s.cards[uid]}.webp${d?.v ? `?v=${d.v}` : ''}` }
+/** The picture of an option's card, if it has one. */
+export function optionPic(game: GameId, m: Any, i: number): string | null {
+  const o = m.req?.opts[i]
+  if (!o || o.uid == null) return null
+  return game === 'cookierun' ? crPic(m, o.uid) : game === 'horobeat' ? hbPic(m, o.uid) : hqPic(m, o.uid)
+}
 
 export const ADAPTERS: Record<GameId, Adapter> = {
   cookierun: {
@@ -50,20 +63,17 @@ export const ADAPTERS: Record<GameId, Adapter> = {
     turn: (m) => `Turn ${m.s.turn}, ${m.s.active === 0 ? 'first' : 'second'} player's turn`,
     describe: (m, me) => [me, 1 - me].map((p) => {
       const P = m.P(p)
-      const n = (u: number) => m.def(u).name
-      const cookie = (c: Any) => { const d = m.def(c.uid); return `${d.name} (LV.${d.lv}${d.type === 'FLIP' ? ' FLIP' : ''}) ${c.hp.length}/${d.hp} HP${c.rested ? ', rested' : ''}` }
+      const c = (u: number, badge?: string, dim?: boolean): CardPic => ({ src: crPic(m, u), name: m.def(u).name, badge, dim })
       return {
-        title: `${who(me, p)}: break area LV.${m.breakLv(p)}, ${P.deck.length} cards in deck, ${m.active(p).length} active support`,
-        lines: [
-          `Battle area: ${m.cookies(p).map(cookie).join(' | ') || 'empty'}`,
-          `Support (${P.support.length}): ${P.support.map((s: Any) => n(s.uid) + (s.rested ? ' (rested)' : '')).join(', ') || 'none'}`,
-          `Stage: ${P.stage ? n(P.stage.uid) + (P.stage.rested ? ' (rested)' : '') : 'none'}`,
-          `Hand (${P.hand.length}): ${P.hand.map(n).join(', ') || 'none'}`,
-          `Break area: ${P.brk.map(n).join(', ') || 'none'} | Trash: ${P.trash.length} cards`,
+        title: `${who(me, p)}: break area LV.${m.breakLv(p)}, deck ${P.deck.length}, trash ${P.trash.length}, ${m.active(p).length} active support`,
+        zones: [
+          { label: 'Battle', big: true, cards: m.cookies(p).map((k: Any) => c(k.uid, `${k.hp.length}/${m.def(k.uid).hp} HP${k.rested ? ' rested' : ''}`, k.rested)) },
+          { label: `Support ${P.support.length}`, cards: [...(P.stage ? [c(P.stage.uid, `stage${P.stage.rested ? ' rested' : ''}`, P.stage.rested)] : []), ...P.support.map((x: Any) => c(x.uid, x.rested ? 'rested' : undefined, x.rested))] },
+          { label: `Hand ${P.hand.length}`, cards: P.hand.map((u: number) => c(u)) },
+          ...(P.brk.length ? [{ label: `Break LV.${m.breakLv(p)}`, cards: P.brk.map((u: number) => c(u)) }] : []),
         ],
       }
     }),
-    // The same draw of the tiny tie-breaking noise as Expert's own call below, so the rules' move shown is the one the bot plays.
     rules: (m) => { const s = crExplain(m); const pick = crHabit(m, 'normal', rng(1)); return { pick, why: s.find((x) => x.i === pick)?.why ?? s[0].why, scores: s } },
     think: (m, level) => thinkWith(crChoice, m, level),
   },
@@ -72,11 +82,15 @@ export const ADAPTERS: Record<GameId, Adapter> = {
     turn: (m) => `Round ${m.s.round}, ${m.s.phase} phase${m.s.line >= 0 ? `, line ${m.s.line + 1}` : ''}`,
     describe: (m, me) => [me, 1 - me].map((p) => {
       const P = m.P(p)
-      const n = (u: number) => m.name(u)
-      const lines = [0, 1, 2, 3, 4].map((l) => { const t = m.top(p, l); return t == null ? `${l + 1}: empty` : `${l + 1}: ${n(t)} ${m.power(p, l)}${m.isDown(p, l) ? ' (down)' : ''}` })
+      const c = (u: number, badge?: string, dim?: boolean): CardPic => ({ src: hbPic(m, u), name: m.name(u), badge, dim })
+      const lines = [0, 1, 2, 3, 4].map((l) => { const t = m.top(p, l); return t == null ? null : c(t, `L${l + 1} ${m.power(p, l) / 1000}k${m.isDown(p, l) ? ' down' : ''}`, m.isDown(p, l)) }).filter(Boolean) as CardPic[]
       return {
-        title: `${who(me, p)}: ${P.hearts.length} Hearts, Ena ${m.unused(p)} unused of ${P.ena.length}, ${P.deck.length} cards in deck`,
-        lines: [`Lines: ${lines.join(' | ')}`, `Hand (${P.hand.length}): ${P.hand.map(n).join(', ') || 'none'}`, `Ena: ${P.ena.map((e: Any) => n(e.uid) + (e.used ? ' (used)' : '')).join(', ') || 'none'}`, `Graveyard: ${P.grave.length} cards`],
+        title: `${who(me, p)}: ${P.hearts.length} Hearts, Ena ${m.unused(p)} unused of ${P.ena.length}, deck ${P.deck.length}, graveyard ${P.grave.length}`,
+        zones: [
+          { label: 'Lines', big: true, cards: lines },
+          { label: `Hand ${P.hand.length}`, cards: P.hand.map((u: number) => c(u)) },
+          { label: `Ena ${P.ena.length}`, cards: P.ena.map((e: Any) => c(e.uid, e.used ? 'used' : undefined, e.used)) },
+        ],
       }
     }),
     rules: (m) => hbExplain(m),
@@ -87,12 +101,16 @@ export const ADAPTERS: Record<GameId, Adapter> = {
     turn: (m) => `Set ${m.s.setNo ?? ''}, sets ${m.s.sets.join(':')}, ${m.s.phase} phase${m.s.mode ? ` (${m.s.mode})` : ''}`,
     describe: (m, me) => [me, 1 - me].map((p) => {
       const P = m.P(p)
-      const ch = (u: number) => { const d = m.def(u); return m.isChar(u) ? `${m.name(u)} (S${d.sv ?? '-'} B${d.bl ?? '-'} R${d.rc ?? '-'} St${d.st ?? '-'} A${d.at ?? '-'})` : `${m.name(u)} (Event)` }
+      const c = (u: number, badge?: string): CardPic => { const d = m.def(u); return { src: hqPic(m, u), name: m.isChar(u) ? `${m.name(u)} (Serve ${d.sv ?? '-'}, Block ${d.bl ?? '-'}, Receive ${d.rc ?? '-'}, Set ${d.st ?? '-'}, Attack ${d.at ?? '-'})` : `${m.name(u)} (Event)`, badge } }
       // The last card of an area is the one on top; the ones under it are shown as a count.
-      const area = (a: string) => { const l = P[a] as number[]; return l.length ? m.name(l[l.length - 1]) + (l.length > 1 ? ` (+${l.length - 1} under)` : '') : '-' }
+      const court = (['serve', 'center', 'sides', 'receive', 'set', 'attack'] as const).flatMap((a) => { const l = P[a] as number[]; return l.length ? [c(l[l.length - 1], `${a}${l.length > 1 ? ` +${l.length - 1}` : ''}`)] : [] })
       return {
-        title: `${who(me, p)}: ${P.score.length} Score cards, ${P.deck.length} cards in deck, Offense Point ${m.s.off[p] ?? '-'}`,
-        lines: [`Court: serve ${area('serve')} | block ${area('center')} ${area('sides')} | receive ${area('receive')} | set ${area('set')} | attack ${area('attack')}`, `Hand (${P.hand.length}): ${P.hand.map(ch).join(', ') || 'none'}`, `Event area: ${(P.event as number[]).map((u) => m.name(u)).join(', ') || 'none'} | Drop: ${P.drop.length} cards`],
+        title: `${who(me, p)}: ${P.score.length} Score cards, deck ${P.deck.length}, drop ${P.drop.length}, Offense Point ${m.s.off[p] ?? '-'}`,
+        zones: [
+          { label: 'Court', big: true, cards: court },
+          { label: `Hand ${P.hand.length}`, cards: P.hand.map((u: number) => c(u, m.isChar(u) ? `R${m.def(u).rc ?? '-'} A${m.def(u).at ?? '-'}` : 'Event')) },
+          { label: `Events ${P.event.length}`, cards: (P.event as number[]).map((u) => c(u)) },
+        ],
       }
     }),
     rules: (m) => hqExplain(m),

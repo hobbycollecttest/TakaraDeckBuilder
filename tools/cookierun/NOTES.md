@@ -401,3 +401,13 @@ Jeff asked for a sandbox of the recorded games where the bot gives its move with
 - Jeff's answer (Yes or No, his move, his reason) is saved in takaradecks_reports with a note starting "[review]" and the details in the match column: { record, step, seat, kind, question, options, recorded, bot: { level, pick, rules, rulesWhy, stats }, agree, jeff, reason, mode }. Reading them: `GET /api/report?reviews=<game>` (admin) or SQL on the table.
 - Games played on an older engine replay only as far as they still fit (the page says so). The daily study should read the [review] rows first: Jeff's own reasons are the best source for new rules.
 - Search can now hand back its numbers (`Effort.stats`), used only by the review page.
+
+### P-104 really fixed, and card pictures on the review page (2026-12-07, night)
+
+Jeff: "the bug for P-104 is still there." It was. Every printing of a card played by the text of the FIRST card with its number, and the official list gives P-104 to two different cards: Buttercup Cookie (p-104) and Green Tea Mousse Cookie (p-104-1, p-104-3). So Green Tea Mousse played by Buttercup's text, "other than [Buttercup Cookie]", and could still move itself; the fix of 2026-12-06 (a card number in brackets) never reached it. The card test checked a hand-made filter instead of the card's text, so it passed anyway.
+- engine.ts: a card is now its number AND its name; of its printings, the first whose text the simulator can read is used. The same problem is gone for P-103 (Choco Drizzle, shared with Blossom), P-105 (Pudding a la Mode, shared with Bubbles) and BS12-021 (a Greenbell print carrying Mango's text in the official list; it still reads Mango's text, the list has nothing else for it).
+- cards-test: the P-104 check now reads the card's own text and fails without the fix (134 card tests).
+- Game 44 (played with the old reading) replays on main only up to choice 114, where "None" moved from third to second option. bot-test maps that one answer; shadow-all.sh already replays game 44 on its own commit.
+- Checks: soak 1,200 random matches with no error, lab Normal against the frozen copy 50.0% of 8,000, rules-test, cards-test, bot-test, bot:check, tsc, build.
+Review page: the board is drawn with small card pictures (HP, power, used/rested and area badges; full name and stats on hover), option pictures next to each choice, and the layout fits one screen at 1366x860. CookieRun pictures come from cookierunbraverse.com like on the play table; a picture that fails shows the card's name instead.
+The daily scheduled task's prompt now tells it to read Jeff's [review] rows first.

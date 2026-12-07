@@ -553,7 +553,12 @@ const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) =
 // ---- "other than [P-104]": the card number names the card itself (Jeff 2026-12-06) ----
 {
   const t = new T({ a: ['P-104', 'BS7-046'], b: [PEP] })
-  check(!t.m.fits(t.uid('P-104'), { notName: 'P-104' }) && t.m.fits(t.uid('BS7-046'), { notName: 'P-104' }), 'P-104 Green Tea Mousse Cookie: its effect cannot move a P-104 to the support area, itself included; another Cookie can be moved')
+  const gtm = t.uid('P-104')
+  // The card's own text as the simulator reads it (Jeff 2026-12-07: the old check used a hand-made filter and missed that Green Tea Mousse played by Buttercup Cookie's text).
+  const step = t.m.rl(gtm).onPlay[0]?.steps[0] as { k: string; sel?: { f: object } } | undefined
+  const f = (step?.k === 'select' ? step.sel!.f : {}) as Parameters<typeof t.m.fits>[1]
+  check(t.m.def(gtm).name === 'Green Tea Mousse Cookie' && /other than \[P-104\]/.test(t.m.def(gtm).text), 'P-104 Green Tea Mousse Cookie plays by its own text, not by Buttercup Cookie (which shares the number P-104)')
+  check(!t.m.fits(gtm, f) && t.m.fits(t.uid('BS7-046'), f), 'P-104 Green Tea Mousse Cookie: its effect cannot move a P-104 to the support area, itself included; another Cookie can be moved')
 }
 
 // ---- The effect box is finished first (Jeff 2026-12-06): Truffle Cookie alone brings a Cookie out of the support area ----
