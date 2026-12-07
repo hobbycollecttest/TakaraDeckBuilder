@@ -10,7 +10,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1 }
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -261,7 +261,7 @@ export const PLAN_LINES: Record<string, Record<string, number>> = {
   // Purple Arena: a LV.3 may take a fainted Cookie's place early (55.5% of 6,000).
   'Blocker wall': { bigLate: 0 },
   // Arena Blue: play Cookies from hand even with a fair chance they faint (53.0% of 6,000).
-  'Fair fight': { riskPlay: 60 },
+  'Tuck and reveal': { riskPlay: 60 },
   // Black DEC 52.9%, Black Arena 50.1% (6,000 each).
   'Special Play bodies': { riskPlay: 60 },
 }
@@ -465,10 +465,191 @@ const say = (v: number, why: string) => { whyNow = why; return v }
 export function explainChoice(m: Match): { i: number; score: number; why: string }[] {
   return withLines(m, () => m.req!.opts.map((x, i) => { whyNow = ''; const s = score(m, x, i); return { i, score: s, why: whyNow } }).sort((a, b) => b.score - a.score))
 }
+// ---- Arena Blue's lines, from Jeff (2026-12-07) and the bot's reading of the deck ("Tuck and reveal" plan in plan.ts). Each line has its own weight, tested in mirror matches. ----
+// Jeff: "tucking damaged Cookies early and doing multiple attacks late"; "Early: a LV.2 to tank some hits (trap so it stays longer, attack if it is safe), tuck it with another Cookie
+// when it is about to die. Middle: attack and trap. Mid-late: attack-attack-tuck-trap. Late: multiple attacks, a big body for finishing." Ideal break area: only LV.2s, one LV.1 FLIP from a Refresh.
+// LV.3s "almost never go down unless it is the last turn"; Pudding puts only LV.2s on the bottom, and a heal FLIP on top.
+type Stage = 'early' | 'middle' | 'midlate' | 'late'
+/** Where the game is for this player: by the break areas first (LV.6 or more on either side is late), then by the size of my support area. */
+function stageOf(m: Match, p: Side): Stage {
+  if (m.breakLv(p) >= 6 || m.breakLv(other(p)) >= 6) return 'late'
+  const n = m.P(p).support.length
+  return n <= 3 ? 'early' : n <= 5 ? 'middle' : 'midlate'
+}
+const isTuckPlan = (m: Match, p: Side) => deckPlan(m, p).name === 'Tuck and reveal'
+/** The bottom card of my deck when I know it (I put it there or saw it revealed, and it is still there); -1 when I do not. */
+function knownBottom(m: Match, p: Side): number { const u = m.P(p).deck[0]; return u != null && (m as { bottomSeen?: number[] }).bottomSeen?.[p] === u ? u : -1 }
+/** Chance that a bottom reveal takes the card back: 1 or 0 when I know the bottom card, otherwise the share of my deck that fits. */
+function revealOdds(m: Match, p: Side, f: Filt): number {
+  const P = m.P(p)
+  if (!P.deck.length) return 0
+  const k = knownBottom(m, p)
+  if (k >= 0) return m.fits(k, f) ? 1 : 0
+  return P.deck.filter((u) => m.fits(u, f)).length / P.deck.length
+}
+/** A Cookie whose attack can tuck another of my Cookies afterwards. */
+const tucksByAttack = (m: Match, uid: number) => m.rl(uid).attacks.some((at) => /"k":"ownCookie","n":\d+,"f":\{[^}]*\},"to":"bottom"|"who":"you","other":true,[^}]*\}+,\{"k":"toDeckBottom"/.test(JSON.stringify(at.then)))
+/** My Cookie that is about to faint: it would likely not live through their next turn. */
+const dying = (m: Match, p: Side, uid: number) => { const c = m.find(uid)!.c; return c.hp.length <= 1 || danger(m, p, uid, c.hp.length) >= 0.5 }
+const isBig = (m: Match, uid: number) => m.def(uid).lv >= 3 && m.def(uid).type !== 'FLIP'
+/** Does this big Cookie's attack this turn finish the game, or is this my last turn? (Jeff: LV.3s go down only then.) */
+function bigNow(m: Match, p: Side, uid: number, spend: number): boolean {
+  const o = other(p)
+  if (m.breakLv(p) >= 8) return true
+  if (m.s.active !== p || m.s.turn <= 1) return false
+  const left = m.active(p).length - spend
+  // (`bBig` 8: late in the game, any faint is enough.)
+  const late = (W.bBig & 8) && stageOf(m, p) === 'late'
+  return m.rl(uid).attacks.some((at, a2) => energy(m.atkCosts(p, uid, a2)) <= left && m.cookies(o).some((c) => at.dmg >= c.hp.length && (late || m.breakLv(o) + m.def(c.uid).lv >= 10)))
+}
+let inBlue = false
+function blueLine(m: Match, x: Opt, i: number): number | null {
+  const r = m.req!
+  const p = r.p, o = other(p), P = m.P(p)
+  const st = stageOf(m, p)
+  switch (r.kind) {
+    case 'main': {
+      // bBig: Dark Choco Cookie, the Extra Deck LV.3s and Avatar of Destiny come down only to finish, or on my last turn.
+      if ((W.bBig & 1) && (x.t === 'play' || x.t === 'extra') && isBig(m, x.uid!) && m.cookies(p).length) {
+        const cost = x.t === 'play' ? (m.rl(x.uid!).play ? energy(m.playCosts(p, x.uid!)) : 0) : 0
+        if (!bigNow(m, p, x.uid!, cost)) return say(-3, 'Game plan (Arena Blue): a LV.3 comes down only to finish the game or on my last turn (Jeff: "all level 3s almost never go down unless it is the last turn").')
+        return say(150, 'Game plan (Arena Blue): this big Cookie finishes the game now.')
+      }
+      if (x.t === 'play' && isCookie(m.def(x.uid!)) && m.cookies(p).length === 1 && m.s.turn > 1) {
+        const mine = m.cookies(p)[0]
+        const after = m.active(p).length - (m.rl(x.uid!).play ? energy(m.playCosts(p, x.uid!)) : 0)
+        const canAtk = m.rl(x.uid!).attacks.some((_, a2) => energy(m.atkCosts(p, x.uid!, a2)) <= after)
+        const fits = m.def(mine.uid).lv <= 2 && m.fits(mine.uid, { tag: 'Arena' } as Filt)
+        // bTuck: early and middle, my Cookie is about to faint: a fresh LV.2 whose attack tucks it comes down, attacks, and tucks the hurt one (fresh HP when it comes back).
+        if (W.bTuck && (st === 'early' || st === 'middle') && fits && mine.hp.length < m.def(mine.uid).hp && dying(m, p, mine.uid) && tucksByAttack(m, x.uid!) && canAtk && m.def(x.uid!).type !== 'FLIP')
+          return say(90 + m.def(x.uid!).hp, `Game plan (Arena Blue, ${st}): my Cookie is about to faint, so a fresh LV.2 comes down to attack and tuck it.`)
+        // bChain: mid-late and late, after my Cookie has attacked: a second LV.2 attacks and tucks the first (attack, attack, tuck, and a Trap if the energy is left).
+        if (W.bChain && (st === 'midlate' || st === 'late') && fits && (mine.rested || !m.rl(mine.uid).attacks.some((_, a2) => energy(m.atkCosts(p, mine.uid, a2)) <= m.active(p).length)) && tucksByAttack(m, x.uid!) && canAtk && m.def(x.uid!).type !== 'FLIP') {
+          const keep = st === 'late' ? 0 : trapNeed(m, p)
+          const cost = Math.min(...m.rl(x.uid!).attacks.map((_, a2) => energy(m.atkCosts(p, x.uid!, a2))))
+          if (after - cost >= keep) return say(88 + m.def(x.uid!).hp, `Game plan (Arena Blue, ${st}): attack, attack again with a Cookie that tucks the first${keep ? ', and keep a Trap' : ''}.`)
+        }
+      }
+      // bReveal: Mozzarella Cookie's or DJ Miya's On Play reveal is played when the bottom card is known to be a LV.2 Arena Cookie, and waits while a tuck can still come first this turn.
+      if (W.bReveal && x.t === 'play') {
+        const rv = m.rl(x.uid!).onPlay.find((q) => !q.from && q.steps.some((y) => y.k === 'revealBottom'))
+        if (rv) {
+          const f = (rv.steps.find((y) => y.k === 'revealBottom') as Extract<Step, { k: 'revealBottom' }>).f
+          const odds = revealOdds(m, p, f)
+          if (odds === 1 && m.cookies(p).length === 0) return null
+          if (odds === 1) return null
+          const tuckFirst = r.opts.some((y) => y.t === 'attack' && tucksByAttack(m, y.uid!)) || r.opts.some((y) => y.t === 'skill' && /"k":"toDeckBottom"/.test(JSON.stringify(m.rl(y.uid!).skills[y.a!]?.steps)))
+          if (tuckFirst && m.cookies(p).length) return say(2, 'Game plan (Arena Blue): a tuck can come first this turn, then this Cookie\'s bottom reveal is sure to hit.')
+        }
+      }
+      // bTuck: Cream Soda Cookie's skill tucks my Cookie that is about to faint; it is not used on a Cookie at full HP.
+      if (W.bTuck && x.t === 'skill') {
+        const ab = m.rl(x.uid!).skills[x.a!]
+        if (ab.steps.some((y) => y.k === 'toDeckBottom')) {
+          const hurt = m.cookies(p).filter((c) => c.uid !== x.uid && m.def(c.uid).lv <= 2 && c.hp.length < m.def(c.uid).hp)
+          if (!hurt.length) return say(-5, 'Game plan (Arena Blue): no hurt Cookie to tuck, so the skill waits.')
+          if (hurt.some((c) => dying(m, p, c.uid)) && (st === 'early' || st === 'middle') && !r.opts.some((y) => y.t === 'attack')) return say(60, 'Game plan (Arena Blue): my hurt Cookie is about to faint; tuck it now.')
+        }
+      }
+      if (x.t === 'attack') {
+        const t = m.find(x.target!)!
+        const dmg = m.damage(x.uid!, x.a!, x.target!)
+        if (dmg >= t.c.hp.length) return null
+        const cost = energy(m.atkCosts(p, x.uid!, x.a!))
+        // bTank: early and middle, an attack that faints nothing is made only when a Trap in hand can still be paid for afterwards ("attack if it is safe").
+        if (W.bTank && (st === 'early' || st === 'middle') && trapNeed(m, p) > 0 && m.active(p).length - cost < trapNeed(m, p) && m.cookies(p).some((c) => dying(m, p, c.uid) || c.hp.length >= 2))
+          return say(-1, `Game plan (Arena Blue, ${st}): this attack would leave the Trap in hand unpaid; tank and keep the Trap.`)
+        // bReveal: Stardust Cookie's attack when its reveal is sure to hit (1 damage to all their Cookies).
+        if (W.bReveal && m.rl(x.uid!).attacks[x.a!].then.some((y) => y.k === 'revealBottom')) {
+          const f = (m.rl(x.uid!).attacks[x.a!].then.find((y) => y.k === 'revealBottom') as Extract<Step, { k: 'revealBottom' }>).f
+          if (revealOdds(m, p, f) === 1) { inBlue = true; try { return say(score(m, x, i) + 15, 'Game plan (Arena Blue): the bottom card is a LV.2 Arena Cookie I put there, so this reveal is sure to hit.') } finally { inBlue = false } }
+        }
+      }
+      return null
+    }
+    case 'optional': {
+      if (x.t !== 'yes') return null
+      const of = m.offer
+      // The tuck after an attack (Earl Grey, Raspberry Mousse, Mozzarella Cookie): early and middle only for a hurt Cookie; later for one that has attacked, to attack again.
+      if (W.bTuck && of && (of.costs.some((c) => c.k === 'ownCookie' && c.to === 'bottom') || of.steps.some((y) => y.k === 'toDeckBottom' && y.t === 'that'))) {
+        const cands = m.cookies(p).filter((c) => c.uid !== x.uid && m.def(c.uid).lv <= 2)
+        const hurt = cands.some((c) => c.hp.length < m.def(c.uid).hp)
+        if (st === 'early' || st === 'middle') return say(hurt ? 8 : -1, hurt ? 'Game plan (Arena Blue): tuck the hurt Cookie; it comes back with fresh HP.' : 'Game plan (Arena Blue): never tuck a Cookie at full HP this early.')
+        return say(hurt || cands.some((c) => c.rested) ? 8 : -1, 'Game plan (Arena Blue, late): tuck the Cookie that has attacked or is hurt, so another can attack and Popping Candy can come out.')
+      }
+      // bReveal: a card paid for a bottom reveal (Cream Soda Cookie's attack) only when the reveal is likely to hit.
+      if (W.bReveal && of && of.costs.length && of.steps[0]?.k === 'revealBottom') {
+        const odds = revealOdds(m, p, (of.steps[0] as Extract<Step, { k: 'revealBottom' }>).f)
+        return say(odds >= 0.5 ? 6 * odds : -1, odds === 1 ? 'Game plan (Arena Blue): the bottom card is a LV.2 Arena Cookie I put there, so the reveal is sure to hit.' : `Game plan (Arena Blue): only about ${Math.round(odds * 100)}% that the reveal hits${odds < 0.5 ? ', not worth a card' : ''}.`)
+      }
+      return null
+    }
+    case 'discard': {
+      if (x.uid == null) return null
+      // Which of my Cookies pays for a tuck: the most hurt, then one that has attacked.
+      if (/of your Cookies to pay/.test(r.text) && W.bTuck) { const c = m.find(x.uid)?.c; if (c) return say(10 + (m.def(x.uid).hp - c.hp.length) * 3 + (c.rested ? 2 : 0), 'Game plan (Arena Blue): tuck the most hurt Cookie.') }
+      // bPlace: Pudding a la Mode puts a LV.2 Arena Cookie on the bottom for the next reveal, or a heal FLIP on top when my Cookie is hurt; Peppermint Cookie's FLIP puts a LV.2 Arena Cookie on the bottom.
+      if (W.bPlace && /on the (top|bottom) of your deck/.test(r.text)) {
+        const d = m.def(x.uid)
+        const lv2 = isCookie(d) && d.type !== 'FLIP' && d.lv === 2 && m.fits(x.uid, { tag: 'Arena' } as Filt)
+        const heal = d.type === 'FLIP' && /"k":"heal"/.test(JSON.stringify(m.rl(x.uid).flip))
+        const hurt = m.cookies(p).some((c) => c.hp.length < m.def(c.uid).hp)
+        const copies = P.hand.filter((u) => m.def(u).name === d.name).length
+        return say((lv2 ? 8 + copies : 0) + (heal && hurt && /top/.test(r.text) ? 9 : 0) - keep(m, p, x.uid) * 0.2, lv2 ? 'Game plan (Arena Blue): a LV.2 Arena Cookie on the bottom, for the next reveal.' : heal && hurt ? 'Game plan (Arena Blue): a heal FLIP on top, to draw it next turn.' : 'The least useful card.')
+      }
+      return null
+    }
+    case 'mode': {
+      // bPlace: Pudding's "top or bottom": a LV.2 Arena Cookie goes to the bottom, anything else on top.
+      const nm = /^(.*): top or bottom of your deck\?$/.exec(r.text)?.[1]
+      if (W.bPlace && nm) {
+        const u = P.hand.find((v) => m.def(v).name === nm) ?? [...P.deck].reverse().find((v) => m.def(v).name === nm)
+        const lv2 = u != null && m.def(u).type !== 'FLIP' && m.def(u).lv === 2 && m.fits(u, { tag: 'Arena' } as Filt)
+        return say((i === 1) === lv2 ? 5 : 0, lv2 ? 'Game plan (Arena Blue): a LV.2 Arena Cookie goes to the bottom, for the next reveal.' : 'Game plan (Arena Blue): anything else goes on top, to draw it next.')
+      }
+      return null
+    }
+    case 'trap': {
+      if (x.t !== 'trap' || x.uid == null) return null
+      const ab = m.rl(x.uid).play
+      if (!ab) return null
+      // bReveal: Perfect Ending Pose works only when the bottom card is a LV.2 Arena Cookie: sure when I put one there, worthless when I know it is not.
+      const rv = ab.steps.find((y) => y.k === 'revealBottom') as Extract<Step, { k: 'revealBottom' }> | undefined
+      if (W.bReveal && rv) {
+        const odds = revealOdds(m, p, rv.f)
+        if (odds === 0) return say(0, 'Game plan (Arena Blue): the bottom card is not a LV.2 Arena Cookie, so this Trap would do nothing.')
+        if (odds < 1) { inBlue = true; try { return say(score(m, x, i) * odds, `Game plan (Arena Blue): about ${Math.round(odds * 100)}% that the bottom card is a LV.2 Arena Cookie.`) } finally { inBlue = false } }
+      }
+      // bTrapMid: the cheap Traps first; Reversed Prophecy only when its draw works (5 cards or fewer in hand).
+      if (W.bTrapMid) {
+        inBlue = true
+        try {
+          const base = score(m, x, i)
+          const draws = ab.steps.some((y) => y.k === 'if' && y.c.k === 'hand' && !m.holds(y.c, { p, self: x.uid!, sel: [] }))
+          return say(base - energy(ab.costs) * 2 - (draws ? 2 : 0), 'Game plan (Arena Blue): the cheapest Trap that does the job, so energy is left for attacks.')
+        } finally { inBlue = false }
+      }
+      return null
+    }
+    case 'support': {
+      // bBig: Dark Choco Cookie is energy until it is the finisher.
+      if ((W.bBig & 2) && x.uid != null && isBig(m, x.uid) && st !== 'late') return say(30, 'Game plan (Arena Blue): Dark Choco Cookie goes down only as the finisher, so until then it is energy.')
+      return null
+    }
+    case 'replace': {
+      // bBig: a LV.3 does not take a fainted Cookie's place unless it finishes or it is my last turn.
+      if ((W.bBig & 4) && x.uid != null && isBig(m, x.uid) && m.breakLv(p) < 8) return say(-50, 'Game plan (Arena Blue): a LV.3 never takes a fainted Cookie\'s place early; only LV.2s should go to the break area.')
+      return null
+    }
+  }
+  return null
+}
 /** The Normal player's score for one option. The highest score is played. */
 function score(m: Match, x: Opt, i: number): number {
   const r = m.req!
   const p = r.p
+  // A deck with its own lines (Arena Blue so far) plays them first; anything they do not cover falls through to the general rules.
+  if (!inBlue && isTuckPlan(m, p)) { const v = blueLine(m, x, i); if (v != null) return v }
   const P = m.P(p)
   const o = other(p)
   switch (r.kind) {

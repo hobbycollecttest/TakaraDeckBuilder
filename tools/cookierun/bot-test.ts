@@ -15,7 +15,9 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   // Game 3, turn 6: 3 energy, Raspberry Mousse Cookie can hit for 3. The bot passed to keep energy for a Trap that could not save it.
   const m = at(3, (x) => x.s.turn === 6 && x.req!.p === 1 && x.req!.kind === 'main')
   const pick = (i: number) => m.req!.opts[i].t
-  check(pick(habit(m, 'normal', rng(1))) === 'attack', 'game 3, turn 6: Normal attacks instead of passing')
+  // Since Jeff's Arena Blue lines (2026-12-07) the hurt Raspberry Mousse Cookie (1 HP) is tucked by a fresh Earl Grey Cookie that attacks instead: still not a pass.
+  const k = habit(m, 'normal', rng(1))
+  check(pick(k) === 'attack' || (pick(k) === 'play' && m.def(m.req!.opts[k].uid!).name === 'Earl Grey Cookie'), 'game 3, turn 6: Normal attacks (or tucks its 1-HP Cookie with a Cookie that attacks) instead of passing')
   let attacks = 0
   for (let s = 0; s < 20; s++) if (pick(cpuChoice(m, 'hard', rng(10 + s), { sims: 120, ms: 1e9, maxSteps: 500 })) !== 'end') attacks++
   check(attacks >= 15, `game 3, turn 6: Hard does not pass with an attack available (${attacks} of 20 tries)`)
