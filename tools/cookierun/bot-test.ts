@@ -32,5 +32,19 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   const o2 = m2.req!.opts[habit(m2, 'normal', rng(1))]
   check(m2.req!.kind === 'take' && o2.uid == null, `game 44, turn 16: asked which Cookie to bring out, Normal takes none (it chose: ${o2.label})`)
 }
+{
+  // Jeff (2026-12-07): "you still place replacement Cookies almost 100% of the time where I won't; your replacement Cookie does not even do anything."
+  // Game 3 (Arena Blue), turns 9 and 11: a Cookie fainted with another still out, and the old bot put a new one down. Normal, Hard and Expert must leave the place empty.
+  const r = rows.find((x) => x.id === 3)!
+  for (const n of [81, 102]) {
+    const m = new Match(r.match.setup)
+    for (const a of r.match.answers.slice(0, n)) m.answer(a)
+    const held = (i: number) => m.req!.opts[i].t === 'none'
+    check(m.req!.kind === 'replace' && held(habit(m, 'normal', rng(1))), `game 3, answer ${n}: Normal does not put a replacement Cookie down`)
+    let h = 0
+    for (let s = 0; s < 6; s++) if (held(cpuChoice(m, s % 2 ? 'expert' : 'hard', rng(40 + s), { sims: 120, ms: 1e9, maxSteps: 500 }))) h++
+    check(h === 6, `game 3, answer ${n}: Hard and Expert do not put one down either (${h} of 6 tries)`)
+  }
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)

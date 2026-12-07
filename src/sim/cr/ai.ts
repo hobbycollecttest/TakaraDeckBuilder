@@ -9,7 +9,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 0, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3 }
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 1, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -461,7 +461,7 @@ function score(m: Match, x: Opt, i: number): number {
         // Jeff: a FLIP card is not a real Cookie. It has less HP than other Cookies of its level, so it gives up its level too easily. Other Cookies come first, and the smallest ones stay in hand.
         const flip = d.type === 'FLIP' ? W.flipBody : 0
         // Rulebook: a FLIP card comes down next to a Cookie only when it can be moved to the support area the same turn (a Cookie in the battle area whose attack does that), or to end the game.
-        if (flip && W.flipStrict && m.cookies(p).length && !m.cookies(p).some((c) => !c.rested && m.rl(c.uid).attacks.some((at) => /"k":"toSupport"/.test(JSON.stringify(at.then)))) && m.breakLv(o) < 8) return -1
+        if (flip && W.flipStrict && !needsBodies(m, p) && m.cookies(p).length && !m.cookies(p).some((c) => !c.rested && m.rl(c.uid).attacks.some((at) => /"k":"toSupport"/.test(JSON.stringify(at.then)))) && m.breakLv(o) < 8) return -1
         return (m.cookies(p).length ? W.playBase : 500) + d.hp * 2 - d.lv - risk * W.riskPlay - (m.cookies(p).length ? deckRisk(m, p, d.hp) * W.deckOut : 0) - flip
       }
       if (x.t === 'extra') {
@@ -618,7 +618,7 @@ function score(m: Match, x: Opt, i: number): number {
       // With no Cookie left and only FLIP cards and a LV.3 to choose from, the FLIP card with the most HP comes down before the LV.3.
       if (W.bigLate && d.type === 'FLIP' && !m.cookies(p).length && m.breakLv(p) < 6 && !P.hand.some((u) => m.def(u).type === 'Cookie' && m.def(u).lv <= 2)) return 2 + d.hp
       // A FLIP card takes the place only when there is no Cookie left at all.
-      if (W.flipStrict && d.type === 'FLIP' && m.cookies(p).length) return -1
+      if (W.flipStrict && !needsBodies(m, p) && d.type === 'FLIP' && m.cookies(p).length) return -1
       return 6 + hit * 2 + d.hp - risk * W.riskReplace - deckRisk(m, p, d.hp) * W.deckOut - (d.type === 'FLIP' ? W.flipBody : 0)
     }
     case 'discard': {
@@ -725,6 +725,17 @@ export function searchGame(real: Match): SearchGame<Match> {
       bad ??= q.opts.map((o, j) => score(real, o, j) < 0)
       return bad[c]
     },
+    // Jeff (2026-12-07): "Hard thinks plus the rules." A move the rules reject is not thought about at all by Hard and Expert:
+    // a Cookie in a fainted one's place that the habits would leave empty, a Cookie or FLIP card from hand with nothing to do, an effect that does nothing.
+    // (In his recorded games the old Hard and Expert put a replacement down 30 of 36 times with a Cookie still out; Normal now holds all 36.)
+    skip: (c) => {
+      if (!W.obey) return false
+      const q = real.req!
+      if (q.kind === 'replace') { const none = q.opts.findIndex((o) => o.t === 'none'); return none >= 0 && c !== none && score(real, q.opts[none], none) > score(real, q.opts[c], c) }
+      if (q.kind !== 'main' || q.opts[c]?.t === 'end') return false
+      bad ??= q.opts.map((o, j) => score(real, o, j) < 0)
+      return bad[c]
+    },
     mine: (x) => !!x.req && x.req.p === me,
     open: (m) => !!m.req,
     options: (m) => m.req!.opts.length,
@@ -746,7 +757,13 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   if (!e) return fav
   // The hidden opening choices are not worth sample games. Which support cards to rest is settled by habit: sample games never showed a difference worth the time.
   if (m.req!.kind === 'mulligan' || m.req!.kind === 'start' || m.req!.kind === 'pay') return fav
-  const pick = searchChoice(searchGame(m), n, fav, e, rnd)
+  // Choices where Jeff's own play is matched better by the rules than by sample games (shadow test, 2026-12-07) are settled by the rules.
+  const k = m.req!.kind
+  if ((k === 'support' && W.hkSupport) || (k === 'discard' && W.hkDiscard) || (k === 'draw' && W.hkDraw) || (k === 'take' && W.hkTake) || (k === 'target' && W.hkTarget) || (k === 'trap' && W.hkTrap) || (k === 'optional' && W.hkOptional) || (k === 'flip' && W.hkFlip)) return fav
+  const g = searchGame(m)
+  // Thinking plus the rules: the rules' own choice stands unless the sample games show another one clearly ahead of it.
+  if (W.trustRules) { const was = g.doubt; g.doubt = (c) => c !== fav || !!was?.(c) }
+  const pick = searchChoice(g, n, fav, e, rnd)
   // A move that cannot do anything (the Stage used to bring a Cookie out with no free place in the battle area) is never taken, whatever the sample games say.
   return wasted(m, m.req!.opts[pick]) ? fav : pick
 }

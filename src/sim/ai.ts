@@ -26,6 +26,8 @@ export const WEIGHTS = {
   body: 2, power: 2, downed: 3.5, cover: 0.1, worthIt: 0.55, reserve: 2, reserveBodies: 4,
   // He passes on a tied line (18 of 22: both Horobeats are damaged and nobody takes damage), and takes a free Waza use an effect offers (9 of 10).
   tiePass: 1, freeUse: 1,
+  // Hard and Expert keep the habits' choice unless their sample games show another clearly ahead.
+  trustRules: 1,
   // Reading the other side of the board, and what the card itself does (see `read` below).
   openFirst: 0, openSure: 0, beats: 0, loses: 0, flips: 0, dd: 0, etbDraw: 0, winDraw: 0, engineSave: 0, engineGo: 0,
   // How the deck's own make-up bends the numbers above (see `planFor` below).
@@ -434,7 +436,11 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
     const planned = planTurn(m, e, rnd)
     if (planned != null) return planned
   }
-  return searchChoice(searchGame(m, !e.lean), count, habit(m, 'normal', rnd), e, rnd)
+  const fav = habit(m, 'normal', rnd)
+  const sg = searchGame(m, !e.lean)
+  // Jeff (2026-12-07): "Hard thinks plus the rules." The rules' own choice stands unless the sample games show another one clearly ahead of it.
+  if (WEIGHTS.trustRules) { const was = sg.doubt; sg.doubt = (c) => c !== fav || !!was?.(c) }
+  return searchChoice(sg, count, fav, e, rnd)
 }
 
 /** Everything the player to move cannot see is reshuffled: the other hand, both decks and the Hearts. */

@@ -373,3 +373,22 @@ Jeff then asked to study Haikyu and HORO-BEAT the same way. New: `tools/bot-lab/
 - HORO-BEAT, 23 won games: 378 to 400 of 732 choices (51.6% to 54.6%). Learned: pass on a tied line (18 of 22: both Horobeats are damaged and nobody takes damage); keep charging Ena past 6 (`chargeTo`/`chargeMax` 6 and 9 to 12); use a Waza an effect offers for free. Ending the Summon Phase with Ena kept once three Horobeats are out matched him 3 more times but lost 2.7 points of 6,000 Normal games, so it was left out. Normal new against old: 48.1% of 4,000 with that included, about even without it.
 - Checks: `npm run bot:check` (no taught mistake came back), tutorials unchanged (they and Easy use the frozen first numbers, where every new habit is 0), Hard still beats Normal (HORO-BEAT 80%, Haikyu 58% at 24 sample games over 60 games).
 - Biggest differences left. Haikyu: which cards go back in the mulligan (137 of 193 different), which character receives or attacks (card by card), Guts payment. HORO-BEAT: which card is charged (35% same; he charges singles and big cards, the bot duplicates), which Horobeat is summoned (44%), Waza used on lines already won (20).
+
+### Jeff's levels, "every move matters", and Hard/Expert follow the rules (2026-12-07, evening)
+
+Jeff's levels, for every game: Beginner is simply a beginner. Easy plays defensively and stalls, going on offense only when no defense is available. Normal plays by the rules. Hard thinks plus the rules and still wins most games against the player. Expert beats the player at least 50% of the time.
+Jeff: "Every move matters, not just the outcome. Judge by play, not per game. Holding back resources is a valid play." His example: the bot places replacement Cookies almost every time, and plays FLIP cards that do not attack or do anything.
+The daily scheduled task now studies all three games with these definitions, and measures Hard and Expert, not only Normal.
+
+What the records showed: in Jeff's CookieRun games the CPU (old Hard/Expert) put a replacement down 30 of 36 times with a Cookie still out. Today's Normal holds all 36, but today's Hard put one down 12 times and Expert 14 times. Their sample games overruled the rules (a rule break was only "doubted"). Shadow score for Hard: 522 of 808 (64.6%), well below Normal (596).
+Changes (CookieRun, `W` in src/sim/cr/ai.ts):
+- `obey` 1: Hard and Expert do not think about a move the rules reject (a replacement the habits would leave empty, a Cookie or FLIP card from hand with nothing to do, an effect that does nothing).
+- `trustRules` 1: the rules' own choice stands unless the sample games show another clearly ahead of it (all games: also `trustRules` in WEIGHTS of src/sim/ai.ts and src/sim/hq/ai.ts).
+- `hkSupport`, `hkDiscard`, `hkDraw`, `hkTake`, `hkTarget`, `hkTrap`, `hkOptional`, `hkFlip` 1: those choices are settled by the rules for Hard and Expert; on every one of them the rules matched Jeff as well as or better than the sample games.
+- `flipStrict` 1 (was 0): a FLIP card comes down next to a Cookie only when it can be moved to the support area the same turn or the opponent is at LV.8 or more. Decks that pay for Special Plays with their own Cookies (Black DEC) are left out, which was why it was off.
+Measured: CookieRun Hard 522 to 597 of 808 (73.9%), Expert 595 (73.6%), Normal 596 (73.8%). At the CPU's 36 replacement spots Normal, Hard and Expert now all hold 36 of 36. bot-test.ts has two of those spots (game 3) for Normal, Hard and Expert.
+HORO-BEAT Hard: 404 to 407 of 732. Haikyu Hard (first 20 won games): 601 to 649 of 962 (Normal 671).
+Safety: Hard still beats Normal (24 sample games): CookieRun 62 of 96, HORO-BEAT 73%, Haikyu 65% of 60. CookieRun Normal against the frozen copy, 8,000 games: 49.3%. bot:check, rules-test, cards-test, bot-test, tsc, build pass.
+
+Expert against Jeff in all recorded games so far: HORO-BEAT 40 of 60 (67%), Haikyu 24 of 64 (38%), CookieRun 0 of 11. Haikyu and CookieRun Expert are below his 50% target.
+Not done yet: Easy as a defensive staller. The tutorials use the Easy bot as the opponent and must not change, so Jeff was asked first whether the tutorials should keep the old Easy.
