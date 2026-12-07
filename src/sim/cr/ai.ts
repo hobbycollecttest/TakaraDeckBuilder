@@ -10,7 +10,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1 }
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -252,6 +252,26 @@ export function deckPlan(m: Match, p: Side): DeckPlan {
   if (!v) { const of = (q: Side) => readDeck(m.s.cards.filter((_, uid) => m.own(uid) === q)); v = [of(0), of(1)]; planDeck.set(m.setup, v) }
   return v[p]
 }
+/** Jeff (2026-12-07): "first figure out what deck you are playing and what it wants to do", and test lines in mirror matches, "fighting the same deck with different gameplays".
+ * The lines each kind of plan plays, where they differ from the bot's general weights. Each one was chosen in mirror matches of a deck with that plan (tools/cookierun/mirror-sweep.ts; NOTES.md).
+ * The plan of the player who is choosing decides (in sample games, each side plays its own). `planLines` 0 turns this off, for comparisons. */
+export const PLAN_LINES: Record<string, Record<string, number>> = {
+  // Purple: a fainted Cookie is replaced right away (mirror 60.1% of 6,000 against holding the place empty).
+  'Sacrifice engine': { soloReplace: 0 },
+  // Purple Arena: a LV.3 may take a fainted Cookie's place early (55.5% of 6,000).
+  'Blocker wall': { bigLate: 0 },
+  // Arena Blue: play Cookies from hand even with a fair chance they faint (53.0% of 6,000).
+  'Fair fight': { riskPlay: 60 },
+  // Black DEC 52.9%, Black Arena 50.1% (6,000 each).
+  'Special Play bodies': { riskPlay: 60 },
+}
+function withLines<T>(m: Match, f: () => T): T {
+  const o = W.planLines && m.req ? PLAN_LINES[deckPlan(m, m.req.p).name] : undefined
+  if (!o) return f()
+  const was: Record<string, number> = {}
+  for (const k in o) { was[k] = W[k]; W[k] = o[k] }
+  try { return f() } finally { Object.assign(W, was) }
+}
 /** Break-area engine: how many of the Cookies the plan counts are in my break area now, and how many more it wants (0: engine on, or no engine). */
 function brkHave(m: Match, p: Side): number {
   const pl = deckPlan(m, p)
@@ -443,7 +463,7 @@ let whyNow = ''
 const say = (v: number, why: string) => { whyNow = why; return v }
 /** Every option's score by the rules and the rule that decided it, best first. */
 export function explainChoice(m: Match): { i: number; score: number; why: string }[] {
-  return m.req!.opts.map((x, i) => { whyNow = ''; const s = score(m, x, i); return { i, score: s, why: whyNow } }).sort((a, b) => b.score - a.score)
+  return withLines(m, () => m.req!.opts.map((x, i) => { whyNow = ''; const s = score(m, x, i); return { i, score: s, why: whyNow } }).sort((a, b) => b.score - a.score))
 }
 /** The Normal player's score for one option. The highest score is played. */
 function score(m: Match, x: Opt, i: number): number {
@@ -820,7 +840,8 @@ function score(m: Match, x: Opt, i: number): number {
   return 0
 }
 
-export function habit(m: Match, level: Level, rnd: () => number): number {
+export function habit(m: Match, level: Level, rnd: () => number): number { return withLines(m, () => habitRaw(m, level, rnd)) }
+function habitRaw(m: Match, level: Level, rnd: () => number): number {
   const opts = m.req!.opts
   if (opts.length <= 1) return 0
   // Beginner plays at random half the time; Easy misjudges a little.
@@ -897,7 +918,8 @@ export function searchGame(real: Match): SearchGame<Match> {
   }
 }
 
-export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
+export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number { return withLines(m, () => cpuChoiceRaw(m, level, rnd, effort)) }
+function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort): number {
   const n = m.req!.opts.length
   if (n <= 1) return 0
   const fav = habit(m, level === 'hard' || level === 'expert' ? 'normal' : level, rnd)
