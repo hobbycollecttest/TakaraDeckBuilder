@@ -9,7 +9,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 0, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2 }
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 0, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -334,7 +334,8 @@ function saveNow(m: Match, p: Side, cost: number): boolean {
 function idleChip(m: Match, p: Side, costs: Cost[], steps: Step[]): boolean {
   if (!W.chipSkip || !costs.length || !steps.length || !steps.every((y) => y.k === 'dmg')) return false
   // Paying by taking a card back from the support area is itself worth it when that card is one to play again from hand (Moon Rabbit Cookie: he pays 16 of 22 times with one there).
-  if (costs.some((c) => c.k === 'bounceSupport') && m.P(p).support.some((v) => tucks(m, v.uid))) return false
+  // Jeff, review of game 178 ("Choco Drizzle will not die yet and I do not want to be behind in support"): not when that would leave me with fewer support cards than the opponent. (Skipping whenever it only leaves me level, as in that game, broke 4 of his recorded choices, so the rule stops at "behind".)
+  if (costs.some((c) => c.k === 'bounceSupport') && m.P(p).support.some((v) => tucks(m, v.uid)) && !(W.supRace && m.P(p).support.length - 1 < m.P(other(p)).support.length)) return false
   const ds = steps as Extract<Step, { k: 'dmg' }>[]
   const n = Math.max(...ds.map((y) => y.n))
   const aimed = ds.every((y) => y.t === 'battle') && m.fight ? [m.fight.target] : m.cookies(other(p)).map((c) => c.uid)
@@ -460,9 +461,11 @@ function score(m: Match, x: Opt, i: number): number {
 // In a deck that plays Cookies out of the support area, a LV.3 that does nothing when played from there stays in hand: it is the big body or the finisher played from hand late
       // (Mystic Flour Cookie and Wind Archer Cookie: he puts one there 2 times of 60 with one in hand. Jeff, review of game 178: "Mystic Flour is one of the best game enders so we keep").
       const bigHand = W.bigHand && isCookie(d) && d.lv >= 3 && !star && playsFromSupport(m, p) ? W.bigHand : 0
+      // Jeff, review of game 178 ("I already have 2 Strawberry Crepe in hand, I do not need more than that"; "Gaze would have been better since we have 2 already"): a card I hold two or more of goes first.
+      const dup = W.dupSup && P.hand.filter((u) => m.def(u).name === d.name).length >= 2 ? W.dupSup : 0
       // Jeff, review of game 178: a Trap whose extra effect needs a big support area ("Beautiful Harmony comes into play at 7 support so we can let go of that for now") is the Trap to place while the support area is small.
       const lateTrap = W.lateTrap && d.type === 'Trap' && (m.rl(x.uid!).play?.steps ?? []).some((st) => st.k === 'if' && st.c.k === 'support' && st.c.n >= P.support.length + 3) ? W.lateTrap : 0
-      return say(10 - keep(m, p, x.uid!) + (P.support.length < 3 ? wanted * 0.5 : 0) + (star && !last ? W.supFrom : 0) - waits - spare - bigFlip - bigHand + lateTrap, 'Rulebook: a second Stage is the first card to discard. It stays in hand for that; it is not support (in game 6 Jeff held it for six turns). Jeff (2026-12-07): a FLIP card with 3 HP that hits for 3 (Shine Muscat Cookie) is a body for the most dire turns. It is not put in the support area (it can still be the card discarded, as he often does).')
+      return say(10 - keep(m, p, x.uid!) + (P.support.length < 3 ? wanted * 0.5 : 0) + (star && !last ? W.supFrom : 0) - waits - spare - bigFlip - bigHand + lateTrap + dup, 'Rulebook: a second Stage is the first card to discard. It stays in hand for that; it is not support (in game 6 Jeff held it for six turns). Jeff (2026-12-07): a FLIP card with 3 HP that hits for 3 (Shine Muscat Cookie) is a body for the most dire turns. It is not put in the support area (it can still be the card discarded, as he often does).')
     }
     case 'main': {
       if (x.t === 'end') return say(0, 'Ending the turn is the baseline: any move must score above it to be played.')
@@ -520,6 +523,8 @@ function score(m: Match, x: Opt, i: number): number {
         if (W.loopWork && m.cookies(p).length >= 1 && !twoDeck(m, p)) {
           const mine = Math.min(...m.rl(x.uid!).attacks.map((_, a2) => energy(m.atkCosts(p, x.uid!, a2))))
           const mover = m.cookies(p).some((c) => !c.rested && m.rl(c.uid).attacks.some((at, a2) => /"k":"toSupport"/.test(JSON.stringify(at.then)) && energy(m.atkCosts(p, c.uid, a2)) + mine <= m.active(p).length))
+          // Jeff, review of game 178 ("What will Apple Faerie do when played? Nothing, just sit there with only 1 support left"): not even late when it cannot pay for its own attack.
+          if (W.extraWork && mine > m.active(p).length) return say(-1, 'Jeff, review of game 178: an Extra Deck Cookie that cannot pay for its attack this turn would just sit there; it is not played.')
           if (!mover && m.breakLv(o) < 7) return say(-1, 'Shadowing Jeff: an Extra Deck Cookie next to another Cookie is one more body. It comes out when it can attack this turn and be moved to the support area afterwards (a Cookie in the battle area whose attack does that, with the energy for both), or at once in a deck that wants two Cookies.')
         }
         return say(70, 'An Extra Deck Cookie that can come out and do work is played.')
@@ -592,6 +597,9 @@ function score(m: Match, x: Opt, i: number): number {
           const traps = P.hand.filter((u) => m.def(u).type === 'Trap').map((u) => energy(m.playCosts(p, u)))
           if (traps.length && Math.min(...traps) > after && Math.min(...traps) <= m.active(p).length) hold = Math.max(0, ...m.cookies(p).map((c) => danger(m, p, c.uid, c.hp.length) * stake(m, p, m.def(c.uid).lv))) * W.endHold * 40
         }
+        // Jeff, review of game 178: "usually 2 support for 1 damage with no Then effects is a bad move." Such an attack is the last thing to do, and it is not made at all
+        // when it would leave a Trap in my hand unpayable ("end turn, just in case they have a big play next turn I have my Traps").
+        if (W.weakHit && finish === 0 && dmg <= 1 && !then.length && energy(m.atkCosts(p, x.uid!, x.a!)) >= 2) return say(trapNeed(m, p) > 0 && m.active(p).length - energy(m.atkCosts(p, x.uid!, x.a!)) < trapNeed(m, p) ? -1 : 1, 'Jeff, review of game 178: "usually 2 support for 1 damage with no Then effects is a bad move." It is the last thing to do, and not done at all when it would leave a Trap in hand unpayable.')
         // An attack that can afterwards move one of my small Cookies to the support area goes last, so that Cookie attacks first.
         let wait = 0
         if (W.tuckSmart && /"k":"toSupport"/.test(JSON.stringify(then))) {
@@ -614,6 +622,9 @@ function score(m: Match, x: Opt, i: number): number {
       if (x.t === 'block') { const b = m.find(x.uid!)!; return dies && b.c.hp.length > dmg ? 30 + m.def(f.target).lv * 5 : 0 }
       // A Trap that takes damage off: worth it when it saves the Cookie, or for the HP cards it keeps. The energy is free in the opponent's turn.
       const off = Math.min(dmg, cut(m, p, m.rl(x.uid!).play?.steps ?? []))
+      // Jeff, review of game 178: "Piercing Arrow will -2 at 5 support; it would be a waste to -2 a 1 damage attack, I would rather save it for a potential bigger attack."
+      // A Trap that takes off more than the hit deals is held when the Cookie lives anyway.
+      if (W.trapWaste && !dies && cut(m, p, m.rl(x.uid!).play?.steps ?? []) > dmg) return say(2, 'Jeff, review of game 178: a Trap that takes off more damage than the hit deals is a waste when the Cookie lives anyway; it is saved for a bigger attack.')
       if (dies) return say(off > 0 && dmg - off >= t.c.hp.length ? 3 : W.trapDies + m.def(f.target).lv * 5, 'A Trap that takes damage off: worth it when it saves the Cookie, or for the HP cards it keeps. The energy is free in the opponent\'s turn.')
       return say(4 + off * W.trapSave, 'A Trap that does not save the Cookie is worth the HP cards it keeps.')
     }
@@ -736,6 +747,8 @@ function score(m: Match, x: Opt, i: number): number {
         // Once the move to the support area has been paid for, it is not thrown away by choosing nobody.
         return say(W.tuckSmart && nx.k === 'toSupport' && m.offer?.costs.length ? Math.max(1, tv) : tv, 'Once the move to the support area has been paid for, it is not thrown away by choosing nobody.')
       }
+      // Jeff, review of game 178: "most of the time you trap the one that attacks." A Trap that makes a Cookie deal less attack damage is aimed at the attacker.
+      if (W.trapAtt && f.p !== p && m.fight && m.fight.p !== p && nx && nx.k === 'atk' && nx.n < 0) return say(x.uid === m.fight.att ? 20 : 1, 'Jeff, review of game 178: "most of the time you trap the one that attacks." A Trap that makes a Cookie deal less attack damage is aimed at the attacker.')
       // Harm goes to the Cookie closest to fainting, help to the one most worth saving.
       return say(f.p === p ? 5 + lv * 2 - f.c.hp.length : 5 + lv * W.tgtLv - f.c.hp.length * W.tgtHp, 'Harm goes to the Cookie closest to fainting, help to the one most worth saving.')
     }
