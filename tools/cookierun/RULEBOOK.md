@@ -97,6 +97,15 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - Late stage: multiple attacks; a big body for finishing.
 - Ideal break area: only LV.2s, and one LV.1 FLIP from a Refresh.
 
+## Arena Green, by stage
+(2026-12-07, planned with Jeff the way Arena Blue was)
+- Early (under 5 support cards): a LV.2 with high HP to tank; Strawberry Crepe or Truffle to draw; Stadium early; both Green Tea Mousse into support; attack with one LV.2 if safe; Moon Rabbit or Ancient Healer's Gaze tucks a Cookie about to die.
+- Middle (5 or 6, the loop): Stadium, Green Tea Mousse from support, attack, Moon Rabbit back to hand, tuck, Trap. End the turn with one Cookie, a full-HP Green Tea Mousse, Moon Rabbit in hand.
+- Mid-late (7 or more): extra damage (Apple Faerie, Choco Drizzle when its 2 damage finishes), attack, attack, tuck, Trap.
+- Late (a break area at LV.6 or more): Mystic Flour's skill, Wind Archer, the big body to finish.
+- Ideal break area (Jeff): "2 level 2s, Choco Drizzle and 1 level 1 from refresh, and then end board with Choco Drizzle."
+- Testing (Jeff): "only 100 mirror matches, don't even try it out against other decks; you can make multiple different lines but keep it the same decks. 100 games each matchup is enough."
+
 ## The other decks, in one line
 - Arena Blue (Jeff's strongest): tuck the LV.2 and attack several times in one turn, with cheap Traps.
 - Arena Yellow: big damage with the low levels, sustain with Sugarfly, end with the boss cards.
