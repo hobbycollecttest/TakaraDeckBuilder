@@ -550,3 +550,26 @@ All kept lines together against none: 64 of 100, 60.3% of 800.
 What changed in 100 Arena Blue mirror games: Dark Choco Cookie played on turn 1 or 2 in 38 games before, none now; LV.3 Cookies in the break area 35 to 5; tucks 134 to 403 (291 of them of a hurt Cookie, against 65 before); three attacks in one turn 7 to 42.
 
 Shadow score 756 to 759 of 979 (game 3 is an Arena Blue mirror). bot-test game 3 turn 6 now accepts the tuck (Earl Grey Cookie comes down, attacks and tucks the 1-HP Raspberry Mousse Cookie), the line Jeff gave. Review answers 26 of 35. Lab against the published bot, 2,000 games: 53.0%, Arena Blue 59%. rules-test, cards-test, bot-test, `npm run bot:check`, tsc, build pass. `ai-2026-12-06c.ts` refreshed.
+
+### Every deck planned by stage; lines tested in 100 mirror games each (2026-12-07, night)
+
+Jeff: plan every deck the way Arena Blue and Arena Green were planned (each stage of the game, and the ideal break area), and test lines only in 100 mirror matches of the same deck. At 100 games one result can be off by about 10 wins, so a line is kept when it wins 54 or more, and kept at about 50 only when it is Jeff's own rule.
+
+Arena Green (`greenLine`, "Support-area loop" plan). Stages by the support area: early under 5 (`gStart`), middle 5 or 6, mid-late 7 or more; late when either break area is LV.6 or more. Tested one by one against none (100 games), and against Jeff's recorded wins (759 of 979 before):
+- `gTarget` (the Cookie brought out of support is Green Tea Mousse, P-104 first; Choco Drizzle only when its 2 damage faints a Cookie, or late as the end board): 65, Jeff 761. Kept.
+- `gLate` (Mystic Flour's skill when its 2 HP strip faints a Cookie): 53, Jeff 763. Kept.
+- `gBuild` (no Cookie out of the support area before 5 support cards unless it faints a Cookie or saves Truffle at 1 HP): 52, Jeff 759. Kept (Jeff's rule).
+- `gOpen` (a high-HP LV.2 starts): 52, Jeff 757. Left out.
+- `gFaerie` (Apple Faerie first in the turn): 26, Jeff 731. Left out.
+- `gBreak` (Moon Rabbit never a replacement / Choco Drizzle replaces late): 53, Jeff 764 / 51, Jeff 758. Left out.
+- Loop start at 4 or 6 support cards instead of 5: 51 / 57 of 100, Jeff 766 / 765. Kept at 5, Jeff's number.
+The three kept together: 66 of 100, Jeff's moves 765 of 979.
+
+The other decks (`planLine`), plans by Claude in Jeff's format, waiting for his corrections:
+- Red Arena ("All-out damage"): `rAgain` (Strawberry Mochi, Limited Edition Record, Bacon Roll set a Cookie that has attacked active, and it attacks again) 55, `rBomb` (Giant Cherry Bomb only when its 3 damage faints) 55, both 54. Kept. `rTwo` (always two Cookies) 42, and only after the early stage 46: left out.
+- Black DEC ("Special Play bodies"): `kDEC` (Dark Enchantress out by Special Play as soon as it can) 49, only with 4+ cards in their support 43: left out. `kSpecial` (Special Play whenever possible) 47 here, 54 in Black Arena; the two decks share the plan, so it is left out.
+- Purple Arena ("Blocker wall"): `pBonbon` (Chocolate Bonbon trashes my hurt LV.2 or lower Cookie, not a healthy one) 56, `pMoon` (Moonlight Cookie when they have two Cookies out, trashing one) 53, both 55. Kept.
+- Purple ("Sacrifice engine"): `uTrade` (Little Star and Starfruit only to trade my LV.1 for their LV.2) 49. Left out.
+- Arena Yellow ("Break-area engine"): `yKouign` (Kouign-Amann for its 2 damage once the engine is on) 44. Left out.
+
+Shadow score 759 to 765 of 979; review answers 26 of 35; rules-test, cards-test, bot-test, `npm run bot:check`, tsc, build pass. `ai-2026-12-06c.ts` refreshed.
