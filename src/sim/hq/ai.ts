@@ -184,7 +184,11 @@ export function cpuChoice(g: HQ, level: Level, rnd: () => number = Math.random, 
     const planned = planTurn(g, e, rnd)
     if (planned != null) return planned
   }
-  return searchChoice(searchGame(g, !e.lean), count, habit(g, 'normal', rnd), e, rnd)
+  const fav = habit(g, 'normal', rnd)
+  const sg = searchGame(g, !e.lean)
+  // Jeff (2026-12-07): "Hard thinks plus the rules." The rules' own choice stands unless the sample games show another one clearly ahead of it.
+  if (WEIGHTS.trustRules) { const was = sg.doubt; sg.doubt = (c) => c !== fav || !!was?.(c) }
+  return searchChoice(sg, count, fav, e, rnd)
 }
 
 /** Everything the player to move cannot see is reshuffled: the other hand, both decks and the Score cards. */
@@ -251,10 +255,12 @@ export const WEIGHTS = {
   freeKeep: 0,
   // Learned from Jeff's recorded wins (2026-12-07, tools/bot-lab/shadow.ts). 0 switches a habit off.
   manyRecv: 1, dearUse: 1, recvEvent: 1,
+  // Hard and Expert keep the habits' choice unless their sample games show another clearly ahead.
+  trustRules: 1,
 }
 export type Weights = typeof WEIGHTS
 /** The first values, kept for the tutorials' suggested moves so the lessons never change. */
-const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3, manyRecv: 0, dearUse: 0, recvEvent: 0 }
+const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3, manyRecv: 0, dearUse: 0, recvEvent: 0, trustRules: 0 }
 /** Lets the bot lab give each seat its own numbers when it tests one set against another. */
 export const seatWeights: [Weights | null, Weights | null] = [null, null]
 
