@@ -10,7 +10,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0 }
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -264,6 +264,7 @@ export const PLAN_LINES: Record<string, Record<string, number>> = {
   'Tuck and reveal': { riskPlay: 60 },
   // Black DEC 52.9%, Black Arena 50.1% (6,000 each).
   'Special Play bodies': { riskPlay: 60 },
+  'Special Play boss': { riskPlay: 60 },
 }
 function withLines<T>(m: Match, f: () => T): T {
   const o = W.planLines && m.req ? PLAN_LINES[deckPlan(m, m.req.p).name] : undefined
@@ -730,7 +731,7 @@ function planLine(m: Match, x: Opt, i: number): number | null {
       return say(kill ? 120 : -3, kill ? 'Game plan (Red Arena): the 3 damage faints a Cookie.' : 'Game plan (Red Arena): 3 damage that faints nothing is saved for a faint.')
     }
     // Special Play bodies (Black DEC). kDEC: Dark Enchantress Cookie comes out by Special Play as soon as it can, above all with 4 or more cards in their support area (1 damage to all of theirs).
-    if (plan === 'Special Play bodies' && W.kDEC && x.t === 'play' && /^Special Play/.test(x.label ?? '') && m.def(x.uid!).lv >= 3)
+    if (plan === 'Special Play boss' && W.kDEC && x.t === 'play' && /^Special Play/.test(x.label ?? '') && m.def(x.uid!).lv >= 3)
       return say(m.P(o).support.length >= 4 ? 130 : W.kDEC >= 2 ? -1 : 90, 'Game plan (Black DEC): get Dark Enchantress Cookie out, best with 4 or more cards in their support area (1 damage to all of theirs).')
     // kSpecial: the Special Play Cookies come out by trading a LV.1 body, in every stage: the deck wants bodies out.
     if (plan === 'Special Play bodies' && W.kSpecial && x.t === 'play' && /^Special Play/.test(x.label ?? ''))
@@ -746,6 +747,39 @@ function planLine(m: Match, x: Opt, i: number): number | null {
     // Break-area engine (Arena Yellow). yKouign: once the engine is on, Kouign-Amann Cookie comes down for its 2 damage.
     if (plan === 'Break-area engine' && W.yKouign && x.t === 'play' && brkShort(m, p) === 0 && m.rl(x.uid!).onPlay.some((q) => !q.from && q.steps.some((y) => y.k === 'dmg') && energy(q.costs) <= m.active(p).length))
       return say(80, 'Game plan (Arena Yellow): the engine is on, so Kouign-Amann Cookie comes down for its 2 damage.')
+  }
+  if (r.kind === 'start' && W.xOpen && x.uid != null && ['All-out damage', 'Special Play bodies', 'Special Play boss', 'Break-area engine'].includes(plan)) {
+    // xOpen: the first Cookie is the LV.2 (or LV.1) with the most HP that is not a FLIP card or a LV.3.
+    const d = m.def(x.uid)
+    return say(d.type === 'FLIP' || d.lv >= 3 ? -10 : d.hp * 3 + d.lv, `Game plan: ${d.name} (${d.hp} HP) starts and takes the early hits.`)
+  }
+  if (r.kind === 'main' && plan === 'Break-area engine') {
+    // yExtra: Clotted Cream Cookie from the Extra Deck once the engine is on, when it can attack this turn.
+    if (W.yExtra && x.t === 'extra' && m.def(x.uid!).lv <= 2 && m.s.turn > 1 && m.rl(x.uid!).attacks.some((_, a2) => energy(m.atkCosts(p, x.uid!, a2)) <= m.active(p).length))
+      return say(90, 'Game plan (Arena Yellow, middle): the Extra Deck LV.2 comes out with the engine on and attacks.')
+    // yBig: a LV.3 (Financier Cookie, Strawberry Stick Cookie, the Extra Deck LV.3s) comes down only late or to finish; the break area is for LV.1s.
+    if (W.yBig && (x.t === 'play' || x.t === 'extra') && isBig(m, x.uid!) && m.cookies(p).length && st !== 'late' && !bigNow(m, p, x.uid!, 0))
+      return say(-3, 'Game plan (Arena Yellow): a LV.3 comes down late or to finish; the break area is for LV.1s.')
+  }
+  if (r.kind === 'replace' && plan === 'Break-area engine' && W.yBig && x.uid != null && isBig(m, x.uid) && m.breakLv(p) < 8 && st !== 'late')
+    return say(-50, 'Game plan (Arena Yellow): a LV.3 does not take a fainted Cookie\'s place early.')
+  if (r.kind === 'main' && plan === 'All-out damage') {
+    // rBacon: Bacon Roll Cookie comes down when one of my Cookies has attacked, so its skill (+1 and set active) gives an extra attack at once.
+    if (W.rBacon && x.t === 'play' && isBig(m, x.uid!) && m.rl(x.uid!).skills.some((ab) => ab.steps.some((y) => y.k === 'active'))) {
+      const again = m.cookies(p).some((c) => c.rested && m.rl(c.uid).attacks.some((_, a2) => energy(m.atkCosts(p, c.uid, a2)) + 1 <= m.active(p).length))
+      if (again) return say(85, 'Game plan (Red Arena): Bacon Roll Cookie comes down to set a Cookie that has attacked active again.')
+      if (st === 'early') return say(-3, 'Game plan (Red Arena): Bacon Roll Cookie waits until a Cookie has attacked.')
+    }
+    // rRuin: Avatar of Ruin as soon as it can come out (1 damage to all of theirs).
+    if (W.rRuin && x.t === 'extra' && m.rl(x.uid!).onPlay.some((q) => q.steps.some((y) => y.k === 'dmg' && y.t === 'allOpp'))) return say(120, 'Game plan (Red Arena, late): Avatar of Ruin comes out and hits all of theirs.')
+  }
+  if (r.kind === 'main' && (plan === 'Special Play bodies' || plan === 'Special Play boss')) {
+    // kStage: the Stage (Coffee Truck, Dark Enchantress's Castle) early.
+    if (W.kStage && x.t === 'stage' && !P.stage) return say(90, 'Game plan (Black): the Stage goes down early.')
+    // kMush: Poison Mushroom Cookie from the Extra Deck as soon as it can (+1 attack for the others).
+    if (W.kMush && x.t === 'extra' && m.rl(x.uid!).statics.some((y) => y.k === 'aura')) return say(110, 'Game plan (Black Arena): Poison Mushroom Cookie comes out for +1 attack on the others.')
+    // kAwaken: awaken Dark Enchantress Cookie into LV.5 whenever it can.
+    if (W.kAwaken && x.t === 'awaken') return say(200, 'Game plan (Black DEC): awaken Dark Enchantress Cookie.')
   }
   if (r.kind === 'optional' && x.t === 'yes' && plan === 'Sacrifice engine' && W.uTrade && m.offer?.steps.some((y) => y.k === 'select' && y.sel.who === 'you')) {
     // uTrade: Starfruit Cookie's On Play, my LV.1 for their LV.2.

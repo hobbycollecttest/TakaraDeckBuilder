@@ -103,6 +103,11 @@ export function readDeck(ids: string[]): DeckPlan {
   } else if (fromSupport.length) {
     name = 'Support-area loop'
     lines.push(`Cookies come out of the support area (${fromSupport.join(', ')}). The support area is a second hand; each turn ends with one Cookie on the table.`)
+  } else if (bodies.length && cards.some((c) => c.def.lv >= 3 && !!c.rl.special?.some((x) => x.k === 'ownCookie'))) {
+    // A LV.3 boss paid for with my own Cookies (Dark Enchantress Cookie): the bodies are the way to it.
+    name = 'Special Play boss'
+    const boss = names((c) => c.def.lv >= 3 && !!c.rl.special?.some((x) => x.k === 'ownCookie'))
+    lines.push(`Its boss, ${boss.join(', ')}, is paid for with its own Cookies on the table; the smaller Special Play Cookies (${bodies.filter((b) => !boss.includes(b)).join(', ')}) are the bodies that pay for it.`)
   } else if (bodies.length) {
     name = 'Special Play bodies'
     lines.push(`The big Cookies are paid for with its own Cookies on the table (${bodies.join(', ')}), so it wants bodies out, not one Cookie.`)
