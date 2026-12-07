@@ -68,7 +68,8 @@ function oneBlockerEnough(g: HQ) {
  * happens and keeps saved positions to check against.
  */
 export const MISTAKES: { id: string; taught: string; what: string; forbid: boolean; is: (g: HQ, x: Opt) => boolean }[] = [
-  { id: 'receive-when-must-block', taught: '2026-11-22', what: 'Receives when a block was certain and the hand could not finish a rally', forbid: true, is: (g, x) => x.t === 'receive' && mustBlock(g) },
+  // 2026-12-07: narrowed to a block one blocker makes. In his recorded wins Jeff receives 16 of 20 times when the certain block needs two or three blockers, so that is not a move that is never right.
+  { id: 'receive-when-must-block', taught: '2026-11-22', what: 'Receives when one blocker made the block certain and the hand could not finish a rally', forbid: true, is: (g, x) => x.t === 'receive' && mustBlock(g) && oneBlockerEnough(g) },
   { id: 'receive-when-one-blocker-enough', taught: '2026-11-22', what: 'Receives when a single blocker would have stopped the ball', forbid: false, is: (g, x) => x.t === 'receive' && oneBlockerEnough(g) },
 ]
 
@@ -185,6 +186,9 @@ export function cpuChoice(g: HQ, level: Level, rnd: () => number = Math.random, 
     if (planned != null) return planned
   }
   const fav = habit(g, 'normal', rnd)
+  // Block or receive is settled by the rules for Hard and Expert too: even when only a clearly better choice was allowed, their sample games had Hard blocking 47 times where Jeff receives.
+  // (A choice the bot was taught is never right stays barred: then the thinking decides among the others.)
+  if (g.req!.kind === 'start' && WEIGHTS.ruleStart > 0 && !MISTAKES.some((k) => k.forbid && k.is(g, g.req!.opts[fav]))) return fav
   const sg = searchGame(g, !e.lean)
   // Jeff (2026-12-07): "Hard thinks plus the rules." The rules' own choice stands unless the sample games show another one clearly ahead of it.
   if (WEIGHTS.trustRules) { const was = sg.doubt; sg.doubt = (c) => c !== fav || !!was?.(c) }
@@ -255,12 +259,14 @@ export const WEIGHTS = {
   freeKeep: 0,
   // Learned from Jeff's recorded wins (2026-12-07, tools/bot-lab/shadow.ts). 0 switches a habit off.
   manyRecv: 1, dearUse: 1, recvEvent: 1,
+  // 2026-12-07, daily study: see the two habits in `habit`; `ruleStart`: block or receive is settled by the rules for Hard and Expert too.
+  shortRecv: 1, handAtk: 1, ruleStart: 1,
   // Hard and Expert keep the habits' choice unless their sample games show another clearly ahead.
   trustRules: 1,
 }
 export type Weights = typeof WEIGHTS
 /** The first values, kept for the tutorials' suggested moves so the lessons never change. */
-const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3, manyRecv: 0, dearUse: 0, recvEvent: 0, trustRules: 0 }
+const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3, manyRecv: 0, dearUse: 0, recvEvent: 0, trustRules: 0, shortRecv: 0, handAtk: 0, ruleStart: 0 }
 /** Lets the bot lab give each seat its own numbers when it tests one set against another. */
 export const seatWeights: [Weights | null, Weights | null] = [null, null]
 
@@ -315,6 +321,8 @@ function habit(g: HQ, level: 'easy' | 'normal', rnd: () => number, classic = fal
     if (W.manyRecv && canBlock && plan.picks.length > W.blockCards) return say(find('receive'), 'Block when the hand cannot carry a rally, and whenever one blocker is enough: it costs one card where a receive, set and attack cost three. Shadowing Jeff: a block that needs two or three blockers is not worth those cards; he receives instead (21 of 26 times, even with the receive short).')
     if (canBlock && (!rally || plan.picks.length <= W.blockCards)) return say(find('block'), 'Block when one blocker is enough, or when the hand cannot carry a rally: it costs one card where a receive, set and attack cost three.')
     if (rally || bestRc >= off) return say(find('receive'), 'Receive: the hand can make the receive, set and attack.')
+    // Shadowing Jeff: with no single blocker that stops the ball he receives even when the receive is short (170 of 184 times); a block that cannot hold only spends the blockers.
+    if (W.shortRecv) return say(find('receive'), 'Shadowing Jeff: with no single blocker that stops the ball he receives even when the receive is short (170 of 184 times); a block that cannot hold only spends the blockers.')
     if (find('block') >= 0 && plan.sum > bestRc) return say(find('block'), 'No rally: block, since the blockers reach further than the best receiver.')
     return say(find('receive'), 'Nothing better: receive.')
   }
@@ -367,7 +375,8 @@ function habit(g: HQ, level: 'easy' | 'normal', rnd: () => number, classic = fal
     if (level === 'easy' && rnd() < 0.4) return say(find('done'), 'Easy sometimes holds its cards.')
     // Keep a card or two for the next turn unless the point is at stake right now.
     if (short <= 0 && P.hand.length <= W.freeKeep && phase !== 'draw') return say(find('done'), 'Keep a card or two for the next turn unless the point is at stake right now.')
-    return say(best(opts, (x) => (x.t === 'event' ? 3 : x.t === 'hand' ? (short > 0 ? 2 : -1) : x.t === 'done' ? 0 : -9)), 'Play an Event first, a card from hand only when the point is short.')
+    // Shadowing Jeff: a skill used from the hand in the Attack Phase is used (23 of 27 times: it finds or draws a card); in the other phases only when the point is short.
+    return say(best(opts, (x) => (x.t === 'event' ? 3 : x.t === 'hand' ? (short > 0 ? 2 : W.handAtk && phase === 'attack' ? 1 : -1) : x.t === 'done' ? 0 : -9)), 'Play an Event first; a skill from the hand in the Attack Phase (Jeff, 23 of 27), in other phases only when the point is short.')
   }
 
   // Shadowing Jeff: a skill whose cost is a card from hand (discard, or send one to the Drop Area) is used even with a small hand (39 of 46 times with 1 to 3 cards).
