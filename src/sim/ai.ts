@@ -20,13 +20,14 @@ export const WEIGHTS = {
   mullEarly: 2, mullCost: 3,
   // Shadowing Jeff's recorded wins (2026-12-07, tools/bot-lab/shadow.ts): he charges every round, also past 6 Ena (tuned values were 6 and 9).
   chargeTo: 12, chargeMax: 12, chargeHand: 3, opensColor: 3,
-  // keepWaza was tuned to 2.4. At 2 a Waza is charged before a Horobeat that can be played now: Jeff charges a single Waza 26 times of 139, the bot did 7 times (2026-12-07, second study).
-  keepWaza: 2, wazaGlut: 2, twinWaza: 0.3, soonNow: 2, soonNext: 4, soonLate: 2, keepPower: 0.5, twin: 0.5,
+  keepWaza: 2.4, wazaGlut: 2, twinWaza: 0.3, soonNow: 2, soonNext: 4, soonLate: 2, keepPower: 0.5, twin: 0.5,
   // Jeff ends the Summon Phase with Ena left once three Horobeats are out. reserve 3 with reserveBodies 3 matched him in 3 more choices of 732
   // but lost 2.7 points of 6,000 Normal games, so the tuned values stay.
   body: 2, power: 2, downed: 3.5, cover: 0.1, worthIt: 0.55, reserve: 2, reserveBodies: 4,
   // He passes on a tied line (18 of 22: both Horobeats are damaged and nobody takes damage), and takes a free Waza use an effect offers (9 of 10).
   tiePass: 1, freeUse: 1,
+  // Hard and Expert keep the habits' choice unless their sample games show another clearly ahead.
+  trustRules: 1,
   // Reading the other side of the board, and what the card itself does (see `read` below).
   openFirst: 0, openSure: 0, beats: 0, loses: 0, flips: 0, dd: 0, etbDraw: 0, winDraw: 0, engineSave: 0, engineGo: 0,
   // How the deck's own make-up bends the numbers above (see `planFor` below).
@@ -435,7 +436,11 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
     const planned = planTurn(m, e, rnd)
     if (planned != null) return planned
   }
-  return searchChoice(searchGame(m, !e.lean), count, habit(m, 'normal', rnd), e, rnd)
+  const fav = habit(m, 'normal', rnd)
+  const sg = searchGame(m, !e.lean)
+  // Jeff (2026-12-07): "Hard thinks plus the rules." The rules' own choice stands unless the sample games show another one clearly ahead of it.
+  if (WEIGHTS.trustRules) { const was = sg.doubt; sg.doubt = (c) => c !== fav || !!was?.(c) }
+  return searchChoice(sg, count, fav, e, rnd)
 }
 
 /** Everything the player to move cannot see is reshuffled: the other hand, both decks and the Hearts. */
@@ -500,6 +505,15 @@ export function searchGame(real: Match, flat = true): SearchGame<Match> {
 /** The Normal player as it was when the tutorial was written. The tutorial's suggested moves stay on it so they never change. */
 export const tutorChoice = (m: Match) => (m.req!.opts.length <= 1 ? 0 : habit(m, 'normal', Math.random, true))
 
+/** Which rule decided the habit's last choice (for the review page: "why this move"). The text is the rule's own comment in this file. */
+let whyNow = ''
+const say = (v: number, why: string) => { whyNow = why; return v }
+/** The Normal habit's choice and the rule that decided it. */
+export function explainHabit(m: Match): { pick: number; why: string } {
+  whyNow = ''
+  const pick = m.req!.opts.length <= 1 ? 0 : habit(m, 'normal', () => 0.5)
+  return { pick, why: whyNow }
+}
 function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = false): number {
   const req = m.req!
   const p = req.p
@@ -511,17 +525,18 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
   const W = classic || level === 'easy' ? CLASSIC : planFor(m, p, seatWeights[p] ?? WEIGHTS)
 
   if (req.kind === 'mulligan') {
-    if (level === 'easy') return find('keep')
+    if (level === 'easy') return say(find('keep'), 'Easy keeps every hand.')
     const early = P.hand.filter((u) => m.def(u).type === 'Horobeat' && m.def(u).cost <= W.mullCost).length
-    return find(early >= W.mullEarly ? 'keep' : 'mulligan')
+    return say(find(early >= W.mullEarly ? 'keep' : 'mulligan'), 'Keep a hand with enough cheap Horobeats to play early; otherwise redraw.')
   }
 
   if (req.kind === 'charge') {
     const ena = P.ena.length
     const wantsMore = ena < W.chargeTo || (ena < W.chargeMax && P.hand.length >= W.chargeHand && P.hand.some((u) => m.def(u).cost > ena))
-    if (!wantsMore) return find('skip')
+    if (!wantsMore) return say(find('skip'), 'Enough Ena for the hand: skip the charge.')
     // A color the hand needs but the Ena Zone lacks is worth charging first.
     const have = new Set(P.ena.map((e) => m.def(e.uid).color))
+    whyNow = 'Charge the card least worth keeping in hand; a color the hand needs but the Ena lacks goes first.'
     return best(opts, (x) => {
       if (x.t !== 'charge') return -100
       const d = m.def(x.uid!)
@@ -580,7 +595,7 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
     if (careful && pick >= 0 && opts[pick].t === 'play') {
       // About to pay for a Horobeat another card in hand would play for free? Play that card first.
       const first = freePlayFirst(m, opts[pick], free - reserve)
-      if (first >= 0) return first
+      if (first >= 0) return say(first, 'About to pay for a Horobeat another card in hand would play for free? Play that card first.')
     }
     if (careful && pick >= 0 && opts[pick].t === 'play' && opts[pick].via === 'new') {
       // About to play a small Horobeat when the only thing left to do afterwards would be to cover it
@@ -600,32 +615,32 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
         if (bigger) pick = opts.indexOf(bigger)
       }
     }
-    return pick
+    return say(pick, opts[pick]?.t === 'end' ? 'No Horobeat left is worth its Ena now: end the Summon Phase (Ena kept for Waza and Boosts in the battles).' : 'The Horobeat that gives the most power and board for the Ena it costs (a bigger one alone beats a small one covered the same turn).')
   }
 
   if (req.kind === 'battle') {
     const line = m.s.line
     const pass = find('pass')
-    if (m.top(o, line) == null) return pass
+    if (m.top(o, line) == null) return say(pass, 'Nobody across from my Horobeat: it wins without help.')
     const theirs = m.power(o, line)
     const mine = m.power(p, line)
-    if (mine > theirs) return pass
-    if (W.tiePass && mine === theirs && m.top(p, line) != null) return pass
-    if (level === 'easy' && rnd() < 0.4) return pass
+    if (mine > theirs) return say(pass, 'This line is already won: no card is spent on it.')
+    if (W.tiePass && mine === theirs && m.top(p, line) != null) return say(pass, 'Shadowing Jeff: a tied line is left as it is (both Horobeats are damaged, nobody takes damage); a card is not spent to break it.')
+    if (level === 'easy' && rnd() < 0.4) return say(pass, 'Easy sometimes lets a line go.')
     const plays = powerPlays(m, p, line, opts)
     const need = theirs - mine
     const winners = plays.filter((x) => x.gain > need).sort((a, b) => a.cost - b.cost || a.gain - b.gain)
-    if (winners.length) return winners[0].i
+    if (winners.length) return say(winners[0].i, 'The cheapest single card that wins this line.')
     // No single card wins it. Start a chain only if everything affordable would be enough.
     let budget = m.unused(p)
     let total = 0
     const chain = [...plays].sort((a, b) => b.gain / b.cost - a.gain / a.cost)
     for (const x of chain) if (x.cost <= budget) { budget -= x.cost; total += x.gain }
-    return total > need && chain.length ? chain[0].i : pass
+    return say(total > need && chain.length ? chain[0].i : pass, 'No single card wins it. Start a chain only if everything affordable would be enough.')
   }
 
   // A Waza an effect lets me use for free is used.
-  if (W.freeUse && req.kind === 'pick' && /for free\?$/.test(req.text) && opts.some((x) => x.t === 'card')) return best(opts, (x) => (x.t === 'card' ? x.w ?? 0 : -99))
+  if (W.freeUse && req.kind === 'pick' && /for free\?$/.test(req.text) && opts.some((x) => x.t === 'card')) return say(best(opts, (x) => (x.t === 'card' ? x.w ?? 0 : -99)), 'A Waza an effect lets me use for free is used.')
   // Everything else carries a hint from the card that asked: take the best-rated choice.
-  return best(opts, (x) => x.w ?? 0)
+  return say(best(opts, (x) => x.w ?? 0), 'Everything else carries a hint from the card that asked: take the best-rated choice.')
 }

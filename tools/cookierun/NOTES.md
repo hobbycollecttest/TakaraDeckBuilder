@@ -374,58 +374,40 @@ Jeff then asked to study Haikyu and HORO-BEAT the same way. New: `tools/bot-lab/
 - Checks: `npm run bot:check` (no taught mistake came back), tutorials unchanged (they and Easy use the frozen first numbers, where every new habit is 0), Hard still beats Normal (HORO-BEAT 80%, Haikyu 58% at 24 sample games over 60 games).
 - Biggest differences left. Haikyu: which cards go back in the mulligan (137 of 193 different), which character receives or attacks (card by card), Guts payment. HORO-BEAT: which card is charged (35% same; he charges singles and big cards, the bot duplicates), which Horobeat is summoned (44%), Waza used on lines already won (20).
 
-### Daily study, 2026-12-07 (second run, 07:40 Manila time): games 171 and 172; Hard and Expert measured and made to follow the rules
+### Jeff's levels, "every move matters", and Hard/Expert follow the rules (2026-12-07, evening)
 
-New records above id 170: three rows, two games. CookieRun 171 (Arena Green mirror, Jeff beat Expert, LV.12 to LV.9; row 173 is the same game saved a second time and is left out) and Haikyu 172 (Jeff beat Expert). No new HORO-BEAT game. Saved as `tools/cookierun/records/2026-12-07b.json` and `tools/bot-lab/records/haikyu-2026-12-07.json`. Both replay on main with the same winner; 171 is pinned to 4a09102 (live when it was played) in shadow-all.sh, 172 was played on the same engine (the publish at 07:18 only changed the bots). Records studied so far: CookieRun 3, 5, 6, 7, 13, 14, 15, 30, 44, 171. Haikyu and HORO-BEAT: ids 4 to 172.
+Jeff's levels, for every game: Beginner is simply a beginner. Easy plays defensively and stalls, going on offense only when no defense is available. Normal plays by the rules. Hard thinks plus the rules and still wins most games against the player. Expert beats the player at least 50% of the time.
+Jeff: "Every move matters, not just the outcome. Judge by play, not per game. Holding back resources is a valid play." His example: the bot places replacement Cookies almost every time, and plays FLIP cards that do not attack or do anything.
+The daily scheduled task now studies all three games with these definitions, and measures Hard and Expert, not only Normal.
 
-Jeff's levels and how we judge (2026-12-07) are in the scheduled task: every move matters, the shadow score decides, and it is measured for Normal AND for Hard and Expert. New for that:
-- `shadow.ts` (both) and `shadow-all.sh` take `--level=hard` or `--level=expert`: the level thinks with its real number of sample games (300 and 600) and no clock, so a run repeats.
-- `tools/cookierun/idle.ts` (`bash tools/cookierun/shadow-all.sh idle`): every Cookie the CPU put next to another one, and whether it did anything that turn (attack, skill, On Play).
-- `tools/bot-lab/cpu-moves.ts`: the CPU's taught mistakes in the recorded Haikyu and HORO-BEAT games, per level, with its win rate.
+What the records showed: in Jeff's CookieRun games the CPU (old Hard/Expert) put a replacement down 30 of 36 times with a Cookie still out. Today's Normal holds all 36, but today's Hard put one down 12 times and Expert 14 times. Their sample games overruled the rules (a rule break was only "doubted"). Shadow score for Hard: 522 of 808 (64.6%), well below Normal (596).
+Changes (CookieRun, `W` in src/sim/cr/ai.ts):
+- `obey` 1: Hard and Expert do not think about a move the rules reject (a replacement the habits would leave empty, a Cookie or FLIP card from hand with nothing to do, an effect that does nothing).
+- `trustRules` 1: the rules' own choice stands unless the sample games show another clearly ahead of it (all games: also `trustRules` in WEIGHTS of src/sim/ai.ts and src/sim/hq/ai.ts).
+- `hkSupport`, `hkDiscard`, `hkDraw`, `hkTake`, `hkTarget`, `hkTrap`, `hkOptional`, `hkFlip` 1: those choices are settled by the rules for Hard and Expert; on every one of them the rules matched Jeff as well as or better than the sample games.
+- `flipStrict` 1 (was 0): a FLIP card comes down next to a Cookie only when it can be moved to the support area the same turn or the opponent is at LV.8 or more. Decks that pay for Special Plays with their own Cookies (Black DEC) are left out, which was why it was off.
+Measured: CookieRun Hard 522 to 597 of 808 (73.9%), Expert 595 (73.6%), Normal 596 (73.8%). At the CPU's 36 replacement spots Normal, Hard and Expert now all hold 36 of 36. bot-test.ts has two of those spots (game 3) for Normal, Hard and Expert.
+HORO-BEAT Hard: 404 to 407 of 732. Haikyu Hard (first 20 won games): 601 to 649 of 962 (Normal 671).
+Safety: Hard still beats Normal (24 sample games): CookieRun 62 of 96, HORO-BEAT 73%, Haikyu 65% of 60. CookieRun Normal against the frozen copy, 8,000 games: 49.3%. bot:check, rules-test, cards-test, bot-test, tsc, build pass.
 
-Shadow score before any change (same choice as Jeff in his recorded wins):
+Expert against Jeff in all recorded games so far: HORO-BEAT 40 of 60 (67%), Haikyu 24 of 64 (38%), CookieRun 0 of 11. Haikyu and CookieRun Expert are below his 50% target.
+Not done yet: Easy as a defensive staller. The tutorials use the Easy bot as the opponent and must not change, so Jeff was asked first whether the tutorials should keep the old Easy.
 
-| | Normal | Hard | Expert |
-|---|---|---|---|
-| CookieRun, 10 games, 907 choices | 664 = 73.2% | 540 = 59.5% | 555 = 61.2% |
-| Haikyu, 60 games, 3,211 choices | 2,210 = 68.8% | 2,084 = 64.9% | 2,098 = 65.3% |
-| HORO-BEAT, 23 games, 732 choices | 400 = 54.6% | 404 = 55.2% | 413 = 56.4% |
+### Review page: Jeff and the bot go through recorded games together (2026-12-07)
 
-The main finding: in CookieRun and Haikyu, Hard and Expert were FURTHER from Jeff than Normal. Their sample games are played by the habits on both sides, where filling the table and blocking win more than they do against Jeff, so the thinking overruled the rules he taught. CookieRun Hard by kind before: support 21%, discard 38%, trap 48%, take 54%, main 62%, optional 66%, replace 71% (Normal: 48, 61, 60, 66, 73, 80, 89). Haikyu Hard blocked 63 times where Jeff receives.
+Jeff asked for a sandbox of the recorded games where the bot gives its move with its reasoning, and he answers yes or no with his own move and reason.
+- `/review` on the site (review.html, src/review/). Site owner only (the admin account; the API checks it). Pick a game (CookieRun, Haikyu, HORO-BEAT), pick a recorded game, and go through it choice by choice: "My choices" or "CPU's choices", and by default only the choices where the rules pick differently from what was played.
+- At each choice: the position with every card open, the options, the bot's move (Expert), the rule that decided it (the rule's own comment in ai.ts: every return in the CookieRun `score()` and the HORO-BEAT and Haikyu `habit()` now reports its rule through `say()`, without changing any choice), Expert's sample games (how often each move won), and every option's score by the rules (CookieRun).
+- Jeff's answer (Yes or No, his move, his reason) is saved in takaradecks_reports with a note starting "[review]" and the details in the match column: { record, step, seat, kind, question, options, recorded, bot: { level, pick, rules, rulesWhy, stats }, agree, jeff, reason, mode }. Reading them: `GET /api/report?reviews=<game>` (admin) or SQL on the table.
+- Games played on an older engine replay only as far as they still fit (the page says so). The daily study should read the [review] rows first: Jeff's own reasons are the best source for new rules.
+- Search can now hand back its numbers (`Effort.stats`), used only by the review page.
 
-The CPU's own play in the records:
-- CookieRun (10 games, all Expert, all won by Jeff: Expert 0 of 10): the CPU put a Cookie next to another one 48 times and 34 of those did nothing that turn (25 of 29 replacements in Jeff's turn, 8 of 14 plays from hand). In all 34 the Normal habits already chose something else; it was the thinking that put them down. Game 171: Sting Durian Cookie played on turn 7 with no attack (fainted next turn, LV.2); a fainted Cookie replaced at once on turns 8, 14 and 16 with another still out; on turn 18 the two LV.3 Cookies standing there both fainted to Mystic Flour Cookie's skill, LV.6 to LV.12. With one Cookie out it would have been LV.9.
-- Haikyu: Expert won 24 of 64 (38%), Hard 4 of 12, Normal 4 of 15. Taught mistakes by Expert: received 3 of 26 times when one blocker was enough, 0 of 13 when one blocker made the block certain and the hand could not finish a rally.
-- HORO-BEAT: Expert won 40 of 60 (67%), Normal 3 of 6. Taught mistakes by Expert in 1,824 choices: 4 (one each: covered on a free play, passed with an empty board, paid for a free play, turned down a free play).
+### P-104 really fixed, and card pictures on the review page (2026-12-07, night)
 
-What was learned and switched on:
-- CookieRun, Hard and Expert follow the rules (`trust`, `ruleTop` 2, `ruled`): they only think about the two choices the habits rate highest, and take the second one only when the sample games show it clearly ahead. The rules alone decide the support card, Traps, optional costs, replacing a fainted Cookie, discards, the Refresh, FLIPs and draws; thinking stays for the main step, targets, which Cookie to bring out and effect modes (there it matches Jeff a little better than the habits: target 86 against 80 of 98). bot-test.ts has the four positions of game 171: Expert now leaves the place empty 10 of 10 times each (before: 0 to 6 of 10).
-- CookieRun habits, for every level: `trapHold` (a second Cookie is brought out for its attack only when a Trap in hand can still be paid for afterwards, or the attack makes a faint: with one Cookie out that has attacked, a Trap in hand and 3 or fewer ready support cards Jeff ends the turn 5 times of 6), `drawFirst` (a skill that draws is used before the Stage is placed, 5 of 5), `bigHand` (in a deck that plays Cookies out of the support area a LV.3 that does nothing from there stays in hand: Mystic Flour Cookie and Wind Archer Cookie went to support 2 times of 60, the bot did it 9 times).
-- Haikyu habits: `shortRecv` (with no single blocker that stops the ball he receives even with the receive short, 170 of 184; the bot spent blockers on a block that could not hold), `handAtk` (a skill used from the hand in the Attack Phase is used, 23 of 27). Hard and Expert: `trust` (the habit's choice stands unless another is clearly ahead) and `ruleStart` (block or receive is settled by the rules).
-- HORO-BEAT: `keepWaza` 2.4 to 2 (a Waza is charged before a Horobeat that can be played now: Jeff charges a single Waza 26 times of 139, the bot 7). Hard and Expert already match Jeff slightly better than Normal there and Expert wins 67%, so their thinking is left alone.
-
-Tried and taken out: bringing out the harder hitter before a 1-damage attack when the energy does not stretch to both (no choice changed). Haikyu weights atEnter, atW, stAt, rcAt, rcOver, blockCards, svKeep and HORO-BEAT twin, twinWaza, wazaGlut, soonNow, soonNext, soonLate, keepPower, opensColor: nothing gained.
-
-Shadow score after (same records, final code):
-
-| | Normal | Hard | Expert |
-|---|---|---|---|
-| CookieRun, 907 choices | 676 = 74.5% (was 73.2) | 678 = 74.8% (was 59.5) | 674 = 74.3% (was 61.2) |
-| Haikyu, 3,211 choices | 2,245 = 69.9% (was 68.8) | 2,211 = 68.9% (was 64.9) | 2,206 = 68.7% (was 65.3) |
-| HORO-BEAT, 732 choices | 409 = 55.9% (was 54.6) | 420 = 57.4% (was 55.2) | 426 = 58.2% (was 56.4) |
-
-By kind, nothing dropped by more than a few points; the largest drop is Haikyu Expert's pick, 469 to 458 of 856 (1.3 points), next HORO-BEAT Hard's pick, 39 to 38. CookieRun Normal: main 196 to 205, support 41 to 43, take 33 to 34, the rest the same. CookieRun Hard: main 166 to 199, target 76 to 86, support 18 to 43, discard 32 to 51, optional 55 to 66, replace 52 to 65, trap 30 to 37, take 27 to 35, flip 35 to 40, draw 30 to 36. CookieRun Expert: main 166 to 193, target 76 to 89, support 17 to 43, discard 39 to 51, replace 49 to 65. Haikyu Normal: free 285 to 307, start 202 to 215. Haikyu Hard: enter 726 to 788, start 175 to 215, free 270 to 287, confirm 252 to 259. Haikyu Expert: enter 734 to 791, start 173 to 215, free 270 to 281, confirm 249 to 257, pick 469 to 458. HORO-BEAT Normal: charge 48 to 57. Hard: main 107 to 115, charge 41 to 45, check 62 to 66, pick 39 to 38. Expert: main 111 to 118, charge 42 to 47.
-The new games alone: CookieRun 171 Normal 68 of 99 before; Haikyu 172 Normal 36 of 49 before and after, Hard 36 to 37, Expert 39 and 39.
-
-A taught "never" rule was narrowed, on the evidence: Haikyu `receive-when-must-block` (never receive when a block is certain and the hand cannot finish a rally) now only counts a block that ONE blocker makes. When the certain block needs two or three blockers Jeff receives 16 of 20 times, so it is not a move that is never right. The saved test positions were refreshed (`audit.ts haikyu normal 80 --save`).
-
-Safety checks (bot against bot, only to see that nothing collapses): rules-test, cards-test (133), bot-test (9, with the four new positions of game 171), `npm run bot:check` (no taught mistake came back), tsc and the build all pass. CookieRun lab, Normal new against the frozen copy of main, 8,000 games: 50.8% (margin 1.1); with each deck Arena Blue 44, Arena Green 31, Arena Yellow 50, Black Arena 30, Black DEC 56, Purple Arena 60, Purple 54, Red Arena 83. Ladders, Normal new against the old numbers, 4,000 games each: HORO-BEAT 48.5%, Haikyu 50.4%. The levels still stand in order, by less in CookieRun: Hard (24 sample games) beat Normal 53 of 96 (was 66 of 96); Haikyu Hard (48) beat Normal 65.8% of 120; HORO-BEAT Hard (48) 87.5% of 80.
-`ai-2026-12-06c.ts` (`@pub` in lab.ts) is now the frozen copy of this bot.
-
-Not measured: how Hard and Expert now do against Jeff himself. Only his next recorded games can say. Expert's record against him so far: CookieRun 0 of 10, Haikyu 24 of 64 (38%), HORO-BEAT 40 of 60 (67%). Jeff's goal for Expert is 50% or more.
-
-Looked at and left open (no clean rule yet):
-- CookieRun Traps (60%): on a hit that does not faint his Cookie Jeff sometimes uses a Trap and sometimes holds it for the next attack. Question sent to Jeff.
-- CookieRun: the Stadium before Moon Rabbit Cookie's or Truffle Cookie's 1-damage attack (6), Mystic Flour Cookie's skill instead of its attack late (4), which card goes to the support area (51%: Moon Rabbit, Strawberry Crepe).
-- Haikyu: with one blocker enough he blocks 45 of 68 times (question sent); Events held back (106 times the bot plays one where he continues: Spot On is mostly held until Atsumu Miya sets and Osamu Miya attacks; the Miya skills that cost 3 Guts are skipped on the first entry and used after Spot On brings the character back); which attacker enters (Tsutomu Goshiki over Hinata and Hyakuzawa, 19).
-- HORO-BEAT: power added to a line already being won is 18 of 20 times on the line that is the Finishing Blow in the last round, and only in 18 of 68 such chances (he empties his hand at the end), so the taught rule stays. Which Horobeat is summoned (44%) and which card is charged (41%) are still mostly card by card.
+Jeff: "the bug for P-104 is still there." It was. Every printing of a card played by the text of the FIRST card with its number, and the official list gives P-104 to two different cards: Buttercup Cookie (p-104) and Green Tea Mousse Cookie (p-104-1, p-104-3). So Green Tea Mousse played by Buttercup's text, "other than [Buttercup Cookie]", and could still move itself; the fix of 2026-12-06 (a card number in brackets) never reached it. The card test checked a hand-made filter instead of the card's text, so it passed anyway.
+- engine.ts: a card is now its number AND its name; of its printings, the first whose text the simulator can read is used. The same problem is gone for P-103 (Choco Drizzle, shared with Blossom), P-105 (Pudding a la Mode, shared with Bubbles) and BS12-021 (a Greenbell print carrying Mango's text in the official list; it still reads Mango's text, the list has nothing else for it).
+- cards-test: the P-104 check now reads the card's own text and fails without the fix (134 card tests).
+- Game 44 (played with the old reading) replays on main only up to choice 114, where "None" moved from third to second option. bot-test maps that one answer; shadow-all.sh already replays game 44 on its own commit.
+- Checks: soak 1,200 random matches with no error, lab Normal against the frozen copy 50.0% of 8,000, rules-test, cards-test, bot-test, bot:check, tsc, build.
+Review page: the board is drawn with small card pictures (HP, power, used/rested and area badges; full name and stats on hover), option pictures next to each choice, and the layout fits one screen at 1366x860. CookieRun pictures come from cookierunbraverse.com like on the play table; a picture that fails shows the card's name instead.
+The daily scheduled task's prompt now tells it to read Jeff's [review] rows first.

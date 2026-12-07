@@ -15,6 +15,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const user = await signedIn(req.headers.authorization)
     if (!isAdmin(user)) return res.status(200).json({ admin: false })
     try {
+      // The review page: recorded games of one game, and the site owner's reviews of them.
+      if (req.method === 'GET' && typeof req.query.records === 'string') {
+        const g = gameOf(req.query.records)
+        if (!g) return res.status(400).json({ error: 'Unknown game.' })
+        const rows = await withTable(() => sql!`SELECT id, note, match, created_at FROM takaradecks_reports WHERE game = ${g} AND note LIKE '[record]%' AND note NOT LIKE '%online%' ORDER BY id DESC LIMIT 300`)
+        return res.status(200).json({ admin: true, records: rows.map((r) => ({ id: Number(r.id), note: r.note, match: r.match, createdAt: r.created_at })) })
+      }
+      if (req.method === 'GET' && typeof req.query.reviews === 'string') {
+        const g = gameOf(req.query.reviews)
+        if (!g) return res.status(400).json({ error: 'Unknown game.' })
+        const rows = await withTable(() => sql!`SELECT id, match, created_at FROM takaradecks_reports WHERE game = ${g} AND note LIKE '[review]%' ORDER BY id DESC LIMIT 3000`)
+        return res.status(200).json({ admin: true, reviews: rows.map((r) => ({ id: Number(r.id), review: r.match, createdAt: r.created_at })) })
+      }
       if (req.method === 'PATCH') {
         const b = (req.body || {}) as Record<string, unknown>
         if (!Number.isInteger(b.id) || typeof b.done !== 'boolean') return res.status(400).json({ error: 'Unknown report.' })
@@ -22,7 +35,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(200).json({ admin: true, ok: true })
       }
       // Recorded games (see below) are kept out of the list of problem reports.
-      const rows = await withTable(() => sql!`SELECT id, game, note, match, created_at, done FROM takaradecks_reports WHERE note NOT LIKE '[record]%' ORDER BY done, id DESC LIMIT 200`)
+      const rows = await withTable(() => sql!`SELECT id, game, note, match, created_at, done FROM takaradecks_reports WHERE note NOT LIKE '[record]%' AND note NOT LIKE '[review]%' ORDER BY done, id DESC LIMIT 200`)
       return res.status(200).json({ admin: true, reports: rows.map((r) => ({ id: Number(r.id), game: r.game, note: r.note, match: r.match, createdAt: r.created_at, done: r.done })) })
     } catch (err) {
       console.error(err)
@@ -35,6 +48,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   const body = (req.body || {}) as Record<string, unknown>
   const game = gameOf(body.game)
+  // The site owner's answer on the review page: at one choice of a recorded game, does the bot's move agree with theirs, and why.
+  // Kept with the records, as already handled, so the daily bot study can read it.
+  if (body.review && typeof body.review === 'object') {
+    const user = await signedIn(req.headers.authorization)
+    if (!isAdmin(user)) return res.status(403).json({ error: 'Only the site owner can save reviews.' })
+    const r = body.review as Record<string, unknown>
+    if (!game || !Number.isInteger(r.record) || !Number.isInteger(r.step)) return res.status(400).json({ error: 'The review is not complete.' })
+    const json = JSON.stringify(r)
+    if (json.length > 20_000) return res.status(413).json({ error: 'This review is too long.' })
+    try {
+      const rows = await withTable(() => sql!`INSERT INTO takaradecks_reports (game, note, match, build, done) VALUES (${game}, ${`[review] game ${r.record} step ${r.step} ${r.agree === true ? 'agree' : r.agree === false ? 'disagree' : ''}`.trim()}, ${json}::jsonb, ${cleanLabel(body.build, 40)}, true) RETURNING id`)
+      return res.status(200).json({ saved: true, id: Number(rows[0].id) })
+    } catch (err) {
+      console.error(err)
+      return res.status(500).json({ error: 'The review could not be saved. Please try again.' })
+    }
+  }
   const note = typeof body.note === 'string' ? body.note.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, 1500) : ''
   const match = body.match as { setup?: unknown; answers?: unknown } | undefined
   if (!game || !note || !match || typeof match.setup !== 'object' || !Array.isArray(match.answers) || !match.answers.every((a) => Number.isInteger(a))) return res.status(400).json({ error: 'The report is not complete.' })

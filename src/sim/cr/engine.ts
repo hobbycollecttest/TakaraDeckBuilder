@@ -12,11 +12,20 @@ import { compile, type Grant, type Ability, type Compiled, type Cond, type Cost,
 export type Side = 0 | 1
 export type Def = { id: string; pic: string; no: string; name: string; type: string; color: string; lv: number; hp: number; text: string; set: string }
 type RawCard = { id: string; pic: string; no: string; name: string; type: string; color: string; lv: number | null; hp: number | null; text: string; set: string }
-// Every printing of a card number plays by the first printing's text. Reprints word things differently
+// Every printing of a card plays by one printing's text. Reprints word things differently
 // (and some carry a stray FLIP line), but they are the same card.
+// A few numbers are shared by two different cards in the official list (P-103 Blossom and Choco Drizzle, P-104 Buttercup and
+// Green Tea Mousse, P-105 Bubbles and Pudding a la Mode, BS12-021 Mango and Greenbell), so the card is the number AND the name.
+// Jeff 2026-12-07: Green Tea Mousse P-104 played by Buttercup's text ("other than [Buttercup Cookie]") and could move itself.
+// Of the printings of one card, the first whose text the simulator can read is used (p-104-1 has a typo in its attack line).
 const BASE = new Map<string, RawCard>()
-for (const c of raw as RawCard[]) if (!BASE.has(c.no)) BASE.set(c.no, c)
-export const DEFS = new Map<string, Def>((raw as RawCard[]).map((c) => { const b = BASE.get(c.no)!; return [c.id, { ...c, type: b.type, text: b.text, lv: b.lv ?? 0, hp: b.hp ?? 0, color: b.color }] }))
+const cardKey = (c: { no: string; name: string }) => `${c.no}|${c.name}`
+for (const c of raw as RawCard[]) {
+  const k = cardKey(c)
+  const had = BASE.get(k)
+  if (!had || (!compile(had.type, had.text).ok && compile(c.type, c.text).ok)) BASE.set(k, c)
+}
+export const DEFS = new Map<string, Def>((raw as RawCard[]).map((c) => { const b = BASE.get(cardKey(c))!; return [c.id, { ...c, type: b.type, text: b.text, lv: b.lv ?? 0, hp: b.hp ?? 0, color: b.color }] }))
 const HOLD = new Set(hold as string[])
 const compiled = new Map<string, Compiled>()
 export function rules(id: string): Compiled {

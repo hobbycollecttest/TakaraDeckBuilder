@@ -1,19 +1,20 @@
 // Shadow test for HORO-BEAT and Haikyu, the same idea as tools/cookierun/shadow.ts: at every choice the player really made in a recorded game
 // they won, ask the Normal bot what it would do in that exact position and count how often it does the same. Jeff's baseline (2026-12-06): the player, not another bot.
-// Run: npx tsx tools/bot-lab/shadow.ts <horobeat|haikyu> <records.json> [ids,comma|all] [--all-games] [--w=k:v,...] [--level=hard|expert[:sample games]]   then: python3 tools/cookierun/shadow-sum.py <output>
+// Run: npx tsx tools/bot-lab/shadow.ts <horobeat|haikyu> <records.json> [ids,comma|all] [--all-games] [--w=k:v,...] [--level=hard|expert]   then: python3 tools/cookierun/shadow-sum.py <output>
 // --all-games also counts the player's choices in games they lost. A record replays only on the engine it was played on: run from a checkout of that commit if it stops early (see `ok` below).
 import { readFileSync } from 'node:fs'
 import { Match } from '../../src/sim/engine.js'
 import { HQ } from '../../src/sim/hq/engine.js'
 import { cpuChoice as hbChoice, WEIGHTS as HBW } from '../../src/sim/ai.js'
 import { cpuChoice as hqChoice, WEIGHTS as HQW } from '../../src/sim/hq/ai.js'
-import { rng } from '../../src/sim/search.js'
+import { EFFORT, rng, type Level } from '../../src/sim/search.js'
+// --level=hard or --level=expert asks that level (with its live thinking time) instead of the Normal habits.
+// --noclock gives it its full number of sample games with no time limit: the run then repeats and does not depend on how busy the machine is.
+const level = (process.argv.find((a) => a.startsWith('--level='))?.slice(8) ?? 'normal') as Level
+const effort = EFFORT[level] && process.argv.includes('--noclock') ? { ...EFFORT[level]!, ms: 1e9 } : EFFORT[level]
 const game = process.argv[2]
 const W: Record<string, number> = game === 'haikyu' ? HQW : HBW
 for (const kv of process.argv.find((a) => a.startsWith('--w='))?.slice(4).split(',') ?? []) { const [k, v] = kv.split(':'); W[k] = Number(v) }
-// --level=hard or expert: the level thinks (sample games on top of the habits), with a fixed number of sample games (300 for Hard, 600 for Expert, as on the site) and no clock, so a run repeats. Default: the Normal habits.
-const [lvl, sims] = (process.argv.find((a) => a.startsWith('--level='))?.slice(8) ?? 'normal').split(':')
-const think = lvl === 'hard' || lvl === 'expert' ? { sims: Number(sims || (lvl === 'expert' ? 600 : 300)), ms: 1e9, maxSteps: 600 } : undefined
 const rows = JSON.parse(readFileSync(process.argv[3], 'utf8'))
 const pick = process.argv[4] && !process.argv[4].startsWith('--') && process.argv[4] !== 'all' ? process.argv[4].split(',').map(Number) : null
 const allGames = process.argv.includes('--all-games')
@@ -30,7 +31,7 @@ for (const r of rows) {
     if (a < 0 || a >= q.opts.length) { m.answer(a); n++; continue }
     if (q.p === me && q.opts.length > 1 && q.kind !== 'mulligan' && q.kind !== 'pay') {
       let b = -1
-      try { b = choose(m, (think ? lvl : 'normal') as any, rng(7), think) } catch { b = -1 }
+      try { b = choose(m, level, rng(7), level === 'normal' ? undefined : effort) } catch { b = -1 }
       const label = (i: number) => (i < 0 ? 'error' : `${q.opts[i].t} ${q.opts[i].uid != null ? m.def(q.opts[i].uid).name : q.opts[i].label}${q.opts[i].line != null ? ` @${q.opts[i].line}` : ''}${q.opts[i].area ? ` @${q.opts[i].area}` : ''}`)
       const same = b === a || (b >= 0 && label(b) === label(a))
       console.log(JSON.stringify({ g: r.id, turn: m.s.round ?? m.s.turn, kind: q.kind, jeff: label(a), bot: label(b), same, won: r.match.winner === me, src: (q.text || '').slice(0, 60) }))
