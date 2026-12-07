@@ -3,13 +3,14 @@
 // they imagine the cards they cannot see, play sample games with the Normal habits for each choice,
 // and pick the choice that wins most (src/sim/search.ts, shared by all games).
 import { Match, isCookie, type Opt, type Side } from './engine.js'
-import type { Cost, Step } from './text.js'
+import type { Cost, Filt, Step } from './text.js'
+import { readDeck, type DeckPlan } from './plan.js'
 import { EFFORT, LEVELS, searchChoice, shuffleSlots, type Effort, type Level, type SearchGame } from '../search.js'
 export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0 }
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -220,7 +221,12 @@ function price(costs: Cost[], m?: Match, p?: Side, self = -1): number {
       case 'hpTopToHand': v += 1; break
       case 'restSupport': break
       case 'restThis': v += 6; break
-      case 'handToBreak': { const lvs = m && p != null ? m.P(p).hand.filter((u) => u !== self && m.fits(u, c.f)).map((u) => m.def(u).lv).sort((a, b) => a - b).slice(0, c.n) : []; v += 4 * c.n + (lvs.length ? lvs.reduce((a, l) => a + brk(l), 0) : 14); break }
+      case 'handToBreak': {
+        const lvs = m && p != null ? m.P(p).hand.filter((u) => u !== self && m.fits(u, c.f)).map((u) => m.def(u).lv).sort((a, b) => a - b).slice(0, c.n) : []
+        // Break-area engine (plan.ts): while my break area is short of the plan's number, a LV.1 placed there is a step of the plan, not a loss (and the step that switches the engine on is worth a card).
+        if (W.yFill && m && p != null && lvs.length === c.n && lvs.every((l) => l === 1) && m.breakLv(p) + c.n < 8) { const short = brkShort(m, p); if (short > 0) { v += c.n * (1 - W.yFill * 2) - (short <= c.n ? W.yFill * 4 : 0); break } }
+        v += 4 * c.n + (lvs.length ? lvs.reduce((a, l) => a + brk(l), 0) : 14); break
+      }
       case 'mill': v += c.n * 2; break
       case 'discardAll': v += 14; break
       case 'ownCookie': { const lvs = m && p != null ? m.cookies(p).filter((k) => (!c.other || k.uid !== self) && m.fits(k.uid, c.f)).map((k) => m.def(k.uid).lv) : []; v += c.to === 'hand' ? 8 : c.to === 'trash' || c.to === 'bottom' ? 12 : 8 + (lvs.length ? brk(Math.min(...lvs)) : 20); break }
@@ -238,6 +244,22 @@ function playsFromSupport(m: Match, p: Side): boolean {
   let v = fromSupportDeck.get(m.setup)
   if (!v) { const has = (q: Side) => m.s.cards.some((id, uid) => m.own(uid) === q && /"k":"playShown"|"from":"support"/.test(JSON.stringify(m.rl(uid)))); v = [has(0), has(1)]; fromSupportDeck.set(m.setup, v) }
   return v[p]
+}
+/** The game plan this player's deck asks for, read from its cards before the game (plan.ts). */
+const planDeck = new WeakMap<object, [DeckPlan, DeckPlan]>()
+export function deckPlan(m: Match, p: Side): DeckPlan {
+  let v = planDeck.get(m.setup)
+  if (!v) { const of = (q: Side) => readDeck(m.s.cards.filter((_, uid) => m.own(uid) === q)); v = [of(0), of(1)]; planDeck.set(m.setup, v) }
+  return v[p]
+}
+/** Break-area engine: how many of the Cookies the plan counts are in my break area now, and how many more it wants (0: engine on, or no engine). */
+function brkHave(m: Match, p: Side): number {
+  const pl = deckPlan(m, p)
+  return m.P(p).brk.filter((u) => m.fits(u, { type: 'Cookie', ...(pl.brkTag ? { tag: pl.brkTag } : {}) } as Filt)).length
+}
+function brkShort(m: Match, p: Side): number {
+  const pl = deckPlan(m, p)
+  return pl.brkGoal ? Math.max(0, pl.brkGoal - brkHave(m, p)) : 0
 }
 /** Does this player's deck pay for Special Plays (or other costs) with its own Cookies in the battle area? Then Cookies on the table are material, and holding them back is wrong. */
 const bodiesDeck = new WeakMap<object, [boolean, boolean]>()
@@ -442,7 +464,10 @@ function score(m: Match, x: Opt, i: number): number {
     case 'refresh': {
       if (!W.refreshLow || x.uid == null) return say(0, 'No rule for this choice.')
       const d = m.def(x.uid)
-      return say(10 - d.lv * 3 - (m.breakLv(p) + d.lv >= 10 ? 100 : 0) - (d.type === 'FLIP' ? 0.5 : 0), 'Jeff, review of game 178: on a Refresh a LV.1 goes to the break area, almost always.')
+      // Break-area engine (plan.ts): among the LV.1s, one the plan counts while it is short (Jeff: "unless we are aiming for a specific number on the break area").
+      const pl = deckPlan(m, p)
+      const aim = W.yRefresh && pl.brkGoal && brkShort(m, p) > 0 && (!pl.brkTag || m.fits(x.uid, { tag: pl.brkTag } as Filt)) ? 1 : 0
+      return say(10 - d.lv * 3 - (m.breakLv(p) + d.lv >= 10 ? 100 : 0) - (d.type === 'FLIP' ? 0.5 : 0) + aim, aim ? 'Refresh: a LV.1 the game plan counts goes to the break area.' : 'Jeff, review of game 178: on a Refresh a LV.1 goes to the break area, almost always.')
     }
     case 'start': { const d = m.def(x.uid!); return say(d.hp * 2 - d.lv * W.startLv - (d.type === 'FLIP' ? W.flipBody : 0) - (d.lv >= 3 ? W.startBig : 0), 'Rulebook: the first Cookie is a LV.1 or LV.2 with high HP; a FLIP card before a LV.3; a LV.3 is the worst start.') }
     // Jeff 2026-12-06: with only a LV.3 and FLIP cards to start with, the FLIP card is the smaller commitment (it can be tucked later); a LV.3 on turn 1 is the worst start.
@@ -661,6 +686,14 @@ function score(m: Match, x: Opt, i: number): number {
       if (idleChip(m, p, of.costs, of.steps)) return say(-1, 'Jeff: an extra cost paid only for damage is skipped when the damage faints nothing.')
       const leaves = W.legStage > 0 && of.costs.some((c) => c.k === 'trashThis') && !!findRevive(of.steps)
       if (leaves) freed++
+      // Break-area engine (plan.ts): placing a LV.1 from hand to take back a LV.1 the plan counts (Clotted Cream Cookie) keeps the break area level and gets back a Cookie
+      // whose On Play hits (Kouign-Amann Cookie) or lands one that does something there (Espresso Cookie, Caramel Choux Cookie).
+      if (W.ySwap && deckPlan(m, p).brkGoal && of.costs.some((c) => c.k === 'handToBreak') && of.steps.some((st) => st.k === 'recover' && st.from === 'brk')) {
+        const hand1 = P.hand.filter((u) => u !== x.uid && isCookie(m.def(u)) && m.def(u).lv === 1)
+        const back = P.brk.filter((u) => m.def(u).lv === 1 && m.rl(u).onPlay.some((ab) => !ab.from && /"k":"dmg"/.test(JSON.stringify(ab.steps))))
+        const lands = hand1.some((u) => !!m.rl(u).onBroken?.length)
+        if (hand1.length && (back.length || lands)) return say(2 + W.ySwap * (back.length ? 3 : 0) + (lands ? 2 : 0), `Game plan (break-area engine): a LV.1 into the break area for ${back.length ? `${m.def(back[0]).name} back to hand` : 'a LV.1 back to hand'}; the break area stays the same level.`)
+      }
       const v = worth(m, p, of.steps, energy(of.costs), x.uid ?? -1) + (leaves ? 8 : 0) - price(of.costs, m, p, x.uid ?? -1)
       if (leaves) freed--
       return say(v - 0.05, 'An extra effect is paid for when what it does is worth more than its cost.')
@@ -720,7 +753,17 @@ function score(m: Match, x: Opt, i: number): number {
     case 'discard': {
       if (x.uid == null) return say(0, 'Choosing nothing is the baseline.')
       // A support card that has to go: one that is already rested, and not one that was put there to be played.
-      if (/break area/.test(r.text)) return say(10 - m.def(x.uid).lv * 3 - (m.breakLv(p) + m.def(x.uid).lv >= 10 ? 100 : 0), 'A support card that has to go: one that is already rested, and not one that was put there to be played.')
+      if (/break area/.test(r.text)) {
+        const base = 10 - m.def(x.uid).lv * 3 - (m.breakLv(p) + m.def(x.uid).lv >= 10 ? 100 : 0)
+        // Break-area engine (plan.ts): the Cookie placed there is one the plan counts, one that does something when it lands (Espresso Cookie draws, Caramel Choux Cookie heals), and otherwise the least useful in hand.
+        if (W.yPick && deckPlan(m, p).brkGoal) {
+          const pl = deckPlan(m, p)
+          const counts = !pl.brkTag || m.fits(x.uid, { tag: pl.brkTag } as Filt)
+          const lands = m.s.active === p && !!m.rl(x.uid).onBroken?.length
+          return say(base + (counts && brkShort(m, p) > 0 ? 2 : 0) + (lands ? 3 * W.yPick : 0) - keep(m, p, x.uid) * 0.3, `Game plan (break-area engine): ${lands ? `${m.def(x.uid).name} does something when it lands in the break area` : counts ? 'a LV.1 the plan counts' : 'the least useful LV.1'}.`)
+        }
+        return say(base, 'The Cookie placed in my break area: the lowest level.')
+      }
       const sup = P.support.find((v) => v.uid === x.uid)
       if (sup) return say(5 + (sup.rested ? 3 : 0) + (W.rules && sup.rested && m.def(x.uid).type === 'FLIP' ? 4 : 0) - (supportStar(m, x.uid) ? 2 : 0) - m.def(x.uid).lv * 0.3 + (/hand/.test(r.text) && tucks(m, x.uid) ? 6 : 0), 'A support card that must go: a rested one first, a rested FLIP card before others, not a Cookie waiting to be played from there.')
       return say(10 - keep(m, p, x.uid), 'Discard the card least worth keeping: FLIP cards, a second Stage, extra copies; keep Cookies when there are few.')
@@ -736,6 +779,7 @@ function score(m: Match, x: Opt, i: number): number {
       const t = r.text
       const lvv = isCookie(d) || d.type === 'Extra' ? d.lv : 0
       if (/opponent's break area to place in their trash|in your trash to place in your break area|takes its place in the break area/.test(t)) return say(5 - lvv, 'Moving a Cookie to their trash or my break area: the lowest level.')
+      // (Tried 2026-12-07: keeping the plan's Cookies in the break area instead of trimming them with Sugarfly Cookie lost 1 point of Arena Yellow games; trimming is the sustain.)
       if (/opponent's trash to place in their break area|from your break area in your trash/.test(t)) return say(5 + lvv, 'Moving a Cookie to their break area or out of mine: the highest level.')
       if (/play up to 1 Cookie/.test(t)) {
         // From the support area on my own turn: the Cookie that can attack right away with the energy left once it has gone from the support area.

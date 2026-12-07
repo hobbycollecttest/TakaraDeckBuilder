@@ -561,6 +561,14 @@ const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) =
   check(!t.m.fits(gtm, f) && t.m.fits(t.uid('BS7-046'), f), 'P-104 Green Tea Mousse Cookie: its effect cannot move a P-104 to the support area, itself included; another Cookie can be moved')
 }
 
+// ---- "Then, if ..., select ... During this turn, that Cookie deals -1": the second -1 needs the condition (2026-12-07) ----
+{
+  const t = new T({ a: ['BS7-042'], b: [PEP] })
+  const st = t.m.rl(t.uid('BS7-042')).play!.steps
+  const last = st[st.length - 1] as { k: string; steps?: { k: string }[] }
+  check(st.filter((x) => x.k === 'atk').length === 1 && last.k === 'if' && !!last.steps?.some((x) => x.k === 'atk'), "BS7-042 Valiant Victor's Salvation: the second -1 attack damage is part of its If (3 [Arena] Cookies in the break area), not given every time")
+}
+
 // ---- The effect box is finished first (Jeff 2026-12-06): Truffle Cookie alone brings a Cookie out of the support area ----
 {
   const t = new T({ a: ['P-115'], b: [PEP], supA: 'GG', supCardsA: ['BS7-059'] })

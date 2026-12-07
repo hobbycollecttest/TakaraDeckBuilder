@@ -1,7 +1,7 @@
 // The review page's view of each game: replay a recorded game, describe a position with every card open,
 // and ask the bot for its move and its reasons (the rule that decided it, and what Expert's sample games found).
 import { Match as CRMatch } from '../sim/cr/engine'
-import { cpuChoice as crChoice, explainChoice as crExplain, habit as crHabit } from '../sim/cr/ai'
+import { cpuChoice as crChoice, explainChoice as crExplain, habit as crHabit, deckPlan as crPlan } from '../sim/cr/ai'
 import { Match as HBMatch } from '../sim/engine'
 import { cpuChoice as hbChoice, explainHabit as hbExplain } from '../sim/ai'
 import { HQ } from '../sim/hq/engine'
