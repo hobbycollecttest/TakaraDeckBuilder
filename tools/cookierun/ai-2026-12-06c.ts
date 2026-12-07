@@ -1,4 +1,4 @@
-// FROZEN COPY of src/sim/cr/ai.ts as published 2026-12-07 by the daily study (games 171 to 178, Jeff's review answers on game 178), for lab comparisons (@pub). Refresh it after every publish that changes ai.ts; older copies are in git history.
+// FROZEN COPY of src/sim/cr/ai.ts as published 2026-12-07 (Jeff's review answers on game 178, second pass), for lab comparisons (@pub). Refresh it after every publish that changes ai.ts; older copies are in git history.
 // The CookieRun computer players. Built like the HORO-BEAT ones:
 // Beginner, Easy and Normal play by habits (rules of thumb, below). Hard and Expert think ahead:
 // they imagine the cards they cannot see, play sample games with the Normal habits for each choice,
@@ -10,7 +10,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1 }
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -336,7 +336,7 @@ function idleChip(m: Match, p: Side, costs: Cost[], steps: Step[]): boolean {
   if (!W.chipSkip || !costs.length || !steps.length || !steps.every((y) => y.k === 'dmg')) return false
   // Paying by taking a card back from the support area is itself worth it when that card is one to play again from hand (Moon Rabbit Cookie: he pays 16 of 22 times with one there).
   // Jeff, review of game 178 ("Choco Drizzle will not die yet and I do not want to be behind in support"): not when that would leave me with fewer support cards than the opponent. (Skipping whenever it only leaves me level, as in that game, broke 4 of his recorded choices, so the rule stops at "behind".)
-  if (costs.some((c) => c.k === 'bounceSupport') && m.P(p).support.some((v) => tucks(m, v.uid)) && !(W.supRace && m.P(p).support.length - 1 < m.P(other(p)).support.length)) return false
+  if (costs.some((c) => c.k === 'bounceSupport') && m.P(p).support.some((v) => tucks(m, v.uid)) && !(W.supRace && m.P(p).support.length - 1 < m.P(other(p)).support.length + (W.supLevel ? 1 : 0)) /* supLevel 1: also skip when it only leaves me level (game 178 review: +2 of 35 there, but -4 of his recorded choices; asked Jeff) */) return false
   const ds = steps as Extract<Step, { k: 'dmg' }>[]
   const n = Math.max(...ds.map((y) => y.n))
   const aimed = ds.every((y) => y.t === 'battle') && m.fight ? [m.fight.target] : m.cookies(other(p)).map((c) => c.uid)
@@ -439,6 +439,12 @@ function score(m: Match, x: Opt, i: number): number {
       const redraw = cookies.length <= 1 || (W.mullFlip > 0 && (flips >= W.mullFlip || !opener))
       return say(x.t === 'keep' ? 1 : redraw ? 2 : 0, 'Rulebook: redraw with too many FLIP cards (3 or more), one Cookie or none, or no opening Cookie (a LV.1 or LV.2 that is not a FLIP card); keep any other hand.')
     }
+    // Jeff, review of game 178: the Cookie put in the break area on a Refresh is "almost always a LV.1"; a higher level only when aiming at a break-area number.
+    case 'refresh': {
+      if (!W.refreshLow || x.uid == null) return say(0, 'No rule for this choice.')
+      const d = m.def(x.uid)
+      return say(10 - d.lv * 3 - (m.breakLv(p) + d.lv >= 10 ? 100 : 0) - (d.type === 'FLIP' ? 0.5 : 0), 'Jeff, review of game 178: on a Refresh a LV.1 goes to the break area, almost always.')
+    }
     case 'start': { const d = m.def(x.uid!); return say(d.hp * 2 - d.lv * W.startLv - (d.type === 'FLIP' ? W.flipBody : 0) - (d.lv >= 3 ? W.startBig : 0), 'Rulebook: the first Cookie is a LV.1 or LV.2 with high HP; a FLIP card before a LV.3; a LV.3 is the worst start.') }
     // Jeff 2026-12-06: with only a LV.3 and FLIP cards to start with, the FLIP card is the smaller commitment (it can be tucked later); a LV.3 on turn 1 is the worst start.
     case 'support': {
@@ -466,7 +472,9 @@ function score(m: Match, x: Opt, i: number): number {
       const dup = W.dupSup && P.hand.filter((u) => m.def(u).name === d.name).length >= 2 ? W.dupSup : 0
       // Jeff, review of game 178: a Trap whose extra effect needs a big support area ("Beautiful Harmony comes into play at 7 support so we can let go of that for now") is the Trap to place while the support area is small.
       const lateTrap = W.lateTrap && d.type === 'Trap' && (m.rl(x.uid!).play?.steps ?? []).some((st) => st.k === 'if' && st.c.k === 'support' && st.c.n >= P.support.length + 3) ? W.lateTrap : 0
-      return say(10 - keep(m, p, x.uid!) + (P.support.length < 3 ? wanted * 0.5 : 0) + (star && !last ? W.supFrom : 0) - waits - spare - bigFlip - bigHand + lateTrap + dup, 'Rulebook: a second Stage is the first card to discard. It stays in hand for that; it is not support (in game 6 Jeff held it for six turns). Jeff (2026-12-07): a FLIP card with 3 HP that hits for 3 (Shine Muscat Cookie) is a body for the most dire turns. It is not put in the support area (it can still be the card discarded, as he often does).')
+      // Jeff, review of game 178: "Ancient Healer's Gaze is rarely played this late", so late an Item is support.
+      const late = W.supLate && d.type === 'Item' && P.support.length >= 6 ? W.supLate : 0
+      return say(10 - keep(m, p, x.uid!) + (P.support.length < 3 ? wanted * 0.5 : 0) + (star && !last ? W.supFrom : 0) - waits - spare - bigFlip - bigHand + lateTrap + dup + late, 'Rulebook: a second Stage is the first card to discard. It stays in hand for that; it is not support (in game 6 Jeff held it for six turns). Jeff (2026-12-07): a FLIP card with 3 HP that hits for 3 (Shine Muscat Cookie) is a body for the most dire turns. It is not put in the support area (it can still be the card discarded, as he often does).')
     }
     case 'main': {
       if (x.t === 'end') return say(0, 'Ending the turn is the baseline: any move must score above it to be played.')
@@ -474,7 +482,7 @@ function score(m: Match, x: Opt, i: number): number {
         // A Cookie that moves another of my Cookies to the support area when it is played comes after that Cookie has attacked.
         const tk = tucks(m, x.uid!) ? m.rl(x.uid!).onPlay.find((q) => !q.from) : undefined
         if (tk && m.active(p).length >= energy(tk.costs) && saveNow(m, p, energy(tk.costs))) return say(55, 'A Cookie that moves another of my Cookies to the support area when it is played comes after that Cookie has attacked.')
-        if (W.tuckLate && tucks(m, x.uid!) && r.opts.some((y) => y.t === 'attack')) return say(8, 'A Cookie that moves another Cookie to the support area comes after the Cookies already out have attacked.')
+        if (W.tuckLate && tucks(m, x.uid!) && r.opts.some((y, j) => y.t === 'attack' && (!W.tuckKill || score(m, y, j) > 0)) && (!W.tuckKill || m.cookies(p).some((c) => m.def(c.uid).lv === 2 && c.hp.length < m.def(c.uid).hp))) return say(8, 'A Cookie that moves another Cookie to the support area comes after the Cookies already out have attacked.')
         // Learned from Jeff's recorded games, for every deck: a second Cookie comes down when it has work to do this turn, not to fill the table.
         // One Cookie on the table is one target; the others are safer in hand, and the place stays free for effects that bring a Cookie in.
         // The free place belongs to the Cookie my Stage can bring out of the support area this turn.
@@ -499,7 +507,12 @@ function score(m: Match, x: Opt, i: number): number {
             // It moves one of my Cookies to the support area, which also gives that Cookie fresh HP cards when it comes back: worth it for one that has attacked or is hurt.
             const paid = m.active(p).length >= energy(ab!.costs)
             // Shadowing Jeff: it comes down for a hurt Cookie. With a full-HP Cookie that has attacked he never plays it (0 of 7).
-            const use = m.cookies(p).some((c) => m.def(c.uid).lv <= 2 && (W.saveFirst ? c.hp.length < m.def(c.uid).hp : c.rested || c.hp.length < m.def(c.uid).hp))
+            const use = m.cookies(p).some((c) => (W.tuckKill ? m.def(c.uid).lv === 2 : m.def(c.uid).lv <= 2) && (W.saveFirst ? c.hp.length < m.def(c.uid).hp : c.rested || c.hp.length < m.def(c.uid).hp))
+            // Jeff, review of game 178 ("Moon Rabbit can tuck and deal 1 damage for 1 support to kill Choco Drizzle using minimal resources, keeping my board with just 1 Cookie"):
+            // it also comes down when its own attack, after its On Play cost, faints one of theirs.
+            const left0 = m.active(p).length - energy(ab!.costs)
+            const kill = W.tuckKill && m.s.turn > 1 && m.rl(x.uid!).attacks.some((at, a2) => energy(m.atkCosts(p, x.uid!, a2)) <= left0 && m.cookies(o).some((c) => at.dmg >= c.hp.length))
+            if (paid && kill) return say(32, 'Jeff, review of game 178: it moves my Cookie to the support area and its own attack faints one of theirs, the kill with the least resources, ending the turn with one Cookie.')
             return paid && use ? 30 : -1
           }
           const left = m.active(p).length - (ab ? energy(ab.costs) : 0)
@@ -686,6 +699,13 @@ function score(m: Match, x: Opt, i: number): number {
       }
       const d = m.def(x.uid!)
       // Jeff (2026-12-07): my last Cookie gone at LV.8 or more, the next one down is the biggest body, not a LV.1 as bait.
+      // Jeff, review of game 178: with the opponent out of active support (no Traps, no heals), the replacement that can faint one of theirs next turn comes down
+      // ("Sting Durian can attack Choco Drizzle to kill it without the fear of heal FLIPs, and we can tuck it next turn"): damage to spare, a cheap attack, a low level.
+      if (W.repKill && m.s.active !== p && m.active(o).length === 0) {
+        let best = -Infinity
+        m.rl(x.uid!).attacks.forEach((at, a2) => { const c = m.cookies(o).filter((k) => at.dmg >= k.hp.length); if (c.length) best = Math.max(best, 40 + (c.some((k) => at.dmg > k.hp.length) ? 5 : 0) - energy(m.atkCosts(p, x.uid!, a2)) * 2 - d.lv * 2) })
+        if (best > -Infinity) return say(best, 'Jeff, review of game 178: they have no active support left, so this one faints their Cookie next turn with no Trap or heal to stop it.')
+      }
       if (W.lastBig && !m.cookies(p).length && m.breakLv(p) >= 8) return say(500 + d.hp * 10 + d.lv, 'Jeff (2026-12-07): my last Cookie gone at LV.8 or more, the next one down is the biggest body, not a LV.1 as bait.')
       const risk = danger(m, p, x.uid!, d.hp) * stake(m, p, d.lv)
       const hit = Math.max(0, ...m.rl(x.uid!).attacks.map((at) => at.dmg))
@@ -728,7 +748,7 @@ function score(m: Match, x: Opt, i: number): number {
         // Not when a smaller Cookie waiting there can make a faint with its attack this turn: Jeff brings that one and keeps his loop going (5 of 7).
         const hitKill = (u: number) => { const sv = P.support.find((v) => v.uid === u); return !!sv && m.def(u).lv <= 2 && m.s.active === p && m.s.turn > 1 && m.cookies(o).some((c) => m.rl(u).attacks.some((_, a2) => energy(m.atkCosts(p, u, a2)) <= m.active(p).length - (sv.rested ? 0 : 1) && m.rl(u).attacks[a2].dmg >= c.hp.length)) }
         const kl = W.takeKill && sup ? bringKill(m, p, x.uid) : 0
-        if (kl && (m.breakLv(o) + kl >= 10 || !r.opts.some((y) => y.uid != null && y.uid !== x.uid && hitKill(y.uid)))) return say((m.breakLv(o) + kl >= 10 ? 1000 : 40) + W.takeKill + kl * W.lvKill, 'Rulebook: the Cookie whose effect faints one of theirs as it comes in is the one to bring (Choco Drizzle Cookie\'s 2 damage), and it ends the game when that faint does. Not when a smaller Cookie waiting there can make a faint with its attack this turn: Jeff brings that one and keeps his loop going (5 of 7).')
+        if (kl && (m.breakLv(o) + kl >= 10 || (W.takeTrap && P.hand.some((u) => m.def(u).type === 'Trap')) || !r.opts.some((y) => y.uid != null && y.uid !== x.uid && hitKill(y.uid)))) return say((m.breakLv(o) + kl >= 10 ? 1000 : 40) + W.takeKill + kl * W.lvKill, 'Rulebook: the Cookie whose effect faints one of theirs as it comes in is the one to bring (Choco Drizzle Cookie\'s 2 damage), and it ends the game when that faint does. Not when a smaller Cookie waiting there can make a faint with its attack this turn: Jeff brings that one and keeps his loop going (5 of 7).')
         return say(4 + d.hp + lvv * W.takeLv + (supportStar(m, x.uid) && /support area/.test(t) ? 4 : 0) + now + (sup && d.lv <= 2 ? W.takeSmall : 0) - danger(m, p, x.uid, d.hp) * stake(m, p, d.lv) * W.riskReplace, 'The Cookie to bring in: most HP and level, one that can attack now, a small one that can be moved back, minus the chance it faints.')
       }
       // A Cookie back from the trash into the support area: in a deck that plays Cookies from there, the one that does something when it comes out, the biggest first.
