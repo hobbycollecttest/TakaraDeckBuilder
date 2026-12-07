@@ -32,5 +32,25 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   const o2 = m2.req!.opts[habit(m2, 'normal', rng(1))]
   check(m2.req!.kind === 'take' && o2.uid == null, `game 44, turn 16: asked which Cookie to bring out, Normal takes none (it chose: ${o2.label})`)
 }
+{
+  // Game 171 (2026-12-07, Jeff beat Expert 12 to 9): Expert put down Cookies with nothing to do. Turn 7: Sting Durian Cookie (2 HP) next to Green Tea Mousse Cookie, no attack; it fainted for LV.2.
+  // Turns 8, 14 and 16: a fainted Cookie replaced at once with another still out (the rulebook says wait); on turn 18 both LV.3 Cookies fainted to Mystic Flour Cookie's skill, LV.6 to LV.12.
+  // Hard and Expert must follow the rules here.
+  const r = (JSON.parse(readFileSync(new URL('./records/2026-12-07b.json', import.meta.url), 'utf8')) as typeof rows).find((x) => x.id === 171)!
+  const cpu = 1
+  const spots: { m: Match; turn: number; kind: string }[] = []
+  const m = new Match(r.match.setup)
+  for (const a of r.match.answers) {
+    const q = m.req!
+    if (q.p === cpu && ((q.kind === 'replace' && q.opts.some((o) => o.t === 'none') && q.opts[a].t === 'pick' && [8, 14, 16].includes(m.s.turn)) || (q.kind === 'main' && m.s.turn === 7 && q.opts[a].t === 'play'))) spots.push({ m: Match.replay(r.match.setup, m.answers), turn: m.s.turn, kind: q.kind })
+    m.answer(a)
+  }
+  check(spots.length === 4, `game 171: the four positions were found (${spots.length})`)
+  for (const sp of spots) {
+    let good = 0
+    for (let s = 0; s < 10; s++) { const o = sp.m.req!.opts[cpuChoice(sp.m, 'expert', rng(30 + s), { sims: 200, ms: 1e9, maxSteps: 500 })]; if (sp.kind === 'replace' ? o.t === 'none' : o.t !== 'play') good++ }
+    check(good >= 9, sp.kind === 'replace' ? `game 171, turn ${sp.turn}: Expert does not replace a fainted Cookie at once with another still out (${good} of 10 tries)` : `game 171, turn ${sp.turn}: Expert does not play a second Cookie with nothing to do (${good} of 10 tries)`)
+  }
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)

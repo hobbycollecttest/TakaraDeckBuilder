@@ -204,6 +204,7 @@ export const HAND_LEAN: Record<string, number> = { event: 1.19, attacker: 1, rec
 export function searchGame(real: HQ, flat = true): SearchGame<HQ> {
   const me = real.req!.p
   const shown = new Set<number>([...(real.req!.show ?? []), ...real.req!.opts.map((x) => x.uid).filter((u): u is number => u != null)])
+  let rule: number | undefined
   return {
     copy: () => HQ.replay(real.setup, real.answers),
     hide: (m, rnd) => {
@@ -227,7 +228,9 @@ export function searchGame(real: HQ, flat = true): SearchGame<HQ> {
     answer: (m, i) => m.answer(i),
     habit: (m, rnd) => habit(m, 'normal', rnd),
     skip: (i) => MISTAKES.some((k) => k.forbid && k.is(real, real.req!.opts[i])),
-    doubt: (i) => MISTAKES.some((k) => !k.forbid && k.is(real, real.req!.opts[i])),
+    // Jeff, 2026-12-07: Hard and Expert must follow the rules too. The choice the habits make stands; another one is taken only when the sample games show it clearly ahead
+    // (they are played by the habits on both sides, so a small edge there is noise, and it moved Hard away from what Jeff does: it blocked 63 times where he receives).
+    doubt: (i) => MISTAKES.some((k) => !k.forbid && k.is(real, real.req!.opts[i])) || ((seatWeights[me] ?? WEIGHTS).trust > 0 && i !== (rule ??= habit(real, 'normal', () => 0))),
     result: (m) => {
       if (m.s.winner != null) return m.s.winner === me ? 1 : 0
       const diff = m.P(me).score.length - m.P((1 - me) as Side).score.length
@@ -251,10 +254,12 @@ export const WEIGHTS = {
   freeKeep: 0,
   // Learned from Jeff's recorded wins (2026-12-07, tools/bot-lab/shadow.ts). 0 switches a habit off.
   manyRecv: 1, dearUse: 1, recvEvent: 1,
+  // 2026-12-07, second study.
+  shortRecv: 1, handAtk: 1, trust: 1,
 }
 export type Weights = typeof WEIGHTS
 /** The first values, kept for the tutorials' suggested moves so the lessons never change. */
-const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3, manyRecv: 0, dearUse: 0, recvEvent: 0 }
+const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3, manyRecv: 0, dearUse: 0, recvEvent: 0, shortRecv: 0, handAtk: 0, trust: 0 }
 /** Lets the bot lab give each seat its own numbers when it tests one set against another. */
 export const seatWeights: [Weights | null, Weights | null] = [null, null]
 
@@ -300,6 +305,8 @@ function habit(g: HQ, level: 'easy' | 'normal', rnd: () => number, classic = fal
     if (W.manyRecv && canBlock && plan.picks.length > W.blockCards) return find('receive')
     if (canBlock && (!rally || plan.picks.length <= W.blockCards)) return find('block')
     if (rally || bestRc >= off) return find('receive')
+    // Shadowing Jeff: with no single blocker that stops the ball he receives even when the receive is short (170 of 184 times); a block that cannot hold only spends the blockers.
+    if (W.shortRecv) return find('receive')
     if (find('block') >= 0 && plan.sum > bestRc) return find('block')
     return find('receive')
   }
@@ -350,7 +357,8 @@ function habit(g: HQ, level: 'easy' | 'normal', rnd: () => number, classic = fal
     if (level === 'easy' && rnd() < 0.4) return find('done')
     // Keep a card or two for the next turn unless the point is at stake right now.
     if (short <= 0 && P.hand.length <= W.freeKeep && phase !== 'draw') return find('done')
-    return best(opts, (x) => (x.t === 'event' ? 3 : x.t === 'hand' ? (short > 0 ? 2 : -1) : x.t === 'done' ? 0 : -9))
+    // Shadowing Jeff: a skill used from the hand in the Attack Phase is used (23 of 27 times: it finds or draws a card); in the other phases only when the point is short.
+    return best(opts, (x) => (x.t === 'event' ? 3 : x.t === 'hand' ? (short > 0 ? 2 : W.handAtk && phase === 'attack' ? 1 : -1) : x.t === 'done' ? 0 : -9))
   }
 
   // Shadowing Jeff: a skill whose cost is a card from hand (discard, or send one to the Drop Area) is used even with a small hand (39 of 46 times with 1 to 3 cards).

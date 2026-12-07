@@ -20,7 +20,8 @@ export const WEIGHTS = {
   mullEarly: 2, mullCost: 3,
   // Shadowing Jeff's recorded wins (2026-12-07, tools/bot-lab/shadow.ts): he charges every round, also past 6 Ena (tuned values were 6 and 9).
   chargeTo: 12, chargeMax: 12, chargeHand: 3, opensColor: 3,
-  keepWaza: 2.4, wazaGlut: 2, twinWaza: 0.3, soonNow: 2, soonNext: 4, soonLate: 2, keepPower: 0.5, twin: 0.5,
+  // keepWaza was tuned to 2.4. At 2 a Waza is charged before a Horobeat that can be played now: Jeff charges a single Waza 26 times of 139, the bot did 7 times (2026-12-07, second study).
+  keepWaza: 2, wazaGlut: 2, twinWaza: 0.3, soonNow: 2, soonNext: 4, soonLate: 2, keepPower: 0.5, twin: 0.5,
   // Jeff ends the Summon Phase with Ena left once three Horobeats are out. reserve 3 with reserveBodies 3 matched him in 3 more choices of 732
   // but lost 2.7 points of 6,000 Normal games, so the tuned values stay.
   body: 2, power: 2, downed: 3.5, cover: 0.1, worthIt: 0.55, reserve: 2, reserveBodies: 4,

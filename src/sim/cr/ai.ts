@@ -9,7 +9,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 0, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3 }
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 0, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, trust: 1, ruleTop: 2, ruled: 1, trapHold: 1, drawFirst: 1, bigHand: 6 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -276,6 +276,11 @@ function bringKill(m: Match, p: Side, uid: number): number {
   }
   return lv
 }
+/** The energy the cheapest Trap in my hand needs (at least 1), or 0 with no Trap there. */
+function trapNeed(m: Match, p: Side): number {
+  const costs = m.P(p).hand.filter((u) => m.def(u).type === 'Trap').map((u) => energy(m.rl(u).play?.costs ?? []))
+  return costs.length ? Math.max(1, Math.min(...costs)) : 0
+}
 /** Does a Cookie waiting in my support area have work if it is brought into the battle area now, with `spend` energy already gone: an attack it can pay for,
  * an effect that faints a Cookie, or an effect that moves a hurt Cookie of mine to safety? Jeff brings a Cookie out for one of these, not to stand there. */
 function bringWork(m: Match, p: Side, uid: number, spend: number): boolean {
@@ -284,7 +289,10 @@ function bringWork(m: Match, p: Side, uid: number, spend: number): boolean {
   // Not a Cookie that would likely faint and take my break area to LV.10 with it.
   if (W.expose && danger(m, p, uid, m.def(uid).hp) * stake(m, p, m.def(uid).lv) >= 0.5 && m.breakLv(other(p)) + bringKill(m, p, uid) < 10) return false
   const left = m.active(p).length - spend - (sup.rested ? 0 : 1)
-  if (m.s.active === p && m.s.turn > 1 && m.rl(uid).attacks.some((_, a2) => energy(m.atkCosts(p, uid, a2)) <= left)) return true
+  // Jeff ends his turn with energy left for the Traps in his hand: a second Cookie is brought out for its attack only when a Trap can still be paid for afterwards,
+  // or the attack makes a faint (his recorded wins: with one Cookie out that has attacked, a Trap in hand and 3 or fewer ready support cards he ends the turn 5 times of 6; with 4 or more he brings one out).
+  const hold = W.trapHold && m.cookies(p).length >= 1 ? trapNeed(m, p) : 0
+  if (m.s.active === p && m.s.turn > 1 && m.rl(uid).attacks.some((at, a2) => { const e = energy(m.atkCosts(p, uid, a2)); return e <= left && (e + hold <= left || m.cookies(other(p)).some((c) => c.hp.length <= at.dmg)) })) return true
   // A faint by effect is work for a small Cookie at any time; a LV.3 (it cannot be moved back to the support area) comes out for it late, when the faint takes them to LV.6 or more.
   const kl = bringKill(m, p, uid)
   if (kl > 0 && (m.def(uid).lv <= 2 || m.breakLv(other(p)) + kl >= 6)) return true
@@ -414,7 +422,10 @@ function score(m: Match, x: Opt, i: number): number {
       // (it can still be the card discarded, as he often does).
       const bigFlip = W.flipBig && d.type === 'FLIP' && d.hp >= 3 && Math.max(0, ...m.rl(x.uid!).attacks.map((at) => at.dmg)) >= 3 ? W.flipBig : 0
       const spare = W.supOne && d.type === 'Stage' && P.stage && P.hand.filter((u) => m.def(u).type === 'Stage').length < 2 ? 6 : 0
-      return 10 - keep(m, p, x.uid!) + (P.support.length < 3 ? wanted * 0.5 : 0) + (star && !last ? W.supFrom : 0) - waits - spare - bigFlip
+      // In a deck that plays Cookies out of the support area, a LV.3 that does nothing when played from there stays in hand: it is the big body or the finisher played from hand late
+      // (Mystic Flour Cookie and Wind Archer Cookie: he puts one there 2 times of 60 with one in hand; the bot did 9 times).
+      const bigHand = W.bigHand && isCookie(d) && d.lv >= 3 && !star && playsFromSupport(m, p) ? W.bigHand : 0
+      return 10 - keep(m, p, x.uid!) + (P.support.length < 3 ? wanted * 0.5 : 0) + (star && !last ? W.supFrom : 0) - waits - spare - bigFlip - bigHand
     }
     case 'main': {
       if (x.t === 'end') return 0
@@ -485,6 +496,8 @@ function score(m: Match, x: Opt, i: number): number {
         // while the support area is still being built; later the energy is for attacks.
         if (W.swapSup && P.support.length <= W.swapSup && ab.costs.some((c) => c.k === 'trashSupport') && ab.steps.some((st) => st.k === 'deckToSupport' || (st.k === 'if' && st.steps.some((y) => y.k === 'deckToSupport')))) v += 12
         if (v <= 0) return -5
+        // Draw first, then decide: a skill that draws a card is used before the Stage is placed (Jeff, 5 of 5: Strawberry Crepe Cookie's skill, then the Stadium).
+        if (W.drawFirst && x.t === 'skill' && !P.stage && r.opts.some((o) => o.t === 'stage') && /"k":"draw"/.test(JSON.stringify(ab.steps)) && !/"k":"(revive|playShown|extraPlay)"/.test(JSON.stringify(ab.steps))) return 85 + Math.min(v, 6)
         // Boosts go before the attack they help; everything else waits until the attacks are done, so it never takes their energy.
         // An effect that brings a Cookie into the battle area also goes first: that Cookie can still attack this turn.
         // An effect that brings a Cookie into the battle area: after the Cookies already there have attacked (the new one may move them out), and before the turn ends, so it can still attack.
@@ -697,7 +710,20 @@ export function searchGame(real: Match): SearchGame<Match> {
   const me = real.req!.p
   const shown = new Set<number>(real.req!.show ?? [])
   let bad: boolean[] | undefined
+  let rule: number | undefined
+  let far: boolean[] | undefined
   return {
+    // The rules come first: only the choices the habits rate highest (`ruleTop` of them) are thought about at all.
+    skip: (c) => {
+      if (!W.ruleTop) return false
+      if (!far) {
+        const q = real.req!
+        const v = q.opts.map((o, j) => score(real, o, j))
+        const cut = [...v].sort((x, y) => y - x)[Math.min(v.length, W.ruleTop) - 1]
+        far = v.map((x) => x < cut)
+      }
+      return far[c]
+    },
     copy: () => Match.replay(real.setup, real.answers),
     hide: (m, rnd) => {
       m.rand = rnd
@@ -719,11 +745,15 @@ export function searchGame(real: Match): SearchGame<Match> {
       const q = real.req!
       // Rulebook over thinking: putting a Cookie in a fainted one's place when the habits would leave it empty is doubted the same way.
       if (q.kind === 'replace' && W.doubtBad) { const none = q.opts.findIndex((o) => o.t === 'none'); return none >= 0 && c !== none && score(real, q.opts[none], none) > score(real, q.opts[c], c) }
-      if (q.kind !== 'main') return false
-      if (W.noPass > 0 && q.opts[c]?.t === 'end' && q.opts.some((o) => o.t === 'attack')) return true
-      if (!W.doubtBad || q.opts[c]?.t === 'end') return false
-      bad ??= q.opts.map((o, j) => score(real, o, j) < 0)
-      return bad[c]
+      if (q.kind === 'main') {
+        if (W.noPass > 0 && q.opts[c]?.t === 'end' && q.opts.some((o) => o.t === 'attack')) return true
+        if (W.doubtBad && q.opts[c]?.t !== 'end') { bad ??= q.opts.map((o, j) => score(real, o, j) < 0); if (bad[c]) return true }
+      }
+      // Jeff, 2026-12-07: Hard and Expert must follow the rules too. Their sample games are played by the habits on both sides, so a small edge there is noise,
+      // and it made Expert put down Cookies with nothing to do (game 171). The choice the rules make stands; any other choice is taken only when the sample games show it clearly ahead.
+      if (!W.trust) return false
+      rule ??= habit(real, 'normal', () => 0)
+      return c !== rule
     },
     mine: (x) => !!x.req && x.req.p === me,
     open: (m) => !!m.req,
@@ -738,6 +768,9 @@ export function searchGame(real: Match): SearchGame<Match> {
   }
 }
 
+/** The kinds of choice the rules settle for Hard and Expert as well (see cpuChoice). */
+const RULED = new Set(['support', 'trap', 'optional', 'replace', 'discard', 'refresh'])
+
 export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
   const n = m.req!.opts.length
   if (n <= 1) return 0
@@ -746,6 +779,9 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   if (!e) return fav
   // The hidden opening choices are not worth sample games. Which support cards to rest is settled by habit: sample games never showed a difference worth the time.
   if (m.req!.kind === 'mulligan' || m.req!.kind === 'start' || m.req!.kind === 'pay') return fav
+  // Jeff, 2026-12-07: Hard and Expert must follow the rules too. In these kinds of choice their sample games moved them away from what Jeff does in his recorded wins
+  // (support card, Trap, optional cost, replacing a fainted Cookie, discard, Refresh), so the rules decide there. `ruled` 0 gives the thinking back.
+  if (W.ruled && RULED.has(m.req!.kind)) return fav
   const pick = searchChoice(searchGame(m), n, fav, e, rnd)
   // A move that cannot do anything (the Stage used to bring a Cookie out with no free place in the battle area) is never taken, whatever the sample games say.
   return wasted(m, m.req!.opts[pick]) ? fav : pick
