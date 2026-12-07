@@ -473,3 +473,19 @@ Looked at and left open (no clean rule yet):
 - Haikyu: with one blocker enough he blocks 45 of 68 times (asked Jeff); Events held back (106 times the bot plays one where he continues: Spot On is mostly held until Atsumu Miya sets and Osamu Miya attacks; the Miya skills that cost 3 Guts are skipped on the first entry and used after Spot On brings the character back); which attacker enters (Tsutomu Goshiki over Hinata and Hyakuzawa, 19).
 - HORO-BEAT: power added to a line already being won is 18 of 20 times on the line that is the Finishing Blow in the last round, and only in 18 of 68 such chances (he empties his hand at the end), so the taught rule stays. Which Horobeat is summoned (44 to 50%) and which card is charged (41%) are still mostly card by card. No review answers for HORO-BEAT or Haikyu yet.
 - Easy as a defensive staller is still waiting for Jeff's answer about the tutorials (see above).
+
+### Jeff's review answers on game 178, second pass (2026-12-07, evening)
+
+New tool: `tools/bot-lab/review-score.ts` counts how many of his 35 usable review answers the bot agrees with. The review page now also sets "My move" to the bot's move when he presses Yes, so a Yes can never be saved with a different move by mistake.
+
+Before this pass Normal matched 21 of 35 of his answers (Hard 20). Added on top of the daily study's rules, each kept only because it costs none of his recorded choices (shadow stays 756 of 979, 77.2%):
+- `refreshLow`: on a Refresh the Cookie put in the break area is the lowest level ("almost always we just put a LV.1").
+- `repKill`: with the opponent out of active support (no Traps, no heal FLIPs), the replacement whose attack faints one of theirs next turn comes down, with damage to spare and a cheap attack (Sting Durian Cookie over Strawberry Crepe Cookie).
+- `takeTrap`: with a Trap in hand the Cookie whose effect faints a Cookie as it comes in is brought first, since that faint costs no attack energy (Choco Drizzle Cookie over Green Tea Mousse Cookie).
+- `tuckKill`: Moon Rabbit Cookie comes down from hand when its own attack faints a Cookie after its On Play ("1 damage for 1 support to kill Choco Drizzle, keeping my board with just 1 Cookie"); the "comes after the attacks" wait now only counts attacks worth making, and a LV.1 is not tucked just because it is hurt.
+- `supLate` 3: late (6 or more support cards) an Item like Ancient Healer's Gaze is a fine support card ("rarely played this late").
+
+Now Normal matches 26 of 35, Hard 24. Tried and left out, because each one broke some of his recorded choices: a bigger push for the second copy in hand as support (`dupSup` 2.5: +1 review, -5 records), skipping any 1-damage attack while a Trap is in hand (-3 records, no review gained), keeping the only copy of a LV.3 in hand (nothing changed).
+Open question for Jeff: `supLevel` 1 skips Green Tea Mousse Cookie's extra cost also when paying only leaves him level in support, as he said in game 178 (+2 review answers), but in his older recorded games he pays it in that spot (4 choices lost). It stays at 0 until he says which is right.
+
+Safety checks: rules-test, cards-test (134), bot-test, `npm run bot:check`, tsc. CookieRun lab, Normal new against the frozen copy of main, 800 games: 53.4% (margin 3.5). `ai-2026-12-06c.ts` refreshed.

@@ -167,7 +167,7 @@ function Position({ game, rec, step, me, mode, onSaved }: { game: GameId; rec: R
           {rules.scores && <details><summary>Every option's score by the rules</summary><ul>{rules.scores.map((s) => <li key={s.i}>{Math.round(s.score * 10) / 10}: {optionLabel(m, s.i)}{s.why ? ` (${s.why})` : ''}</li>)}</ul></details>}
         </div>
         <div className="rv-answer">
-          <div className="rv-yn"><b>Is the bot's move right?</b><button className={agree === true ? 'on' : ''} onClick={() => setAgree(true)}>Yes</button><button className={agree === false ? 'on' : ''} onClick={() => setAgree(false)}>No</button></div>
+          <div className="rv-yn"><b>Is the bot's move right?</b><button className={agree === true ? 'on' : ''} onClick={() => { setAgree(true); setMine(bot) }}>Yes</button><button className={agree === false ? 'on' : ''} onClick={() => setAgree(false)}>No</button></div>
           <label>My move<select value={mine} onChange={(e) => setMine(Number(e.target.value))}>{step.opts.map((o, j) => <option key={j} value={j}>{o}</option>)}</select></label>
           <label>My reason<textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why this move is right (or why the bot's is wrong)" /></label>
           <button className="rv-save" disabled={busy || agree === null} onClick={save}>{busy ? 'Saving…' : 'Save and go to the next choice'}</button>
