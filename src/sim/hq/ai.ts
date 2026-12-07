@@ -68,7 +68,8 @@ function oneBlockerEnough(g: HQ) {
  * happens and keeps saved positions to check against.
  */
 export const MISTAKES: { id: string; taught: string; what: string; forbid: boolean; is: (g: HQ, x: Opt) => boolean }[] = [
-  { id: 'receive-when-must-block', taught: '2026-11-22', what: 'Receives when a block was certain and the hand could not finish a rally', forbid: true, is: (g, x) => x.t === 'receive' && mustBlock(g) },
+  // 2026-12-07: narrowed to a block one blocker makes. In his recorded wins Jeff receives 16 of 20 times when the certain block needs two or three blockers, so that is not a move that is never right.
+  { id: 'receive-when-must-block', taught: '2026-11-22', what: 'Receives when one blocker made the block certain and the hand could not finish a rally', forbid: true, is: (g, x) => x.t === 'receive' && mustBlock(g) && oneBlockerEnough(g) },
   { id: 'receive-when-one-blocker-enough', taught: '2026-11-22', what: 'Receives when a single blocker would have stopped the ball', forbid: false, is: (g, x) => x.t === 'receive' && oneBlockerEnough(g) },
 ]
 
@@ -181,7 +182,11 @@ export function cpuChoice(g: HQ, level: Level, rnd: () => number = Math.random, 
   if (level === 'easy' || level === 'normal') return habit(g, level, rnd)
   const e = effort ?? EFFORT[level]!
   // Block or receive is settled by the rules for Hard and Expert too: their sample games had Hard blocking 47 times where Jeff receives, even when only clearly better choices were allowed.
-  if (g.req!.kind === 'start' && (seatWeights[g.req!.p] ?? WEIGHTS).ruleStart > 0) return habit(g, 'normal', rnd)
+  // (A choice the bot was taught is never right stays barred: then the thinking decides among the others, as before.)
+  if (g.req!.kind === 'start' && (seatWeights[g.req!.p] ?? WEIGHTS).ruleStart > 0) {
+    const h = habit(g, 'normal', rnd)
+    if (!MISTAKES.some((k) => k.forbid && k.is(g, g.req!.opts[h]))) return h
+  }
   if ((g.req!.kind === 'start' || g.req!.kind === 'enter') && e.plan) {
     const planned = planTurn(g, e, rnd)
     if (planned != null) return planned
