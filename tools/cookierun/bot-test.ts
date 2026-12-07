@@ -24,7 +24,9 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   // Game 44, turn 16 (Jeff, 2026-12-06 23:30): the bot was at LV.8 with 12 cards in its deck, Choco Drizzle Cookie out, and used the Stadium to bring Plantain Cookie (LV.1, 1 HP)
   // out of the support area for 1 damage. Jeff fainted it, the Refresh came, and that was LV.10. It must count its own position first.
   const r = (JSON.parse(readFileSync(new URL('./records/2026-12-07.json', import.meta.url), 'utf8')) as typeof rows).find((x) => x.id === 44)!
-  const upTo = (n: number) => { const m = new Match(r.match.setup); for (const a of r.match.answers.slice(0, n)) m.answer(a); return m }
+  // Answer 114 was "None" as the third option. Since P-104 Green Tea Mousse Cookie plays by its own text (2026-12-07) it cannot choose itself, so "None" is the second option.
+  const answers = r.match.answers.map((a, i) => (i === 114 ? 1 : a))
+  const upTo = (n: number) => { const m = new Match(r.match.setup); for (const a of answers.slice(0, n)) m.answer(a); return m }
   const m1 = upTo(166)
   const o1 = m1.req!.opts[habit(m1, 'normal', rng(1))]
   check(m1.req!.kind === 'main' && !(o1.t === 'skill' && m1.def(o1.uid!).type === 'Stage'), `game 44, turn 16: Normal does not use the Stage to bring out a Cookie that hands over the game (it chose: ${o1.label})`)

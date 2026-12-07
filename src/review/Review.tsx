@@ -3,7 +3,7 @@
 // The answers are saved with the records, so the daily bot study learns from them.
 import { useEffect, useMemo, useState } from 'react'
 import { accessToken, currentAccount, signInWithGoogle, type Account } from '../auth'
-import { ADAPTERS, GAME_NAMES, optionLabel, positionAt, steps, type GameId, type Rules, type Step, type Thinking } from './games'
+import { ADAPTERS, GAME_NAMES, optionLabel, optionPic, positionAt, steps, type CardPic, type GameId, type Rules, type Step, type Thinking } from './games'
 
 type Rec = { id: number; note: string; match: { setup: unknown; answers: number[]; me?: number; level?: string; winner?: number }; createdAt: string }
 type Saved = { id: number; review: { record: number; step: number; agree?: boolean | null; jeff?: number; reason?: string }; createdAt: string }
@@ -56,8 +56,8 @@ export default function Review() {
   return (
     <div className="rv">
       <header className="rv-top">
-        <h1>Review recorded games with the bot</h1>
-        <div className="rv-tabs">{(Object.keys(GAME_NAMES) as GameId[]).map((g) => <button key={g} className={g === game ? 'on' : ''} onClick={() => { setRec(null); setRecords([]); setGame(g) }}>{GAME_NAMES[g]}</button>)}</div>
+        <h1>Review games with the bot</h1>
+        <div className="rv-tabs">{(Object.keys(GAME_NAMES) as GameId[]).map((g) => <button key={g} className={g === game ? 'on' : ''} onClick={() => { setRec(null); if (g !== game) { setRecords([]); setGame(g) } }}>{GAME_NAMES[g]}</button>)}</div>
       </header>
       {err && <p className="rv-err">{err}</p>}
       {!rec && (
@@ -77,15 +77,17 @@ export default function Review() {
             <label><input type="radio" checked={mode === 'mine'} onChange={() => setMode('mine')} /> My choices</label>
             <label><input type="radio" checked={mode === 'cpu'} onChange={() => setMode('cpu')} /> CPU's choices</label>
             <label><input type="checkbox" checked={onlyDiff} onChange={(e) => setOnlyDiff(e.target.checked)} /> Only where the rules choose differently</label>
+            {step && (
+              <span className="rv-nav">
+                <button disabled={at <= 0} onClick={() => setAt(at - 1)}>←</button>
+                <span>Choice {Math.min(at, shown.length - 1) + 1} of {shown.length}{done(step) ? ' ✓' : ''}</span>
+                <button disabled={at >= shown.length - 1} onClick={() => setAt(at + 1)}>→</button>
+              </span>
+            )}
           </div>
           {replay.stoppedAt != null && <p className="rv-warn">This game was played on an older version of the game, so it only replays up to choice {replay.stoppedAt}.</p>}
           {!step ? <p>No choices to show with these settings.</p> : (
             <>
-              <div className="rv-nav">
-                <button disabled={at <= 0} onClick={() => setAt(at - 1)}>← Previous</button>
-                <span>Choice {Math.min(at, shown.length - 1) + 1} of {shown.length}{done(step) ? ' · reviewed ✓' : ''}</span>
-                <button disabled={at >= shown.length - 1} onClick={() => setAt(at + 1)}>Next →</button>
-              </div>
               <Position key={`${rec.id}-${step.i}`} game={game} rec={rec} step={step} me={me} mode={mode} onSaved={(s) => { setSaved([s, ...saved]); if (at < shown.length - 1) setAt(at + 1) }} />
             </>
           )}
@@ -125,13 +127,24 @@ function Position({ game, rec, step, me, mode, onSaved }: { game: GameId; rec: R
     <div className="rv-pos">
       <div className="rv-board">
         <p className="rv-turn">{A.turn(m)}</p>
-        {A.describe(m, me).map((s, k) => <div key={k} className="rv-side"><h3>{s.title}</h3>{s.lines.map((l, j) => <p key={j}>{l}</p>)}</div>)}
+        {A.describe(m, me).map((s, k) => (
+          <div key={k} className="rv-side">
+            <h3>{s.title}</h3>
+            {s.zones.map((z, j) => (
+              <div key={j} className={'rv-zone' + (z.big ? ' big' : '')}>
+                <span className="rv-zl">{z.label}</span>
+                <div className="rv-cards">{z.cards?.length ? z.cards.map((c, q) => <Card key={q} c={c} />) : <span className="rv-dim">{z.text ?? 'none'}</span>}</div>
+              </div>
+            ))}
+          </div>
+        ))}
       </div>
       <div className="rv-q">
         <p className="rv-question"><b>{mode === 'mine' ? 'Your choice' : "CPU's choice"}:</b> {step.text}</p>
         <ol className="rv-opts">
           {step.opts.map((o, j) => (
             <li key={j} className={[j === bot ? 'bot' : '', j === step.answer ? 'rec' : ''].join(' ')}>
+              {optionPic(game, m, j) && <img className="rv-opic" src={optionPic(game, m, j)!} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none' }} />}
               {o}
               {j === bot && <span className="tag bot">bot's move</span>}
               {j === rules.pick && j !== bot && <span className="tag rules">the rules alone</span>}
@@ -145,7 +158,7 @@ function Position({ game, rec, step, me, mode, onSaved }: { game: GameId; rec: R
           <p><b>The rules{rules.pick === bot ? '' : ' alone would play ' + optionLabel(m, rules.pick)}:</b> {rules.why || 'No single rule decides this; it is the highest score of the rules.'}</p>
           {think && think.stats.length > 0 && (
             <div>
-              <p><b>Expert's sample games</b> (the rest of the game played out many times with the hidden cards guessed):</p>
+              <p><b>Expert's sample games</b> (the game played out to the end, hidden cards guessed):</p>
               <ul>{think.stats.slice(0, 5).map((s) => <li key={s.i}>{optionLabel(m, s.i)}: won {pct(s.win)} of {s.games} sample games{s.games < 20 ? ' (dropped early, clearly behind)' : ''}{s.i === step.answer ? (mode === 'mine' ? ' (your move)' : ' (the move played)') : ''}</li>)}</ul>
               {!think.stats.some((s) => s.i === step.answer) && <p className="rv-dim">{mode === 'mine' ? 'Your move' : 'The move played'} was dropped early in the sample games, or the rules do not allow it.</p>}
             </div>
@@ -154,14 +167,25 @@ function Position({ game, rec, step, me, mode, onSaved }: { game: GameId; rec: R
           {rules.scores && <details><summary>Every option's score by the rules</summary><ul>{rules.scores.map((s) => <li key={s.i}>{Math.round(s.score * 10) / 10}: {optionLabel(m, s.i)}{s.why ? ` (${s.why})` : ''}</li>)}</ul></details>}
         </div>
         <div className="rv-answer">
-          <p><b>Is the bot's move right?</b></p>
-          <div className="rv-yn"><button className={agree === true ? 'on' : ''} onClick={() => setAgree(true)}>Yes</button><button className={agree === false ? 'on' : ''} onClick={() => setAgree(false)}>No</button></div>
+          <div className="rv-yn"><b>Is the bot's move right?</b><button className={agree === true ? 'on' : ''} onClick={() => setAgree(true)}>Yes</button><button className={agree === false ? 'on' : ''} onClick={() => setAgree(false)}>No</button></div>
           <label>My move<select value={mine} onChange={(e) => setMine(Number(e.target.value))}>{step.opts.map((o, j) => <option key={j} value={j}>{o}</option>)}</select></label>
-          <label>My reason<textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why this move is right (or why the bot's is wrong)" /></label>
+          <label>My reason<textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why this move is right (or why the bot's is wrong)" /></label>
           <button className="rv-save" disabled={busy || agree === null} onClick={save}>{busy ? 'Saving…' : 'Save and go to the next choice'}</button>
           {msg && <p className="rv-err">{msg}</p>}
         </div>
       </div>
     </div>
+  )
+}
+
+/** A small card picture; the full name shows on hover. A badge (HP, power, rested) sits on top. */
+function Card({ c }: { c: CardPic }) {
+  const [broken, setBroken] = useState(false)
+  return (
+    <span className={'rv-card' + (c.dim ? ' dim' : '')} title={c.name + (c.badge ? ` (${c.badge})` : '')}>
+      {broken ? <span className="rv-noimg">{c.name}</span> : <img src={c.src} alt={c.name} loading="lazy" onError={() => setBroken(true)} />}
+      {c.badge && <b>{c.badge}</b>}
+      <i>{c.name}</i>
+    </span>
   )
 }
