@@ -76,6 +76,8 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
     [0, 'Redraw', 'redraws a hand with three FLIP cards'], [4, 'Beautiful Harmony (Green)', 'places the Trap that needs 7 support cards'],
     [13, 'Play Strawberry Crepe Cookie', 'plays Strawberry Crepe Cookie for its draw'], [14, 'Strawberry Crepe Cookie: skill', 'draws with the skill before attacking'],
     [20, 'Skip', 'does not discard for a heal on Truffle Cookie'], [23, 'Truffle Cookie: skill', 'takes Truffle Cookie at 1 HP off the table first'],
+    [53, 'Do nothing', 'does not spend a Trap that takes off 2 on a 1 damage hit'], [90, 'Strawberry Crepe Cookie (Green)', 'puts the card it holds two of in the support area'],
+    [122, 'Apple Faerie Cookie', 'aims the Trap at the Cookie that attacks'], [203, 'Truffle Cookie: skill', 'does not pay 2 energy for 1 damage'], [216, 'End turn', 'does not play an Extra Deck Cookie that cannot pay for its attack'],
   ]
   for (const [n, label, what] of want) {
     const m = new Match(r.match.setup)

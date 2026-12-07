@@ -623,8 +623,8 @@ function score(m: Match, x: Opt, i: number): number {
       // A Trap that takes damage off: worth it when it saves the Cookie, or for the HP cards it keeps. The energy is free in the opponent's turn.
       const off = Math.min(dmg, cut(m, p, m.rl(x.uid!).play?.steps ?? []))
       // Jeff, review of game 178: "Piercing Arrow will -2 at 5 support; it would be a waste to -2 a 1 damage attack, I would rather save it for a potential bigger attack."
-      // A Trap that takes off more than the hit deals is held when the Cookie lives anyway.
-      if (W.trapWaste && !dies && cut(m, p, m.rl(x.uid!).play?.steps ?? []) > dmg) return say(2, 'Jeff, review of game 178: a Trap that takes off more damage than the hit deals is a waste when the Cookie lives anyway; it is saved for a bigger attack.')
+      // A Trap is not spent on a 1 damage hit the Cookie lives through, nor when it would take off more than the hit deals (in his recorded wins: 13 times of 14 on a 1 damage hit he does nothing).
+      if (W.trapWaste && !dies && (dmg <= 1 || cut(m, p, m.rl(x.uid!).play?.steps ?? []) > dmg)) return say(2, 'Jeff, review of game 178: a Trap is not spent on a 1 damage hit the Cookie lives through, nor when it would take off more than the hit deals; it is saved for a bigger attack.')
       if (dies) return say(off > 0 && dmg - off >= t.c.hp.length ? 3 : W.trapDies + m.def(f.target).lv * 5, 'A Trap that takes damage off: worth it when it saves the Cookie, or for the HP cards it keeps. The energy is free in the opponent\'s turn.')
       return say(4 + off * W.trapSave, 'A Trap that does not save the Cookie is worth the HP cards it keeps.')
     }
