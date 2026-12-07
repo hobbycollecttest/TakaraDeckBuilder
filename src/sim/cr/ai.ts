@@ -843,7 +843,7 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   if (m.req!.kind === 'mulligan' || m.req!.kind === 'start' || m.req!.kind === 'pay') return fav
   // Choices where Jeff's own play is matched better by the rules than by sample games (shadow test, 2026-12-07) are settled by the rules.
   // Which Cookie to bring out is thought about again since the daily study of 2026-12-07: with the thinking kept to the rules' two best choices (`ruleTop`) Hard matches Jeff
-  // on 38 of 53 of those, the rules alone on 36. Targets stay with the rules (103 of 108 since "trap the one that attacks"; thinking: 100).
+  // on 37 of 53 of those, the rules alone on 36. Targets stay with the rules (103 of 108 since "trap the one that attacks"; thinking: 100).
   const k = m.req!.kind
   if ((k === 'support' && W.hkSupport) || (k === 'discard' && W.hkDiscard) || (k === 'draw' && W.hkDraw) || (k === 'take' && W.hkTake) || (k === 'target' && W.hkTarget) || (k === 'trap' && W.hkTrap) || (k === 'optional' && W.hkOptional) || (k === 'flip' && W.hkFlip)) return fav
   const g = searchGame(m)
