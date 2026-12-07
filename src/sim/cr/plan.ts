@@ -31,6 +31,9 @@ export type DeckPlan = {
   blockers: number
   /** Copies that use up my own Cookie from the table into the trash. */
   sacrifice: number
+  /** Copies that tuck my own Cookie to the bottom of my deck, and copies that reveal my bottom card. */
+  tuck: number
+  reveals: number
   traps: number
   color: string
 }
@@ -74,7 +77,12 @@ export function readDeck(ids: string[]): DeckPlan {
   const fromSupport = names((c) => /"k":"playShown"|"from":"support"/.test(js(c)))
   const bodies = names((c) => !!c.rl.special?.some((x) => x.k === 'ownCookie'))
   // Cards that pay with, or use up, my own Cookie from the battle area into the trash (Forbidden Grimoire, Little Star, Starfruit Cookie), and Cookies that do something when they leave that way or faint.
-  const sacrifice = cards.filter((c) => /"k":"ownCookie","n":\d+,"f":\{[^}]*\},"to":"trash"|"who":"you","other":true,[^}]*\}\},\{"k":"trash"/.test(js(c))).reduce((a, c) => a + c.n, 0)
+  const sacrifice = cards.filter((c) => /"k":"ownCookie","n":\d+,"f":\{[^}]*\},"to":"trash"|"who":"you","other":true,[^}]*\}+,\{"k":"trash"/.test(js(c))).reduce((a, c) => a + c.n, 0)
+  // Cards that put my own Cookie from the battle area on the bottom of my deck ("tuck"), and cards that reveal my bottom card and take it if it is a Cookie they name.
+  const tuck = cards.filter((c) => /"k":"ownCookie","n":\d+,"f":\{[^}]*\},"to":"bottom"|"who":"you","other":true,[^}]*\}+,\{"k":"toDeckBottom"|"k":"toDeckBottom","t":"this"/.test(js(c))).reduce((a, c) => a + c.n, 0)
+  const reveals = cards.filter((c) => /"k":"revealBottom"/.test(js(c))).reduce((a, c) => a + c.n, 0)
+  const tuckers = names((c) => /"k":"ownCookie","n":\d+,"f":\{[^}]*\},"to":"bottom"|"who":"you","other":true,[^}]*\}+,\{"k":"toDeckBottom"|"k":"toDeckBottom","t":"this"/.test(js(c)))
+  const revealers = names((c) => /"k":"revealBottom"/.test(js(c)))
   const afterlife = names((c) => isCookie(c.def) && !!(c.rl.onTrashed?.length || c.rl.onFaint?.length))
   const blockers = cards.filter((c) => !!c.rl.blocker).reduce((a, c) => a + c.n, 0)
   const traps = cards.filter((c) => c.def.type === 'Trap').reduce((a, c) => a + c.n, 0)
@@ -101,6 +109,12 @@ export function readDeck(ids: string[]): DeckPlan {
   } else if (sacrifice >= 8) {
     name = 'Sacrifice engine'
     lines.push(`${sacrifice} cards use up its own small Cookies from the table for their effect${afterlife.length ? `, and ${afterlife.join(', ')} do something when they go` : ''}. So a Cookie on the table is fuel: a fainted one is replaced right away.`)
+  } else if (tuck >= 6 && reveals >= 6) {
+    name = 'Tuck and reveal'
+    lines.push(`${tuck} cards put its own Cookie from the table on the bottom of its deck (${tuckers.join(', ')}), and ${reveals} reveal the bottom card and take it back if it is the right Cookie (${revealers.join(', ')}).`)
+    lines.push('Early: a LV.2 with high HP takes the hits, with a Trap to make it last; it is tucked by a fresh Cookie when it is about to faint, and a bottom reveal brings it back.')
+    lines.push('Middle: attack and keep energy for a Trap. Mid-late: attack, attack again with a Cookie that tucks the first, keep a Trap. Late: several attacks a turn, and a big body only to finish.')
+    lines.push('Only LV.2s should go to the break area; a LV.1 FLIP card on a Refresh.')
   } else if (blockers >= 4) {
     name = 'Blocker wall'
     lines.push(`${blockers} Blockers: two Cookies on the table, one guarding the other.`)
@@ -113,5 +127,5 @@ export function readDeck(ids: string[]): DeckPlan {
   if (sustain.length) lines.push(`Healing: ${sustain.join(', ')}.`)
   if (finishers.length) lines.push(`Finishers for the end of the game: ${finishers.join(', ')}.`)
   if (traps) lines.push(`${traps} Traps: keep energy for them in the opponent's turn when a big attack is coming.`)
-  return { name, lines, brkGoal, brkTag, brkCards, rewards, fillers, trims, finishers, sustain, fromSupport, bodies, blockers, sacrifice, traps, color }
+  return { name, lines, brkGoal, brkTag, brkCards, rewards, fillers, trims, finishers, sustain, fromSupport, bodies, blockers, sacrifice, tuck, reveals, traps, color }
 }

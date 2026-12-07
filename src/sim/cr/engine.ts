@@ -141,6 +141,8 @@ export class Match {
   fight: { att: number; target: number; p: Side; a?: number; ban?: ('trap' | 'flip' | 'blocker')[]; after?: { p: Side; self: number; f: Filt; steps: Step[]; from: number }[] } | null = null
   /** The optional effect being offered right now, so the computer can weigh its price against what it does. */
   offer: { costs: Cost[]; steps: Step[] } | null = null
+  /** The card each player last put on the bottom of their own deck, or last revealed there (both players saw it). The computer knows the bottom card while it is still this one. */
+  bottomSeen: [number, number] = [-1, -1]
   /** The choices of a "select 1 of the following" being offered right now, for the computer. */
   modes: Step[][] | null = null
 
@@ -427,7 +429,7 @@ export class Match {
     if (isExtra(this.def(uid))) P.extra.push(uid)
     else if (where === 'hand') P.hand.push(uid)
     else if (where === 'top') P.deck.push(uid)
-    else P.deck.unshift(uid)
+    else { P.deck.unshift(uid); this.bottomSeen[this.own(uid)] = uid }
   }
   /** Takes a Cookie out of the battle area. Its HP cards go to the trash; its player may replace it (9-6). */
   private leave(uid: number): { p: Side; c: Cookie } | null {
@@ -737,7 +739,7 @@ export class Match {
       } else if (c.k === 'show' || c.k === 'handToDeckBottom') {
         const got = yield* this.choose(x.p, 'discard', c.k === 'show' ? `Reveal ${c.n} card from your hand to pay.` : `Reveal ${c.n} card from your hand and place it on the bottom of your deck to pay.`, P.hand.filter((u) => u !== x.self && this.fits(u, c.f)), c.n, false)
         this.say(`${this.sv(x.p, 'reveals')} ${got.map((u) => this.name(u)).join(', ')}.`, { t: 'reveal', p: x.p, uid: got[0] })
-        if (c.k === 'handToDeckBottom') for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); P.deck.unshift(u) }
+        if (c.k === 'handToDeckBottom') for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); P.deck.unshift(u); this.bottomSeen[x.p] = u }
         else { x.shown = got; x.revealed = got }
       } else if (c.k === 'cookieOrStage') {
         yield* this.cos(x, c.f, 'either', 'bottom', false)
@@ -1337,6 +1339,7 @@ export class Match {
           this.offer = null
           if (a !== 0) { x.stop = true; break }
           const u = P.deck[0]
+          this.bottomSeen[x.p] = u
           this.say(`${this.sv(x.p, 'reveals')} ${this.name(u)} from the bottom of the deck.`, { t: 'reveal', p: x.p, uid: u })
           if (!this.fits(u, st.f)) { x.stop = true; break }
           if (st.play) {
@@ -1534,7 +1537,7 @@ export class Match {
             let top = true
             if (st.either) { top = (yield { p: x.p, kind: 'mode', text: `${this.name(u)}: top or bottom of your deck?`, opts: [{ t: 'mode', label: 'Top of the deck' }, { t: 'mode', label: 'Bottom of the deck' }] }) === 0; this.modes = null }
             P.hand.splice(P.hand.indexOf(u), 1)
-            if (top) P.deck.push(u); else P.deck.unshift(u)
+            if (top) P.deck.push(u); else { P.deck.unshift(u); this.bottomSeen[x.p] = u }
           }
           break
         }

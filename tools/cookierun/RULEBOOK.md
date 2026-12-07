@@ -85,6 +85,18 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - Wind Archer: their biggest Cookie or one with many HP cards, usually at the end of the game.
 - Two Cookies at once hurts the Stadium play.
 
+## Arena Blue
+(2026-12-07, card by card with Jeff)
+- The engine: "tucking damaged Cookies early and doing multiple attacks late."
+- First Cookie: "Level 2 with high enough HP to tank some hits."
+- Pudding à la Mode: "only bottom levels 2s, and top if you place a heal FLIP on top, it all depends on the scenario and hand."
+- "Dark Choco almost never goes down, only when it is the finisher. All level 3s almost never go down unless it is the last turn."
+- Early stage: a LV.2 to tank some hits (Trap so it stays longer; attack if it is safe). Tuck it with another Cookie when it is about to die. Repeat until the middle stage.
+- Middle stage: attack and Trap.
+- Mid-late stage: attack, attack, tuck, Trap.
+- Late stage: multiple attacks; a big body for finishing.
+- Ideal break area: only LV.2s, and one LV.1 FLIP from a Refresh.
+
 ## The other decks, in one line
 - Arena Blue (Jeff's strongest): tuck the LV.2 and attack several times in one turn, with cheap Traps.
 - Arena Yellow: big damage with the low levels, sustain with Sugarfly, end with the boss cards.

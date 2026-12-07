@@ -526,3 +526,27 @@ Sweep: 16 lines on each of the eight decks, 2,000 mirror games each (a line that
 Check, each deck with its plan's lines against the same bot without them, 4,000 mirror games: Arena Blue 52.8, Arena Green 49.4, Arena Yellow 50.0 (its rules are not lines, see above), Black Arena 50.4, Black DEC 52.8, Purple Arena 55.9, Purple 60.1, Red Arena 49.6.
 
 Jeff's recorded games are Arena Green mirrors, which have no lines, so the shadow score is unchanged (756 of 979). Review answers 26 of 35. rules-test, cards-test (135), bot-test, `npm run bot:check`, tsc, build pass. `ai-2026-12-06c.ts` refreshed.
+
+### Arena Blue, card by card with Jeff (2026-12-07, late night)
+
+Jeff: "do this a bit slowly, I'll guide you one deck at a time, starting with Arena Blue: analyze each card, tag what they do, then develop the lines, combos and game plan. No need for 4,000 mirror games, 100 is fine against each possible gameplay." His stages and rules are in RULEBOOK.md under Arena Blue.
+
+The plan reader now has a "Tuck and reveal" plan (18 cards tuck one of my own Cookies to the bottom of my deck, 19 reveal the bottom card and take it back). Arena Blue reads as it; the `riskPlay` 60 line moved with it. Two regex fixes in plan.ts: a select with a filter ends in three closing braces, so Mozzarella Cookie, Cream Soda Cookie (tuck) and Starfruit Cookie (sacrifice) were not counted.
+
+Engine: `bottomSeen` remembers the card each player last put on the bottom of their own deck or revealed there (both players saw it), so the bot knows when a bottom reveal is sure to hit.
+
+Stages: late when either break area is LV.6 or more; otherwise early with 3 support cards or fewer, middle with 4 or 5, mid-late with 6 or more.
+
+Lines (`blueLine` in ai.ts, only for a "Tuck and reveal" deck), each tested in Arena Blue mirror matches, 100 games as Jeff asked and 400 to be sure (one line on against off):
+- `bTuck` (early and middle: my Cookie about to faint, a fresh LV.2 whose attack tucks it comes down, attacks and tucks it; the tuck after an attack only for a hurt Cookie early, for a hurt one or one that has attacked later; Cream Soda Cookie's skill only on a hurt Cookie): 63 of 100, 61.3% of 400. Kept.
+- `bPlace` (Pudding à la Mode puts a LV.2 Arena Cookie on the bottom, a heal FLIP on top when hurt; Peppermint Cookie's FLIP puts a LV.2 Arena Cookie on the bottom): 59 of 100, 53.3% of 400. Kept.
+- `bChain` (mid-late and late: after my Cookie has attacked, a second LV.2 attacks and tucks it, keeping a Trap's energy mid-late): 52 of 100; on top of the two above 53.5% of 400, 50.2% of 800. Kept: it is Jeff's line and costs nothing.
+- `bBig` 13 (a LV.3 comes down from hand or the Extra Deck only when its attack ends the game, late when it faints anything, or on my last turn; never as a replacement before my break area is LV.8): 49.6% of 800 on top. Kept for the same reason. Putting Dark Choco Cookie in the support area as energy (bit 2) lost (46.4%), left out.
+- `bReveal` (Perfect Ending Pose weighed by the chance the bottom card is a LV.2 Arena Cookie, worthless when the bottom is known not to be; a card paid for Cream Soda Cookie's reveal only when it is likely to hit; Stardust Cookie's attack when its reveal is sure): 50.4% of 800. Kept: it stops wasted Traps and discards.
+- `bTrapMid` (the cheapest Trap first; Reversed Prophecy loses value when its draw would not work): 51 to 52%. Kept.
+- `bTank` (early and middle, no attack that leaves the Trap in hand unpaid): 51 of 100, 47.5% of 400, 46.8% on top. Left out.
+All kept lines together against none: 64 of 100, 60.3% of 800.
+
+What changed in 100 Arena Blue mirror games: Dark Choco Cookie played on turn 1 or 2 in 38 games before, none now; LV.3 Cookies in the break area 35 to 5; tucks 134 to 403 (291 of them of a hurt Cookie, against 65 before); three attacks in one turn 7 to 42.
+
+Shadow score 756 to 759 of 979 (game 3 is an Arena Blue mirror). bot-test game 3 turn 6 now accepts the tuck (Earl Grey Cookie comes down, attacks and tucks the 1-HP Raspberry Mousse Cookie), the line Jeff gave. Review answers 26 of 35. Lab against the published bot, 2,000 games: 53.0%, Arena Blue 59%. rules-test, cards-test, bot-test, `npm run bot:check`, tsc, build pass. `ai-2026-12-06c.ts` refreshed.
