@@ -74,3 +74,20 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - Black Arena: get the Extra Deck out and attack several times with the Special Play Cookies.
 - Black DEC: get Dark Enchantress Cookie out.
 - Purple: plays much like Choco Drizzle in Arena Green.
+
+## From Jeff's reviews on the /review page (2026-12-07, game 178)
+- Mulligan: redraw a hand with too many FLIP cards (3 or more) or no good opening Cookie.
+- Support area: a second copy in hand goes first ("I already have 2 Strawberry Crepe in hand"). A card whose effect needs more support cards than I have can go for now (Beautiful Harmony works at 7). Ancient Healer's Gaze is rarely played late, so late it is support. Keep the only Mystic Flour: "one of the best game enders".
+- Draw before attacking: "Drawing for Crepe first is important, then we can attack if that's the best move after." Crepe can come down just to draw ("Crepe for draw").
+- A FLIP that costs a discard for +HP is not used when the Cookie won't die this turn and will be moved out anyway (Truffle at 1 HP, LV.1).
+- A Cookie that will die next turn for sure uses its skill that takes it off the table first (Truffle at 1 HP).
+- A Trap is not spent on a 1-damage attack: "save it for a potential bigger attack". Piercing Arrow takes -2 at 5 support.
+- Green Tea Mousse's "return a card, 1 damage": skip when the Cookie won't die and paying would put me behind in support.
+- Moon Rabbit can come down to tuck and attack for 1 when that 1 damage faints a Cookie: the kill with the least resources, and the board stays at one Cookie.
+- Trap the Cookie that attacked: "most of the time you Trap the one that attacked".
+- Replacement with the opponent out of active support: the Cookie that can kill next turn without fear of heal FLIPs (2 damage on a 1 HP Cookie), and can be tucked next turn (Sting Durian).
+- Refresh: "almost always we just put a level 1", unless aiming for a high break area or a specific number.
+- "2 support for 1 damage with no Then effects is a bad move." With Traps in hand, ending the turn beats a 1-damage attack ("just in case they have a big play next turn").
+- Choco Drizzle from the support area when its On Play 2 damage kills, keeping the support for the Trap in hand.
+- An Apple Faerie that cannot attack ("only 1 support left") just sits there: not played.
+

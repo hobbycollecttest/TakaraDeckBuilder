@@ -439,7 +439,7 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   const fav = habit(m, 'normal', rnd)
   const sg = searchGame(m, !e.lean)
   // Jeff (2026-12-07): "Hard thinks plus the rules." The rules' own choice stands unless the sample games show another one clearly ahead of it.
-  if (WEIGHTS.trustRules) { const was = sg.doubt; sg.doubt = (c) => c !== fav || !!was?.(c) }
+  if (WEIGHTS.trustRules) sg.doubt = (c) => c !== fav
   return searchChoice(sg, count, fav, e, rnd)
 }
 

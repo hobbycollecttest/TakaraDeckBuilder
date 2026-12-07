@@ -24,6 +24,7 @@ Run everything from the repo root.
 | `npx tsx tools/bot-lab/tune.ts haikyu --minutes=35 --games=6000` | Tunes the numbers behind the Normal habits by self-play. |
 | `npx tsx tools/bot-lab/read-stats.ts horobeat normal 1500` | What kinds of card players tend to hold, compared with chance. |
 | `npx tsx tools/bot-lab/shadow.ts haikyu tools/bot-lab/records/haikyu-2026-12-06.json all` | The shadow score: how often Normal makes the same choice as Jeff in his recorded wins (sum it with `python3 tools/cookierun/shadow-sum.py`). Since 2026-12-07 this is the score that decides; bot against bot is a safety check. |
+| `npx tsx tools/bot-lab/review-score.ts [-v] [--level=hard]` | How many of Jeff's answers on the /review page the bot now agrees with (reads `records/reviews-*.json`). |
 
 A player is written as a level with optional settings: `normal`, `hard`, `expert`, `hard:sims=150`,
 `hard:plain` (the first, simpler thinking method, kept for comparisons), `hard:plan` and `hard:lean`
