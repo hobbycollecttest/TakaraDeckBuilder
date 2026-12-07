@@ -18,7 +18,7 @@ for e in $MAP; do
     D=$T/w$h
     [ -d $D ] || git worktree add -q --detach $D $h
     ln -sfn $R/node_modules $D/node_modules
-    cp $R/src/sim/cr/ai.ts $D/src/sim/cr/ai.ts; cp $R/src/sim/search.ts $D/src/sim/search.ts; cp $R/tools/cookierun/shadow.ts $R/tools/cookierun/idle.ts $D/tools/cookierun/
+    cp $R/src/sim/cr/ai.ts $R/src/sim/cr/plan.ts $D/src/sim/cr/; cp $R/src/sim/search.ts $D/src/sim/search.ts; cp $R/tools/cookierun/shadow.ts $R/tools/cookierun/idle.ts $D/tools/cookierun/
   fi
   (cd $D && npx tsx tools/cookierun/$TOOL.ts $R/$f $ids $W $L $NC > $O/shadow_${h}_${ids//,/_}.jsonl 2>/dev/null) &
 done

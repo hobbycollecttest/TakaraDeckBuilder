@@ -1089,7 +1089,13 @@ function steps(src: string, attack: boolean): Step[] {
         } catch (e) { if (!(e instanceof Miss)) throw e; err = err || e }
       }
       if (!done) throw err || new Miss(s)
-    } else into.push(...many(s, attack))
+    } else {
+      // "If X, select up to 1 Cookie. During this turn, that Cookie deals -1 attack damage.": the sentence about "that Cookie" belongs to the If that selected it
+      // (Valiant Victor's Salvation: without 3 [Arena] Cookies in the break area there is no second Cookie, so no second -1).
+      const host = into[into.length - 1]
+      if (/^(During this turn, )?[Tt]hat (Cookie|card)\b/.test(s) && host?.k === 'if' && host.steps[host.steps.length - 1]?.k === 'select') host.steps.push(...many(s, attack))
+      else into.push(...many(s, attack))
+    }
   }
   if (revealing) miss('a reveal with nothing after it')
   if (equipping) miss('an Equip that gives nothing')

@@ -489,3 +489,21 @@ Now Normal matches 26 of 35, Hard 24. Tried and left out, because each one broke
 Open question for Jeff: `supLevel` 1 skips Green Tea Mousse Cookie's extra cost also when paying only leaves him level in support, as he said in game 178 (+2 review answers), but in his older recorded games he pays it in that spot (4 choices lost). It stays at 0 until he says which is right.
 
 Safety checks: rules-test, cards-test (134), bot-test, `npm run bot:check`, tsc. CookieRun lab, Normal new against the frozen copy of main, 800 games: 53.4% (margin 3.5). `ai-2026-12-06c.ts` refreshed.
+
+### The bot reads its deck's game plan, Arena Yellow first (2026-12-07, night)
+
+Jeff: "the bot needs to first analyze what deck it is using, and then come up with a gameplan or find which gameplan fits better. Also read the cards. Let's try an example with Arena Yellow."
+
+New: `src/sim/cr/plan.ts` reads a deck's cards (their compiled text, not the deck's name) before the game and names its plan: break-area engine, support-area loop, Special Play bodies, Blocker wall, all-out damage, or a fair fight. It lists the cards that fill the plan, its finishers, its heals and its Traps, in plain words. `tools/cookierun/plan.ts` prints it for the eight test decks; the review page shows it under each board. Arena Blue still reads as "fair fight": its plan ("tuck the LV.2 and attack several times in one turn") is not read from the cards yet.
+
+Arena Yellow reads as a break-area engine: 28 of its cards get stronger with 4 or more [Arena] Cookies in its own break area. Before, the bot had 1.4 there at turn 6 on average and never used Clotted Cream Cookie's swap (0 of 3,970 chances). New rules, all only for a deck with such an engine:
+- `yPick`: the Cookie placed in the break area as a cost is one the plan counts, one that does something when it lands (Espresso Cookie draws, Caramel Choux Cookie heals), otherwise the least useful LV.1.
+- `ySwap`: Clotted Cream Cookie's "place a Cookie from hand, take a LV.1 back" is used with a LV.1, to get back Kouign-Amann Cookie (its On Play hits for 2) or to land Espresso or Caramel Choux.
+- `yFill`: while short of the number, a LV.1 placed there is a step of the plan, not a loss (no change in win rate, kept because it is the plan).
+- `yRefresh`: on a Refresh, a LV.1 the plan counts.
+- Tried and left out: keeping the plan's Cookies in the break area instead of trimming them with Sugarfly Cookie (-1 point). Trimming is the sustain, and the plan now says so.
+Arena Yellow against all eight decks (Normal against the published Normal, 12,000 games, same seeds): 46.2% to 49.1%. In the lab (16,000 games, all decks) Arena Yellow 44% to 47%, the rest unchanged.
+
+Found while reading the cards: "Then, if X, select up to 1 Cookie. During this turn, that Cookie deals -1" gave the second -1 even without X (Valiant Victor's Salvation took 2 off one attack with fewer than 3 [Arena] Cookies in the break area). The sentence about "that Cookie" now goes inside its If (text.ts). 117 cards compile differently; in all of them the selection is inside the If, so the effect simply follows its own condition now. Card test added.
+
+No recorded games of Jeff's with Arena Yellow exist yet, so this is judged by the card text and bot-against-bot games only. Shadow score unchanged: 756 of 979. Checks: rules-test, cards-test (135), bot-test, `npm run bot:check`, tsc, build. `shadow-all.sh` now copies plan.ts into the pinned worktrees. `ai-2026-12-06c.ts` refreshed.
