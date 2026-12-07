@@ -38,6 +38,8 @@ export type Effort = {
    * and the one that is worst for the deciding player is taken.
    */
   sharp?: number; sharpDepth?: number
+  /** For the review page: filled with each choice's total result and number of sample games once thinking ends. */
+  stats?: { total: number[]; runs: number[] }
 }
 
 export type Level = 'beginner' | 'easy' | 'normal' | 'hard' | 'expert'
@@ -98,6 +100,7 @@ export function searchChoice<M>(game: SearchGame<M>, count: number, favourite: n
   const base = Math.floor(rnd() * 2 ** 31)
   const total = new Array<number>(count).fill(0)
   const runs = new Array<number>(count).fill(0)
+  if (effort.stats) { effort.stats.total = total; effort.stats.runs = runs }
   const playOut = (choice: number, k: number) => {
     try {
       const m = game.copy()
