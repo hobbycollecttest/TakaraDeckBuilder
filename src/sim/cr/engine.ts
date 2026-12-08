@@ -117,6 +117,21 @@ const test = (v: number, [op, n]: [string, number]) => (op === '=' ? v === n : o
 const MOVES = new Set(['bounce', 'faint', 'trash', 'toBreak', 'toDeckBottom', 'toDeckTop', 'toSupport', 'topOrBottom'])
 const flat = (costs: Cost[]): Cost[] => costs.flatMap((c) => (c.k === 'both' ? flat([c.a, c.b]) : [c]))
 
+/** Words for one way of paying, for the "choose how to pay" question (Jeff 2026-12-08: Madeleine Cookie said "support cards" for a cost paid from the hand). */
+function payWords(c: Cost): string {
+  const n = (c as { n?: number }).n ?? 1
+  const cards = (k: number) => (k === 1 ? '1 card' : `${k} cards`)
+  const cookies = (k: number) => (k === 1 ? '1 Cookie' : `${k} Cookies`)
+  switch (c.k) {
+    case 'energy': return `Rest ${c.c.length} support card${c.c.length === 1 ? '' : 's'}`
+    case 'discard': return `Discard ${cards(n)} from your hand`
+    case 'handToBreak': return `Place ${cookies(n)} from your hand in the break area`
+    case 'trashToBreak': return `Place ${cookies(n)} from your trash in the break area`
+    case 'ownCookie': return c.to === 'brk' ? `Place ${cookies(n)} from your battle area in the break area` : c.to === 'hand' ? `Return ${cookies(n)} from your battle area to your hand` : c.to === 'trash' ? `Place ${cookies(n)} from your battle area in the trash` : `Use ${cookies(n)} from your battle area`
+    case 'moveToSupport': return `Place it from your ${c.from} in the support area`
+    default: return 'Pay this cost'
+  }
+}
 export class Match {
   s: State
   req: Req | null = null
@@ -664,7 +679,7 @@ export class Match {
       if (c.k === 'either') {
         // Two ways to pay: the player picks one they can afford.
         const okA = this.canPay([c.a], x), okB = this.canPay([c.b], x)
-        const a = okA && okB ? yield { p: x.p, kind: 'payway', text: `${this.name(x.self)}: choose how to pay.`, opts: [{ t: 'a', label: 'Pay with support cards' }, { t: 'b', label: 'Pay the other cost' }] } : okA ? 0 : 1
+        const a = okA && okB ? yield { p: x.p, kind: 'payway', text: `${this.name(x.self)}: choose how to pay.`, opts: [{ t: 'a', label: payWords(c.a) }, { t: 'b', label: payWords(c.b) }] } : okA ? 0 : 1
         c = a === 0 ? c.a : c.b
         if (c.k === 'either') continue
       }
@@ -932,7 +947,7 @@ export class Match {
         case 'heal': {
           const n = st.per ? st.n * Math.floor(this.P(x.p).brk.filter((u) => this.fits(u, st.per!)).length / (st.every || 1)) : st.n
           if (this.s.mods.some((m) => m.k === 'noHeal' && m.by === other(x.p))) { this.say(`${this.sv(x.p, 'cannot')} add HP this turn.`, { t: 'mod', uid: x.self }); break }
-          if (n > 0) for (const u of this.aim(st.t, x)) { const f = this.find(u)!; if (st.maxHp != null && f.c.hp.length > st.maxHp) continue; yield* this.addHp(f.c, f.p, n, true); this.say(`${this.name(u)} gains +${n} HP.`, { t: 'heal', p: f.p, uid: u, n }) }
+          if (n > 0) for (const u of this.aim(st.t, x)) { const f = this.find(u)!; if (st.maxHp != null && f.c.hp.length > st.maxHp) continue; if (st.minLv != null && this.def(u).lv < st.minLv) continue; yield* this.addHp(f.c, f.p, n, true); this.say(`${this.name(u)} gains +${n} HP.`, { t: 'heal', p: f.p, uid: u, n }) }
           break
         }
         case 'atk': case 'def':
