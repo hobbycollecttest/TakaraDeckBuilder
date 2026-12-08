@@ -1092,8 +1092,12 @@ function steps(src: string, attack: boolean): Step[] {
     } else {
       // "If X, select up to 1 Cookie. During this turn, that Cookie deals -1 attack damage.": the sentence about "that Cookie" belongs to the If that selected it
       // (Valiant Victor's Salvation: without 3 [Arena] Cookies in the break area there is no second Cookie, so no second -1).
-      const host = into[into.length - 1]
-      if (/^(During this turn, )?[Tt]hat (Cookie|card)\b/.test(s) && host?.k === 'if' && host.steps[host.steps.length - 1]?.k === 'select') host.steps.push(...many(s, attack))
+      // The same for any sentence that acts on what that If selected ("Place that Cookie in the trash.", "Those Cookies gain +1 HP.": Moonlight Cookie, Strawberry Stick Cookie, Jeff 2026-12-08),
+      // also when the selection sits inside a paid step within the If (Currant Cream Cookie: "If ..., <place this Cookie in your trash.> Select ... That Cookie receives 1 damage.").
+      let host: Step | undefined = into[into.length - 1]
+      const hostIsIf = host?.k === 'if'
+      while (host && (host.k === 'if' || host.k === 'opt')) { const last: Step | undefined = host.steps[host.steps.length - 1]; if (last && (last.k === 'if' || last.k === 'opt')) host = last; else break }
+      if (!/^If /i.test(s) && /\b(that|those) (Cookies?|cards?)\b/i.test(s) && hostIsIf && host && (host.k === 'if' || host.k === 'opt') && host.steps[host.steps.length - 1]?.k === 'select') host.steps.push(...many(s, attack))
       else into.push(...many(s, attack))
     }
   }
