@@ -258,9 +258,11 @@ export const WEIGHTS = {
   // Jeff keeps no cards back in a free step: he plays them (17 of 25 times in the Attack Phase with 2 cards or fewer). Tuned value was 2.
   freeKeep: 0,
   // Learned from Jeff's recorded wins (2026-12-07, tools/bot-lab/shadow.ts). 0 switches a habit off.
-  manyRecv: 1, dearUse: 1, recvEvent: 1,
+  // manyRecv and shortRecv are off since 2026-12-08: both copied Jeff (receive instead of a block that needs two or more blockers, or when no single blocker stops the ball),
+  // and by the win chance of every play in 91 recorded games they cost the most of any habit (block or receive: 262 of 317 winning plays with them, 278 without; 54 of 100 games new against old).
+  manyRecv: 0, dearUse: 1, recvEvent: 1,
   // 2026-12-07, daily study: see the two habits in `habit`; `ruleStart`: block or receive is settled by the rules for Hard and Expert too.
-  shortRecv: 1, handAtk: 1, ruleStart: 1,
+  shortRecv: 0, handAtk: 1, ruleStart: 1,
   // Hard and Expert keep the habits' choice unless their sample games show another clearly ahead.
   trustRules: 1,
 }

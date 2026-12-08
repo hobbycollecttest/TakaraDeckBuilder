@@ -641,3 +641,43 @@ Looked at and left open:
 - HORO-BEAT: which Horobeat is summoned and on which line (161 differences), and which card is charged (33%), are still card by card.
 
 `ai-2026-12-06c.ts` (`@pub` in lab.ts) refreshed after the publish (#81): Normal against it, 400 games: 46.8% (margin 4.9; the two are now the same bot).
+
+### A new judge: the win chance of every play (2026-12-08, afternoon, with Jeff)
+
+Jeff: "Jeff is the baseline, but doesn't mean the best. He is the standard Hard player. So stop comparing to what Jeff would do." "Learn the WINNING PLAYS. WINNING LINES. Study the winners and how can you make the loser win or do better. It's all about reading the available cards and the potential plays with those cards." "Study the winners. Study why the losers lose." "Score each card and then score each play. Don't compare with more than 100 games. 100 should be our max." On Red Arena's second Cookie: "It always depends on the situation and the current cookies on board."
+
+New tools:
+- `tools/cookierun/swing.ts` (CookieRun) and `tools/bot-lab/swing.ts` (horobeat, haikyu): at every choice of BOTH players in a recorded game, every option is played out in sample games (hidden cards re-dealt, both sides on the Normal habits, the same re-deal for every option). 40 sample games an option (30 for HORO-BEAT and Haikyu); when the move made or the bot's move is 12 points or more below the best, again with 100. Never more than 100.
+- `tools/cookierun/swing-sum.py`: each game's misplays by winner and loser, the losers' biggest misplays, the winners' key plays, the BOT SCORE (in the positions where the choice matters, the best option 12 points or more ahead of the worst: how often the bot picks the winning play, within 5 points of the best, and how much win chance it gives away per position), the CARD SCORES (win chance a card adds when played or used, against doing nothing, per deck plan) and where the bot gives away the most.
+- `tools/cookierun/swing-bot.ts`: re-asks the current bot at every scored position (Normal, or `--level=expert --sims=N`), so a change is judged in seconds against the stored win chances.
+- The scored plays are kept in `tools/cookierun/swing/` and `tools/bot-lab/swing/` (Haikyu: the first 91 games only, stopped to free the machine); a daily run only needs to score new games.
+Caveat: the win chances come from sample games played on with the Normal habits, so a gap under about 10 points can be luck, and Expert's own thinking uses the same method, so its bot score flatters it. That is why Expert was also played against the published Expert (below). The real proof stays Expert's win rate against Jeff.
+
+Scored: CookieRun 16 games (3, 14, 15, 176, 178 and 224 to 288; the 8 older ones need old engines and were left out), 1,075 positions that matter. HORO-BEAT all 125 recorded games, 3,783. Haikyu 91 games (ids 4 to 170), 4,346.
+
+Bot score before and after (positions that matter: the winning play found, win chance given away per position):
+
+| | before | after |
+|---|---|---|
+| CookieRun Normal | 638 of 1,075 (59.3%), 6.1 | 648 (60.3%), 5.8 |
+| CookieRun Expert (120 sample games a move, 15 games) | 545 of 875 (62.3%), 5.3 | 586 (67.0%), 4.4 |
+| HORO-BEAT Normal (before = #81) | 2,506 of 3,783 (66.2%), 6.3 | 2,516 (66.5%), 6.2 |
+| Haikyu Normal (91 games) | 3,401 of 4,346 (78.3%), 3.6 | 3,417 (78.6%), 3.5 |
+The players themselves, for reference (CookieRun): Jeff 362 of 616 of his positions, the CPU (Expert) 301 of 459.
+
+What was learned and changed:
+- CookieRun Expert reads the position (`xRead` 1): every kind of choice is thought about in sample games, over the rules' 4 best moves (`xTop`; all moves gave 595 against 598), and the rules' move is no longer favoured (`xTrust` 0). Draws and the Refresh stay with the rules (reading them found fewer winning plays). A Cookie put on the table that does nothing for the turn is still not considered (Jeff, 2026-12-07; bot-test game 171). Expert new against the published Expert, 100 games at 30 sample games a move: 61 of 100 (30 of 50 and 31 of 50).
+- CookieRun `gChip`: Arena Green brings Choco Drizzle Cookie out of the support area when its 2 damage as it lands leaves their Cookie in range of my next attack (or they have no energy for a Trap). Which Cookie to bring out: 16 to 26 winning plays of 43. Arena Green mirror, 100 games: 53.
+- CookieRun `gEndLv` back to 0: this morning's "Choco Drizzle Cookie only once their break area is LV.8", copied from Jeff, lost win chance.
+- HORO-BEAT `fullAt` back to 0: this morning's "fifth line stays empty", copied from Jeff, found fewer winning Summon Phase plays (710 against 720). `wonThink` 1: Hard and Expert may now think about a Waza with an effect besides power on a line already won (more damage to the player, back to hand, Ena readied when the battle ends); before, the taught rule "needless power" barred them as if they were power only. Expert, 60 sample games a move: 984 to 985 of 1,311. Tried and left off: `wonFx` (Normal always uses such a Waza on a won line: battles 550 to 521 of 686; when to spend it depends on the line) and Expert not favouring the rules' move (`trustRules` 0, no gain). 100 games, new against #81: 49.
+- Haikyu `shortRecv` and `manyRecv` 0: both copied Jeff (receive instead of a block that needs two or more blockers, or when no single blocker stops the ball). They were the bot's biggest loss in Haikyu: block or receive 262 to 278 winning plays of 317, given away 6.1 to 3.5 per position. 100 games new against old: 54.
+- Tried and left off in CookieRun: always playing a second Cookie in Arena Green (main 229 to 190: which Cookie and when depends on the board, which is what Expert's reading is for), and single weights for the Arena Green loop (no change).
+
+What the scored games say (the winners and the losers):
+- In CookieRun Jeff gives away most in the Arena Green games (14, 178, 224, 225, 226, 241: 9 to 18 misplays each by win chance), and almost nothing in Red Arena and Arena Blue (231, 234, 236: 0 to 1). Expert's two wins (230, 235) came from Jeff's misplays late in Red Arena: leaving the place empty when a Cookie was needed, paying Choco Drizzle Cookie's extra cost.
+- The bot's own biggest losses are spread thin: almost no mistake repeats more than 4 times. The best move depends on the Cookies on the board, as Jeff said; this is why Expert now reads the position.
+- Card scores (win chance added at the moment it is played or used): Red Arena's Shining Glitter Cookie from the Extra Deck +33, Cherry Blossom Cookie's FLIP +29, Parfait Cookie's attack +24; Arena Blue's Pudding à la Mode Cookie's attack +15; Arena Green's Moon Rabbit Cookie (yes, tuck) +23 and Peak of Apathy +22. Often played at the wrong moment: Sting Durian Cookie out of support (-9), Mystic Flour Cookie from hand (-7), Arena Yellow's Sugarfly Cookie and Strawberry Stick Cookie early (-12, -11). HORO-BEAT: Nanao Guiding Hinata +23, Horobeast Shinazui +14 (299 times); Gale Kamaichi -25, Giri Mukuro -11. Haikyu: the block Events ("THE STRONGEST DEFENSE AND THE FASTEST ATTACK" +24, "BUNCH READ BLOCK" +17).
+- HORO-BEAT, the bot's biggest leaks left: passing on a won line where an effect Waza wins (We're Going for the Win...!, Telepathy, The Going Loop), which line Thousand-Year Tree Spirit Kyodama goes on, and which card is charged. Haikyu: block or receive (still 39 left), Miya skills (confirm yes/no, 21).
+
+Checks: rules-test, cards-test (135), bot-test, `npm run bot:check`, tsc and the build pass. CookieRun lab Normal against the frozen copy, 100 games: 45 (margin 10).
+The daily scheduled task should now judge by this instead of the shadow score. Changing its instructions needs Jeff's approval; the new instructions are in the session report.

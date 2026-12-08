@@ -1,4 +1,4 @@
-// FROZEN COPY of src/sim/cr/ai.ts as published 2026-12-08 (daily study of games 220 to 298), for lab comparisons (@pub). Refresh it after every publish that changes ai.ts; older copies are in git history.
+// FROZEN COPY of src/sim/cr/ai.ts as published 2026-12-08 afternoon (Expert reads the position; judged by the win chance of every play), for lab comparisons (@pub). Refresh it after every publish that changes ai.ts; older copies are in git history.
 // The CookieRun computer players. Built like the HORO-BEAT ones:
 // Beginner, Easy and Normal play by habits (rules of thumb, below). Hard and Expert think ahead:
 // they imagine the cards they cannot see, play sample games with the Normal habits for each choice,
@@ -11,7 +11,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 8 }
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -693,8 +693,16 @@ function greenLine(m: Match, x: Opt, i: number): number | null {
       if (!P.support.some((v) => v.uid === x.uid)) return null
       if (landsHit(m, x.uid)) {
         if (bringKill(m, p, x.uid) > 0) return null
-        // gEndLv 8 (daily study 2026-12-08): "the end board" means the end. Late but with their break area under LV.8 Jeff still brings Green Tea Mousse Cookie out (15 choices in his recorded wins).
+        // gEndLv (0: off): an earlier try kept Choco Drizzle Cookie for when their break area is LV.8 or more, copying Jeff. The win chances of every play disagreed
+        // (2026-12-08, swing.ts: which Cookie to bring out, 16 of 43 winning plays with it, 26 without and with gChip), so it is off.
         if (st === 'late' && m.breakLv(o) >= W.gEndLv) return say(70, 'Game plan (Arena Green, late): Choco Drizzle Cookie comes out as the end board, once their break area is LV.8 or more.')
+        // gChip (daily study 2026-12-08, win chances of every play in the recorded games): its 2 damage as it lands is worth bringing it before a faint is possible
+        // when it leaves their Cookie in range of my next attack (the Cookie it hits has no more HP than 2 plus my best attack), or when they have no Trap energy to answer.
+        if (W.gChip) {
+          const myHit = Math.max(0, ...m.cookies(p).flatMap((c) => m.rl(c.uid).attacks.map((at) => at.dmg)))
+          const set = m.cookies(o).some((c) => c.hp.length <= 2 + myHit)
+          if (set || (W.gChip >= 2 && m.active(o).length === 0)) return say(W.gChip >= 3 ? 65 : 61, 'Game plan (Arena Green): Choco Drizzle Cookie\'s 2 damage as it lands sets up a faint with my next attack, so it comes out now.')
+        }
         return say(1, 'Game plan (Arena Green): Choco Drizzle Cookie waits until its 2 damage faints a Cookie, or until the end.')
       }
       if (/Green Tea Mousse/.test(m.def(x.uid).name)) return say(60 + (m.def(x.uid).no === 'P-104' ? 2 : 0), 'Game plan (Arena Green): Green Tea Mousse Cookie comes out of the support area.')
@@ -1228,7 +1236,7 @@ function habitRaw(m: Match, level: Level, rnd: () => number): number {
   return best
 }
 
-export function searchGame(real: Match): SearchGame<Match> {
+export function searchGame(real: Match, free = false): SearchGame<Match> {
   const me = real.req!.p
   const shown = new Set<number>(real.req!.show ?? [])
   let bad: boolean[] | undefined
@@ -1266,12 +1274,16 @@ export function searchGame(real: Match): SearchGame<Match> {
     // (In his recorded games the old Hard and Expert put a replacement down 30 of 36 times with a Cookie still out; Normal now holds all 36.)
     skip: (c) => {
       // The rules come first: only the choices the rules rate highest (`ruleTop` of them, ties included) are thought about at all.
-      if (W.ruleTop > 0) {
-        if (!far) { const v = real.req!.opts.map((o, j) => score(real, o, j)); const cut = [...v].sort((x, y) => y - x)[Math.min(v.length, W.ruleTop) - 1]; far = v.map((x) => x < cut) }
+      const top = free ? W.xTop : W.ruleTop
+      if (top > 0) {
+        if (!far) { const v = real.req!.opts.map((o, j) => score(real, o, j)); const cut = [...v].sort((x, y) => y - x)[Math.min(v.length, top) - 1]; far = v.map((x) => x < cut) }
         if (far[c]) return true
       }
       if (!W.obey) return false
       const q = real.req!
+      // Expert reading the position (xRead): a move the rules reject is still weighed (it is doubted, see `doubt`), not skipped, except a Cookie put on the table
+      // that does nothing for the turn (Jeff, 2026-12-07: "a replacement Cookie that does nothing ... is a mistake even if the game is won").
+      if (free && q.kind === 'main' && q.opts[c]?.t !== 'play' && q.opts[c]?.t !== 'extra') return false
       if (q.kind === 'replace') { const none = q.opts.findIndex((o) => o.t === 'none'); return none >= 0 && c !== none && score(real, q.opts[none], none) > score(real, q.opts[c], c) }
       if (q.kind !== 'main' || q.opts[c]?.t === 'end') return false
       bad ??= q.opts.map((o, j) => score(real, o, j) < 0)
@@ -1303,10 +1315,16 @@ function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort
   // Which Cookie to bring out is thought about again since the daily study of 2026-12-07: with the thinking kept to the rules' two best choices (`ruleTop`) Hard matches Jeff
   // on 37 of 53 of those, the rules alone on 36. Targets stay with the rules (103 of 108 since "trap the one that attacks"; thinking: 100).
   const k = m.req!.kind
-  if ((k === 'support' && W.hkSupport) || (k === 'discard' && W.hkDiscard) || (k === 'draw' && W.hkDraw) || (k === 'take' && W.hkTake) || (k === 'target' && W.hkTarget) || (k === 'trap' && W.hkTrap) || (k === 'optional' && W.hkOptional) || (k === 'flip' && W.hkFlip)) return fav
-  const g = searchGame(m)
+  // Jeff, 2026-12-08: "learn the WINNING PLAYS ... always read the cards and situation." Expert reads the position (xRead): every kind of choice is thought about
+  // in sample games, over the rules' xTop best moves; a move the rules reject is weighed too and taken only when clearly ahead; the rules' move is not favoured (xTrust 0).
+  // In Jeff's recorded games the best move was rarely the same twice: it depends on the Cookies on the board, which fixed rules cannot cover.
+  const free = level === 'expert' && W.xRead > 0
+  // Drawing and the Refresh stay with the rules: reading them in sample games found fewer winning plays (draw 9 to 6 of 11, Refresh 5 to 3 of 5).
+  if (free && (k === 'draw' || k === 'refresh')) return fav
+  if (!free && ((k === 'support' && W.hkSupport) || (k === 'discard' && W.hkDiscard) || (k === 'draw' && W.hkDraw) || (k === 'take' && W.hkTake) || (k === 'target' && W.hkTarget) || (k === 'trap' && W.hkTrap) || (k === 'optional' && W.hkOptional) || (k === 'flip' && W.hkFlip))) return fav
+  const g = searchGame(m, free)
   // Thinking plus the rules: the rules' own choice stands unless the sample games show another one clearly ahead of it.
-  if (W.trustRules) { const was = g.doubt; g.doubt = (c) => c !== fav || !!was?.(c) }
+  if (free ? W.xTrust : W.trustRules) { const was = g.doubt; g.doubt = (c) => c !== fav || !!was?.(c) }
   const pick = searchChoice(g, n, fav, e, rnd)
   // A move that cannot do anything (the Stage used to bring a Cookie out with no free place in the battle area) is never taken, whatever the sample games say.
   return wasted(m, m.req!.opts[pick]) ? fav : pick
