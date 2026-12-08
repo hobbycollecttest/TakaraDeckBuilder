@@ -1,6 +1,9 @@
 // Card tests for the CookieRun engine: one real card at a time on an arranged board, played through the real game flow.
 // Run: npx tsx tools/cookierun/cards-test.ts   (add -v to list every check; each check names the card it is about)
 import { T, check, done } from './card-board.js'
+import { readFileSync } from 'node:fs'
+import { compile } from '../../src/sim/cr/text.js'
+const ALL_CARDS = JSON.parse(readFileSync(new URL('../../src/cookierun.json', import.meta.url), 'utf8')) as { no: string; alt: number; type: string; text: string }[]
 const PEP = 'ST1-014' // Peperoncino Cookie: LV.3, 6 HP, no effect
 const R1 = 'BS1-007', Y1 = 'BS1-032', B1 = 'BS2-032' // plain LV.1 Cookies (4 HP, 4 HP, ? HP)
 const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) => o.t === 'yes'); return i < 0 ? undefined : i }
@@ -596,6 +599,18 @@ for (const [no, lv] of [['BS7-051', 1], ['BS7-049', 2]] as const) {
   let words = ''
   t.attack('BS12-034', PEP).till('main', (r) => { if (r.kind === 'payway') words = r.opts.map((o) => o.label).join(' / '); return r.kind === 'optional' || r.kind === 'payway' ? 0 : undefined })
   check(words === 'Place 1 Cookie from your hand in the break area / Place 1 Cookie from your battle area in the break area', `BS12-034 Madeleine Cookie: the two ways to pay say hand and battle area (got "${words}")`)
+}
+
+// ---- Every card: a sentence about "that Cookie" or "those Cookies" chosen inside an If stays inside that If (2026-12-08 card audit: 26 cards) ----
+{
+  const loose: string[] = []
+  const walk = (arr: any[], no: string) => { for (let i = 0; i < arr.length; i++) { const st = arr[i]; if (!st || typeof st !== 'object') continue
+    let d: any = st; while (d && (d.k === 'if' || d.k === 'opt') && d.steps?.length && ['if', 'opt'].includes(d.steps[d.steps.length - 1].k)) d = d.steps[d.steps.length - 1]
+    if (st.k === 'if' && d.steps?.length && d.steps[d.steps.length - 1].k === 'select' && arr[i + 1] && JSON.stringify(arr[i + 1]).includes('"t":"that"')) loose.push(no)
+    for (const v of Object.values(st)) if (Array.isArray(v)) walk(v, no) } }
+  const visit = (o: any, no: string) => { if (Array.isArray(o)) { walk(o, no); o.forEach((x) => visit(x, no)) } else if (o && typeof o === 'object') Object.values(o).forEach((x) => visit(x, no)) }
+  for (const c of ALL_CARDS) if (!c.alt) visit(JSON.parse(JSON.stringify(compile(c.type, c.text || ''))), c.no)
+  check(loose.length === 0, `every card keeps "that Cookie" inside the If that chose it (${loose.length ? 'not: ' + [...new Set(loose)].join(', ') : 'all 1,689'})`)
 }
 
 done()
