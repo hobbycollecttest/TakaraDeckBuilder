@@ -687,3 +687,4 @@ What the scored games say (the winners and the losers):
 
 Checks: rules-test, cards-test (135), bot-test, `npm run bot:check`, tsc and the build pass. CookieRun lab Normal against the frozen copy, 100 games: 45 (margin 10).
 The daily scheduled task should now judge by this instead of the shadow score. Changing its instructions needs Jeff's approval; the new instructions are in the session report.
+Since #83 (FLIP heals for LV.2 or higher only), games 226, 229, 230 and 231 replay on main only part of the way (226 to answer 202, 229 to 148, 230 to 48, 231 to 121). Their scored plays above were made on the engine they were played on. For new rule tests, run swing-bot.ts for those four from a worktree of 1777186 with the current bot files copied in, as shadow-all.sh does.
