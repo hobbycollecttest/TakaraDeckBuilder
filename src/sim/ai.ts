@@ -27,9 +27,12 @@ export const WEIGHTS = {
   body: 2, power: 2, downed: 3.5, cover: 0.1, worthIt: 0.55, reserve: 2, reserveBodies: 4,
   // He passes on a tied line (18 of 22: both Horobeats are damaged and nobody takes damage), and takes a free Waza use an effect offers (9 of 10).
   tiePass: 1, freeUse: 1,
-  // Daily study 2026-12-08 (Jeff's 46 recorded wins): with four Horobeats out he ends the Summon Phase 14 times of 23 where the bot filled the fifth line.
-  // fullAt 4: a new Horobeat is not put on the last empty line; the Ena stays for Waza and Boosts in the battles. 0 switches it off.
-  fullAt: 4,
+  // fullAt (0: off). Tried in the morning of 2026-12-08 to copy Jeff (with four Horobeats out he often leaves the fifth line empty); by the win chance of every play
+  // in 125 recorded games it found fewer winning Summon Phase plays (710 of 1,131 against 720 without it), so it is off.
+  fullAt: 0,
+  // wonFx (0: off): the Normal habit using an effect Waza on every won line lost win chance (battles 550 to 521 of 686): when to spend it depends on the line.
+  // wonThink: Hard and Expert may think about such a Waza on a won line (more damage, back to hand, Ena readied) instead of the rule barring it.
+  wonFx: 0, wonThink: 1,
   // Hard and Expert keep the habits' choice unless their sample games show another clearly ahead.
   trustRules: 1,
   // Reading the other side of the board, and what the card itself does (see `read` below).
@@ -174,7 +177,8 @@ function needless(m: Match, x: Opt) {
   const top = m.top(p, line)
   if (x.t === 'boost') return !(top != null && m.sc(top).onBoostUsed)
   const sc = m.rawScript(x.uid)
-  return !sc.wazaOnUse && !sc.wazaOnWin && !(top != null && m.sc(top).onWazaUsed)
+  // A Waza that does something besides power is not needless on a won line: more damage to the player, back to hand or Ena readied when the battle ends (daily study 2026-12-08).
+  return !sc.wazaOnUse && !sc.wazaOnWin && !(WEIGHTS.wonThink && (sc.wazaExtraDamage || sc.wazaOnBattleEnd)) && !(top != null && m.sc(top).onWazaUsed)
 }
 
 /** Ending the Summon Phase with no Horobeat of its own on the board when one could have been played to a line. */
@@ -631,6 +635,13 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
     if (m.top(o, line) == null) return say(pass, 'Nobody across from my Horobeat: it wins without help.')
     const theirs = m.power(o, line)
     const mine = m.power(p, line)
+    // wonFx (daily study 2026-12-08, the win chance of every play in 125 recorded games): on a line already won, a Waza whose effect does something besides power
+    // is worth using: the opponent discards or I draw, it deals more damage to the player, it comes back to hand, or it readies Ena when the battle ends.
+    // Passing there was the bot's most common losing play (We're Going for the Win...!, Telepathy, The Going Loop, Three Years of Patience).
+    if (W.wonFx && mine >= theirs) {
+      const fx = opts.map((x, i) => ({ x, i })).filter(({ x }) => x.t === 'waza' && x.uid != null && m.def(x.uid).cost <= m.unused(p) - (W.wonFx >= 2 ? 0 : 1) + (W.wonFx >= 3 ? 1 : 0) && (() => { const sc = m.rawScript(x.uid!); return !!(sc.wazaOnUse || sc.wazaOnWin || sc.wazaExtraDamage || sc.wazaOnBattleEnd) })())
+      if (fx.length) return say(fx.sort((a, b) => m.def(a.x.uid!).cost - m.def(b.x.uid!).cost)[0].i, 'On a line already won, a Waza whose effect does something besides power is used: the opponent discards or I draw, more damage to the player, back to hand, or Ena readied.')
+    }
     if (mine > theirs) return say(pass, 'This line is already won: no card is spent on it.')
     if (W.tiePass && mine === theirs && m.top(p, line) != null) return say(pass, 'Shadowing Jeff: a tied line is left as it is (both Horobeats are damaged, nobody takes damage); a card is not spent to break it.')
     if (level === 'easy' && rnd() < 0.4) return say(pass, 'Easy sometimes lets a line go.')
