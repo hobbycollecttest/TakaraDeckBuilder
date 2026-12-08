@@ -95,7 +95,7 @@ export type Dur = 'turn' | 'battle' | 'oppTurn'
 export type Step =
   | { k: 'select'; sel: Sel }
   | { k: 'dmg'; t: Tgt; n: number; per?: Filt; /** As much damage as cards were rested by this effect. */ byCount?: boolean; notName?: string; minHp?: number; /** One lot of damage for every so many matching cards. */ every?: number; /** As much as your break area level is above the opponent's. */ byBrkDiff?: boolean }
-  | { k: 'heal'; t: Tgt; n: number; per?: Filt; maxHp?: number; every?: number }
+  | { k: 'heal'; t: Tgt; n: number; per?: Filt; maxHp?: number; every?: number; /** "the LV.2 or higher Cookie with this card attached": only a Cookie of at least this level gains HP. */ minLv?: number }
   | { k: 'atk'; t: Tgt; n: number; dur: Dur; /** Once for every so many break area levels. */ perBrk?: number; per?: Filt; every?: number }
   | { k: 'def'; t: Tgt; n: number; dur: Dur }
   | { k: 'draw'; n: number; upto: boolean; per?: Filt; perFaint?: boolean; perCookies?: Filt; byCount?: boolean }
@@ -593,7 +593,7 @@ function act(src: string, attack: boolean): Step {
   if ((m = /^Deals (\d+) damage to all Cookies other than this Cookie\.$/i.exec(s))) return { k: 'dmg', t: 'allOther', n: N(m[1]) }
   if ((m = /^All other Cookies receive (\d+) damage\.$/i.exec(s))) return { k: 'dmg', t: 'allOther', n: N(m[1]) }
   if (attack && (m = /^Deals (\d+) damage\.$/i.exec(s))) return { k: 'dmg', t: 'battle', n: N(m[1]) }
-  if ((m = /^(.*?) gains? \+(\d+) HP\.$/i.exec(s)) && (t = who(m[1]))) return { k: 'heal', t, n: N(m[2]) }
+  if ((m = /^(.*?) gains? \+(\d+) HP\.$/i.exec(s)) && (t = who(m[1]))) { const lv = /^the LV\.(\d+) or higher Cookie/i.exec(m[1]); return lv ? { k: 'heal', t, n: N(m[2]), minLv: N(lv[1]) } : { k: 'heal', t, n: N(m[2]) } }
   if ((m = /^For each (\d+) levels your break area has reached, during this turn, this Cookie gains \+(\d+) attack damage\.$/i.exec(s))) return { k: 'atk', t: 'this', n: N(m[2]), dur: 'turn', perBrk: N(m[1]) }
   if ((m = /^That Cookie receives damage equal to the number of cards rested by this (?:card|effect)\.$/i.exec(s))) return { k: 'dmg', t: 'that', n: 0, byCount: true }
   if ((m = /^Set up to (\d+) (.*?) in your support area as rested\.$/i.exec(s))) return { k: 'restSupport', n: N(m[1]), f: cardFilter(m[2]) }

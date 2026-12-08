@@ -641,3 +641,9 @@ Looked at and left open:
 - HORO-BEAT: which Horobeat is summoned and on which line (161 differences), and which card is charged (33%), are still card by card.
 
 `ai-2026-12-06c.ts` (`@pub` in lab.ts) refreshed after the publish (#81): Normal against it, 400 games: 46.8% (margin 4.9; the two are now the same bot).
+
+### 2026-12-08: FLIP heals for LV.2 or higher only; "choose how to pay" wording
+
+Jeff:
+- The FLIP "If there is a [color] [Arena] Cookie in your battle area, the LV.2 or higher Cookie with this card attached for HP gains +1 HP" also healed a LV.1 Cookie. The text reader dropped "LV.2 or higher". Heal steps now carry `minLv` and the engine skips a Cookie below it. Cards: BS7-002 Red Osmanthus, BS7-025 Golden Osmanthus, BS7-056 Sting Durian, BS7-078 Frostrock, BS7-096 Espresso. Card test: Sting Durian under a LV.1 Cookie does not heal, under a LV.2 it does (the LV.1 test fails without the fix).
+- Arena Yellow: Madeleine Cookie (BS12-034) asked "Pay with support cards / Pay the other cost" for a cost paid from the hand or the battle area. Every "choose how to pay" question used those two fixed labels. `payWords()` now names each way. The four cards with such a choice: BS12-034 Madeleine (hand / battle area), BS10-068 A Single Lily (hand / trash), P-082 Sugar Gnome Cake Shop (rest support cards / trash), ST11-013 Corrupted Seal Tree (rest a support card / discard).
