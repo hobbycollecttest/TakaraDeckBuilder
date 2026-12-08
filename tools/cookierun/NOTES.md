@@ -604,7 +604,7 @@ Shadow score, same choice as Jeff in his recorded wins, before (main at #80) and
 | | Normal | Hard | Expert |
 |---|---|---|---|
 | CookieRun, 21 games, 1,741 choices | 1,267 to 1,287 (72.8% to 73.9%) | 1,271 to 1,287 (73.0% to 73.9%) | 1,267 to 1,287 (72.8% to 73.9%) |
-| Haikyu, 63 games, 3,420 choices | 2,397 (70.1%), no change made | HQHARD | HQEXPERT |
+| Haikyu, 63 games, 3,420 choices | 2,397 (70.1%), no change made | 2,365 (69.2%), no change made | 2,365 (69.2%), no change made |
 | HORO-BEAT, 46 games, 1,426 choices | 783 to 793 (54.9% to 55.6%) | 801 to 821 (56.2% to 57.6%) | 818 to 814 (57.4% to 57.1%) |
 
 By kind. CookieRun Normal: start 17 to 20 of 21, replace 108 to 118 of 138, take 52 to 56 of 77, main 363 to 366 of 517, the rest the same. Hard: start 17 to 20, replace 110 to 117, take 54 to 56, main 363 to 367. Expert: start 17 to 20, replace 109 to 118, take 52 to 56, main 362 to 366. The 11 older games alone: 765 to 768 of 979. The 10 new wins alone: 502 to 519 of 762 (65.9% to 68.1%); the new decks are where the bot is furthest from him: game 229 (Arena Yellow) 39 to 40 of 76, 236 (Arena Blue) 48 of 82, 288 (decks outside the test set) 28 of 70; Red Arena 101 to 116 of 157.
