@@ -577,4 +577,25 @@ const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) =
   check(t.uid('BS7-059', 0) >= 0 && !forced, 'P-115 Truffle Cookie: alone in the battle area, its skill plays Choco Drizzle Cookie from the support area without first asking for a Cookie from hand')
 }
 
+// ---- FLIP "the LV.2 or higher Cookie with this card attached gains +1 HP" heals only a LV.2 or higher Cookie (Jeff 2026-12-08) ----
+for (const [no, lv] of [['BS7-051', 1], ['BS7-049', 2]] as const) {
+  const t = new T({ a: [no], b: [Y1], handA: ['BS7-056'], supB: 'YYY', turn: 1 })
+  const c = t.ck(no)!, P0 = t.m.P(0)
+  const durian = P0.hand.splice(P0.hand.findIndex((x) => t.m.def(x).no === 'BS7-056'), 1)[0]
+  t.m.P(0).deck.push(c.hp.pop()!.uid)
+  c.hp.push({ uid: durian, up: false })
+  let offered = false
+  const healed = () => t.m.log.some((l) => l.text === `${t.m.def(c.uid).name} gains +1 HP.`)
+  t.attack(Y1, no).till('main', (r) => { if (r.kind !== 'flip') return undefined; offered = true; return r.opts.findIndex((o) => o.t === 'yes') })
+  check(offered && healed() === (lv >= 2), `BS7-056 Sting Durian Cookie: as HP of a LV.${lv} Cookie it ${lv >= 2 ? 'adds' : 'does not add'} 1 HP`)
+}
+
+// ---- "choose how to pay" names each way of paying (Jeff 2026-12-08: Madeleine Cookie said "support cards" for a cost from the hand) ----
+{
+  const t = new T({ a: ['BS12-034', 'P-110'], b: [PEP], handA: ['P-110'], supA: 'YYYY' })
+  let words = ''
+  t.attack('BS12-034', PEP).till('main', (r) => { if (r.kind === 'payway') words = r.opts.map((o) => o.label).join(' / '); return r.kind === 'optional' || r.kind === 'payway' ? 0 : undefined })
+  check(words === 'Place 1 Cookie from your hand in the break area / Place 1 Cookie from your battle area in the break area', `BS12-034 Madeleine Cookie: the two ways to pay say hand and battle area (got "${words}")`)
+}
+
 done()
