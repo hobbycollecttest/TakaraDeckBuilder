@@ -114,3 +114,12 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - Black Arena: get the Extra Deck out and attack several times with the Special Play Cookies.
 - Black DEC: get Dark Enchantress Cookie out.
 - Purple: plays much like Choco Drizzle in Arena Green.
+
+## Arena Yellow and Red Arena, from Jeff's games and reviews of 2026-12-07
+(daily study 2026-12-08; his words are in quotes, the rest is what he did in his recorded wins)
+- Arena Yellow, opening hand (review of game 226): "Arena Yellow wants to play effective level 1s early." A hand with fewer than three LV.1 Cookies (FLIP cards not counted) is redrawn. In game 229 he redrew his own hand with two.
+- Arena Yellow, first Cookie (review of game 226): "Level 1 is better in Arena Yellow." He starts Clotted Cream Cookie (games 226 and 229): its attack places a Cookie in the break area and takes a LV.1 back.
+- Red Arena, first Cookie: Rye Cookie, a LV.1, 3 times of 3, over Choco Drizzle Cookie and Parfait Cookie.
+- Red Arena and Arena Yellow: with a Cookie still out, the place of a fainted Cookie stays empty in the opponent's turn (Red 9 of 9, Yellow 2 of 3). The second Cookie comes down on his own turn, right before it attacks. In Yellow he does replace at once when the Cookie's On Play works (Sugarfly Cookie with 4 [Arena] Cookies in the break area). This narrows the older line above ("Exceptions: Yellow decks").
+- Red Arena: Rye Cookie and Parfait Cookie deal 1 more with another [Arena] Cookie next to them, so the second Cookie is played BEFORE they attack.
+- Arena Green: Choco Drizzle Cookie "as the end board" means the end. Late in the game but with the opponent's break area still under LV.8 he keeps bringing Green Tea Mousse Cookie out of the support area.

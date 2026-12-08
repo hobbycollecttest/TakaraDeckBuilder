@@ -27,6 +27,9 @@ export const WEIGHTS = {
   body: 2, power: 2, downed: 3.5, cover: 0.1, worthIt: 0.55, reserve: 2, reserveBodies: 4,
   // He passes on a tied line (18 of 22: both Horobeats are damaged and nobody takes damage), and takes a free Waza use an effect offers (9 of 10).
   tiePass: 1, freeUse: 1,
+  // Daily study 2026-12-08 (Jeff's 46 recorded wins): with four Horobeats out he ends the Summon Phase 14 times of 23 where the bot filled the fifth line.
+  // fullAt 4: a new Horobeat is not put on the last empty line; the Ena stays for Waza and Boosts in the battles. 0 switches it off.
+  fullAt: 4,
   // Hard and Expert keep the habits' choice unless their sample games show another clearly ahead.
   trustRules: 1,
   // Reading the other side of the board, and what the card itself does (see `read` below).
@@ -570,12 +573,15 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
     }
     let pick = find('end')
     let top = W.worthIt
+    let held = false
     opts.forEach((x, i) => {
       if (x.t !== 'play') return
       const d = m.def(x.uid!)
       let value: number
       let paid: number
       if (x.via === 'new') {
+        // Shadowing Jeff: with four Horobeats out the fifth line stays empty; the Ena is kept for Waza and Boosts in the battles.
+        if (careful && W.fullAt && m.countH(p) >= W.fullAt) { held = true; return }
         paid = d.cost
         value = W.body + (d.power / 1500) * W.power
         if (careful) value += matchup(x, d.power, null)
@@ -616,7 +622,7 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
         if (bigger) pick = opts.indexOf(bigger)
       }
     }
-    return say(pick, opts[pick]?.t === 'end' ? 'No Horobeat left is worth its Ena now: end the Summon Phase (Ena kept for Waza and Boosts in the battles).' : 'The Horobeat that gives the most power and board for the Ena it costs (a bigger one alone beats a small one covered the same turn).')
+    return say(pick, opts[pick]?.t === 'end' ? held ? 'Shadowing Jeff: with four Horobeats out the fifth line stays empty; the Ena is kept for Waza and Boosts in the battles.' : 'No Horobeat left is worth its Ena now: end the Summon Phase (Ena kept for Waza and Boosts in the battles).' : 'The Horobeat that gives the most power and board for the Ena it costs (a bigger one alone beats a small one covered the same turn).')
   }
 
   if (req.kind === 'battle') {
