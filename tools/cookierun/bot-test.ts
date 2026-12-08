@@ -88,5 +88,24 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
     check(o.label === label, `game 178, choice ${n}: Normal ${what} (it chose: ${o.label})`)
   }
 }
+{
+  // 2026-12-08: Jeff's review answers on game 226 (the CPU's Arena Yellow hand) and his own Red Arena and Arena Yellow wins (games 229, 231, 232).
+  const all = JSON.parse(readFileSync(new URL('./records/2026-12-08.json', import.meta.url), 'utf8')) as typeof rows
+  const want: [number, number, string, string][] = [
+    [226, 1, 'Redraw', 'redraws an Arena Yellow hand with fewer than three LV.1 Cookies (review 227)'],
+    [226, 3, 'Clotted Cream Cookie', 'starts Arena Yellow with a LV.1 (review 228)'],
+    [231, 3, 'Rye Cookie', 'starts Red Arena with a LV.1'],
+    [231, 34, 'Do not play a Cookie', 'leaves the place empty in the opponent\'s turn in Red Arena'],
+    [231, 37, 'Play Parfait Cookie', 'plays a second Cookie before Rye Cookie attacks, so its attack deals 1 more'],
+    [229, 29, 'Do not play a Cookie', 'leaves the place empty in the opponent\'s turn in Arena Yellow'],
+  ]
+  for (const [g, n, label, what] of want) {
+    const r = all.find((x) => x.id === g)!
+    const m = new Match(r.match.setup)
+    for (const a of r.match.answers.slice(0, n)) m.answer(a)
+    const o = m.req!.opts[habit(m, 'normal', rng(1))]
+    check((o.label ?? '').startsWith(label), `game ${g}, choice ${n}: Normal ${what} (it chose: ${o.label})`)
+  }
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)

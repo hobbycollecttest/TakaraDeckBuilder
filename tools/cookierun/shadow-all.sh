@@ -7,8 +7,8 @@
 # Add an entry to MAP for new records: <engine commit>:<records file>:<ids>. Always pin the commit the game was played on (card data and rules change), never "main".
 set -e
 R=$(pwd); T=${TMPDIR:-/tmp}/tcgsimu-shadow; mkdir -p $T
-MAP="c88b382:tools/cookierun/records/2026-12-06.json:3,5,6,7 a588349:tools/cookierun/records/2026-12-06b.json:13 9e83a24:tools/cookierun/records/2026-12-06b.json:14,15 f5e6b39:tools/cookierun/records/2026-12-06b.json:30 6ce4576:tools/cookierun/records/2026-12-07.json:44 4a09102:tools/cookierun/records/2026-12-07b.json:171 146d52d:tools/cookierun/records/2026-12-07b.json:176 146d62b:tools/cookierun/records/2026-12-07b.json:178"
-LOST=" 178 "
+MAP="c88b382:tools/cookierun/records/2026-12-06.json:3,5,6,7 a588349:tools/cookierun/records/2026-12-06b.json:13 9e83a24:tools/cookierun/records/2026-12-06b.json:14,15 f5e6b39:tools/cookierun/records/2026-12-06b.json:30 6ce4576:tools/cookierun/records/2026-12-07.json:44 4a09102:tools/cookierun/records/2026-12-07b.json:171 146d52d:tools/cookierun/records/2026-12-07b.json:176 146d62b:tools/cookierun/records/2026-12-07b.json:178 1777186:tools/cookierun/records/2026-12-08.json:224,225,226,229 1777186:tools/cookierun/records/2026-12-08.json:230 1777186:tools/cookierun/records/2026-12-08.json:231,232,234 1777186:tools/cookierun/records/2026-12-08.json:235 1777186:tools/cookierun/records/2026-12-08.json:236,241,288"
+LOST=" 178 230 235 "
 W=""; L=""; FULL=""; NC=""; TOOL=shadow; for a in "$@"; do case $a in --w=*) W=$a;; --level=*) L=$a;; --noclock) NC=$a;; full) FULL=1;; idle) TOOL=idle;; esac; done
 O=$T/out$TOOL${L#--level=}; mkdir -p $O; rm -f $O/shadow_*.jsonl
 for e in $MAP; do

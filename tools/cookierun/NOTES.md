@@ -587,3 +587,55 @@ Black DEC now reads as its own plan, "Special Play boss" (a LV.3 paid for with i
 - Black Arena: `kStage` (Stage early) 53, `kMush` (Poison Mushroom at once) 52, `kSpecial` 54; together 55; second set 49 against 52. Left out.
 - Black DEC: `kDEC` 49, `kAwaken` 47, `kStage` 46; together 48; second set 46 against 45. Left out.
 None of these clearly beats the bot as it is: they mostly write down what it already does. The big gains came where Jeff's own stage guidance changed a habit (Arena Blue: tuck the hurt Cookie early, 63 of 100). These four decks wait for the same kind of guidance.
+
+### Daily study, 2026-12-08: games 220 to 298, and Jeff's two review answers on game 226
+
+New records above the last ones studied (CookieRun 178, Haikyu and HORO-BEAT 177, reviews 219), saved in `tools/cookierun/records/2026-12-08.json`, `tools/bot-lab/records/haikyu-2026-12-08.json`, `tools/bot-lab/records/horobeat-2026-12-08.json` and `tools/bot-lab/records/reviews-2026-12-08.json`:
+- CookieRun, 12 games, all against Expert: 224 and 241 (Arena Green mirrors), 225 and 226 (his Arena Green against the CPU's Arena Yellow), 229 (Arena Yellow mirror), 230, 231, 232, 234, 235 (Red Arena mirrors), 236 (Arena Blue mirror), 288 (two decks that are not test decks). Jeff won 10; Expert won 230 and 235, both Red Arena. All 12 replay to the end with the right winner on the engine of #80 (1777186), so they are pinned to that commit in shadow-all.sh (224 to 229 were played a few publishes earlier, the same day).
+- Haikyu, 4 games against Expert: 233, 238, 263 (Jeff won) and 297 (Expert won). 282 is an online game against another player, left out. They replay on main.
+- HORO-BEAT, 60 games: 220 to 223, 237, 239, 240, 242 to 262, 264 to 281, 283 to 296, 298. 48 against Expert (Expert won 33) and 12 against Normal (Normal won 5). They replay on main.
+- Reviews 227 and 228, both on the CPU's Arena Yellow hand in game 226 (below).
+- Records studied so far: CookieRun 3, 5, 6, 7, 13, 14, 15, 30, 44, 171, 176, 178, 224, 225, 226, 229, 230, 231, 232, 234, 235, 236, 241, 288. Haikyu and HORO-BEAT: ids 4 to 298. Reviews: 179 to 219, 227, 228.
+
+New tool: `tools/cookierun/differ.ts` (one recorded game next to the bot: at every choice where the rules pick differently, the board with every card open, each option's score and rule, Jeff's move and the bot's).
+
+Shadow score, same choice as Jeff in his recorded wins, before (main at #80) and after. Hard and Expert with `--noclock`.
+
+| | Normal | Hard | Expert |
+|---|---|---|---|
+| CookieRun, 21 games, 1,741 choices | 1,267 to 1,287 (72.8% to 73.9%) | 1,271 to 1,287 (73.0% to 73.9%) | 1,267 to 1,287 (72.8% to 73.9%) |
+| Haikyu, 63 games, 3,420 choices | 2,397 (70.1%), no change made | HQHARD | HQEXPERT |
+| HORO-BEAT, 46 games, 1,426 choices | 783 to 793 (54.9% to 55.6%) | 801 to 821 (56.2% to 57.6%) | 818 to 814 (57.4% to 57.1%) |
+
+By kind. CookieRun Normal: start 17 to 20 of 21, replace 108 to 118 of 138, take 52 to 56 of 77, main 363 to 366 of 517, the rest the same. Hard: start 17 to 20, replace 110 to 117, take 54 to 56, main 363 to 367. Expert: start 17 to 20, replace 109 to 118, take 52 to 56, main 362 to 366. The 11 older games alone: 765 to 768 of 979. The 10 new wins alone: 502 to 519 of 762 (65.9% to 68.1%); the new decks are where the bot is furthest from him: game 229 (Arena Yellow) 39 to 40 of 76, 236 (Arena Blue) 48 of 82, 288 (decks outside the test set) 28 of 70; Red Arena 101 to 116 of 157.
+HORO-BEAT Normal: main 186 to 196 of 444. Hard: main 193 to 205, charge 82 to 90, battle 327 to 329, check 133 to 131. Expert: main 203 to 204, charge 83 to 86, battle 332 to 328, check 133 to 129. Expert's own Summon Phase choices did not get worse; the 4 it lost in battles and 4 in checks come from its sample games now being played with the new habit. It is 0.3 of a point, kept because Normal and Hard gain 10 and 20, and written here so the next run watches it.
+
+How the CPU itself played (every move matters):
+- CookieRun, the 12 new games: Expert put a Cookie next to another one 53 times and 29 of those did nothing that turn. 23 of the 29 were a fainted Cookie replaced at once in Jeff's turn, almost all with Arena Yellow and Red Arena (game 229: 6 of 7 idle). The older rule let Red and Yellow decks replace at once; Jeff's own Red and Yellow games say otherwise (below). With the new rules the Normal habits make none of those 29 moves.
+- Expert against Jeff so far: CookieRun 3 of 24 (12%; 2 of the 3 with Red Arena), Haikyu 25 of 68 (37%), HORO-BEAT 73 of 108 (68%). HORO-BEAT Normal has beaten him 10 times of 21. Jeff's goal for Expert is 50% or more: CookieRun and Haikyu are below it, HORO-BEAT is above.
+- HORO-BEAT Expert's taught mistakes in 108 games: at most 1 per kind. Haikyu Expert: received 3 of 28 times when one blocker was enough.
+
+Jeff's reviews, read first:
+- 227 (game 226, the CPU's Arena Yellow opening hand: three Traps, Clotted Cream Cookie, Golden Osmanthus Cookie, Sugarfly Cookie; the bot kept it): No, redraw. "Arena Yellow wants to play effective level 1s early." In game 229 he redrew his own Arena Yellow hand that had two LV.1 Cookies. New rule `yMull` 3: a break-area engine redraws a hand with fewer than three LV.1 Cookies that are not FLIP cards.
+- 228 (same game, first Cookie; the bot chose Sugarfly Cookie, a LV.2): No, Clotted Cream Cookie. "Level 1 is better in Arena Yellow." He started Clotted Cream Cookie in game 229 too. New rule `yStart`: in a break-area engine a LV.1 that is not a FLIP card starts, first one whose attack places a Cookie in the break area.
+Review answers matched: 26 of 35 before, 28 of 37 now (Hard the same).
+
+Learned from the records and switched on (CookieRun `W`):
+- `rStart`: in an all-out damage deck (Red Arena) a LV.1 starts too. Rye Cookie 3 times of 3, over Choco Drizzle Cookie and Parfait Cookie.
+- `redSolo` and `ySolo`: with a Cookie still out, Red Arena and Arena Yellow leave a fainted Cookie's place empty in the opponent's turn (Jeff: Red 9 of 9, Yellow 2 of 3) and bring the second Cookie down on their own turn, right before it attacks. Yellow still replaces at once when a Cookie in hand has an On Play whose condition holds (Sugarfly Cookie with 4 [Arena] Cookies in the break area: his one replacement).
+- `pairFirst`: with one Cookie out whose attack does more "if there is another [Arena] Cookie in your battle area" (Rye Cookie, Parfait Cookie), a Cookie from hand comes down BEFORE that attack, the one that adds the most damage this turn. Read from the card text, so it works for any such card.
+- `gEndLv` 8: Arena Green's Choco Drizzle Cookie comes out of the support area "as the end board" only once the opponent's break area is LV.8 or more. Late but before that Jeff keeps bringing Green Tea Mousse Cookie out (15 choices the bot got wrong, now 9).
+HORO-BEAT (`WEIGHTS`): `fullAt` 4: with four Horobeats out a new one is not put on the last empty line; the Ena stays for Waza and Boosts. Jeff ended the Summon Phase 14 times of 23 where the bot filled the fifth line. With three out he still plays the fourth more often than not (29 of 47), so the rule starts at four.
+Haikyu: nothing changed. Only 3 new wins, and the open questions are the same as yesterday (block or receive with one blocker enough; the Miya skills that cost 3 Guts, which he now skips 11 times of 23).
+
+Tried and left out: `playFirst` (in Yellow and Red a Cookie that can attack comes down before any attack: 1 choice won, 1 lost in game 229: he plays GingerBrave first on turn 4 but attacks first on turn 8). HORO-BEAT: `fullAt` 3 (shadow 798 instead of 793, but against what he does more often than not), `reserve` 3 (+4), `reserveBodies` 3 (+3), and keepWaza, worthIt, chargeHand, wazaGlut, soonNow, body, power, cover, downed moved one step each way: nothing gained. We're Going for the Win...! on a line already won with a Suzaku Horobeat (opponent discards, a card drawn): Jeff uses it 9 times of 18, no clean rule yet.
+
+Mirror checks, Jeff's measuring stick (new rules on against off, same deck both sides): Arena Green `gEndLv` 56 of 100, 48.5% of 400. Arena Yellow, the three rules together 54 of 100, 50.5% of 400 (`yStart` alone 54.5%, `ySolo` 52.5%, `yMull` 51.2% of 400). Red Arena, the three together 45 of 100, 46.5% of 400: `pairFirst` alone 56.0%, `rStart` 51.2%, `redSolo` 45.8% of 400. `redSolo` is kept because it is what Jeff does 9 times of 9 and bot against bot is only a safety check; the likely reason it costs the bot a little is that the bot does not yet refill the table on its own turn the way he does (he plays the second Cookie and attacks with both every turn). That is the next thing to teach Red Arena.
+
+Safety checks: rules-test, cards-test (135), bot-test (with six new positions from games 226, 229 and 231), `npm run bot:check`, tsc and the build pass. CookieRun lab, Normal new against the frozen copy of main, 8,000 games: 49.2% (margin 1.1); Arena Blue 55, Arena Green 41, Arena Yellow 46, Black Arena 23, Black DEC 54, Purple Arena 52, Purple 51, Red Arena 71. HORO-BEAT ladder, Normal new against the old numbers, 4,000 games: 51.4%. Haikyu: no change, no ladder.
+
+Looked at and left open:
+- Arena Yellow, game 229 (his first recorded game with the deck, 40 of 76): he attacks with the fresh Cookie instead of the one already there (GingerBrave for its draw, Madeleine Cookie to grow itself to 5 and 6 HP), attacks with Sugarfly Cookie before Madeleine Cookie, and often skips Madeleine Cookie's extra cost. One game is not enough for rules; the plan still waits for his guidance.
+- Red Arena: which Cookie comes down second (he picks the one that makes two faints, like Choco Drizzle Cookie's On Play and cheaper Rye attack), and ending the turn with 1 energy for Overhydrated Dough Swamp instead of a 1-damage Rye attack.
+- Game 288 was played with two decks outside the test set (28 of 70): the bot's general rules fit them poorly. Worth asking Jeff which decks they were.
+- HORO-BEAT: which Horobeat is summoned and on which line (161 differences), and which card is charged (33%), are still card by card.
