@@ -89,6 +89,7 @@ When someone reports "the bot does X and it is a waste":
 | 2026-12-08 | HORO-BEAT | Daily study: with four Horobeats out the fifth line stays empty and the Ena is kept for Waza and Boosts (`fullAt` 4; Jeff ends the Summon Phase 14 times of 23 there) | Normal 783 to 793 of 1,426 (54.9% to 55.6%), Hard 801 to 821, Expert 818 to 814; new wins 51.4% of 4,000 Normal games against old |
 | 2026-12-08 | HORO-BEAT | Judged by the win chance of every play: `fullAt` back off (fewer winning Summon Phase plays), Hard and Expert may think about an effect Waza on a won line (`wonThink`) | Normal 2,506 to 2,516 of 3,783 winning plays; 100 games new against old 49 |
 | 2026-12-08 | Haikyu | Judged by the win chance of every play: `shortRecv` and `manyRecv` off (receiving where blocking wins was the biggest loss) | block or receive 262 to 278 of 317 winning plays; 100 games new against old 54 |
+| 2026-12-08 | HORO-BEAT, Haikyu | Expert reads the board (`xRead` 1): its sample games decide, the rules' move is not favoured, on the choices where that finds more winning plays (HORO-BEAT charges and picks, Haikyu block or receive) | Expert 2,843 to 2,866 of 3,783 (HORO-BEAT), 3,571 to 3,587 of 4,346 (Haikyu); 100 games new against old 50 and 50 |
 | 2026-11-22 | Haikyu | Block when the block is certain and the hand cannot finish a rally | +3.4 points |
 | 2026-11-22 | Haikyu | Block when one blocker is enough | +3.4 points; new beats old 58% over 1,600 Normal games |
 

@@ -688,3 +688,18 @@ What the scored games say (the winners and the losers):
 Checks: rules-test, cards-test (135), bot-test, `npm run bot:check`, tsc and the build pass. CookieRun lab Normal against the frozen copy, 100 games: 45 (margin 10).
 The daily scheduled task should now judge by this instead of the shadow score. Changing its instructions needs Jeff's approval; the new instructions are in the session report.
 Since #83 (FLIP heals for LV.2 or higher only), games 226, 229, 230 and 231 replay on main only part of the way (226 to answer 202, 229 to 148, 230 to 48, 231 to 121). Their scored plays above were made on the engine they were played on. For new rule tests, run swing-bot.ts for those four from a worktree of 1777186 with the current bot files copied in, as shadow-all.sh does.
+
+### HORO-BEAT and Haikyu Expert read the board (2026-12-08, evening, Jeff: "bring board reading to HORO-BEAT and Haikyu Expert, then test it in 100-game matches")
+
+Before, Expert in both games was Hard with more sample games: the rules' move stood unless another was clearly ahead (`trustRules`), and Haikyu block or receive was settled by the rules alone (`ruleStart`). Now Expert lets its sample games decide (`xRead` in WEIGHTS of src/sim/ai.ts and src/sim/hq/ai.ts), but only on the choices where that found more winning plays. Hard keeps "thinks plus the rules". Moves the bot was taught are never right stay barred.
+
+Measured on the scored plays (tools/bot-lab/swing), Expert at 60 sample games a move for both versions:
+| | Expert before | reads every choice (xRead 2) | reads where it helps (xRead 1, published) |
+|---|---|---|---|
+| HORO-BEAT, 3,783 positions | 2,843 (75.2%), 3.5 given away | 2,832 (74.9%), 3.7 | 2,866 (75.8%), 3.5 |
+| Haikyu, 4,346 positions | 3,571 (82.2%), 2.5 | 3,460 (79.6%), 3.0 | 3,587 (82.5%), 2.3 |
+Where reading helps: HORO-BEAT Ena charges (700 to 717 of 1,113) and card picks (147 to 153 of 189); Haikyu block or receive (278 to 294 of 317, given away 3.5 to 1.3). Where it hurt with every choice read: HORO-BEAT battles (732 to 720), summons (965 to 951) and checks; Haikyu which player enters (1,974 to 1,911), picks (284 to 250), serve and the Synchro attack number. The rules there are already strong, and at 60 sample games dropping them lets luck decide close calls.
+
+100-game matches, new Expert against the current Expert, both at 120 sample games a move: HORO-BEAT 50 of 100; Haikyu 50 of 100 (two batches of 50, 25 each). No harm and no clear gain at 100 games; kept because it finds more winning plays.
+Checks: `npm run bot:check`, rules-test, bot-test, tsc and the build pass.
+Next for these two: read more kinds of choice once Normal (the playouts) is stronger, and test with Expert's full 600 sample games a move.

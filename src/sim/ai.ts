@@ -33,6 +33,8 @@ export const WEIGHTS = {
   // wonFx (0: off): the Normal habit using an effect Waza on every won line lost win chance (battles 550 to 521 of 686): when to spend it depends on the line.
   // wonThink: Hard and Expert may think about such a Waza on a won line (more damage, back to hand, Ena readied) instead of the rule barring it.
   wonFx: 0, wonThink: 1,
+  // xRead: Expert reads the board in sample games instead of favouring the rules' move (see cpuChoice). 1: charges and picks only; 2: every choice.
+  xRead: 1,
   // Hard and Expert keep the habits' choice unless their sample games show another clearly ahead.
   trustRules: 1,
   // Reading the other side of the board, and what the card itself does (see `read` below).
@@ -447,7 +449,12 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   const fav = habit(m, 'normal', rnd)
   const sg = searchGame(m, !e.lean)
   // Jeff (2026-12-07): "Hard thinks plus the rules." The rules' own choice stands unless the sample games show another one clearly ahead of it.
-  if (WEIGHTS.trustRules) { const was = sg.doubt; sg.doubt = (c) => c !== fav || !!was?.(c) }
+  // Expert reads the board (xRead, Jeff 2026-12-08: "always read the cards and situation"): the sample games decide, the rules' move is not favoured.
+  // xRead 1: only on the choices where that found more winning plays in the 125 scored games (which card to charge as Ena: 700 to 717 of 1,113; which card to pick: 147 to 153 of 189).
+  // On every choice (xRead 2) it found fewer in battles, summons and checks, where the rules are already strong. Hard keeps "thinks plus the rules".
+  // Moves the bot was taught are never right stay barred for both.
+  const reads = level === 'expert' && WEIGHTS.xRead > 0 && (WEIGHTS.xRead >= 2 || m.req!.kind === 'charge' || m.req!.kind === 'pick')
+  if (WEIGHTS.trustRules && !reads) { const was = sg.doubt; sg.doubt = (c) => c !== fav || !!was?.(c) }
   return searchChoice(sg, count, fav, e, rnd)
 }
 
