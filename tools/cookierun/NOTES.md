@@ -639,3 +639,5 @@ Looked at and left open:
 - Red Arena: which Cookie comes down second (he picks the one that makes two faints, like Choco Drizzle Cookie's On Play and cheaper Rye attack), and ending the turn with 1 energy for Overhydrated Dough Swamp instead of a 1-damage Rye attack.
 - Game 288 was played with two decks outside the test set (28 of 70): the bot's general rules fit them poorly. Worth asking Jeff which decks they were.
 - HORO-BEAT: which Horobeat is summoned and on which line (161 differences), and which card is charged (33%), are still card by card.
+
+`ai-2026-12-06c.ts` (`@pub` in lab.ts) refreshed after the publish (#81): Normal against it, 400 games: 46.8% (margin 4.9; the two are now the same bot).
