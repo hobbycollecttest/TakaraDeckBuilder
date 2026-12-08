@@ -188,10 +188,15 @@ export function cpuChoice(g: HQ, level: Level, rnd: () => number = Math.random, 
   const fav = habit(g, 'normal', rnd)
   // Block or receive is settled by the rules for Hard and Expert too: even when only a clearly better choice was allowed, their sample games had Hard blocking 47 times where Jeff receives.
   // (A choice the bot was taught is never right stays barred: then the thinking decides among the others.)
-  if (g.req!.kind === 'start' && WEIGHTS.ruleStart > 0 && !MISTAKES.some((k) => k.forbid && k.is(g, g.req!.opts[fav]))) return fav
+  // Expert reads the board (xRead, Jeff 2026-12-08: "always read the cards and situation"): its sample games decide and the rules' move is not favoured.
+  // xRead 1: only block or receive, where that found more winning plays in the 91 scored games (278 to 294 of 317; win chance given away 3.5 to 1.3 a position).
+  // On every choice (xRead 2) it found fewer (3,571 to 3,460 of 4,346): the other Haikyu rules are already strong. Hard keeps "thinks plus the rules".
+  // Moves the bot was taught are never right stay barred for both.
+  const reads = level === 'expert' && WEIGHTS.xRead > 0 && (WEIGHTS.xRead >= 2 || g.req!.kind === 'start')
+  if (!reads && g.req!.kind === 'start' && WEIGHTS.ruleStart > 0 && !MISTAKES.some((k) => k.forbid && k.is(g, g.req!.opts[fav]))) return fav
   const sg = searchGame(g, !e.lean)
   // Jeff (2026-12-07): "Hard thinks plus the rules." The rules' own choice stands unless the sample games show another one clearly ahead of it.
-  if (WEIGHTS.trustRules) { const was = sg.doubt; sg.doubt = (c) => c !== fav || !!was?.(c) }
+  if (WEIGHTS.trustRules && !reads) { const was = sg.doubt; sg.doubt = (c) => c !== fav || !!was?.(c) }
   return searchChoice(sg, count, fav, e, rnd)
 }
 
@@ -265,10 +270,12 @@ export const WEIGHTS = {
   shortRecv: 0, handAtk: 1, ruleStart: 1,
   // Hard and Expert keep the habits' choice unless their sample games show another clearly ahead.
   trustRules: 1,
+  // xRead: Expert reads the board in sample games instead of favouring the rules' move (see cpuChoice). 1: block or receive only; 2: every choice.
+  xRead: 1,
 }
 export type Weights = typeof WEIGHTS
 /** The first values, kept for the tutorials' suggested moves so the lessons never change. */
-const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3, manyRecv: 0, dearUse: 0, recvEvent: 0, trustRules: 0, shortRecv: 0, handAtk: 0, ruleStart: 0 }
+const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3, manyRecv: 0, dearUse: 0, recvEvent: 0, trustRules: 0, shortRecv: 0, handAtk: 0, ruleStart: 0, xRead: 0 }
 /** Lets the bot lab give each seat its own numbers when it tests one set against another. */
 export const seatWeights: [Weights | null, Weights | null] = [null, null]
 
