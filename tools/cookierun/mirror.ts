@@ -3,7 +3,10 @@
 // Run: npx tsx tools/cookierun/mirror.ts <deck name part> <games> [--a=k:v,...] [--b=k:v,...] [--level=normal]
 import { Match } from '../../src/sim/cr/engine.js'
 import { cpuChoice, W } from '../../src/sim/cr/ai.js'
-import { DECKS } from './lab.js'
+import { DECKS as TEST } from './lab.js'
+import { STARTERS } from '../../src/sim/cr/decks.js'
+// The eight test decks, then the official starter decks (2026-12-09: the CPU plays them at random on the site, so the bot is checked on them too).
+const DECKS = [...TEST, ...STARTERS.filter((s) => !s.error).map((s) => ({ name: s.name, ids: s.ids, extra: s.extra }))]
 import { rng, type Level } from '../../src/sim/search.js'
 
 const parse = (s?: string) => Object.fromEntries((s ?? '').split(',').filter(Boolean).map((kv) => { const [k, v] = kv.split(':'); if (!(k in W)) throw new Error(`no weight ${k}`); return [k, Number(v)] }))

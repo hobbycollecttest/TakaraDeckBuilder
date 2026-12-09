@@ -1605,7 +1605,9 @@ export class Match {
           const rest = x.viewed ?? []
           x.viewed = []
           if (st.to === 'trash') for (const u of rest) this.toTrash(u, x.p)
-          else if (st.to === 'bottom') P.deck.unshift(...rest)
+          // "at the bottom of your deck in any order": the player chooses the order (deck[0] is the very bottom). Found 2026-12-09 (Ash Salt Cookie ST11-009,
+          // Captain Caviar Cookie ST4-013): the cards went under the deck as they were seen, with no choice.
+          else if (st.to === 'bottom') P.deck.unshift(...(yield* this.arrange(x.p, rest, 'Choose the card that goes to the very bottom of your deck.')))
           else P.deck.push(...(yield* this.arrange(x.p, rest, 'Choose the card that goes on top of your deck.')).reverse())
           if (!P.deck.length) yield* this.refresh(x.p)
           break
