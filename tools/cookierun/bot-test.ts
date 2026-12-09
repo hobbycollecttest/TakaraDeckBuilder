@@ -107,5 +107,17 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
     check((o.label ?? '').startsWith(label), `game ${g}, choice ${n}: Normal ${what} (it chose: ${o.label})`)
   }
 }
+{
+  // 2026-12-09 (exSwap): game 316, turn 14. Black Lemonade Cookie from the Extra Deck would trash the healthy Werewolf Cookie (5 HP) and could not attack this turn:
+  // a swap that does nothing now. Ending the turn: 96 and 97 of 100 sample games; the swap: 11 and 0.
+  const all = JSON.parse(readFileSync(new URL('./records/2026-12-09.json', import.meta.url), 'utf8')) as typeof rows
+  for (const n of [138, 162]) {
+    const r = all.find((x) => x.id === 316)!
+    const m = new Match(r.match.setup)
+    for (const a of r.match.answers.slice(0, n)) m.answer(a)
+    const o = m.req!.opts[habit(m, 'normal', rng(1))]
+    check(!(o.t === 'extra' && m.def(o.uid!).name === 'Black Lemonade Cookie'), `game 316, choice ${n}: Normal does not swap a healthy Cookie for an Extra Deck Cookie that cannot attack (it chose: ${o.label})`)
+  }
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
