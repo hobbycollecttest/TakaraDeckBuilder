@@ -469,7 +469,9 @@ export class Match {
     if (!f) return false
     this.toTrash(uid, f.p)
     const sg = this.P(other(f.p)).stage
-    if (sg && this.actor === f.p) for (const st of this.rl(sg.uid).statics) if (st.k === 'oppSelfTrash') this.queued.push({ p: other(f.p), self: sg.uid, steps: st.steps })
+    // Windswept Valley (ST5-022), Jeff's ruling 2026-12-09: "When your opponent places a Cookie from their battle area into the trash by effect" also counts
+    // when MY effect places their Cookie there ("opponent also works"); before, only their own effects and costs did.
+    if (sg) for (const st of this.rl(sg.uid).statics) if (st.k === 'oppSelfTrash') this.queued.push({ p: other(f.p), self: sg.uid, steps: st.steps })
     this.say(`${this.name(uid)} is placed in the trash.`, { t: 'trashed', p: f.p, uid })
     if (this.rl(uid).onTrashed.length) this.pendingFaint.push({ uid, p: f.p, trashed: true })
     return true
