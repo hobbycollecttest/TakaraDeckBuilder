@@ -777,3 +777,8 @@ Bot score by deck (Normal, all 2,483 scored positions, before the change below):
 - Switched on, `idleBig` 2: in a deck that wants two Cookies (Blockers or a sacrifice engine), a LV.2 or higher Cookie that cannot attack this turn and whose On Play is worth little waits in hand. Normal 1,491 to 1,496 (main 541 to 546, given away 7.6 to 7.5); LV.3 only: 1,490; with Special Play decks too: 1,493 (Black DEC lost 4). Kept out of Hard and Expert's sample games (`exOut`): Expert 1,620 to 1,621 (with it in the sample games 1,611). Mirrors, 100 games new against old: Flames of Immortality 48, Purple Arena 48, Purple 52, Timeline of Fate 58 (then 55, 51), Starter Deck Red 48, Glorious Moonlight 41 (then 54, 50), Black DEC 47. Lab against the frozen copy: 43, 48, 50 on three seeds (43 is the first seed's luck, as this morning).
 - `mirror.ts` now also takes the starter decks by name (for example "Flames of Immortality").
 Checks: rules-test, cards-test (140), bot-test, `npm run bot:check`, tsc and the build pass. `ai-2026-12-06c.ts` refreshed.
+
+Jeff's rulings on the two open points (2026-12-09):
+- Windcatcher (ST8-012): "yes, it's part of the text": the "Then, <can be used as [G]>" heal on Wind Archer Cookie also needs an Item played this turn. The game already did that; no change.
+- Windswept Valley (ST5-022): "opponent also works": it also triggers when its owner's effect places the opponent's Cookie in the trash, not only the opponent's own effects and costs. Changed in engine.ts (trashCookie); card test added (Starfruit Cookie trashes their LV.1: Windswept Valley offers its draw once; it fails without the change). The recorded games replay as before (none used Windswept Valley).
+

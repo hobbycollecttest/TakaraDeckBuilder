@@ -258,6 +258,21 @@ const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) =
   t.pick((o) => o.label.includes('Pom-pom')).till('main', (r) => { if (r.kind === 'optional' && r.p === 0) { asked = true; return r.opts.findIndex((o) => o.t === 'yes') } return undefined })
   check(asked && t.m.P(0).hand.length === hand + 1 && t.m.P(0).stage!.rested, "ST5-022 Windswept Valley: when the opponent trashes their own Cookie for a Special Play, its owner may rest it to draw 1")
 }
+{
+  // Jeff's ruling 2026-12-09: Windswept Valley also triggers when its owner's effect places the opponent's Cookie in the trash (Starfruit Cookie BS2-062),
+  // and not for its owner's own Cookie trashed to pay for it.
+  const t = new T({ a: [{ no: 'BS12-081' }], b: [R1, PEP], handA: ['BS2-062'], stageA: 'ST5-022', supA: 'PPP' })
+  const hand = t.m.P(0).hand.length
+  let asked = 0
+  t.pick((o) => o.t === 'play' && t.m.def(o.uid!).no === 'BS2-062').till('main', (r) => {
+    if (r.p !== 0) return undefined
+    if (r.kind === 'optional') { if (/draw/i.test(r.text) || /Windswept/i.test(r.text)) asked++; return r.opts.findIndex((o) => o.t === 'yes') }
+    if (r.kind === 'target') { const i = r.opts.findIndex((o) => o.uid != null && (t.m.def(o.uid).no === 'BS12-081' || t.m.def(o.uid).no === R1)); return i }
+    if (r.kind === 'replace') return r.opts.findIndex((o) => o.t === 'none')
+    return undefined
+  })
+  check(asked === 1 && t.uid(R1, 1) < 0 && t.m.P(0).stage!.rested && t.m.P(0).hand.length === hand - 1 + 1, 'ST5-022 Windswept Valley: my Starfruit Cookie trashes their LV.1 Cookie and I may rest Windswept Valley to draw 1 (once, not for my own Cookie I trashed to pay)')
+}
 // ---- effects that need one particular kind of card on the table ----
 {
   const t = new T({ a: [PEP], b: [PEP], handA: ['BS8-047', 'BS1-045'], brkA: ['BS1-037'], supA: 'YY' })
