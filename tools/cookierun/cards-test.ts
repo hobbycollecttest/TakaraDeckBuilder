@@ -222,6 +222,16 @@ const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) =
   check(u.uid('BS12-071', 0) >= 0, 'BS12-071 Ice Pop Cookie: any other card on the bottom and nothing happens')
 }
 {
+  // 2026-12-09: "place the remaining cards at the bottom of your deck in any order" lets the player choose the order (it used to put them under the deck unasked).
+  const t = new T({ a: [PEP], b: [PEP], supA: 'BBB', handA: ['ST4-013'], deckA: [R1, Y1, B1, R1, Y1, B1, R1, Y1, B1] })
+  let asked = 0, chosen = -1
+  t.pick((o) => o.t === 'play' && t.m.def(o.uid!).no === 'ST4-013').till('main', (r) => {
+    if (r.kind === 'order' && /very bottom/.test(r.text)) { asked++; if (chosen < 0) { const i = r.opts.length - 1; chosen = r.opts[i].uid!; return i } }
+    return r.kind === 'optional' || r.kind === 'draw' ? r.opts.findIndex((o) => ['no', 'none', 'skip', 'pass'].includes(o.t)) : undefined
+  })
+  check(asked > 0 && t.m.P(0).deck[0] === chosen, 'ST4-013 Captain Caviar Cookie: the player chooses the order of the cards placed at the bottom of the deck, and the one chosen first is at the very bottom')
+}
+{
   const t = new T({ a: ['ST8-005'], b: [PEP, R1], supA: 'GGGGG' })
   t.attack('ST8-005', PEP).till('main', yes)
   check(t.hp(PEP, 1) === 6 - 3 - 2 || (t.hp(PEP, 1) === 3 && t.hp(R1, 1) === 2), 'ST8-005 Wind Archer Cookie: resting 2 more support cards deals 2 damage to a chosen Cookie')
