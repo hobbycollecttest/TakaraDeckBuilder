@@ -119,5 +119,22 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
     check(!(o.t === 'extra' && m.def(o.uid!).name === 'Black Lemonade Cookie'), `game 316, choice ${n}: Normal does not swap a healthy Cookie for an Extra Deck Cookie that cannot attack (it chose: ${o.label})`)
   }
 }
+{
+  // 2026-12-10 daily study (games 390 to 427), one position for each lesson:
+  // saveSelf: game 391, turn 13. Leek Cookie with 1 HP left may return to hand after attacking: yes 65 against no 34 (5 times, -46 each).
+  // ifSel: game 391, turn 14. Stormbringer Cookie's On Play (if their break area is LV.5 or lower, their LV.2 or lower Cookie goes there): yes 62 against 29.
+  // ifSel: game 399, turn 21. Stormbringer Cookie's extra cost (1 energy) for 2 damage inside an If that holds: yes 100 against 67.
+  // trapIdle: game 402, turn 8. Winding Key Shield (needs my break area at LV.5; it is LV.4) would take nothing off: doing nothing 75 against 68.
+  const all = JSON.parse(readFileSync(new URL('./records/2026-12-10.json', import.meta.url), 'utf8')) as typeof rows
+  const find = (id: number, turn: number, txt: RegExp) => { const r = all.find((x) => x.id === id)!; const m = new Match(r.match.setup); for (const a of r.match.answers) { if (m.s.turn === turn && txt.test(m.req!.text) && m.req!.opts.length > 1) return m; m.answer(a) } throw new Error('position not found') }
+  let m = find(391, 13, /^Leek Cookie: use/)
+  check(m.req!.opts[habit(m, 'normal', rng(1))].t === 'yes', 'game 391, turn 13: Normal returns Leek Cookie (1 HP left, it would faint) to hand')
+  m = find(391, 14, /^Stormbringer Cookie: use its On Play/)
+  check(m.req!.opts[habit(m, 'normal', rng(1))].t === 'yes', 'game 391, turn 14: Normal uses Stormbringer Cookie\'s On Play (the If holds; what follows the select counts)')
+  m = find(399, 21, /^Stormbringer Cookie: pay/)
+  check(m.req!.opts[habit(m, 'normal', rng(1))].t === 'yes', 'game 399, turn 21: Normal pays 1 energy for the 2 damage inside the If that holds')
+  m = find(402, 8, /Use a Trap/)
+  check(m.req!.opts[habit(m, 'normal', rng(1))].t === 'none', 'game 402, turn 8: Normal does not play Winding Key Shield when its condition is not met (it takes nothing off)')
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)

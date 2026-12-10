@@ -618,6 +618,23 @@ for (const [no, lv] of [['BS7-051', 1], ['BS7-049', 2]] as const) {
   check(offered && healed() === (lv >= 2), `BS7-056 Sting Durian Cookie: as HP of a LV.${lv} Cookie it ${lv >= 2 ? 'adds' : 'does not add'} 1 HP`)
 }
 
+// ---- BS9-025 Mala Sauce Cookie (2026-12-10): "... gains +1 HP. If activated during your turn, you can select another of your Cookies." ----
+// In the opponent's turn the Cookie it is attached to gains the HP; in its owner's turn any of their Cookies can (before, the other Cookie was
+// selected and then nothing happened to it).
+{
+  const t = new T({ a: [PEP], b: [Y1], handA: ['BS9-025', R1], supB: 'YYY', turn: 1 })
+  const c = t.ck(PEP)!, P0 = t.m.P(0)
+  const mala = P0.hand.splice(P0.hand.findIndex((x) => t.m.def(x).no === 'BS9-025'), 1)[0]
+  P0.deck.push(c.hp.pop()!.uid)
+  c.hp.push({ uid: mala, up: false })
+  let offered = false, chose = false
+  t.attack(Y1, PEP).till('main', (r) => { if (r.kind === 'flip') { offered = true; return r.opts.findIndex((o) => o.t === 'yes') } if (r.kind === 'target' && r.p === 0) chose = true; return undefined })
+  check(offered && !chose && t.m.log.some((l) => l.text === `${t.m.def(c.uid).name} gains +1 HP.`), 'BS9-025 Mala Sauce Cookie: in the opponent\'s turn the Cookie it is attached to gains +1 HP')
+  const f = compile('FLIP', ALL_CARDS.find((x: any) => x.no === 'BS9-025' && !x.alt)!.text).flip!
+  const mine = JSON.stringify(f.steps.find((s: any) => s.k === 'if' && s.c.k === 'myTurn'))
+  check(mine.includes('"k":"select"') && mine.includes('"t":"that"'), 'BS9-025 Mala Sauce Cookie: in its owner\'s turn the +1 HP goes to the Cookie they select')
+}
+
 // ---- "choose how to pay" names each way of paying (Jeff 2026-12-08: Madeleine Cookie said "support cards" for a cost from the hand) ----
 {
   const t = new T({ a: ['BS12-034', 'P-110'], b: [PEP], handA: ['P-110'], supA: 'YYYY' })
