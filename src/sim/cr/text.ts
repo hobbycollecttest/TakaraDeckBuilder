@@ -1163,6 +1163,16 @@ export function compile(type: string, text: string): Compiled {
         const costs: Cost[] = []
         while ((m = /^<([^>]+)>\s*/.exec(s))) { costs.push(cost(m[1])); s = s.slice(m[0].length) }
         if (/^Return this Cookie to your hand\.$/.test(s)) c.flip = { costs, steps: [{ k: 'flipToHand' }], text: line }
+        // "The Cookie with this card attached for HP gains +N HP. If activated during your turn, you can select another of your Cookies." (Mala Sauce
+        // Cookie BS9-025): in your own turn the +N HP can go to any of your Cookies (the one it was attached to or another); in the opponent's turn
+        // it goes to the Cookie it was attached to. Before 2026-12-10 the other Cookie was selected and then nothing happened to it.
+        else if ((m = /^The Cookie with this card attached for HP gains \+(\d+) HP\. If activated during your turn, you can select another of your Cookies\.$/.exec(s))) {
+          const n = N(m[1])
+          c.flip = { costs, text: line, steps: [
+            { k: 'if', c: { k: 'not', c: { k: 'myTurn' } }, steps: [{ k: 'heal', t: 'attached', n }] },
+            { k: 'if', c: { k: 'myTurn' }, steps: [{ k: 'select', sel: { who: 'you', n: 1, upto: false, f: {} } }, { k: 'heal', t: 'that', n }] },
+          ] }
+        }
         else c.flip = { costs, steps: steps(s[0].toUpperCase() + s.slice(1), false), text: line }
         continue
       }

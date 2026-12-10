@@ -1,6 +1,6 @@
 // Mirror test (Jeff 2026-12-07: "some decks will be just stronger than your deck, so the best measuring stick is fighting the same deck with different gameplays/combos/lines"):
 // one deck against itself, both sides the current bot, side A playing one line (its weights) and side B another. Both seats, same seeds every run.
-// Run: npx tsx tools/cookierun/mirror.ts <deck name part> <games> [--a=k:v,...] [--b=k:v,...] [--level=normal]
+// Run: npx tsx tools/cookierun/mirror.ts <deck name part> <games> [--a=k:v,...] [--b=k:v,...] [--level=normal] [--seed=N]
 import { Match } from '../../src/sim/cr/engine.js'
 import { cpuChoice, W } from '../../src/sim/cr/ai.js'
 import { DECKS as TEST } from './lab.js'
@@ -35,6 +35,8 @@ if (process.argv[1]?.endsWith('mirror.ts')) {
   const deck = exact >= 0 ? exact : DECKS.findIndex((x) => x.name.toLowerCase().includes(want))
   const a = parse(process.argv.find((x) => x.startsWith('--a='))?.slice(4)), b = parse(process.argv.find((x) => x.startsWith('--b='))?.slice(4))
   const level = (process.argv.find((x) => x.startsWith('--level='))?.slice(8) ?? 'normal') as Level
-  const r = mirror(deck, N, a, b, level)
-  console.log(`${DECKS[deck].name} mirror: line A ${JSON.stringify(a)} beat line B ${JSON.stringify(b)} in ${r.wins} of ${r.games}: ${r.pct.toFixed(1)}% (margin about ${r.margin.toFixed(1)})`)
+  // --seed=N: another batch of games (a first batch flatters; confirm on a second one, README "Lessons about testing").
+  const seed = Number(process.argv.find((x) => x.startsWith('--seed='))?.slice(7) ?? 1)
+  const r = mirror(deck, N, a, b, level, seed)
+  console.log(`${DECKS[deck].name} mirror${seed !== 1 ? ` (seed ${seed})` : ''}: line A ${JSON.stringify(a)} beat line B ${JSON.stringify(b)} in ${r.wins} of ${r.games}: ${r.pct.toFixed(1)}% (margin about ${r.margin.toFixed(1)})`)
 }
