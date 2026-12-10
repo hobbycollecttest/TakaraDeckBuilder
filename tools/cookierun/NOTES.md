@@ -835,3 +835,7 @@ Tried and left as is:
 
 Expert against Jeff so far: CookieRun 8 of 51 (16%; 0 of 5 today), Haikyu 35 of 83 (42%; 10 of 14 today), HORO-BEAT 112 of 164 (68%; 15 of 18 today). Beginner beat him 2 of 4 in CookieRun, HORO-BEAT Normal 2 of 7.
 Checks: rules-test, cards-test (143), bot-test, `npm run bot:check`, tsc and the build pass. `ai-2026-12-06c.ts` refreshed. Shadow score not re-run (reference only).
+
+Jeff's rulings on the two questions of the 2026-12-10 report:
+- Mala Sauce Cookie (BS9-025): "yes": in its owner's turn the FLIP's +1 HP can go to any of their Cookies, the one it was attached to included. That is what the game does since this morning's fix; no change.
+- An attack's "Then ... select 1 of your opponent's Cookies ... 2 damage" after the attack fainted their last Cookie: it hits nothing; it does not wait for the Cookie they put down next. Checked by replaying game 391 turn 15 and paying Stormbringer Cookie's extra cost: no damage is dealt, then the CPU plays Dark Choco Cookie. The engine already resolves the attack's "Then" before the replacement (7-1-3-2-2, then settle), so no change. The report's guess that the game waited for the new Cookie was wrong: the 93 against 76 in the sample games there was luck (paying 1 energy for nothing), and the bot skipping it is right.
