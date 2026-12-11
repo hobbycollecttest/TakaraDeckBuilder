@@ -136,5 +136,16 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   m = find(402, 8, /Use a Trap/)
   check(m.req!.opts[habit(m, 'normal', rng(1))].t === 'none', 'game 402, turn 8: Normal does not play Winding Key Shield when its condition is not met (it takes nothing off)')
 }
+{
+  // 2026-12-11 daily study (games 443 and 461). bigBack: a LV.3 whose On Play takes one of my Cookies back out of my break area is not held back as a replacement.
+  // Game 461, turn 14: Millennial Tree Cookie (BS4-038, On Play: play a [Y] LV.2 or lower Cookie from my break area) 96 against Elder Faerie Cookie 71.
+  // Game 443, turn 6: Millennial Tree Cookie 82 against Eternal Sugar Cookie 69 (the LV.2 the rule chose before).
+  const all = JSON.parse(readFileSync(new URL('./records/2026-12-11.json', import.meta.url), 'utf8')) as typeof rows
+  const find = (id: number, turn: number) => { const r = all.find((x) => x.id === id)!; const m = new Match(r.match.setup); for (const a of r.match.answers) { if (m.s.turn === turn && m.req!.kind === 'replace' && m.req!.p === 0 && m.req!.opts.length > 1) return m; m.answer(a) } throw new Error('position not found') }
+  for (const [id, turn] of [[461, 14], [443, 6]]) {
+    const m = find(id, turn), o = m.req!.opts[habit(m, 'normal', rng(1))]
+    check(o.uid != null && m.def(o.uid).name === 'Millennial Tree Cookie', `game ${id}, turn ${turn}: Normal replaces with Millennial Tree Cookie (its On Play brings a Cookie back from my break area), not a LV.2 held in its place`)
+  }
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
