@@ -48,6 +48,15 @@ export type Effort = {
   sharp?: number; sharpDepth?: number
   /** For the review page: filled with each choice's total result and number of sample games once thinking ends. */
   stats?: { total: number[]; runs: number[] }
+  /**
+   * Whole-turn planning (Jeff, 2026-12-11: "decide the whole turn/combo, not one move at a time"; Expert may take up to 5 seconds a turn for it).
+   * `turnSims`: sample games for weighing the plans of one turn (0: off). `turnMs`: the most time all the planning of one turn may take.
+   */
+  turnSims?: number; turnMs?: number
+  /** How many plans at most, how many alternatives at each choice, and how many choices may differ from the rules in one plan. */
+  planMax?: number; planAlt?: number; planDev?: number
+  /** A plan other than the rules' own turn is chosen only when clearly ahead of it (like trustRules for one choice). */
+  planTrust?: boolean
 }
 
 export type Level = 'beginner' | 'easy' | 'normal' | 'hard' | 'expert'
@@ -240,3 +249,138 @@ export function searchChoice<M>(game: SearchGame<M>, count: number, favourite: n
   const score = (c: number) => (runs[c] ? total[c] / runs[c] : -1) + (c === favourite ? 0.02 : 0)
   return alive.reduce((a, b) => (score(b) > score(a) ? b : a))
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Whole-turn planning (Jeff, 2026-12-11: "I want it to decide the whole turn/combo, not one move at a time, for all games").
+//
+// At its first choice of a turn, the player writes down whole turns as plans: what the rules would do, then the same turn with one
+// choice done differently, then two. The plans are written in an imagined deal (the hidden cards reshuffled), so they never use what
+// the player cannot see. Each plan is then played out in many sample games (each with its own imagined deal, the same deals for every
+// plan) to the judge's horizon, and the plan that wins most is kept. The player follows it choice by choice; when the game goes
+// somewhere the plan did not expect (a card drawn, an opponent's Trap), it plans again with the time left, or thinks one choice at a time.
+// A plan is a list of choices described by what they do (`key`), not by their place in the list of options, so it can be followed in
+// any deal.
+
+/** What a game must add to its SearchGame for whole-turn planning. `me` is the planning player. */
+export type TurnGame<M> = SearchGame<M> & {
+  /** The turn the planning player is taking now (a label), or null when it is not that player's turn. */
+  turn: (m: M) => string | null
+  /** The options of the question waiting, best first by the rules (the first is what the habits would do). Options that must never be chosen are left out. */
+  rank: (m: M, rnd: () => number) => number[]
+  /** A description of option i that stays the same in any deal (what is played where, not its index or the card's slot number). */
+  key: (m: M, i: number) => string
+  /** The player planning. */
+  me: number
+  /** Which match this is (the plan is remembered between choices). */
+  id: string
+}
+/** Counts for the lab: turns planned, plans written, steps followed, plans made again after a surprise, choices left to one-at-a-time thinking, plans chosen that are not the rules' own turn. */
+export const planStats = { turns: 0, written: 0, followed: 0, replans: 0, fallback: 0, changed: 0 }
+type Plan = { keys: string[]; ptr: number; spent: number; sims: number; replans: number }
+const plans = new Map<string, Plan>()
+/** Remember a few turns only. */
+function remember(k: string, p: Plan) { plans.set(k, p); if (plans.size > 64) plans.delete(plans.keys().next().value as string) }
+
+/** Write the whole-turn plans for the turn being played in `game`, best known first (the first is the rules' own turn). */
+function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number): string[][] {
+  const T = game.turn(game.copy())
+  const seed = Math.floor(rnd() * 2 ** 31)
+  const max = e.planMax ?? 16, alt = e.planAlt ?? 3, dev = e.planDev ?? 2
+  const out: string[][] = []
+  const seen = new Set<string>()
+  type Cand = { path: number[]; keys: string[]; devs: number }
+  const queue: Cand[] = [{ path: [], keys: [], devs: 0 }]
+  const luck = rng(seed + 1)
+  let tries = 0
+  while (queue.length && out.length < max && tries++ < max * 4) {
+    const c = queue.shift()!
+    let m: M
+    try {
+      m = game.copy()
+      game.hide(m, rng(seed))
+      for (const a of c.path) game.answer(m, a)
+    } catch { continue }
+    const path = [...c.path], keys = [...c.keys]
+    try {
+      for (let st = 0; game.open(m) && game.turn(m) === T && st < 200; st++) {
+        const n = game.options(m)
+        if (!game.mine!(m) || n <= 1) { const a = n <= 1 ? 0 : game.habit(m, luck); game.answer(m, a); path.push(a); continue }
+        const ranked = game.rank(m, luck)
+        if (!ranked.length) break
+        if (c.devs < dev) for (const b of ranked.slice(1, alt)) queue.push({ path: [...path, b], keys: [...keys, game.key(m, b)], devs: c.devs + 1 })
+        keys.push(game.key(m, ranked[0]))
+        game.answer(m, ranked[0])
+        path.push(ranked[0])
+      }
+    } catch { continue }
+    const sig = keys.join('>')
+    if (seen.has(sig)) continue
+    seen.add(sig)
+    out.push(keys)
+  }
+  return out
+}
+
+/** Follow a plan in a sample game until the turn ends: the planning player's choices by the plan, everything else (and anything the plan did not foresee) by habit. */
+function followPlan<M>(game: TurnGame<M>, m: M, T: string | null, keys: string[], rnd: () => number) {
+  let j = 0, off = false
+  for (let st = 0; game.open(m) && game.turn(m) === T && st < 200; st++) {
+    const n = game.options(m)
+    if (n <= 1) { game.answer(m, 0); continue }
+    if (!game.mine!(m) || off || j >= keys.length) { game.answer(m, game.habit(m, rnd)); continue }
+    let i = -1
+    for (let k = 0; k < n && i < 0; k++) if (game.key(m, k) === keys[j]) i = k
+    if (i < 0) { off = true; game.answer(m, game.habit(m, rnd)); continue }
+    j++
+    game.answer(m, i)
+  }
+}
+
+/**
+ * The planning player's choice now, by whole-turn planning, or null to think one choice at a time instead
+ * (not this player's turn, planning off, or the time for this turn used up).
+ */
+export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => number): number | null {
+  if (!e.turnSims || !game.mine!(real)) return null
+  const T = game.turn(real)
+  if (T == null) return null
+  const id = `${game.id}|${game.me}|${T}`
+  const n = game.options(real)
+  let p = plans.get(id)
+  // The next step of the plan, if the game is where the plan expected.
+  if (p && p.ptr < p.keys.length) {
+    for (let i = 0; i < n; i++) if (game.key(real, i) === p.keys[p.ptr]) { p.ptr++; planStats.followed++; return i }
+  }
+  // Plan (again) with what is left of this turn's time: the first plan may use the whole budget, a new one after a surprise what remains.
+  const budget = e.turnMs ?? 5000
+  const spent = p?.spent ?? 0
+  if (p && (p.replans >= 3 || budget - spent < 250 || p.sims < 8)) { planStats.fallback++; return null }
+  if (p) planStats.replans++; else planStats.turns++
+  const t0 = now()
+  const sims = p ? Math.max(8, Math.floor(p.sims / 2)) : e.turnSims
+  const list = writePlans(game, e, rnd)
+  if (!list.length) return null
+  planStats.written += list.length
+  let pick = 0
+  if (list.length > 1) {
+    const fresh = new WeakSet<object>()
+    const sg: SearchGame<M> = {
+      ...game,
+      copy: () => { const m = game.copy(); fresh.add(m as object); return m },
+      // The first answer on a copy is "play this whole turn"; after that the sample game goes on by habit.
+      answer: (m, i) => { if (fresh.has(m as object)) { fresh.delete(m as object); followPlan(game, m, T, list[i], rng(i * 7 + 3)) } else game.answer(m, i) },
+      options: (m) => (fresh.has(m as object) ? list.length : game.options(m)),
+      skip: undefined,
+      doubt: e.planTrust ? (i) => i !== 0 : undefined,
+    }
+    pick = searchChoice(sg, list.length, 0, { ...e, sims, ms: Math.max(50, p ? budget - spent : budget * 0.7) }, rnd)
+  }
+  const keys = list[pick]
+  if (pick) planStats.changed++
+  const np: Plan = { keys, ptr: 0, spent: spent + (now() - t0), sims, replans: (p?.replans ?? -1) + 1 }
+  remember(id, np)
+  for (let i = 0; i < n; i++) if (game.key(real, i) === keys[0]) { np.ptr = 1; return i }
+  return null
+}
+/** The plan the player is following this turn, for the review page and tests. */
+export function currentPlan(id: string): string[] | undefined { for (const [k, p] of plans) if (k.startsWith(id + '|')) return p.keys; return undefined }

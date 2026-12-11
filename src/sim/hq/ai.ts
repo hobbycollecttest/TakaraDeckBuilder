@@ -1,7 +1,7 @@
 // The computer player for Haikyu. It plays by the same rules as a person and only uses
 // what a person in its seat could see: its own hand and the cards that are face up.
 import { HQ, type Opt, type Side } from './engine.js'
-import { EFFORT, LEVELS, dealLeaning, searchChoice, shuffleSlots, type Effort, type Level, type SearchGame } from '../search.js'
+import { EFFORT, LEVELS, dealLeaning, searchChoice, shuffleSlots, turnChoice, type Effort, type Level, type SearchGame, type TurnGame } from '../search.js'
 
 export { LEVELS, type Level }
 
@@ -171,6 +171,25 @@ function planTurn(real: HQ, e: Effort, rnd: () => number): number | null {
   return choice >= 0 ? choice : null
 }
 
+/** Haikyu for whole-turn planning: a player's turn is one turn of the rally. Plans branch on every option the rules allow (the habits' own choice first);
+ * block or receive stays with the rules (ruleStart), and moves the bot was taught are never right are left out. */
+export function turnGame(real: HQ, flat: boolean): TurnGame<HQ> {
+  const me = real.req!.p
+  return {
+    ...searchGame(real, flat),
+    me,
+    id: `hq|${real.setup.seed}`,
+    turn: (g) => (g.req && g.s.turn === me && g.s.phase !== 'setup' ? `${g.s.setNo}.${g.s.turnNo}` : null),
+    mine: (g) => !!g.req && g.req.p === me,
+    rank: (g, rnd) => {
+      const fav = habit(g, 'normal', rnd)
+      if (g.req!.kind === 'mulligan' || (g.req!.kind === 'start' && WEIGHTS.ruleStart > 0 && WEIGHTS.xRead < 1)) return [fav]
+      const ok = g.req!.opts.map((_, j) => j).filter((j) => j !== fav && g.req!.opts[j].t !== 'lost' && !MISTAKES.some((k) => k.forbid && k.is(g, g.req!.opts[j])))
+      return [fav, ...ok]
+    },
+    key: (g, i) => { const o = g.req!.opts[i]; return `${g.req!.kind}|${o.t}|${o.label}|${o.area ?? ''}|${o.side ?? ''}|${o.param ?? ''}|${o.n ?? ''}` },
+  }
+}
 export function cpuChoice(g: HQ, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
   const count = g.req!.opts.length
   if (count <= 1) return 0
@@ -181,6 +200,11 @@ export function cpuChoice(g: HQ, level: Level, rnd: () => number = Math.random, 
   }
   if (level === 'easy' || level === 'normal') return habit(g, level, rnd)
   const e = effort ?? EFFORT[level]!
+  // Whole-turn planning (Expert, Jeff 2026-12-11): its whole turn is weighed as one plan (search.ts turnChoice).
+  if (level === 'expert' && e.turnSims) {
+    const t = turnChoice(g, turnGame(g, !e.lean), e, rnd)
+    if (t != null) return t
+  }
   if ((g.req!.kind === 'start' || g.req!.kind === 'enter') && e.plan) {
     const planned = planTurn(g, e, rnd)
     if (planned != null) return planned

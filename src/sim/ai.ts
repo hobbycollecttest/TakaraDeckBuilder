@@ -2,7 +2,7 @@
 // person in its seat could see: its own hand and the cards that are face up.
 import { DEFS, Match, type Opt, type Side } from './engine'
 import { JUDGE_NET } from './judge-net'
-import { EFFORT, LEVELS, dealLeaning, searchChoice, shuffleSlots, type Effort, type Level, type SearchGame } from './search'
+import { EFFORT, LEVELS, dealLeaning, searchChoice, shuffleSlots, turnChoice, type Effort, type Level, type SearchGame, type TurnGame } from './search'
 
 export { EFFORT, LEVELS, type Level }
 
@@ -472,6 +472,23 @@ function planTurn(real: Match, e: Effort, rnd: () => number): number | null {
   return choice >= 0 ? choice : null
 }
 
+/** HORO-BEAT for whole-turn planning: a player's turn is its own Summon Phase. Plans branch on every option the rules allow (the habits' own choice first); moves the bot was taught are never right are left out. */
+export function turnGame(real: Match, flat: boolean, rounds: number, net = JUDGE_NET): TurnGame<Match> {
+  const me = real.req!.p
+  return {
+    ...searchGame(real, flat, rounds, net ?? JUDGE_NET),
+    me,
+    id: `hb|${real.setup.seed}`,
+    turn: (m) => (m.req && m.s.phase === 'summon' && m.s.active === me ? `r${m.s.round}` : null),
+    mine: (m) => !!m.req && m.req.p === me,
+    rank: (m, rnd) => {
+      const fav = habit(m, 'normal', rnd)
+      const ok = m.req!.opts.map((_, j) => j).filter((j) => j !== fav && !MISTAKES.some((k) => k.forbid && k.is(m, m.req!.opts[j])))
+      return [fav, ...ok]
+    },
+    key: (m, i) => { const o = m.req!.opts[i]; return `${m.req!.kind}|${o.t}|${o.label}|${o.line ?? ''}|${o.side ?? ''}|${o.via ?? ''}` },
+  }
+}
 export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
   const count = m.req!.opts.length
   if (count <= 1) return 0
@@ -479,6 +496,11 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   if (level === 'beginner') return rnd() < 0.35 ? Math.floor(rnd() * count) : habit(m, 'easy', rnd)
   if (level === 'easy' || level === 'normal') return habit(m, level, rnd)
   const e = effort ?? EFFORT[level]!
+  // Whole-turn planning (Expert, Jeff 2026-12-11): its whole Summon Phase (charging and every play) is weighed as one plan (search.ts turnChoice).
+  if (level === 'expert' && e.turnSims) {
+    const t = turnChoice(m, turnGame(m, !e.lean, e.judge ?? 0, e.judgeNet as typeof JUDGE_NET | undefined), e, rnd)
+    if (t != null) return t
+  }
   if (m.req!.kind === 'main' && e.plan) {
     const planned = planTurn(m, e, rnd)
     if (planned != null) return planned

@@ -69,6 +69,9 @@ export function seat(spec: string): Seat {
     else if (m.startsWith('sharp=')) effort.sharp = +m.slice(6)
     else if (m.startsWith('depth=')) effort.sharpDepth = +m.slice(6)
     else if (m.startsWith('judge=')) effort.judge = +m.slice(6)
+    // turn=N: whole-turn planning with N sample games for one turn's plans (2026-12-11); trust: a plan other than the rules' turn must be clearly ahead.
+    else if (m.startsWith('turn=')) { effort.turnSims = +m.slice(5); effort.turnMs = 1e9 }
+    else if (m === 'trust') effort.planTrust = true
     else if (m.startsWith('net=')) effort.judgeNet = JSON.parse(fs.readFileSync(m.slice(4), 'utf8'))
     else throw new Error(`Unknown setting "${m}" in "${spec}"`)
   }

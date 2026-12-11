@@ -10,6 +10,7 @@ import { keepReplay, readReplayLink, recentReplays, replayLink, type Replay } fr
 import { authReady, currentAccount } from '../auth'
 import { listDecks, type CloudDeck } from '../cloud'
 import { cpuChoice, LEVELS, tutorChoice, type Level } from '../sim/ai'
+import { cpuAsync } from '../sim/cpu-async'
 import { PRACTICE, expandDeck } from '../sim/decks'
 import AccountChip from '../AccountChip'
 import { GamesBar, SiteMenu, store, type Deck, type View } from '../game'
@@ -693,8 +694,13 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
   // Once the table has caught up, the computer makes its next choice.
   useEffect(() => {
     if (playing || intro || !cpu || !m.req || m.req.p !== foe) return
-    const t = setTimeout(() => act(tutor ? tutor.cpuPick() : cpuChoice(m as unknown as Match, cpu)), 520 / spd)
-    return () => clearTimeout(t)
+    // Expert thinks in a background worker (it may plan a whole turn for up to 5 seconds); the page stays responsive meanwhile.
+    let gone = false
+    const t = setTimeout(() => {
+      if (tutor) { act(tutor.cpuPick()); return }
+      void cpuAsync('hb', m as unknown as Match, cpu, () => cpuChoice(m as unknown as Match, cpu)).then((c) => { if (!gone) act(c) })
+    }, 520 / spd)
+    return () => { gone = true; clearTimeout(t) }
   }, [tick, version, playing, speed, intro])
   useEffect(() => {
     const el = logRef.current

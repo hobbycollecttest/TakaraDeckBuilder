@@ -6,7 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { JUDGE_NET } from './judge-net.js'
-import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, type Effort, type Level, type SearchGame } from '../search.js'
+import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, turnChoice, type TurnGame, type Effort, type Level, type SearchGame } from '../search.js'
 export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
@@ -1474,6 +1474,30 @@ export function searchGame(real: Match, free = false, turns = 0, net = JUDGE_NET
   }
 }
 
+/** CookieRun for whole-turn planning: a turn is one player's turn; plans branch on the rules' best choices. Choices settled by the rules alone are not branched on. */
+const RULED = new Set(['mulligan', 'start', 'pay', 'toss', 'hpPick', 'draw', 'refresh', 'payway', 'order'])
+export function turnGame(real: Match, free: boolean, turns: number, net = JUDGE_NET): TurnGame<Match> {
+  const me = real.req!.p
+  return {
+    ...searchGame(real, free, turns, net),
+    me,
+    id: `cr|${real.setup.seed}`,
+    turn: (m) => (m.req && m.s.winner == null && m.s.active === me && !['mulligan', 'start', 'toss'].includes(m.req.kind) ? String(m.s.turn) : null),
+    mine: (m) => !!m.req && m.req.p === me,
+    rank: (m, rnd) => withLines(m, () => {
+      playout = true
+      try {
+        const q = m.req!
+        const fav = habit(m, 'normal', rnd)
+        if (RULED.has(q.kind)) return [fav]
+        const v = q.opts.map((o, j) => score(m, o, j))
+        const order = v.map((_, j) => j).filter((j) => j !== fav && !wasted(m, q.opts[j])).sort((a, b) => v[b] - v[a])
+        return [fav, ...order]
+      } finally { playout = false }
+    }),
+    key: (m, i) => { const o = m.req!.opts[i]; return `${m.req!.kind}|${o.t}|${o.label}|${o.a ?? ''}|${o.target ?? ''}` },
+  }
+}
 export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number { return withLines(m, () => cpuChoiceRaw(m, level, rnd, effort)) }
 function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort): number {
   const n = m.req!.opts.length
@@ -1481,6 +1505,11 @@ function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort
   const fav = habit(m, level === 'hard' || level === 'expert' ? 'normal' : level, rnd)
   const e = effort ?? EFFORT[level]
   if (!e) return fav
+  // Whole-turn planning (Expert, Jeff 2026-12-11): at its own turn Expert weighs whole turns, not one choice at a time (search.ts turnChoice).
+  if (level === 'expert' && e.turnSims) {
+    const t = turnChoice(m, turnGame(m, W.xRead > 0, e.turns ?? 0, (e.judgeNet as typeof JUDGE_NET | undefined) ?? JUDGE_NET), e, rnd)
+    if (t != null) return t
+  }
   // The hidden opening choices are not worth sample games. Which support cards to rest is settled by habit: sample games never showed a difference worth the time.
   if (m.req!.kind === 'mulligan' || m.req!.kind === 'start' || m.req!.kind === 'pay' || m.req!.kind === 'toss' || m.req!.kind === 'hpPick') return fav
   // Choices where Jeff's own play is matched better by the rules than by sample games (shadow test, 2026-12-07) are settled by the rules.

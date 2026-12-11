@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { DEFS, Match, isCookie, type Cookie, type Ev, type Opt, type Req, type Setup, type Side } from '../../sim/cr/engine'
 import { cpuChoice, deckPlan, type Level } from '../../sim/cr/ai'
+import { cpuAsync } from '../../sim/cpu-async'
 import { recordGame } from '../../cloud'
 import { store } from '../../game'
 import { sfx } from './sfx'
@@ -202,8 +203,10 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   useEffect(() => {
     if (!req || busy || watch) return
     if (req.p !== me) {
-      const t = setTimeout(() => { anchor.current = null; deed.current = null; act(cpuChoice(m, save.level)) }, req.kind === 'pay' ? 0 : req.opts.length <= 1 ? 200 : 600)
-      return () => clearTimeout(t)
+      // Expert thinks in a background worker (it may plan a whole turn for up to 5 seconds); the page stays responsive meanwhile.
+      let gone = false
+      const t = setTimeout(() => { void cpuAsync('cr', m, save.level, () => cpuChoice(m, save.level)).then((c) => { if (gone) return; anchor.current = null; deed.current = null; act(c) }) }, req.kind === 'pay' ? 0 : req.opts.length <= 1 ? 200 : 600)
+      return () => { gone = true; clearTimeout(t) }
     }
     if (req.kind === 'pay' && autoPay) {
       const t = setTimeout(() => act(0), 0)

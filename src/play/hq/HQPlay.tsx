@@ -3,6 +3,7 @@ import { LangPicker } from '../../LangPicker'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AREA_NAME, AREA_PARAM, DEFS, HQ, PHASE_LABEL, PNAME, type Area, type Ev, type Opt, type Param, type Setup, type Side, type View as HView } from '../../sim/hq/engine'
 import { cpuChoice, LEVELS, tutorChoice, type Level } from '../../sim/hq/ai'
+import { cpuAsync } from '../../sim/cpu-async'
 import { HQ_PRACTICE, expandHQ } from '../../sim/hq/decks'
 import { play, setSound, unlockSound } from '../sound'
 import { useGlide } from '../motion'
@@ -694,8 +695,13 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
   // Once the table has caught up, the computer makes its next choice.
   useEffect(() => {
     if (playing || intro || !cpu || !m.req || m.req.p !== foe) return
-    const t = setTimeout(() => act(tutor ? tutor.cpuPick() : cpuChoice(m as HQ, cpu)), 480 / spd)
-    return () => clearTimeout(t)
+    // Expert thinks in a background worker (it may plan a whole turn for up to 5 seconds); the page stays responsive meanwhile.
+    let gone = false
+    const t = setTimeout(() => {
+      if (tutor) { act(tutor.cpuPick()); return }
+      void cpuAsync('hq', m as HQ, cpu, () => cpuChoice(m as HQ, cpu)).then((c) => { if (!gone) act(c) })
+    }, 480 / spd)
+    return () => { gone = true; clearTimeout(t) }
   }, [tick, playing, speed, intro])
   useEffect(() => {
     const el = logRef.current
