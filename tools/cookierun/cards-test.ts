@@ -804,4 +804,64 @@ const ups = (t: T, no: string, p: 0 | 1 = 0) => t.ck(no, p)!.hp.filter((h) => h.
   check(t.m.P(0).trash.length === trash + 2 && t.m.P(0).hand.length === hand - 1, 'BS2-025 Mango Cookie: when it faints it draws 1 and then discards 1 (trash +1 HP card +1 discard; hand +1 -1, -1 for the Cookie played in its place)')
 }
 
+// Per-set check BS3, 2026-12-11.
+{
+  // The Trap's "during this battle" effect is finished as written, so the player is not out while it is still waiting.
+  const t = new T({ a: [PEP], b: [{ no: 'BS3-033', hp: 1 }], supB: 'YY', handB: ['BS3-046', 'BS1-032'], brkB: ['BS1-032'], supA: 'RRR' })
+  t.attack(PEP, 'BS3-033').till('main', (r) => (r.kind === 'trap' ? r.opts.findIndex((o) => o.t === 'trap') : undefined))
+  check(!t.m.s.winner && t.m.cookies(1).length === 1 && t.m.def(t.m.cookies(1)[0].uid).no === 'BS1-032', 'BS3-046 Golden Cheese Colosseum: when the last [Y] LV.2 Cookie faints, a LV.1 [Y] Cookie comes back from the break area and the game goes on')
+}
+{
+  const t = new T({ a: [PEP], b: [PEP, 'BS1-031'], supA: 'RRR', supB: 'YY', handA: ['BS3-018'] })
+  t.pick((o) => o.t === 'item').till('main', (r) => (r.kind === 'mode' ? 0 : undefined))
+  check(t.m.s.seen.noBlock[1] && t.said(/B cannot use Blocker/), 'BS3-018 Mushroom Spore Punch: the Blocker ban is set and shown in the log')
+}
+{
+  const t = new T({ a: [PEP], b: [PEP, 'BS1-007'], supA: 'BBBB', handA: ['BS3-076'] })
+  t.pick((o) => o.t === 'play').till('main', (r) => (r.kind === 'target' ? r.opts.findIndex((o) => o.uid === t.uid('BS1-007', 1)) : undefined))
+  check(t.m.cookies(1).length === 1 && t.said(/Melon Bun Cookie is placed on the top of B's deck/), "BS3-076 Strawberry Crepe Cookie: the Cookie goes to the top of its owner's deck and the log says so")
+}
+
+// Per-set check BS4, 2026-12-11: cards moved by a cost or a trash recycle now show in the log.
+{
+  const t = new T({ a: [R1], b: [PEP], supA: 'B', handA: ['BS4-073'] })
+  t.pick((o) => o.t === 'play').till('main', (r) => (r.kind === 'optional' ? 0 : undefined))
+  check(t.said(/Melon Bun Cookie is placed on the bottom of A's deck/), 'BS4-073 Sea Fairy Cookie: the Cookie paid to the bottom of the deck is in the log')
+}
+{
+  const t = new T({ a: [R1], b: [PEP], supA: 'B', handA: ['BS4-074', R1, R1] })
+  t.pick((o) => o.t === 'play').till('main', (r) => (r.kind === 'optional' ? 0 : undefined))
+  check(t.said(/A discards Melon Bun Cookie, Melon Bun Cookie\./), 'BS4-074 Peppermint Cookie: discarding the whole hand is in the log')
+}
+{
+  const t = new T({ a: ['BS4-091'], b: [PEP], supA: 'PP', trashA: [R1, R1] })
+  t.attack('BS4-091', PEP).till('main')
+  check(t.m.P(0).trash.length === 0 && t.said(/returns Melon Bun Cookie, Melon Bun Cookie from the trash to the bottom of the deck/), 'BS4-091 Wizard Cookie: the cards returned from the trash are in the log')
+}
+
+// Jeff 2026-12-11: Essence of Rejuvenation with your only Cookie as the cost still plays the LV.3 ("the effect plays out").
+{
+  const t = new T({ a: ['BS4-030'], b: [PEP], supA: 'YY', handA: ['BS4-040'], brkA: ['BS4-026'] })
+  t.pick((o) => o.t === 'item').till('main')
+  check(!t.m.s.winner && t.m.cookies(0).length === 1 && t.m.def(t.m.cookies(0)[0].uid).no === 'BS4-026', 'BS4-040 Essence of Rejuvenation: the LV.3 comes back from the break area even when the cost took the only Cookie')
+}
+// Jeff 2026-12-11: reaching break LV.10 ends the game at once, even while a Trap is waiting.
+{
+  const t = new T({ a: [PEP], b: [{ no: 'BS3-033', hp: 1 }], supB: 'YY', handB: ['BS3-046', 'BS1-032'], brkB: ['BS1-032', 'BS4-026', 'BS4-038'], supA: 'RRR' })
+  t.attack(PEP, 'BS3-033').till('main', (r) => (r.kind === 'trap' ? r.opts.findIndex((o) => o.t === 'trap') : undefined))
+  check(t.m.s.winner === 0 && t.said(/break area reached LV\.10/), 'BS3-046 Golden Cheese Colosseum: break LV.10 still ends the game before the Trap plays a Cookie')
+}
+
+// Per-set check BS5, 2026-12-11: more log lines (a Cookie paid into the break area, support set active at the end of the turn).
+{
+  const t = new T({ a: ['BS5-030'], b: [PEP], supA: 'YYY', brkA: [Y1] })
+  t.attack('BS5-030', PEP).till('main', (r) => (r.kind === 'optional' ? 0 : undefined))
+  check(t.said(/Buttercream Choco Cookie is placed in A's break area/), "BS5-030 Buttercream Choco Cookie: putting itself in the break area to pay is in the log")
+}
+{
+  const t = new T({ a: ['BS5-060'], b: [PEP], supA: 'GGGGG' })
+  t.attack('BS5-060', PEP).till('main').pick((o) => o.t === 'end').till('main')
+  check(t.m.P(0).support.filter((v) => !v.rested).length === 5 && t.said(/A sets 3 support cards as active/), 'BS5-060 Croissant Cookie: 3 support cards come back at the end of the turn and the log says so')
+}
+
 done()

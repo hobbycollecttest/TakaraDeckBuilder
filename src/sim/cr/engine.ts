@@ -153,7 +153,7 @@ export class Match {
   /** Whose attack or effect is dealing damage right now. */
   src: Side | null = null
   /** The fight in progress, if any. */
-  fight: { att: number; target: number; p: Side; a?: number; ban?: ('trap' | 'flip' | 'blocker')[]; after?: { p: Side; self: number; f: Filt; steps: Step[]; from: number }[] } | null = null
+  fight: { att: number; target: number; p: Side; a?: number; ban?: ('trap' | 'flip' | 'blocker')[]; after?: { p: Side; self: number; f: Filt; steps: Step[]; from: number; began?: boolean }[] } | null = null
   /** The optional effect being offered right now, so the computer can weigh its price against what it does. */
   offer: { costs: Cost[]; steps: Step[] } | null = null
   /** The card each player last put on the bottom of their own deck, or last revealed there (both players saw it). The computer knows the bottom card while it is still this one. */
@@ -481,6 +481,7 @@ export class Match {
     this.note(p, 'decked')
     if (tagOf(this.def(uid)) === 'Arena') this.note(p, 'bottomedArena')
     this.toPrivate(uid, p, 'bottom')
+    this.say(`${this.name(uid)} is placed on the bottom of ${this.poss(this.own(uid))} deck.`, { t: 'bounce', p: this.own(uid), uid })
   }
   /** A card going to a hand or deck. An Extra Deck Cookie goes back to its Extra Deck instead (9-4-1). */
   private toPrivate(uid: number, _owner: Side, where: 'hand' | 'top' | 'bottom') {
@@ -772,6 +773,7 @@ export class Match {
           P.support.splice(P.support.findIndex((s) => s.uid === u), 1)
           if (c.k === 'trashSupport') { this.toTrash(u, x.p); this.note(x.p, 'supTrashed') }
           else P.hand.push(u)
+          this.say(c.k === 'trashSupport' ? `${this.sv(x.p, 'places')} ${this.name(u)} from the support area in the trash.` : `${this.sv(x.p, 'returns')} ${this.name(u)} from the support area to the hand.`, { t: c.k === 'trashSupport' ? 'trashed' : 'bounce', p: x.p, uid: u })
         }
       } else if (c.k === 'handTrashToDeck') {
         P.deck.push(...P.hand.splice(0), ...P.trash.splice(0))
@@ -793,6 +795,7 @@ export class Match {
         if (!f.c.hp.length) this.faint(x.self)
       } else if (c.k === 'mill') {
         for (let i = 0; i < c.n; i++) this.toTrash(yield* this.takeTop(x.p), x.p)
+        this.say(`${this.sv(x.p, 'places')} the top ${c.n === 1 ? 'card' : `${c.n} cards`} of the deck in the trash.`, { t: 'trashed', p: x.p })
       } else if (c.k === 'trashThis' && P.stage?.uid === x.self) {
         P.stage = null
         this.toTrash(x.self, x.p)
@@ -804,11 +807,12 @@ export class Match {
       } else if (c.k === 'faintThis') {
         this.faint(x.self)
       } else if (c.k === 'thisToBreak') {
-        if (this.leave(x.self)) { this.toBrk(x.self, x.p, x); this.checkBreak(x.p) }
+        if (this.leave(x.self)) { this.toBrk(x.self, x.p, x); this.say(`${this.name(x.self)} is placed in ${this.poss(x.p)} break area (LV.${this.breakLv(x.p)}).`, { t: 'faint', p: x.p, uid: x.self }); this.checkBreak(x.p) }
       } else if (c.k === 'recycle') {
         const got = yield* this.choose(x.p, 'take', `Choose ${c.n} cards in your trash to shuffle back into your deck.`, P.trash.filter((u) => this.fits(u, c.f)), c.n, false)
         for (const u of got) { P.trash.splice(P.trash.indexOf(u), 1); this.toPrivate(u, x.p, 'bottom') }
         if (!c.bottom) this.shuffle(P.deck)
+        if (got.length) this.say(`${this.sv(x.p, 'returns')} ${got.map((u) => this.name(u)).join(', ')} from the trash to the ${c.bottom ? 'bottom of the deck' : 'deck'}.`, { t: 'recover', p: x.p })
       } else if (c.k === 'trashToBreak') {
         const got = yield* this.choose(x.p, 'discard', `Place ${c.n} Cookie from your trash into your break area to pay.`, P.trash.filter((u) => this.fits(u, c.f)), c.n, false)
         x.shown = got
@@ -818,14 +822,14 @@ export class Match {
       } else if (c.k === 'show' || c.k === 'handToDeckBottom') {
         const got = yield* this.choose(x.p, 'discard', c.k === 'show' ? `Reveal ${c.n} card from your hand to pay.` : `Reveal ${c.n} card from your hand and place it on the bottom of your deck to pay.`, P.hand.filter((u) => u !== x.self && this.fits(u, c.f)), c.n, false)
         this.say(`${this.sv(x.p, 'reveals')} ${got.map((u) => this.name(u)).join(', ')}.`, { t: 'reveal', p: x.p, uid: got[0] })
-        if (c.k === 'handToDeckBottom') for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); P.deck.unshift(u); this.bottomSeen[x.p] = u }
+        if (c.k === 'handToDeckBottom') { for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); P.deck.unshift(u); this.bottomSeen[x.p] = u } if (got.length) this.say(`${this.sv(x.p, 'places')} ${got.length === 1 ? 'a card' : `${got.length} cards`} from the hand on the bottom of the deck.`, { t: 'bounce', p: x.p }) }
         else { x.shown = got; x.revealed = got }
       } else if (c.k === 'cookieOrStage') {
         yield* this.cos(x, c.f, 'either', 'bottom', false)
       } else if (c.k === 'moveToSupport') {
         const zone = c.from === 'hand' ? P.hand : P.trash
         const got = yield* this.choose(x.p, 'discard', `Place 1 card from your ${c.from} in your support area to pay.`, zone.filter((u) => u !== x.self && this.fits(u, c.f)), 1, false)
-        for (const u of got) { zone.splice(zone.indexOf(u), 1); this.supIn(P, { uid: u, rested: c.rested }) }
+        for (const u of got) { zone.splice(zone.indexOf(u), 1); this.supIn(P, { uid: u, rested: c.rested }); this.say(`${this.name(u)} is placed in ${this.poss(x.p)} support area${c.rested ? ' as rested' : ''}.`, { t: 'support', p: x.p, uid: u }) }
       } else if (c.k === 'hpTotal') {
         for (let i = 0; i < c.n; i++) {
           const got = yield* this.choose(x.p, 'discard', `Choose a Cookie to pay an HP card from (${c.n - i} left).`, this.cookies(x.p).filter((k) => k.hp.length && this.fits(k.uid, c.f)).map((k) => k.uid), 1, false)
@@ -854,7 +858,9 @@ export class Match {
         this.toTrash(x.self, x.p)
         this.say(`${this.name(x.self)} goes from the break area to the trash (now LV.${this.breakLv(x.p)}).`, { t: 'recover', p: x.p, uid: x.self })
       } else if (c.k === 'discardAll') {
-        for (const u of P.hand.splice(0)) { this.toTrash(u, x.p); this.thrown(u, x) }
+        const all = P.hand.splice(0)
+        if (all.length) this.say(`${this.sv(x.p, 'discards')} ${all.map((u) => this.name(u)).join(', ')}.`, { t: 'discard', p: x.p })
+        for (const u of all) { this.toTrash(u, x.p); this.thrown(u, x) }
       } else if (c.k === 'ownCookie') {
         const got = yield* this.choose(x.p, 'discard', `Choose ${c.upto ? 'up to ' : ''}${c.n} of your Cookies to pay.`, this.cookies(x.p).filter((k) => (!c.other || k.uid !== x.self) && this.fits(k.uid, c.f) && this.canMove(k.uid, x.p)).map((k) => k.uid), c.n, !!c.upto)
         x.shown = got
@@ -1243,7 +1249,7 @@ export class Match {
             else { const f = this.leave(k.uid); if (f) this.toBottom(k.uid, f.p) }
           }
           break
-        case 'afterBattle': if (this.fight) (this.fight.after ||= []).push({ p: x.p, self: x.self, f: st.f, steps: st.steps, from: this.s.faintLog.length }); break
+        case 'afterBattle': if (this.fight) (this.fight.after ||= []).push({ p: x.p, self: x.self, f: st.f, steps: st.steps, from: this.s.faintLog.length, began: this.cookies(x.p).length > 0 }); break
         case 'atkUntilMyNext': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'atk', n: st.n, dur: 'turn', by: x.p, until: this.s.active === x.p ? this.s.turn + 2 : this.s.turn + 1 }); break
         // "Until the end of your opponent's next turn": played in the opponent's own turn (as a replacement Cookie), that is their turn after this one.
         case 'attackPrice': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'noAttack', n: st.n, dur: 'oppTurn', by: x.p, until: this.s.active === x.p ? undefined : this.s.turn + 2 }); break
@@ -1489,6 +1495,7 @@ export class Match {
           const got = st.all ? [...P.trash] : yield* this.choose(x.p, 'take', `${this.name(x.self)}: choose up to ${st.n} cards in your trash to return to your deck.`, P.trash.filter((u) => this.fits(u, st.f)), st.n, true)
           for (const u of got) { P.trash.splice(P.trash.indexOf(u), 1); this.toPrivate(u, x.p, 'bottom') }
           if (st.to === 'shuffle' && got.length) this.shuffle(P.deck)
+          if (got.length) this.say(st.all ? `${this.sv(x.p, 'returns')} the whole trash (${got.length} cards) to the deck and shuffles it.` : `${this.sv(x.p, 'returns')} ${got.map((u) => this.name(u)).join(', ')} from the trash to the ${st.to === 'shuffle' ? 'deck' : 'bottom of the deck'}.`, { t: 'recover', p: x.p })
           break
         }
         case 'cost': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'cost', n: st.n, dur: st.dur, by: x.p, color: st.color }); break
@@ -1503,6 +1510,7 @@ export class Match {
           const P = this.P(x.p)
           const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: set ${st.upto ? 'up to ' : ''}${st.n} of your support cards as active.`, P.support.filter((v) => v.rested && (!st.f || this.fits(v.uid, st.f))).map((v) => v.uid), st.n, !!st.upto)
           for (const u of got) P.support.find((v) => v.uid === u)!.rested = false
+          if (got.length) this.say(`${this.sv(x.p, 'sets')} ${got.length} support card${got.length === 1 ? '' : 's'} as active.`, { t: 'support', p: x.p })
           break
         }
         case 'oppSupportFreeze': {
@@ -1660,7 +1668,7 @@ export class Match {
           for (const u of got) { P.trash.splice(P.trash.indexOf(u), 1); this.supIn(P, { uid: u, rested: st.rested }) }
           break
         }
-        case 'banTurn': this.s.seen.noBlock[other(x.p)] = true; break
+        case 'banTurn': this.s.seen.noBlock[other(x.p)] = true; this.say(`${this.sv(other(x.p), 'cannot')} use Blocker for the rest of this turn.`, { t: 'effect', p: x.p }); break
         case 'ban': if (this.fight) (this.fight.ban ??= []).push(st.what); break
         case 'reveal': {
           const P = this.P(x.p)
@@ -1759,7 +1767,7 @@ export class Match {
           break
         }
         case 'toBreak': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { this.toBrk(u, f.p, x); this.say(`${this.name(u)} is placed in ${this.poss(f.p)} break area (LV.${this.breakLv(f.p)}).`, { t: 'faint', p: f.p, uid: u }); this.checkBreak(f.p) } } break
-        case 'toDeckTop': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { this.toPrivate(u, f.p, 'top'); this.note(f.p, 'decked') } } break
+        case 'toDeckTop': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { this.toPrivate(u, f.p, 'top'); this.note(f.p, 'decked'); this.say(`${this.name(u)} is placed on the top of ${this.poss(f.p)} deck.`, { t: 'bounce', p: f.p, uid: u }) } } break
         case 'supportOut': {
           const P = this.P(x.p)
           const got = yield* this.choose(x.p, 'discard', st.to === 'hand' ? `Return ${st.n} support card to your hand.` : `Place ${st.n} support card in the trash.`, P.support.filter((v) => !st.f || this.fits(v.uid, st.f)).map((v) => v.uid), st.n, !!st.upto)
@@ -1889,7 +1897,7 @@ export class Match {
       const can = this.startable(p)
       const empty = !this.cookies(p).length
       if (!can.length || !P.battle.some((k) => !k)) {
-        if (empty && !can.length) throw new Over(other(p), `${this.sv(p, 'has')} no Cookie in the battle area and none in hand to play.`)
+        if (empty && !can.length && !this.rescue(p)) throw new Over(other(p), `${this.sv(p, 'has')} no Cookie in the battle area and none in hand to play.`)
         continue
       }
       const opts: Opt[] = can.map((u) => ({ t: 'pick', label: `Play ${this.name(u)}`, uid: u }))
@@ -1899,9 +1907,11 @@ export class Match {
     }
     for (const p of [0, 1] as Side[]) this.P(p).owed = 0
     for (const p of [this.s.active, other(this.s.active)]) {
-      if (!this.cookies(p).length && !this.startable(p).length) throw new Over(other(p), `${this.sv(p, 'has')} no Cookie in the battle area and none in hand to play.`)
+      if (!this.cookies(p).length && !this.startable(p).length && !this.rescue(p)) throw new Over(other(p), `${this.sv(p, 'has')} no Cookie in the battle area and none in hand to play.`)
     }
   }
+  /** Golden Cheese Colosseum: a Trap that plays a Cookie once one faints in this battle is still waiting, so the empty battle area is not a loss yet. */
+  private rescue(p: Side) { return !!this.fight?.after?.some((w) => w.p === p && this.s.faintLog.slice(w.from).some((e) => e.p === w.p && this.fits(e.uid, w.f))) }
 
   // ---------- the match ----------
   private *run(): Gen {
@@ -2050,7 +2060,8 @@ export class Match {
         this.note(p, 'item')
         const ab = this.rl(o.uid!).play!
         P.hand.splice(P.hand.indexOf(o.uid!), 1)
-        const ix: Ctx = { p, self: o.uid!, sel: [] }
+        // Jeff 2026-12-11 (Essence of Rejuvenation): an Item's effect is finished as written, like a skill (Truffle ruling).
+        const ix: Ctx = { p, self: o.uid!, sel: [], began: this.cookies(p).length > 0 }
         yield* this.pay(this.playCosts(p, o.uid!), ix)
         this.toTrash(o.uid!, p)
         this.say(`${this.sv(p, 'plays')} ${this.name(o.uid!)}.`, { t: 'item', p, uid: o.uid })
@@ -2303,7 +2314,7 @@ export class Match {
         const pick = opts[i]
         if (pick.t === 'trap') {
           const ab = this.rl(pick.uid!).play!
-          const tx: Ctx = { p: o, self: pick.uid!, sel: [] }
+          const tx: Ctx = { p: o, self: pick.uid!, sel: [], began: this.cookies(o).length > 0 }
           O.hand.splice(O.hand.indexOf(pick.uid!), 1)
           yield* this.pay(this.playCosts(o, pick.uid!), tx)
           this.toTrash(pick.uid!, o)
@@ -2340,7 +2351,7 @@ export class Match {
     }
     // Traps that waited for a Cookie to faint in this battle.
     for (const w of this.fight?.after || []) {
-      if (this.s.faintLog.slice(w.from).some((e) => e.p === w.p && this.fits(e.uid, w.f))) { yield* this.exec(w.steps, { p: w.p, self: w.self, sel: [] }); yield* this.settle() }
+      if (this.s.faintLog.slice(w.from).some((e) => e.p === w.p && this.fits(e.uid, w.f))) { yield* this.exec(w.steps, { p: w.p, self: w.self, sel: [], began: w.began }); yield* this.settle() }
     }
     // 7-1-3-2: effects that are still waiting ("when this Cookie faints") are carried out before the End Battle Step, so "during this battle" effects such as Divine Light Crystal still count for them.
     yield* this.settle()
