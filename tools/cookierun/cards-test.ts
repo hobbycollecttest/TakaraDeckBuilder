@@ -839,4 +839,29 @@ const ups = (t: T, no: string, p: 0 | 1 = 0) => t.ck(no, p)!.hp.filter((h) => h.
   check(t.m.P(0).trash.length === 0 && t.said(/returns Melon Bun Cookie, Melon Bun Cookie from the trash to the bottom of the deck/), 'BS4-091 Wizard Cookie: the cards returned from the trash are in the log')
 }
 
+// Jeff 2026-12-11: Essence of Rejuvenation with your only Cookie as the cost still plays the LV.3 ("the effect plays out").
+{
+  const t = new T({ a: ['BS4-030'], b: [PEP], supA: 'YY', handA: ['BS4-040'], brkA: ['BS4-026'] })
+  t.pick((o) => o.t === 'item').till('main')
+  check(!t.m.s.winner && t.m.cookies(0).length === 1 && t.m.def(t.m.cookies(0)[0].uid).no === 'BS4-026', 'BS4-040 Essence of Rejuvenation: the LV.3 comes back from the break area even when the cost took the only Cookie')
+}
+// Jeff 2026-12-11: reaching break LV.10 ends the game at once, even while a Trap is waiting.
+{
+  const t = new T({ a: [PEP], b: [{ no: 'BS3-033', hp: 1 }], supB: 'YY', handB: ['BS3-046', 'BS1-032'], brkB: ['BS1-032', 'BS4-026', 'BS4-038'], supA: 'RRR' })
+  t.attack(PEP, 'BS3-033').till('main', (r) => (r.kind === 'trap' ? r.opts.findIndex((o) => o.t === 'trap') : undefined))
+  check(t.m.s.winner === 0 && t.said(/break area reached LV\.10/), 'BS3-046 Golden Cheese Colosseum: break LV.10 still ends the game before the Trap plays a Cookie')
+}
+
+// Per-set check BS5, 2026-12-11: more log lines (a Cookie paid into the break area, support set active at the end of the turn).
+{
+  const t = new T({ a: ['BS5-030'], b: [PEP], supA: 'YYY', brkA: [Y1] })
+  t.attack('BS5-030', PEP).till('main', (r) => (r.kind === 'optional' ? 0 : undefined))
+  check(t.said(/Buttercream Choco Cookie is placed in A's break area/), "BS5-030 Buttercream Choco Cookie: putting itself in the break area to pay is in the log")
+}
+{
+  const t = new T({ a: ['BS5-060'], b: [PEP], supA: 'GGGGG' })
+  t.attack('BS5-060', PEP).till('main').pick((o) => o.t === 'end').till('main')
+  check(t.m.P(0).support.filter((v) => !v.rested).length === 5 && t.said(/A sets 3 support cards as active/), 'BS5-060 Croissant Cookie: 3 support cards come back at the end of the turn and the log says so')
+}
+
 done()

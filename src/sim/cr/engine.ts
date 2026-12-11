@@ -773,6 +773,7 @@ export class Match {
           P.support.splice(P.support.findIndex((s) => s.uid === u), 1)
           if (c.k === 'trashSupport') { this.toTrash(u, x.p); this.note(x.p, 'supTrashed') }
           else P.hand.push(u)
+          this.say(c.k === 'trashSupport' ? `${this.sv(x.p, 'places')} ${this.name(u)} from the support area in the trash.` : `${this.sv(x.p, 'returns')} ${this.name(u)} from the support area to the hand.`, { t: c.k === 'trashSupport' ? 'trashed' : 'bounce', p: x.p, uid: u })
         }
       } else if (c.k === 'handTrashToDeck') {
         P.deck.push(...P.hand.splice(0), ...P.trash.splice(0))
@@ -794,6 +795,7 @@ export class Match {
         if (!f.c.hp.length) this.faint(x.self)
       } else if (c.k === 'mill') {
         for (let i = 0; i < c.n; i++) this.toTrash(yield* this.takeTop(x.p), x.p)
+        this.say(`${this.sv(x.p, 'places')} the top ${c.n === 1 ? 'card' : `${c.n} cards`} of the deck in the trash.`, { t: 'trashed', p: x.p })
       } else if (c.k === 'trashThis' && P.stage?.uid === x.self) {
         P.stage = null
         this.toTrash(x.self, x.p)
@@ -805,11 +807,12 @@ export class Match {
       } else if (c.k === 'faintThis') {
         this.faint(x.self)
       } else if (c.k === 'thisToBreak') {
-        if (this.leave(x.self)) { this.toBrk(x.self, x.p, x); this.checkBreak(x.p) }
+        if (this.leave(x.self)) { this.toBrk(x.self, x.p, x); this.say(`${this.name(x.self)} is placed in ${this.poss(x.p)} break area (LV.${this.breakLv(x.p)}).`, { t: 'faint', p: x.p, uid: x.self }); this.checkBreak(x.p) }
       } else if (c.k === 'recycle') {
         const got = yield* this.choose(x.p, 'take', `Choose ${c.n} cards in your trash to shuffle back into your deck.`, P.trash.filter((u) => this.fits(u, c.f)), c.n, false)
         for (const u of got) { P.trash.splice(P.trash.indexOf(u), 1); this.toPrivate(u, x.p, 'bottom') }
         if (!c.bottom) this.shuffle(P.deck)
+        if (got.length) this.say(`${this.sv(x.p, 'returns')} ${got.map((u) => this.name(u)).join(', ')} from the trash to the ${c.bottom ? 'bottom of the deck' : 'deck'}.`, { t: 'recover', p: x.p })
       } else if (c.k === 'trashToBreak') {
         const got = yield* this.choose(x.p, 'discard', `Place ${c.n} Cookie from your trash into your break area to pay.`, P.trash.filter((u) => this.fits(u, c.f)), c.n, false)
         x.shown = got
@@ -819,14 +822,14 @@ export class Match {
       } else if (c.k === 'show' || c.k === 'handToDeckBottom') {
         const got = yield* this.choose(x.p, 'discard', c.k === 'show' ? `Reveal ${c.n} card from your hand to pay.` : `Reveal ${c.n} card from your hand and place it on the bottom of your deck to pay.`, P.hand.filter((u) => u !== x.self && this.fits(u, c.f)), c.n, false)
         this.say(`${this.sv(x.p, 'reveals')} ${got.map((u) => this.name(u)).join(', ')}.`, { t: 'reveal', p: x.p, uid: got[0] })
-        if (c.k === 'handToDeckBottom') for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); P.deck.unshift(u); this.bottomSeen[x.p] = u }
+        if (c.k === 'handToDeckBottom') { for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); P.deck.unshift(u); this.bottomSeen[x.p] = u } if (got.length) this.say(`${this.sv(x.p, 'places')} ${got.length === 1 ? 'a card' : `${got.length} cards`} from the hand on the bottom of the deck.`, { t: 'bounce', p: x.p }) }
         else { x.shown = got; x.revealed = got }
       } else if (c.k === 'cookieOrStage') {
         yield* this.cos(x, c.f, 'either', 'bottom', false)
       } else if (c.k === 'moveToSupport') {
         const zone = c.from === 'hand' ? P.hand : P.trash
         const got = yield* this.choose(x.p, 'discard', `Place 1 card from your ${c.from} in your support area to pay.`, zone.filter((u) => u !== x.self && this.fits(u, c.f)), 1, false)
-        for (const u of got) { zone.splice(zone.indexOf(u), 1); this.supIn(P, { uid: u, rested: c.rested }) }
+        for (const u of got) { zone.splice(zone.indexOf(u), 1); this.supIn(P, { uid: u, rested: c.rested }); this.say(`${this.name(u)} is placed in ${this.poss(x.p)} support area${c.rested ? ' as rested' : ''}.`, { t: 'support', p: x.p, uid: u }) }
       } else if (c.k === 'hpTotal') {
         for (let i = 0; i < c.n; i++) {
           const got = yield* this.choose(x.p, 'discard', `Choose a Cookie to pay an HP card from (${c.n - i} left).`, this.cookies(x.p).filter((k) => k.hp.length && this.fits(k.uid, c.f)).map((k) => k.uid), 1, false)
@@ -1507,6 +1510,7 @@ export class Match {
           const P = this.P(x.p)
           const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: set ${st.upto ? 'up to ' : ''}${st.n} of your support cards as active.`, P.support.filter((v) => v.rested && (!st.f || this.fits(v.uid, st.f))).map((v) => v.uid), st.n, !!st.upto)
           for (const u of got) P.support.find((v) => v.uid === u)!.rested = false
+          if (got.length) this.say(`${this.sv(x.p, 'sets')} ${got.length} support card${got.length === 1 ? '' : 's'} as active.`, { t: 'support', p: x.p })
           break
         }
         case 'oppSupportFreeze': {
@@ -2056,7 +2060,8 @@ export class Match {
         this.note(p, 'item')
         const ab = this.rl(o.uid!).play!
         P.hand.splice(P.hand.indexOf(o.uid!), 1)
-        const ix: Ctx = { p, self: o.uid!, sel: [] }
+        // Jeff 2026-12-11 (Essence of Rejuvenation): an Item's effect is finished as written, like a skill (Truffle ruling).
+        const ix: Ctx = { p, self: o.uid!, sel: [], began: this.cookies(p).length > 0 }
         yield* this.pay(this.playCosts(p, o.uid!), ix)
         this.toTrash(o.uid!, p)
         this.say(`${this.sv(p, 'plays')} ${this.name(o.uid!)}.`, { t: 'item', p, uid: o.uid })
@@ -2309,7 +2314,7 @@ export class Match {
         const pick = opts[i]
         if (pick.t === 'trap') {
           const ab = this.rl(pick.uid!).play!
-          const tx: Ctx = { p: o, self: pick.uid!, sel: [] }
+          const tx: Ctx = { p: o, self: pick.uid!, sel: [], began: this.cookies(o).length > 0 }
           O.hand.splice(O.hand.indexOf(pick.uid!), 1)
           yield* this.pay(this.playCosts(o, pick.uid!), tx)
           this.toTrash(pick.uid!, o)
