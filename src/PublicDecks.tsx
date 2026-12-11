@@ -6,11 +6,8 @@ import { MIN_GAMES, winRate, type DeckStats } from './stats'
 /** One public deck, ready to show: its cards, the colors it plays and the card on its cover. */
 export type PubRow = { d: PublicDeck; cards: { card: Card; n: number }[]; key: string; colors: string[] }
 
-/** Preview: three ways to show the public decks, to pick one from. */
-export type PubLook = '1' | '2' | '3' | '4' | '5' | '6'
-
-/** The grid looks: decks as tiles in several columns instead of table rows. */
-export const GRID_LOOKS: PubLook[] = ['4', '5', '6']
+/** Card types never shown fanned behind a cover: they are face-down or flipped cards, not the deck's stars (Jeff 2026-12-11). */
+const NOT_SHOWN = ['Trap', 'FLIP']
 
 const hue = (hex?: string) => ({ ['--c' as string]: hex || '#888' })
 const when = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
@@ -25,6 +22,19 @@ export function coverOf(game: Game, r: PubRow): { card: Card; picked: boolean } 
   return best ? { card: best.card, picked: false } : null
 }
 
+/** The cards fanned behind the cover: the deck's other main cards (Cookies, Horobito, Characters) mixed with its best Item, Stage or Extra deck card. */
+export function fanOf(game: Game, r: PubRow, cover: Card | undefined, count: number): Card[] {
+  const pool = r.cards.filter((e) => e.card.id !== cover?.id && !NOT_SHOWN.includes(e.card.type))
+  const rank = (a: { card: Card; n: number }, b: { card: Card; n: number }) => b.n - a.n || (game.curve.bucket(b.card) ?? -1) - (game.curve.bucket(a.card) ?? -1)
+  const main = pool.filter((e) => e.card.type === game.types[0]).sort(rank)
+  const rest = pool.filter((e) => e.card.type !== game.types[0]).sort(rank)
+  const out: Card[] = []
+  if (main[0]) out.push(main.shift()!.card)
+  if (rest[0]) out.push(rest.shift()!.card)
+  for (const e of [...main, ...rest]) { if (out.length >= count) break; out.push(e.card) }
+  return out.slice(0, count)
+}
+
 function rateText(r?: DeckStats) {
   if (!r) return { main: 'No games', sub: '' }
   const rate = winRate(r)
@@ -36,69 +46,17 @@ const Heart = ({ on }: { on: boolean }) => (
 )
 
 type TableProps = {
-  game: Game; rows: PubRow[]; view: View; look: PubLook; selected: string | null; results: Record<string, DeckStats>; liked: Record<string, number>
+  game: Game; rows: PubRow[]; view: View; selected: string | null; results: Record<string, DeckStats>; liked: Record<string, number>
   onSelect: (id: string) => void; onLike: (d: PublicDeck) => void
 }
 
-/** The public decks as a table. Each row leads with its cover card; picking a row fills the panel on the right. */
-export function PubTable(p: TableProps) {
-  if (GRID_LOOKS.includes(p.look)) return <PubGrid {...p} />
-  const { game, rows, view, look, selected, results, liked, onSelect, onLike } = p
+/** The public decks as binder tiles in several columns: each deck's cover with two of its key cards fanned behind. Picking one fills the panel on the right. */
+export function PubTable({ game, rows, view, selected, results, liked, onSelect, onLike }: TableProps) {
   return (
-    <div className={`ptable look-${look}`} role="table" aria-label="Public decks">
-      <div className="pt-head" role="row">
-        <span role="columnheader" className="pt-c-cover">Cover</span>
-        <span role="columnheader" className="pt-c-name">Deck</span>
-        <span role="columnheader" className="pt-c-colors">{game.tags.length > 8 ? 'Schools' : 'Colors'}</span>
-        <span role="columnheader" className="pt-c-keys">Key cards</span>
-        {game.noSim ? null : <span role="columnheader" className="pt-c-rate">Win rate</span>}
-        <span role="columnheader" className="pt-c-likes">Likes</span>
-      </div>
+    <ul className="pgrid" aria-label="Public decks">
       {rows.map((r) => {
         const cov = coverOf(game, r)
-        const keys = [...r.cards].filter((e) => e.card.id !== cov?.card.id && !(game.outside || []).includes(e.card.type)).sort((a, b) => b.n - a.n || game.deckSort(b.card, a.card)).slice(0, 4)
-        const rt = rateText(results[r.key])
-        const on = r.d.id in liked
-        return (
-          <div key={r.d.id} role="row" className={`pt-row ${selected === r.d.id ? 'on' : ''}`} tabIndex={0} aria-selected={selected === r.d.id}
-            onClick={() => onSelect(r.d.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(r.d.id) } }}>
-            <span role="cell" className="pt-c-cover">
-              {cov ? <img src={game.img(cov.card, view, look === '2')} alt={`Cover: ${cov.card.name}`} loading="lazy" width={300} height={419} /> : <i className="pt-nocover" />}
-              {look === '2' && cov ? <img className="pt-glow" src={game.img(cov.card, view)} alt="" aria-hidden="true" loading="lazy" /> : null}
-            </span>
-            <span role="cell" className="pt-c-name">
-              <b>{r.d.name}</b>
-              <small>by {r.d.author} · {when(r.d.updatedAt)}</small>
-            </span>
-            <span role="cell" className="pt-c-colors">
-              {r.colors.map((c) => <i key={c} className="dot" style={hue(game.tagHex[c])} title={c} />)}
-              {look !== '1' ? <em>{r.colors.join(' / ')}</em> : null}
-            </span>
-            <span role="cell" className="pt-c-keys">
-              {keys.map((e) => <img key={e.card.id} src={game.img(e.card, view)} alt={e.card.name} title={`${e.n}x ${e.card.name}`} loading="lazy" width={300} height={419} />)}
-            </span>
-            {game.noSim ? null : (
-              <span role="cell" className={`pt-c-rate ${results[r.key] && winRate(results[r.key]) ? 'has' : ''}`}><b>{rt.main}</b>{rt.sub ? <small>{rt.sub}</small> : null}</span>
-            )}
-            <span role="cell" className="pt-c-likes">
-              <button className={`pt-like ${on ? 'on' : ''}`} aria-pressed={on} title={on ? 'Remove your like' : 'Like this deck'} onClick={(e) => { e.stopPropagation(); onLike(r.d) }}>
-                <Heart on={on} />{r.d.likes}<span className="sr">{r.d.likes === 1 ? 'like' : 'likes'}</span>
-              </button>
-            </span>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-/** The public decks as tiles in several columns: 4 Gallery (tall cover cards), 5 Banner (wide art strips), 6 Binder (cover with its key cards fanned behind). */
-function PubGrid({ game, rows, view, look, selected, results, liked, onSelect, onLike }: TableProps) {
-  return (
-    <ul className={`pgrid look-${look}`} aria-label="Public decks">
-      {rows.map((r) => {
-        const cov = coverOf(game, r)
-        const keys = [...r.cards].filter((e) => e.card.id !== cov?.card.id && !(game.outside || []).includes(e.card.type)).sort((a, b) => b.n - a.n || game.deckSort(b.card, a.card)).slice(0, look === '5' ? 4 : 2)
+        const keys = fanOf(game, r, cov?.card, 2)
         const rt = rateText(results[r.key])
         const on = r.d.id in liked
         const sel = selected === r.d.id
@@ -106,16 +64,13 @@ function PubGrid({ game, rows, view, look, selected, results, liked, onSelect, o
           <li key={r.d.id} className={`pg-tile ${sel ? 'on' : ''}`} style={hue(game.tagHex[r.colors[0]])}>
             <button className="pg-hit" aria-pressed={sel} onClick={() => onSelect(r.d.id)} aria-label={`${r.d.name} by ${r.d.author}`} />
             <div className="pg-art" aria-hidden="true">
-              {look === '6' ? keys.map((e, i) => <img key={e.card.id} className={`pg-back b${i}`} src={game.img(e.card, view)} alt="" loading="lazy" />) : null}
-              {cov ? <img className="pg-cover" src={game.img(cov.card, view, look !== '6')} alt="" loading="lazy" /> : <i className="pt-nocover" />}
+              {keys.map((c, i) => <img key={c.id} className={`pg-back b${i}`} src={game.img(c, view)} alt="" loading="lazy" />)}
+              {cov ? <img className="pg-cover" src={game.img(cov.card, view)} alt="" loading="lazy" /> : <i className="pt-nocover" />}
             </div>
             <div className="pg-info">
               <div className="pg-dots">{r.colors.map((c) => <i key={c} className="dot" style={hue(game.tagHex[c])} title={c} />)}</div>
               <b className="pg-name">{r.d.name}</b>
               <small>by {r.d.author} · {when(r.d.updatedAt)}</small>
-              {look === '5' ? (
-                <div className="pg-keys">{keys.map((e) => <img key={e.card.id} src={game.img(e.card, view)} alt={e.card.name} title={e.card.name} loading="lazy" />)}</div>
-              ) : null}
               <div className="pg-foot">
                 {game.noSim ? null : <span className={`pg-rate ${results[r.key] && winRate(results[r.key]) ? 'has' : ''}`}>{rt.main}</span>}
                 <button className={`pt-like ${on ? 'on' : ''}`} aria-pressed={on} title={on ? 'Remove your like' : 'Like this deck'} onClick={() => onLike(r.d)}>
@@ -131,13 +86,13 @@ function PubGrid({ game, rows, view, look, selected, results, liked, onSelect, o
 }
 
 type SideProps = {
-  game: Game; row: PubRow | null; view: View; look: PubLook; results: Record<string, DeckStats>; liked: Record<string, number>; own?: CloudDeck
+  game: Game; row: PubRow | null; view: View; results: Record<string, DeckStats>; liked: Record<string, number>; own?: CloudDeck
   onOpen: (d: PublicDeck) => void; onLike: (d: PublicDeck) => void; onCopy: (text: string, note: string) => void; onRead: (c: Card) => void; onUnpublish: (c: CloudDeck) => void; onClose: () => void
   shareUrl: (r: PubRow) => string
 }
 
 /** The panel on the right: everything about the deck picked in the table. */
-export function PubSide({ game, row, view, look, results, liked, own, onOpen, onLike, onCopy, onRead, onUnpublish, onClose, shareUrl }: SideProps) {
+export function PubSide({ game, row, view, results, liked, own, onOpen, onLike, onCopy, onRead, onUnpublish, onClose, shareUrl }: SideProps) {
   const groups = useMemo(() => {
     if (!row) return []
     const sorted = [...row.cards].sort((a, b) => game.deckSort(a.card, b.card))
@@ -145,7 +100,7 @@ export function PubSide({ game, row, view, look, results, liked, own, onOpen, on
   }, [row, game])
   if (!row) {
     return (
-      <aside className={`pside look-${look} empty`}>
+      <aside className="pside empty">
         <div className="ps-empty">
           <div className="ghosts" aria-hidden="true"><i /><i /><i /></div>
           <h3>Pick a deck</h3>
@@ -164,18 +119,17 @@ export function PubSide({ game, row, view, look, results, liked, own, onOpen, on
   const curve = game.curve.labels.map(() => 0)
   for (const e of row.cards) { const b = game.curve.bucket(e.card); if (b != null) curve[b] += e.n }
   const top = Math.max(1, ...curve)
-  const fan = [...row.cards].filter((e) => e.card.id !== cov?.card.id).sort((a, b) => b.n - a.n || game.deckSort(b.card, a.card)).slice(0, 4)
+  const fan = fanOf(game, row, cov?.card, 3)
   const list = [d.name, `${main}/${game.deckSize} cards${beside ? ` + ${beside} ${game.outside![0]}` : ''}`, '', ...[...row.cards].sort((a, b) => game.deckSort(a.card, b.card)).map(({ card, n }) => `${n} ${card.no} ${view === 'jp' && card.jp ? card.jp : card.name}`)].join('\n')
 
   return (
-    <aside className={`pside look-${look}`} aria-label={`Deck: ${d.name}`}>
+    <aside className="pside" aria-label={`Deck: ${d.name}`}>
       <button className="ps-close" onClick={onClose} aria-label="Close">×</button>
       <header className="ps-hero">
         {cov ? (
           <div className="ps-art">
-            {look === '3' || look === '6' ? fan.slice(0, 3).map((e, i) => <img key={e.card.id} className={`ps-fan f${i}`} src={game.img(e.card, view)} alt="" aria-hidden="true" />) : null}
+            {fan.map((c, i) => <img key={c.id} className={`ps-fan f${i}`} src={game.img(c, view)} alt="" aria-hidden="true" />)}
             <img className="ps-cover" src={game.img(cov.card, view, true)} alt={`Cover: ${cov.card.name}`} onClick={() => onRead(cov.card)} />
-            {look === '2' || look === '5' ? <img className="ps-blur" src={game.img(cov.card, view)} alt="" aria-hidden="true" /> : null}
           </div>
         ) : null}
         <div className="ps-title">
@@ -211,29 +165,14 @@ export function PubSide({ game, row, view, look, results, liked, own, onOpen, on
       {groups.map((g) => (
         <section key={g.t} className="ps-group">
           <h3>{g.t} <span>{g.rows.reduce((a, e) => a + e.n, 0)}</span></h3>
-          {look === '2' || look === '5' ? (
-            <ul className="ps-list">
-              {g.rows.map((e) => (
-                <li key={e.card.id}>
-                  <button onClick={() => onRead(e.card)}>
-                    <b>{e.n}</b>
-                    <img src={game.img(e.card, view)} alt="" />
-                    <span>{view === 'jp' && e.card.jp ? e.card.jp : e.card.name}</span>
-                    <small>{e.card.no}</small>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="ps-grid">
-              {g.rows.map((e) => (
-                <button key={e.card.id} className="ps-card" onClick={() => onRead(e.card)} aria-label={`${e.n} ${e.card.name}`}>
-                  <img src={game.img(e.card, view)} alt={e.card.name} width={300} height={419} />
-                  <span className="qty">{e.n}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="ps-grid">
+            {g.rows.map((e) => (
+              <button key={e.card.id} className="ps-card" onClick={() => onRead(e.card)} aria-label={`${e.n} ${e.card.name}`}>
+                <img src={game.img(e.card, view)} alt={e.card.name} width={300} height={419} />
+                <span className="qty">{e.n}</span>
+              </button>
+            ))}
+          </div>
         </section>
       ))}
     </aside>

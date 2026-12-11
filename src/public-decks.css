@@ -1,89 +1,15 @@
 /* ======================================================================
-   Public decks: a table of decks led by their cover card, and a panel on the
-   right that shows the deck picked. Three looks to choose from (preview).
+   Public decks: binder tiles led by each deck's cover card, and a panel on the
+   right that shows the deck picked.
    Colors, fonts and corners come from /tokens.css, so each game keeps its voice.
    ====================================================================== */
 
-/* the browse layout: table on the left, the deck panel on the right */
+/* the browse layout: decks on the left, the deck panel on the right */
 :root[data-ui='3'] .layout.browse { grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); }
 .layout.browse > .deck { display: none; }
 .pside-wrap { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow-y: auto; border-radius: var(--g-r); background: var(--g-panel); box-shadow: var(--g-shadow); scrollbar-width: thin; }
 .layout:not(.browse) .pside-wrap { display: none; }
 
-/* preview look switcher */
-.look-pick { display: inline-flex; align-items: center; gap: 4px; margin: 12px 0 4px; padding: 4px; border-radius: 999px; background: var(--g-panel-2); font: 600 12px var(--t-body); }
-.look-pick span { padding: 0 8px 0 10px; color: var(--ink-2); }
-.look-pick button { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: 600 12.5px var(--t-body); }
-.look-pick button.on { background: var(--t-slab); color: #fff; }
-
-/* ---------- the table ---------- */
-.ptable { --cols: 62px minmax(0, 1.6fr) 96px 172px 96px 70px; display: grid; margin-top: 12px; }
-:root[data-game] .ptable:has(.pt-head > :nth-child(5):last-child) { --cols: 62px minmax(0, 1.6fr) 96px 172px 70px; }
-.pt-head, .pt-row { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 14px; }
-.pt-head { padding: 0 12px 8px; border-bottom: 2px solid var(--ink); font: 600 11.5px var(--t-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
-.pt-row { position: relative; padding: 10px 12px; border-bottom: 1px solid var(--line-2); cursor: pointer; transition: background 0.15s, box-shadow 0.15s, transform 0.18s var(--t-ease); }
-.pt-row:hover { background: var(--g-panel-2); }
-.pt-row:focus-visible { outline: 2px solid var(--g-hi); outline-offset: -2px; }
-.pt-row.on { background: color-mix(in srgb, var(--g-hi) 9%, var(--g-panel)); box-shadow: inset 4px 0 0 var(--g-hi); }
-.pt-c-cover { position: relative; line-height: 0; }
-.pt-c-cover img:not(.pt-glow) { position: relative; z-index: 1; width: 50px; height: auto; border-radius: 5px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25); transition: transform 0.2s var(--t-ease); }
-.pt-row:hover .pt-c-cover img:not(.pt-glow) { transform: rotate(-4deg) scale(1.06); }
-.pt-glow { display: none; }
-.pt-nocover { display: block; width: 50px; aspect-ratio: 5 / 7; border-radius: 5px; background: var(--line-2); }
-.pt-c-name { display: grid; min-width: 0; gap: 2px; }
-.pt-c-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 16px/1.2 var(--g-disp); font-style: var(--g-disp-style); letter-spacing: var(--g-disp-track); }
-:root[data-game='horobeat'] .pt-c-name b { font-size: 14px; letter-spacing: 0.04em; }
-.pt-c-name small { color: var(--ink-3); font-size: 12.5px; }
-.pt-c-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.pt-c-colors .dot { width: 12px; height: 12px; }
-.pt-c-colors em { display: none; }
-.pt-c-keys { display: flex; gap: 4px; }
-.pt-c-keys img { width: 38px; height: auto; border-radius: 3px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2); }
-.pt-c-rate { display: grid; gap: 1px; }
-.pt-c-rate b { font: 700 15px/1.1 var(--t-mark); color: var(--ink-3); }
-.pt-c-rate.has b { color: var(--ok); font-size: 18px; }
-.pt-c-rate small { color: var(--ink-3); font-size: 11.5px; }
-.pt-like { display: inline-flex; align-items: center; gap: 5px; padding: 6px 8px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: 600 13px var(--t-body); font-variant-numeric: tabular-nums; }
-.pt-like svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
-.pt-like:hover, .pt-like.on { color: #e0245e; }
-.pt-like.on svg { fill: currentColor; }
-
-/* Look 2, Showcase: each deck is a tile washed in its cover's colors */
-.ptable.look-2 { --cols: 150px minmax(0, 1fr) 120px 70px; gap: 10px; }
-:root[data-game] .ptable.look-2:has(.pt-head > :nth-child(5):last-child) { --cols: 150px minmax(0, 1fr) 70px; }
-.look-2 .pt-head { display: none; }
-.look-2 .pt-c-colors, .look-2 .pt-c-keys { display: none; }
-.look-2 .pt-row { overflow: hidden; min-height: 104px; padding: 0 16px 0 0; border: 0; border-radius: calc(var(--g-r) * 0.6); background: #16141a; color: #fff; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18); }
-.look-2 .pt-row:hover { background: #16141a; transform: translateY(-2px); }
-.look-2 .pt-row.on { box-shadow: 0 0 0 3px var(--g-hi), 0 12px 26px rgba(0, 0, 0, 0.3); }
-.look-2 .pt-c-cover { position: static; align-self: stretch; }
-.look-2 .pt-c-cover img:not(.pt-glow) { position: absolute; left: 0; top: 0; width: 150px; height: 100%; border-radius: 0; object-fit: cover; object-position: 50% 22%; box-shadow: none; transform: none !important; -webkit-mask-image: linear-gradient(90deg, #000 62%, transparent); mask-image: linear-gradient(90deg, #000 62%, transparent); }
-.look-2 .pt-glow { display: block; position: absolute; z-index: 0; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(38px) saturate(1.6); opacity: 0.42; pointer-events: none; }
-.look-2 .pt-c-name, .look-2 .pt-c-rate, .look-2 .pt-c-likes { position: relative; z-index: 1; }
-.look-2 .pt-c-name b { font-size: 21px; white-space: normal; }
-:root[data-game='horobeat'] .look-2 .pt-c-name b { font-size: 16px; }
-.look-2 .pt-c-name small { color: rgba(255, 255, 255, 0.7); }
-.look-2 .pt-c-rate b { color: rgba(255, 255, 255, 0.6); }
-.look-2 .pt-c-rate.has b { color: #6be38f; font-size: 22px; }
-.look-2 .pt-c-rate small { color: rgba(255, 255, 255, 0.6); }
-.look-2 .pt-like { color: rgba(255, 255, 255, 0.85); }
-
-/* Look 3, Compact: dense rows with the cover as a round badge */
-.ptable.look-3 { --cols: 44px minmax(0, 1.6fr) 150px 140px 80px 64px; }
-:root[data-game] .ptable.look-3:has(.pt-head > :nth-child(5):last-child) { --cols: 44px minmax(0, 1.6fr) 150px 140px 64px; }
-.look-3 .pt-head { position: sticky; top: 0; z-index: 2; padding: 8px 10px; border: 0; border-radius: var(--g-r-sm); background: var(--t-slab); color: rgba(255, 255, 255, 0.75); }
-.look-3 .pt-row { padding: 6px 10px; }
-.look-3 .pt-row:nth-of-type(even) { background: var(--g-panel-2); }
-.look-3 .pt-row.on { background: color-mix(in srgb, var(--g-hi) 12%, var(--g-panel)); }
-.look-3 .pt-c-cover img:not(.pt-glow) { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: 50% 26%; box-shadow: 0 0 0 2px var(--g-panel), 0 0 0 4px var(--g-hi); }
-.look-3 .pt-c-name b { font-size: 14.5px; }
-.look-3 .pt-c-colors em { display: inline; margin-left: 2px; color: var(--ink-2); font: 500 12px var(--t-body); font-style: normal; }
-.look-3 .pt-c-colors .dot { width: 10px; height: 10px; }
-.look-3 .pt-c-keys img { width: 30px; margin-right: -12px; border: 2px solid var(--g-panel); border-radius: 4px; }
-.look-3 .pt-c-rate { display: block; }
-.look-3 .pt-c-rate b { display: inline-block; padding: 3px 8px; border-radius: 999px; background: var(--line-2); font-size: 12.5px; }
-.look-3 .pt-c-rate.has b { background: rgba(31, 122, 61, 0.14); font-size: 13px; }
-.look-3 .pt-c-rate small { display: none; }
 
 /* ---------- the deck panel ---------- */
 .pside { position: relative; padding: 20px 22px 26px; }
@@ -98,7 +24,6 @@
 .ps-art { position: relative; line-height: 0; }
 .ps-cover { position: relative; z-index: 2; width: 100%; height: auto; border-radius: 8px; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35); transform: rotate(-4deg); cursor: zoom-in; transition: transform 0.25s var(--t-ease); }
 .ps-cover:hover { transform: rotate(0deg) scale(1.03); }
-.ps-blur, .ps-fan { display: none; }
 .ps-title h2 { margin: 0; font: var(--g-disp-w) 26px/1.05 var(--g-disp); font-style: var(--g-disp-style); text-transform: var(--g-disp-case); letter-spacing: var(--g-disp-track); overflow-wrap: anywhere; }
 :root[data-game='horobeat'] .ps-title h2 { font-size: 20px; }
 :root[data-game='haikyu'] .ps-title h2 { font-size: 30px; }
@@ -131,39 +56,21 @@
 .ps-card img { width: 100%; height: auto; border-radius: 4px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2); transition: transform 0.15s var(--t-ease); }
 .ps-card:hover img { transform: translateY(-2px); }
 .ps-card .qty { top: -6px; right: -5px; min-width: 22px; height: 22px; font-size: 12px; }
-.ps-list { display: grid; margin: 0; padding: 0; list-style: none; }
-.ps-list button { display: grid; grid-template-columns: 22px 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 5px 4px; border: 0; border-bottom: 1px solid var(--line-2); background: none; text-align: left; font-size: 13.5px; }
-.ps-list button:hover { background: var(--g-panel-2); }
-.ps-list b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--g-hi); color: #fff; font: 800 12px var(--t-mark); }
-.ps-list img { width: 30px; height: 30px; border-radius: 5px; object-fit: cover; object-position: 50% 25%; }
-.ps-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.ps-list small { color: var(--ink-3); font-size: 11.5px; }
 
-/* Look 2: a big cover on a wash of its own colors */
-.pside.look-2 { padding-top: 0; }
-.look-2 .ps-hero { grid-template-columns: 1fr; justify-items: center; margin: 0 -22px; padding: 26px 22px 18px; overflow: hidden; position: relative; background: #16141a; color: #fff; border-radius: var(--g-r) var(--g-r) 0 0; text-align: center; }
-.look-2 .ps-art { width: 190px; position: static; }
-.look-2 .ps-cover { transform: none; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6); }
-.look-2 .ps-blur { display: block; position: absolute; z-index: 0; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(40px) saturate(1.6); opacity: 0.55; }
-.look-2 .ps-title { position: relative; z-index: 1; }
-.look-2 .ps-title p { color: rgba(255, 255, 255, 0.75); }
-.look-2 .ps-dots { justify-content: center; }
-.look-2 .ps-dots span { background: rgba(255, 255, 255, 0.14); }
-
-/* Look 3: the deck box, its best cards fanned behind the cover */
-.look-3 .ps-hero { grid-template-columns: 1fr; justify-items: center; margin: -20px -22px 0; padding: 28px 22px 20px; background: var(--t-slab); color: #fff; border-radius: var(--g-r) var(--g-r) 0 0; text-align: center; }
-.look-3 .ps-art { width: 150px; margin-bottom: 6px; }
-.look-3 .ps-cover { transform: none; }
-.look-3 .ps-fan { display: block; position: absolute; z-index: 1; top: 8px; left: 0; width: 100%; border-radius: 7px; box-shadow: 0 10px 20px rgba(0, 0, 0, 0.45); }
-.look-3 .ps-fan.f0 { transform: translateX(-46%) rotate(-14deg); }
-.look-3 .ps-fan.f1 { transform: translateX(46%) rotate(14deg); }
-.look-3 .ps-fan.f2 { transform: translateY(-6%) scale(0.92); }
-.look-3 .ps-title p { color: rgba(255, 255, 255, 0.7); }
-.look-3 .ps-dots { justify-content: center; }
-.look-3 .ps-dots span { background: rgba(255, 255, 255, 0.12); }
-.look-3 .ps-stats { margin-top: 0; padding: 14px 0; border-bottom: 1px solid var(--line-2); }
-.look-3 .ps-stats > div { background: none; }
-.look-3 .ps-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px 5px; }
+/* the deck box: its best cards fanned behind the cover */
+.pside .ps-hero { grid-template-columns: 1fr; justify-items: center; margin: -20px -22px 0; padding: 28px 22px 20px; background: var(--t-slab); color: #fff; border-radius: var(--g-r) var(--g-r) 0 0; text-align: center; }
+.pside .ps-art { width: 150px; margin-bottom: 6px; }
+.pside .ps-cover { transform: none; }
+.pside .ps-fan { position: absolute; z-index: 1; top: 8px; left: 0; width: 100%; border-radius: 7px; box-shadow: 0 10px 20px rgba(0, 0, 0, 0.45); }
+.pside .ps-fan.f0 { transform: translateX(-46%) rotate(-14deg); }
+.pside .ps-fan.f1 { transform: translateX(46%) rotate(14deg); }
+.pside .ps-fan.f2 { transform: translateY(-6%) scale(0.92); }
+.pside .ps-title p { color: rgba(255, 255, 255, 0.7); }
+.pside .ps-dots { justify-content: center; }
+.pside .ps-dots span { background: rgba(255, 255, 255, 0.12); }
+.pside .ps-stats { margin-top: 0; padding: 14px 0; border-bottom: 1px solid var(--line-2); }
+.pside .ps-stats > div { background: none; }
+.pside .ps-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px 5px; }
 
 /* ---------- narrower screens: the panel opens over the table when a deck is picked ---------- */
 @media (max-width: 1180px) {
@@ -176,23 +83,13 @@
 @keyframes slide-in { from { transform: translateX(40px); opacity: 0; } }
 @media (max-width: 760px) {
   .pside-wrap { width: 100%; border-radius: 0; }
-  .ptable { --cols: 52px minmax(0, 1fr) 62px; }
-  :root[data-game] .ptable:has(.pt-head > :nth-child(5):last-child) { --cols: 52px minmax(0, 1fr) 62px; }
-  .pt-c-colors, .pt-c-keys, .pt-head .pt-c-rate, .pt-row .pt-c-rate { display: none; }
-  .pt-head { display: none; }
-  .pt-c-cover img:not(.pt-glow), .pt-nocover { width: 44px; }
-  .ptable.look-2, :root[data-game] .ptable.look-2:has(.pt-head > :nth-child(5):last-child) { --cols: 104px minmax(0, 1fr) 58px; }
-  .ptable.look-2 .pt-c-name b { font-size: 17px; }
-  .ptable.look-3, :root[data-game] .ptable.look-3:has(.pt-head > :nth-child(5):last-child) { --cols: 40px minmax(0, 1fr) 58px; }
   .ps-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .look-3 .ps-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .pside .ps-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .ps-stats > div { padding: 8px 4px; }
 }
 @media (max-width: 760px) { :root[data-game] .app:has(.layout.browse) .top .deck-toggle { display: none; } }
 
-/* ---------- the grid looks: decks as tiles in several columns ---------- */
-.look-pick { flex-wrap: wrap; border-radius: 18px; }
-.look-pick button b { opacity: 0.55; font-weight: 700; margin-right: 2px; }
+/* ---------- the decks: binder tiles in several columns ---------- */
 .pgrid { display: grid; gap: 14px; margin: 12px 0 0; padding: 0; list-style: none; }
 .pg-tile { position: relative; isolation: isolate; min-width: 0; border-radius: var(--g-r); background: var(--g-panel); box-shadow: var(--g-shadow); transition: transform 0.2s var(--t-ease), box-shadow 0.2s; }
 .pg-tile:hover { transform: translateY(-3px); }
@@ -210,58 +107,37 @@
 .pg-rate { font: 700 13px var(--t-mark); color: var(--ink-3); }
 .pg-rate.has { color: var(--ok); }
 
-/* Look 4, Gallery: tall card tiles, the cover fills the tile and the name sits on it */
-.pgrid.look-4 { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
-.look-4 .pg-tile { overflow: hidden; aspect-ratio: 5 / 7; background: #111; }
-.look-4 .pg-art, .look-4 .pg-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.look-4 .pg-cover { transition: transform 0.35s var(--t-ease); }
-.look-4 .pg-tile:hover .pg-cover { transform: scale(1.05); }
-.look-4 .pg-info { position: absolute; inset: auto 0 0; padding: 46px 12px 8px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.55) 30%, rgba(0, 0, 0, 0.88)); color: #fff; }
-.look-4 .pg-info small, .look-4 .pg-rate { color: rgba(255, 255, 255, 0.75); }
-.look-4 .pg-rate.has { color: #7dffa8; }
-.look-4 .pg-foot .pt-like { color: #fff; }
-.look-4 .pg-dots { position: static; }
-
-/* Look 5, Banner: wide strips, art across the top, key cards below */
-.pgrid.look-5 { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.look-5 .pg-tile { overflow: hidden; }
-.look-5 .pg-art { position: relative; height: 120px; overflow: hidden; background: color-mix(in srgb, var(--c) 40%, #111); }
-.look-5 .pg-cover { width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; transition: transform 0.35s var(--t-ease); }
-.look-5 .pg-tile:hover .pg-cover { transform: scale(1.05); }
-.look-5 .pg-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 55%, color-mix(in srgb, var(--g-panel) 90%, transparent)); }
-.look-5 .pg-info { padding: 0 14px 10px; margin-top: -16px; }
-.look-5 .pg-dots { margin-bottom: 2px; }
-.pg-keys { display: flex; gap: 5px; margin-top: 6px; }
-.pg-keys img { width: 40px; height: auto; border-radius: 3px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2); }
-
-/* Look 6, Binder: the cover with its two key cards fanned behind, like a binder pocket */
-.pgrid.look-6 { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
-.look-6 .pg-tile { padding: 14px 14px 10px; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 22%, var(--g-panel)), var(--g-panel) 62%); }
-.look-6 .pg-art { position: relative; height: 176px; margin-bottom: 10px; }
-.look-6 .pg-art img { position: absolute; left: 50%; bottom: 0; width: 108px; height: auto; border-radius: 6px; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28); transition: transform 0.3s var(--t-ease); }
-.look-6 .pg-cover { z-index: 2; transform: translateX(-50%); }
-.look-6 .pg-back.b0 { transform: translateX(-92%) rotate(-12deg) scale(0.88); transform-origin: 50% 100%; }
-.look-6 .pg-back.b1 { transform: translateX(-8%) rotate(12deg) scale(0.88); transform-origin: 50% 100%; }
-.look-6 .pg-tile:hover .pg-cover { transform: translateX(-50%) translateY(-6px); }
-.look-6 .pg-tile:hover .pg-back.b0 { transform: translateX(-104%) rotate(-17deg) scale(0.88); }
-.look-6 .pg-tile:hover .pg-back.b1 { transform: translateX(4%) rotate(17deg) scale(0.88); }
-.look-6 .pg-info { text-align: center; justify-items: center; }
-.look-6 .pg-foot { width: 100%; }
+/* binder tiles: the cover with two key cards fanned behind, like a binder pocket */
+.pgrid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.pg-tile { padding: 14px 14px 10px; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 22%, var(--g-panel)), var(--g-panel) 62%); }
+.pg-art { position: relative; height: 176px; margin-bottom: 10px; }
+.pg-art img { position: absolute; left: 50%; bottom: 0; width: 108px; height: auto; border-radius: 6px; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28); transition: transform 0.3s var(--t-ease); }
+.pg-cover { z-index: 2; transform: translateX(-50%); }
+.pg-back.b0 { transform: translateX(-92%) rotate(-12deg) scale(0.88); transform-origin: 50% 100%; }
+.pg-back.b1 { transform: translateX(-8%) rotate(12deg) scale(0.88); transform-origin: 50% 100%; }
+.pg-tile:hover .pg-cover { transform: translateX(-50%) translateY(-6px); }
+.pg-tile:hover .pg-back.b0 { transform: translateX(-104%) rotate(-17deg) scale(0.88); }
+.pg-tile:hover .pg-back.b1 { transform: translateX(4%) rotate(17deg) scale(0.88); }
+.pg-info { text-align: center; justify-items: center; }
+.pg-foot { width: 100%; }
 
 /* Haikyu: sharp tiles */
 :root[data-game='haikyu'] .pg-tile { border-radius: 0; }
-:root[data-game='haikyu'] .look-4 .pg-tile { clip-path: polygon(0 0, 100% 0, 100% 94%, 92% 100%, 0 100%); }
 
 @media (max-width: 760px) {
   .pgrid { gap: 10px; }
-  .pgrid.look-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pgrid.look-5 { grid-template-columns: 1fr; }
-  .pgrid.look-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .look-6 .pg-tile { padding: 10px 8px 6px; }
-  .look-6 .pg-art { height: 140px; }
-  .look-6 .pg-art img { width: 84px; }
-  .look-4 .pg-name, .look-6 .pg-name { font-size: 14px; }
+  .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pg-tile { padding: 10px 8px 6px; }
+  .pg-art { height: 140px; }
+  .pg-art img { width: 84px; }
+  .pg-name { font-size: 14px; }
 }
-.look-6 .pg-tile { overflow: hidden; }
+.pg-tile { overflow: hidden; }
 .ps-like .ps-n { opacity: 0.6; font-variant-numeric: tabular-nums; }
 .pside:not(:has(.ps-stats)) .ps-actions { margin-top: 18px; }
+.pt-like { display: inline-flex; align-items: center; gap: 5px; padding: 6px 8px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: 600 13px var(--t-body); font-variant-numeric: tabular-nums; }
+.pt-like svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
+.pt-like:hover, .pt-like.on { color: #e0245e; }
+.pt-like.on svg { fill: currentColor; }
+.pt-nocover { position: absolute; left: 50%; bottom: 0; width: 108px; aspect-ratio: 5 / 7; transform: translateX(-50%); border-radius: 6px; background: var(--line-2); }
+.pg-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }

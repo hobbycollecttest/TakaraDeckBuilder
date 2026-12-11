@@ -4,7 +4,7 @@ import { authReady, currentAccount, signInWithGoogle, signOut, type Account } fr
 import { renderDeckImage } from './deckImage'
 import { ApiError, deleteDeck, likeDeck, listDecks, listLiked, listPublicDecks, saveDeck as saveCloudDeck, saveUsername, type CloudDeck, type PublicDeck } from './cloud'
 import { importList } from './importList'
-import { PubSide, PubTable, type PubLook } from './PublicDecks'
+import { PubSide, PubTable } from './PublicDecks'
 import { GamesBar, store, type Card, type Deck, type Game, type View } from './game'
 import { deckKeyOf, deckStats, MIN_GAMES, weekStats, winRate, type DeckStats, type WeekStats } from './stats'
 
@@ -101,8 +101,6 @@ export default function App({ game }: { game: Game }) {
   // The public deck shown in the panel on the right.
   const [pubPick, setPubPick] = useState<string | null>(null)
   // Preview: three looks for the public decks, to pick one from.
-  const [pubLook, setPubLook] = useState<PubLook>(() => { const q = new URLSearchParams(location.search).get('look'); return q && '123456'.includes(q) && q.length === 1 ? q as PubLook : store.get<PubLook>('td.publook', '1') })
-  useEffect(() => store.set('td.publook', pubLook), [pubLook])
   const [picture, setPicture] = useState<{ url: string; blob: Blob } | null>(null)
   const [drawing, setDrawing] = useState(false)
   // Automatic deck builder: what it added (marked Auto), the deck before it, and its suggestions.
@@ -732,18 +730,14 @@ export default function App({ game }: { game: Game }) {
                 </div>
               ) : null}
               {publicShown.length === 0 ? <p className="empty">No public decks match. Try a different search or remove a filter.</p> : null}
-              <div className="look-pick" role="group" aria-label="Preview look">
-                <span>Preview look</span>
-                {(['1', '2', '3', '4', '5', '6'] as const).map((k) => <button key={k} className={pubLook === k ? 'on' : ''} onClick={() => setPubLook(k)}><b>{k}</b> {['Table', 'Showcase', 'Compact', 'Gallery', 'Banner', 'Binder'][+k - 1]}</button>)}
-              </div>
-              <PubTable game={game} rows={publicShown} view={view} look={pubLook} selected={pubRow?.d.id ?? null} results={results} liked={liked} onSelect={setPubPick} onLike={toggleLike} />
+              <PubTable game={game} rows={publicShown} view={view} selected={pubRow?.d.id ?? null} results={results} liked={liked} onSelect={setPubPick} onLike={toggleLike} />
             </>
           )}
         </main>
 
         {mode === 'browse' ? (
           <div className={`pside-wrap ${pubPick ? 'show' : ''}`}>
-            <PubSide game={game} row={pubRow} view={view} look={({ '4': '1', '5': '2', '6': '3' } as Record<string, PubLook>)[pubLook] || pubLook} results={results} liked={liked} own={pubRow ? cloud.find((c) => c.id === pubRow.d.id) : undefined}
+            <PubSide game={game} row={pubRow} view={view} results={results} liked={liked} own={pubRow ? cloud.find((c) => c.id === pubRow.d.id) : undefined}
               onOpen={openPublic} onLike={toggleLike} onCopy={copy} onRead={setOpen} onUnpublish={unpublish} onClose={() => setPubPick(null)}
               shareUrl={(r) => `${location.origin}${location.pathname}#d=${encodeDeck(r.d.cards)}&n=${encodeURIComponent(r.d.name)}${r.d.cover ? `&c=${encodeURIComponent(r.d.cover)}` : ''}`} />
           </div>
