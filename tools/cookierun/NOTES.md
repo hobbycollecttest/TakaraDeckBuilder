@@ -908,3 +908,15 @@ Checks: rules-test, cards-test (143), bot-test, `npm run bot:check`, tsc and the
 | BS1 | 78 | All correct. Log improvements: a discard step and HP paid as a cost now show in the log; an attack cut that lasts into the opponent's next turn now says so. |
 | BS2 | 81 | One bug fixed: Mango Cookie (BS2-025) drew but never discarded ("If you did" was not set by a draw; it is the only card with that wording). Question for Jeff: Blackberry Cookie (BS2-011) can be used when the break area cannot reach the LV.3 total; it then does nothing (cost paid). |
 Next: BS3 onward, one set at a time.
+
+### 2026-12-11, later: Jeff's review of HORO-BEAT games 503 to 505 (Expert, green Shinazui deck both sides)
+
+Records 503 to 505 (played after #93, replay on main) saved in `tools/bot-lab/records/horobeat-2026-12-11b.json`, scored in `tools/bot-lab/swing/horobeat_2026-12-11b.jsonl` (57 positions that matter). Expert won 503, Jeff 504 and 505. The judge says Expert gave away little (0.1 to 0.5 a game), but Jeff pointed at plays it cannot see well: many come late with more than 14 options (swing.ts skips those) or in positions already won or lost (every option near 100 or 0).
+
+Jeff's points, and what was done:
+- Settling for a tie with a Horobeat that has Double Damage or a win effect (503 round 4: Horobeast Jumbo at 19,000 all with Boosts left; 504 round 2 and 505 round 2: Strike First! Shinazui & Sho, whose win makes them discard; 504 round 6: Blaze Overbeat Shinazuisho, "even if you are sure to lose this round, still win that line"). `tieRich` 1: switched on; Normal battles 1,388 to 1,396 of 1,738. All levels now break those ties.
+- Hitodama Morun's Over Trigger put on a line that dies for sure (504 round 5). `freeLine` 5: switched on; checks given away 3.7 to 3.4.
+- Ending the Summon Phase as First Player with Ena and cheap Horobeats in hand (503 round 4, 504 and 505 round 3: "should have played Keukegen on line 2 at least"). Normal already plays a Horobeat there; Hard and Expert end because their sample games rate ending higher (503 round 4: 87 against 68 for Keukegen, 100 sample games). Not changed: the judge disagrees. Open question for the next study (the sample games' own habits may be the blind spot).
+- Overbeating a line already won and hard-casting Horobeast Jumbo for 8 (503 rounds 7 and 8); Shinazui-sama then Horobeast Shinazui plus Keukegen (503 round 5). Tried as `overWon`, `bigNew`, `stepUp`/`stackCheap`: the win chances and 100-game checks did not show a gain (details in WEIGHTS), left off.
+
+Bot score, HORO-BEAT Normal, all 7,872 positions: 5,220 to 5,227 (66.4%), given away 6.3 to 6.2. Hard / Expert on the 2026-12-11 games (1,612 positions, 60 sample games): 1,210 / 1,207 before, 1,208 / 1,214 after. Normal against old Normal, 100 games: 51, 52, 50; Expert against old Expert: 46, 52. bot:check, tsc, build pass.
