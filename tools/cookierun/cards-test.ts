@@ -944,4 +944,16 @@ const ups = (t: T, no: string, p: 0 | 1 = 0) => t.ck(no, p)!.hp.filter((h) => h.
   check(!t.has((o) => o.t === 'attack'), 'BS10-021 Hollyberry Cookie: cannot attack with 3 HP or less')
 }
 
+// Per-set check BS11, 2026-12-11.
+{
+  const t = new T({ a: ['BS11-086'], b: [PEP], supA: 'PP', trashA: ['BS11-087'] })
+  t.attack('BS11-086', PEP).till('main', (r) => (r.kind === 'take' ? 0 : undefined))
+  check(t.hp('BS11-087', 0) === 6, 'BS11-087 Dark Cacao Cookie: played from the trash by Crunchy Chip, it gets +2 HP (6)')
+}
+{
+  const t = new T({ a: [R1], b: [PEP], supA: 'PP', handA: ['BS11-081'], trashA: [R1, R1], trashB: [R1] })
+  t.pick((o) => o.t === 'item').till('main')
+  check(t.m.P(0).trash.length === 0 && t.m.P(1).trash.length === 0 && t.said(/A's whole trash \(3 cards\) is shuffled into the deck/), "BS11-081 Dream Traveler's Hourglass: both trashes go back into the decks, the Hourglass with them (rule 2-5-3: it goes to the trash first), and the log says so")
+}
+
 done()
