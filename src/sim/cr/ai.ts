@@ -10,7 +10,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3 }
+export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -58,7 +58,13 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'mill': v += -(st.upto ? 0 : out(st.n)); break
       case 'hpTrash': v += st.n * 8; break
       case 'trashStage': v += m.P(o).stage ? 6 : -3; break
-      case 'bounce': case 'faint': case 'trash': v += st.t === 'this' ? -12 : 10; break
+      case 'bounce': {
+        // saveSelf (2026-12-10, Leek Cookie BS5-025 "if this Cookie's remaining HP is 1, you can return this Cookie to your hand"): my own Cookie that would
+        // most likely faint before my next turn is better back in my hand: it keeps the card, and it does not go to my break area. Said no 5 times, -46 each.
+        if (st.t === 'this' && W.saveSelf && !(W.exOut && playout) && self >= 0) { const f = m.find(self); if (f && f.p === p && danger(m, p, self, f.c.hp.length) >= 0.55) { v += W.saveSelf; break } }
+        v += st.t === 'this' ? -12 : 10; break
+      }
+      case 'faint': case 'trash': v += st.t === 'this' ? -12 : 10; break
       case 'oppDiscard': v += st.n * 4; break
       case 'oppRestSupport': v += st.n * 3; break
       case 'activeSupport': v += st.n * 3; break
@@ -184,7 +190,9 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       // A Cookie from the trash into the support area: worth a support card when the deck plays Cookies from there and one that does something on the way out is in the trash (Jeff pays for it 4 of 4).
       case 'trashToSupport': v += m.P(p).trash.some((u) => m.fits(u, st.f)) ? (W.trashBack && playsFromSupport(m, p) && m.P(p).trash.some((u) => m.fits(u, st.f) && supportStar(m, u)) ? W.trashBack : 4) : 0; break
       case 'selfToSupport': v += 5; break
-      case 'if': if (m.holds(st.c, { p, self: -1, sel: [] })) { if (st.steps[0]?.k === 'select') none = !m.targets(st.steps[0].sel, { p, self, sel: [] }).length; else v += worth(m, p, st.steps, spend, self) } else if (st.steps[0]?.k === 'select') none = true; break
+      // ifSel (2026-12-10): "If ..., select ... That Cookie receives 2 damage." When the If holds, what follows the select is counted too. Before, an If that
+      // started with a select was worth nothing, so the bot never paid for Stormbringer Cookie's 2 damage or its On Play (4 times -26, and more).
+      case 'if': if (m.holds(st.c, { p, self: -1, sel: [] })) { if (st.steps[0]?.k === 'select') { none = !m.targets(st.steps[0].sel, { p, self, sel: [] }).length; if (W.ifSel && !(W.exOut && playout)) v += worth(m, p, st.steps, spend, self) } else v += worth(m, p, st.steps, spend, self) } else if (st.steps[0]?.k === 'select') none = true; break
       case 'opt': {
         // Jeff (2026-12-07): an extra cost paid only for 1 more damage is skipped when that damage faints nothing ("if the extra 1 damage won't kill the Cookie").
         if (idleChip(m, p, st.costs, st.steps)) break
@@ -952,6 +960,17 @@ function score(m: Match, x: Opt, i: number): number {
           if (!canHit && fx < W.soloFx) return say(-1, 'A Cookie whose On Play effect is worth its cost is also work done.')
         }
         const d = m.def(x.uid!)
+        // idleBig (daily study 2026-12-09, the decks outside the test set): in a deck that wants two Cookies (Blockers, or a sacrifice engine), a Cookie of this level
+        // or higher that cannot attack this turn and whose On Play is not worth its cost only sits there with its levels in reach of their attacks. It waits.
+        // Flames of Immortality (ST6): Habanero Cookie before Devil Cookie and Capsaicin Cookie; Jeff's Purple Arena variant: Werewolf Cookie waits.
+        // Normal: 1,491 to 1,496 winning plays of 2,483 (main 541 to 546). At 3 (LV.3 only) 1,490. Not for Special Play decks, whose bodies pay for their big Cookies
+        // (Black DEC lost 4 winning plays with it). Kept out of the sample games inside Hard and Expert (exOut): with it there Expert found 1,611 instead of 1,620.
+        if (W.idleBig && !(W.exOut && playout) && m.cookies(p).length >= 1 && twoDeck(m, p) && !deckPlan(m, p).bodies.length && d.lv >= W.idleBig && d.type !== 'FLIP') {
+          const ab = m.rl(x.uid!).onPlay.find((q) => !q.from)
+          const canHit = m.s.turn > 1 && m.rl(x.uid!).attacks.some((_, a) => energy(m.atkCosts(p, x.uid!, a)) <= m.active(p).length - (ab ? energy(ab.costs) : 0))
+          const fx = ab && m.canPay(ab.costs, { p, self: x.uid!, sel: [] }) ? worth(m, p, ab.steps, energy(ab.costs), x.uid!) - price(ab.costs, m, p, x.uid!) : 0
+          if (!canHit && fx < W.soloFx) return say(-1, 'In a deck that wants two Cookies, a big Cookie that cannot attack this turn and whose On Play does little waits in hand: on the table it only puts its levels in reach.')
+        }
         if (W.lastBig && !m.cookies(p).length && m.breakLv(p) >= 8) return say(500 + d.hp * 10 + d.lv, 'Jeff: with my last Cookie gone at LV.8 or more, the next one down is the biggest body, not a LV.1 as bait.')
         const risk = danger(m, p, x.uid!, d.hp) * stake(m, p, d.lv)
         // With no Cookie at all there is no choice; otherwise a Cookie that would likely hand over the game stays in hand.
@@ -970,6 +989,22 @@ function score(m: Match, x: Opt, i: number): number {
           // Jeff, review of game 178 ("What will Apple Faerie do when played? Nothing, just sit there with only 1 support left"): not even late when it cannot pay for its own attack.
           if (W.extraWork && mine > m.active(p).length) return say(-1, 'Jeff, review of game 178: an Extra Deck Cookie that cannot pay for its attack this turn would just sit there; it is not played.')
           if (!mover && m.breakLv(o) < 7) return say(-1, 'Shadowing Jeff: an Extra Deck Cookie next to another Cookie is one more body. It comes out when it can attack this turn and be moved to the support area afterwards (a Cookie in the battle area whose attack does that, with the energy for both), or at once in a deck that wants two Cookies.')
+        }
+        // exSwap (daily study 2026-12-09, games 316, 320 and 334): an Extra Deck Cookie whose cost takes one of my Cookies off the battle area is a swap, not one
+        // more body. When it cannot pay for its own attack this turn (and every Cookie it could replace has at least exSwap HP: 1 = always), the swap does nothing
+        // for the turn and puts a higher level in reach of their attacks. Game 316: Black Lemonade Cookie for Werewolf Cookie (5 HP) or Caramel Arrow Cookie (1 HP)
+        // won 11 and 0 of 100 sample games, ending the turn 96 and 97. At 2 (a 1-HP Cookie may still be swapped) it found the same plays but gave away more.
+        // exOut: the sample games inside Hard and Expert's thinking keep the old habit; with it on there, Expert found 26 fewer winning plays of 2,483
+        // (the stored win chances were measured with the old habit), and 100 games are the proof still to come.
+        if (W.exSwap && !(W.exOut && playout)) {
+          const ex = m.rl(x.uid!).extra
+          const own = ex?.costs.find((c) => c.k === 'ownCookie') as { f?: any } | undefined
+          if (own) {
+            const mine = Math.min(...m.rl(x.uid!).attacks.map((_, a2) => energy(m.atkCosts(p, x.uid!, a2))))
+            const idle = m.s.turn === 1 || !(mine <= m.active(p).length)
+            const swapped = m.cookies(p).filter((c) => c.uid !== x.uid && m.fits(c.uid, own.f))
+            if (idle && swapped.length && swapped.every((c) => c.hp.length >= W.exSwap)) return say(-1, 'An Extra Deck Cookie that replaces one of my healthy Cookies and cannot attack this turn is a swap that does nothing now: it waits.')
+          }
         }
         return say(70, 'An Extra Deck Cookie that can come out and do work is played.')
       }
@@ -1069,6 +1104,12 @@ function score(m: Match, x: Opt, i: number): number {
       // Jeff, review of game 178: "Piercing Arrow will -2 at 5 support; it would be a waste to -2 a 1 damage attack, I would rather save it for a potential bigger attack."
       // A Trap is not spent on a 1 damage hit the Cookie lives through, nor when it would take off more than the hit deals (in his recorded wins: 13 times of 14 on a 1 damage hit he does nothing).
       if (W.trapWaste && !dies && (dmg <= 1 || cut(m, p, m.rl(x.uid!).play?.steps ?? []) > dmg)) return say(2, 'Jeff, review of game 178: a Trap is not spent on a 1 damage hit the Cookie lives through, nor when it would take off more than the hit deals; it is saved for a bigger attack.')
+      // trapIdle (2026-12-10): a Trap that takes nothing off this hit right now (its condition is not met: Winding Key Shield needs my break area at LV.5)
+      // does not save the Cookie either: it is weighed like any Trap that does not save, by what else it does. (Played 3 times on a Cookie it could not save, -26 each.)
+      const tsteps = m.rl(x.uid!).play?.steps ?? []
+      // Only a Trap whose work is taking damage off (an attack damage minus somewhere in its text) and whose condition is not met: Traps that save the Cookie
+      // another way (moving it, redirecting the attack) are not this rule's business (counting them in cost Arena Blue 45 and 39 of 100 mirror games).
+      if (W.trapIdle && !(W.exOut && playout) && dies && off <= 0 && /"k":"atk"[^{}]*"n":-\d/.test(JSON.stringify(tsteps)) && !/"redirect"|"toSupport"|"bounce"|"toDeck|[Rr]eveal|"shown/.test(JSON.stringify(m.rl(x.uid!).play ?? {}))) return say(4 + Math.max(0, worth(m, p, tsteps, 0, x.uid!)) * 0.3, 'A Trap that takes nothing off this hit right now does not save the Cookie: it is weighed by what else it does.')
       if (dies) return say(off > 0 && dmg - off >= t.c.hp.length ? 3 : W.trapDies + m.def(f.target).lv * 5, 'A Trap that takes damage off: worth it when it saves the Cookie, or for the HP cards it keeps. The energy is free in the opponent\'s turn.')
       return say(4 + off * W.trapSave, 'A Trap that does not save the Cookie is worth the HP cards it keeps.')
     }
@@ -1152,6 +1193,10 @@ function score(m: Match, x: Opt, i: number): number {
       const hit = Math.max(0, ...m.rl(x.uid!).attacks.map((at) => at.dmg))
       // Rulebook: a LV.3 is not the Cookie that takes a fainted one's place. It cannot be tucked and gives up 3 levels. A LV.2 with high HP comes first;
       // the LV.3 only late in the game as a big body, or with nothing smaller in hand.
+      // bigBack (daily study 2026-12-11, games 443 and 461): a LV.3 whose On Play takes one of my Cookies back out of my break area (plays it, or returns it
+      // to hand) gives those levels back and brings a second body or card with it, so the rule above does not hold for it; it is weighed like any other.
+      const back = W.bigBack > 0 && !(W.exOut && playout) && m.rl(x.uid!).onPlay.some((ab) => !ab.from && ab.steps.some((st: any) => (st.k === 'revive' || st.k === 'recover') && st.from === 'brk' && P.brk.some((u) => m.fits(u, st.f))))
+      if (back) return say(6 + hit * 2 + d.hp - risk * W.riskReplace - deckRisk(m, p, d.hp) * W.deckOut + W.bigBack, 'A LV.3 whose On Play takes one of my Cookies back out of my break area gives those levels back and brings another card with it.')
       if (W.bigLate && d.lv >= 3 && m.breakLv(p) < 6 && P.hand.some((u) => isCookie(m.def(u)) && m.def(u).lv <= 2)) return say(m.cookies(p).length ? -1 : 1, 'Rulebook: a LV.3 is not the Cookie that takes a fainted one\'s place. It cannot be tucked and gives up 3 levels. A LV.2 with high HP comes first; the LV.3 only late in the game as a big body, or with nothing smaller in hand.')
       // With no Cookie left and only FLIP cards and a LV.3 to choose from, the FLIP card with the most HP comes down before the LV.3.
       if (W.bigLate && d.type === 'FLIP' && !m.cookies(p).length && m.breakLv(p) < 6 && !P.hand.some((u) => m.def(u).type === 'Cookie' && m.def(u).lv <= 2)) return say(2 + d.hp, 'With no Cookie left and only FLIP cards and a LV.3 to choose from, the FLIP card with the most HP comes down before the LV.3.')
@@ -1229,6 +1274,8 @@ function score(m: Match, x: Opt, i: number): number {
   return 0
 }
 
+/** True while the habits play a sample game on to its end (inside Hard and Expert's thinking, and the swing tools' playouts). */
+let playout = false
 export function habit(m: Match, level: Level, rnd: () => number): number { return withLines(m, () => habitRaw(m, level, rnd)) }
 function habitRaw(m: Match, level: Level, rnd: () => number): number {
   const opts = m.req!.opts
@@ -1302,7 +1349,7 @@ export function searchGame(real: Match, free = false): SearchGame<Match> {
     open: (m) => !!m.req,
     options: (m) => m.req!.opts.length,
     answer: (m, i) => m.answer(i),
-    habit: (m, rnd) => habit(m, 'normal', rnd),
+    habit: (m, rnd) => { playout = true; try { return habit(m, 'normal', rnd) } finally { playout = false } },
     result: (m) => {
       if (m.s.winner != null) return m.s.winner === me ? 1 : 0
       const diff = m.breakLv(other(me)) - m.breakLv(me)

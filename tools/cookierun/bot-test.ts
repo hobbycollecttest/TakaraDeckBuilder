@@ -107,5 +107,45 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
     check((o.label ?? '').startsWith(label), `game ${g}, choice ${n}: Normal ${what} (it chose: ${o.label})`)
   }
 }
+{
+  // 2026-12-09 (exSwap): game 316, turn 14. Black Lemonade Cookie from the Extra Deck would trash the healthy Werewolf Cookie (5 HP) and could not attack this turn:
+  // a swap that does nothing now. Ending the turn: 96 and 97 of 100 sample games; the swap: 11 and 0.
+  const all = JSON.parse(readFileSync(new URL('./records/2026-12-09.json', import.meta.url), 'utf8')) as typeof rows
+  for (const n of [138, 162]) {
+    const r = all.find((x) => x.id === 316)!
+    const m = new Match(r.match.setup)
+    for (const a of r.match.answers.slice(0, n)) m.answer(a)
+    const o = m.req!.opts[habit(m, 'normal', rng(1))]
+    check(!(o.t === 'extra' && m.def(o.uid!).name === 'Black Lemonade Cookie'), `game 316, choice ${n}: Normal does not swap a healthy Cookie for an Extra Deck Cookie that cannot attack (it chose: ${o.label})`)
+  }
+}
+{
+  // 2026-12-10 daily study (games 390 to 427), one position for each lesson:
+  // saveSelf: game 391, turn 13. Leek Cookie with 1 HP left may return to hand after attacking: yes 65 against no 34 (5 times, -46 each).
+  // ifSel: game 391, turn 14. Stormbringer Cookie's On Play (if their break area is LV.5 or lower, their LV.2 or lower Cookie goes there): yes 62 against 29.
+  // ifSel: game 399, turn 21. Stormbringer Cookie's extra cost (1 energy) for 2 damage inside an If that holds: yes 100 against 67.
+  // trapIdle: game 402, turn 8. Winding Key Shield (needs my break area at LV.5; it is LV.4) would take nothing off: doing nothing 75 against 68.
+  const all = JSON.parse(readFileSync(new URL('./records/2026-12-10.json', import.meta.url), 'utf8')) as typeof rows
+  const find = (id: number, turn: number, txt: RegExp) => { const r = all.find((x) => x.id === id)!; const m = new Match(r.match.setup); for (const a of r.match.answers) { if (m.s.turn === turn && txt.test(m.req!.text) && m.req!.opts.length > 1) return m; m.answer(a) } throw new Error('position not found') }
+  let m = find(391, 13, /^Leek Cookie: use/)
+  check(m.req!.opts[habit(m, 'normal', rng(1))].t === 'yes', 'game 391, turn 13: Normal returns Leek Cookie (1 HP left, it would faint) to hand')
+  m = find(391, 14, /^Stormbringer Cookie: use its On Play/)
+  check(m.req!.opts[habit(m, 'normal', rng(1))].t === 'yes', 'game 391, turn 14: Normal uses Stormbringer Cookie\'s On Play (the If holds; what follows the select counts)')
+  m = find(399, 21, /^Stormbringer Cookie: pay/)
+  check(m.req!.opts[habit(m, 'normal', rng(1))].t === 'yes', 'game 399, turn 21: Normal pays 1 energy for the 2 damage inside the If that holds')
+  m = find(402, 8, /Use a Trap/)
+  check(m.req!.opts[habit(m, 'normal', rng(1))].t === 'none', 'game 402, turn 8: Normal does not play Winding Key Shield when its condition is not met (it takes nothing off)')
+}
+{
+  // 2026-12-11 daily study (games 443 and 461). bigBack: a LV.3 whose On Play takes one of my Cookies back out of my break area is not held back as a replacement.
+  // Game 461, turn 14: Millennial Tree Cookie (BS4-038, On Play: play a [Y] LV.2 or lower Cookie from my break area) 96 against Elder Faerie Cookie 71.
+  // Game 443, turn 6: Millennial Tree Cookie 82 against Eternal Sugar Cookie 69 (the LV.2 the rule chose before).
+  const all = JSON.parse(readFileSync(new URL('./records/2026-12-11.json', import.meta.url), 'utf8')) as typeof rows
+  const find = (id: number, turn: number) => { const r = all.find((x) => x.id === id)!; const m = new Match(r.match.setup); for (const a of r.match.answers) { if (m.s.turn === turn && m.req!.kind === 'replace' && m.req!.p === 0 && m.req!.opts.length > 1) return m; m.answer(a) } throw new Error('position not found') }
+  for (const [id, turn] of [[461, 14], [443, 6]]) {
+    const m = find(id, turn), o = m.req!.opts[habit(m, 'normal', rng(1))]
+    check(o.uid != null && m.def(o.uid).name === 'Millennial Tree Cookie', `game ${id}, turn ${turn}: Normal replaces with Millennial Tree Cookie (its On Play brings a Cookie back from my break area), not a LV.2 held in its place`)
+  }
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)

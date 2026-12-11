@@ -223,6 +223,16 @@ const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) =
   check(u.uid('BS12-071', 0) >= 0, 'BS12-071 Ice Pop Cookie: any other card on the bottom and nothing happens')
 }
 {
+  // 2026-12-09: "place the remaining cards at the bottom of your deck in any order" lets the player choose the order (it used to put them under the deck unasked).
+  const t = new T({ a: [PEP], b: [PEP], supA: 'BBB', handA: ['ST4-013'], deckA: [R1, Y1, B1, R1, Y1, B1, R1, Y1, B1] })
+  let asked = 0, chosen = -1
+  t.pick((o) => o.t === 'play' && t.m.def(o.uid!).no === 'ST4-013').till('main', (r) => {
+    if (r.kind === 'order' && /very bottom/.test(r.text)) { asked++; if (chosen < 0) { const i = r.opts.length - 1; chosen = r.opts[i].uid!; return i } }
+    return r.kind === 'optional' || r.kind === 'draw' ? r.opts.findIndex((o) => ['no', 'none', 'skip', 'pass'].includes(o.t)) : undefined
+  })
+  check(asked > 0 && t.m.P(0).deck[0] === chosen, 'ST4-013 Captain Caviar Cookie: the player chooses the order of the cards placed at the bottom of the deck, and the one chosen first is at the very bottom')
+}
+{
   const t = new T({ a: ['ST8-005'], b: [PEP, R1], supA: 'GGGGG' })
   t.attack('ST8-005', PEP).till('main', yes)
   check(t.hp(PEP, 1) === 6 - 3 - 2 || (t.hp(PEP, 1) === 3 && t.hp(R1, 1) === 2), 'ST8-005 Wind Archer Cookie: resting 2 more support cards deals 2 damage to a chosen Cookie')
@@ -248,6 +258,21 @@ const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) =
   let asked = false
   t.pick((o) => o.label.includes('Pom-pom')).till('main', (r) => { if (r.kind === 'optional' && r.p === 0) { asked = true; return r.opts.findIndex((o) => o.t === 'yes') } return undefined })
   check(asked && t.m.P(0).hand.length === hand + 1 && t.m.P(0).stage!.rested, "ST5-022 Windswept Valley: when the opponent trashes their own Cookie for a Special Play, its owner may rest it to draw 1")
+}
+{
+  // Jeff's ruling 2026-12-09: Windswept Valley also triggers when its owner's effect places the opponent's Cookie in the trash (Starfruit Cookie BS2-062),
+  // and not for its owner's own Cookie trashed to pay for it.
+  const t = new T({ a: [{ no: 'BS12-081' }], b: [R1, PEP], handA: ['BS2-062'], stageA: 'ST5-022', supA: 'PPP' })
+  const hand = t.m.P(0).hand.length
+  let asked = 0
+  t.pick((o) => o.t === 'play' && t.m.def(o.uid!).no === 'BS2-062').till('main', (r) => {
+    if (r.p !== 0) return undefined
+    if (r.kind === 'optional') { if (/draw/i.test(r.text) || /Windswept/i.test(r.text)) asked++; return r.opts.findIndex((o) => o.t === 'yes') }
+    if (r.kind === 'target') { const i = r.opts.findIndex((o) => o.uid != null && (t.m.def(o.uid).no === 'BS12-081' || t.m.def(o.uid).no === R1)); return i }
+    if (r.kind === 'replace') return r.opts.findIndex((o) => o.t === 'none')
+    return undefined
+  })
+  check(asked === 1 && t.uid(R1, 1) < 0 && t.m.P(0).stage!.rested && t.m.P(0).hand.length === hand - 1 + 1, 'ST5-022 Windswept Valley: my Starfruit Cookie trashes their LV.1 Cookie and I may rest Windswept Valley to draw 1 (once, not for my own Cookie I trashed to pay)')
 }
 // ---- effects that need one particular kind of card on the table ----
 {
@@ -592,6 +617,23 @@ for (const [no, lv] of [['BS7-051', 1], ['BS7-049', 2]] as const) {
   const healed = () => t.m.log.some((l) => l.text === `${t.m.def(c.uid).name} gains +1 HP.`)
   t.attack(Y1, no).till('main', (r) => { if (r.kind !== 'flip') return undefined; offered = true; return r.opts.findIndex((o) => o.t === 'yes') })
   check(offered && healed() === (lv >= 2), `BS7-056 Sting Durian Cookie: as HP of a LV.${lv} Cookie it ${lv >= 2 ? 'adds' : 'does not add'} 1 HP`)
+}
+
+// ---- BS9-025 Mala Sauce Cookie (2026-12-10): "... gains +1 HP. If activated during your turn, you can select another of your Cookies." ----
+// In the opponent's turn the Cookie it is attached to gains the HP; in its owner's turn any of their Cookies can (before, the other Cookie was
+// selected and then nothing happened to it).
+{
+  const t = new T({ a: [PEP], b: [Y1], handA: ['BS9-025', R1], supB: 'YYY', turn: 1 })
+  const c = t.ck(PEP)!, P0 = t.m.P(0)
+  const mala = P0.hand.splice(P0.hand.findIndex((x) => t.m.def(x).no === 'BS9-025'), 1)[0]
+  P0.deck.push(c.hp.pop()!.uid)
+  c.hp.push({ uid: mala, up: false })
+  let offered = false, chose = false
+  t.attack(Y1, PEP).till('main', (r) => { if (r.kind === 'flip') { offered = true; return r.opts.findIndex((o) => o.t === 'yes') } if (r.kind === 'target' && r.p === 0) chose = true; return undefined })
+  check(offered && !chose && t.m.log.some((l) => l.text === `${t.m.def(c.uid).name} gains +1 HP.`), 'BS9-025 Mala Sauce Cookie: in the opponent\'s turn the Cookie it is attached to gains +1 HP')
+  const f = compile('FLIP', ALL_CARDS.find((x: any) => x.no === 'BS9-025' && !x.alt)!.text).flip!
+  const mine = JSON.stringify(f.steps.find((s: any) => s.k === 'if' && s.c.k === 'myTurn'))
+  check(mine.includes('"k":"select"') && mine.includes('"t":"that"'), 'BS9-025 Mala Sauce Cookie: in its owner\'s turn the +1 HP goes to the Cookie they select')
 }
 
 // ---- "choose how to pay" names each way of paying (Jeff 2026-12-08: Madeleine Cookie said "support cards" for a cost from the hand) ----

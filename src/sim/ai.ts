@@ -27,6 +27,19 @@ export const WEIGHTS = {
   body: 2, power: 2, downed: 3.5, cover: 0.1, worthIt: 0.55, reserve: 2, reserveBodies: 4,
   // He passes on a tied line (18 of 22: both Horobeats are damaged and nobody takes damage), and takes a free Waza use an effect offers (9 of 10).
   tiePass: 1, freeUse: 1,
+  // farGap (0: off; tried in the daily study of 2026-12-11): a Horobeat with no text besides its Power (farPlain) that costs farGap or more Ena beyond what
+  // is charged now is charged as Ena first. By the win chance of every charge in 250 recorded games it finds more winning plays (Thousand-Year Tree Spirit
+  // Kyodama, cost 10, kept 20 times where charging it was best): Normal 5,181 to 5,217 of 7,815, Expert 1,162 to 1,180 of 1,555 on the new games.
+  // But Normal against Normal on the five recorded decks with Kyodama lost three 100-game checks (45, 46 and 43 of 100; gap 6 and 7 the same), and
+  // counting what an Overbeat onto a standing Horobeat saves (farOver) took the gain away (5,185). Expert against Expert, 100 games: 48. So it stays off
+  // until the reason is found (a guess: covering with Kyodama late wins lines against the bot, which the recorded positions with Jeff do not show).
+  farGap: 0, farKeep: 0, farPlain: 1, farOut: 0, farOver: 0,
+  // tieHearts (daily study 2026-12-09, the win chance of 368 tied lines in 193 recorded games): the tie is broken when the opponent has this many Hearts or fewer
+  // left. Then the damage of winning the line brings the Finishing Blow near, and breaking the tie gained 13 to 14 points on average; with 3 or more Hearts, 3.
+  // Normal found 3,768 to 3,784 winning plays of 5,651 (battles 1,004 to 1,020, given away 5.5 to 4.4 a position).
+  // tieOut: the sample games inside Hard and Expert's thinking keep the old habit. With it on there too, Expert found fewer winning plays on the stored win
+  // chances (1,494 to 1,459 of 1,868; they were measured with the old habit) and played 100 games against the old one at 50 of 100: no proof either way yet.
+  tieHearts: 2, tieOut: 1,
   // fullAt (0: off). Tried in the morning of 2026-12-08 to copy Jeff (with four Horobeats out he often leaves the fifth line empty); by the win chance of every play
   // in 125 recorded games it found fewer winning Summon Phase plays (710 of 1,131 against 720 without it), so it is off.
   fullAt: 0,
@@ -109,12 +122,21 @@ function read(m: Match, uid: number) {
 }
 
 /** How much the CPU wants to hold on to a card in its hand. */
+/** The most Ena an Overbeat onto one of my standing Horobeats saves (a card covering another pays only the difference). */
+function overbeatDiscount(m: Match, p: Side) {
+  let best = 0
+  for (let l = 0; l < m.P(p).lines.length; l++) { const t = m.top(p, l); if (t != null) best = Math.max(best, m.costInLine(t)) }
+  return best
+}
+
 function keepValue(m: Match, p: Side, uid: number, W: Weights) {
   const P = m.P(p)
   const d = m.def(uid)
   const ena = P.ena.length
   const twins = P.hand.filter((u) => m.name(u) === d.name).length - 1
   if (d.type === 'Waza') return W.keepWaza - (P.hand.filter((u) => m.def(u).type === 'Waza').length > 2 ? W.wazaGlut : 0) - twins * W.twinWaza
+  // farGap (0: off): a Horobeat that costs farGap or more Ena beyond what is charged now stays dead in hand for many rounds.
+  if (W.farGap > 0 && !(W.farOut && playout) && d.cost - overbeatDiscount(m, p) * W.farOver - ena >= W.farGap && (!W.farPlain || !d.effect)) return W.farKeep - twins * W.twin
   const soon = d.cost <= ena + 1 ? W.soonNow : d.cost <= ena + 3 ? W.soonNext : W.soonLate
   return soon + (d.power / 10000) * W.keepPower - twins * W.twin
 }
@@ -506,7 +528,7 @@ export function searchGame(real: Match, flat = true): SearchGame<Match> {
     open: (m) => !!m.req,
     options: (m) => m.req!.opts.length,
     answer: (m, i) => m.answer(i),
-    habit: (m, rnd) => habit(m, 'normal', rnd),
+    habit: (m, rnd) => { playout = true; try { return habit(m, 'normal', rnd) } finally { playout = false } },
     skip: (i) => MISTAKES.some((k) => k.forbid && k.is(real, real.req!.opts[i])),
     doubt: (i) => MISTAKES.some((k) => !k.forbid && k.is(real, real.req!.opts[i])),
     result: (m) => {
@@ -529,6 +551,8 @@ export function explainHabit(m: Match): { pick: number; why: string } {
   const pick = m.req!.opts.length <= 1 ? 0 : habit(m, 'normal', () => 0.5)
   return { pick, why: whyNow }
 }
+/** True while the habits play a sample game on to its end (inside Hard and Expert's thinking, and the swing tools' playouts). */
+let playout = false
 function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = false): number {
   const req = m.req!
   const p = req.p
@@ -650,7 +674,7 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
       if (fx.length) return say(fx.sort((a, b) => m.def(a.x.uid!).cost - m.def(b.x.uid!).cost)[0].i, 'On a line already won, a Waza whose effect does something besides power is used: the opponent discards or I draw, more damage to the player, back to hand, or Ena readied.')
     }
     if (mine > theirs) return say(pass, 'This line is already won: no card is spent on it.')
-    if (W.tiePass && mine === theirs && m.top(p, line) != null) return say(pass, 'Shadowing Jeff: a tied line is left as it is (both Horobeats are damaged, nobody takes damage); a card is not spent to break it.')
+    if (W.tiePass && mine === theirs && m.top(p, line) != null && !(m.P(o).hearts.length <= W.tieHearts && !(W.tieOut && playout))) return say(pass, 'Shadowing Jeff: a tied line is left as it is (both Horobeats are damaged, nobody takes damage); a card is not spent to break it. Not when the opponent has 2 Hearts or fewer: then winning the line brings the Finishing Blow near.')
     if (level === 'easy' && rnd() < 0.4) return say(pass, 'Easy sometimes lets a line go.')
     const plays = powerPlays(m, p, line, opts)
     const need = theirs - mine

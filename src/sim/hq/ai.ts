@@ -272,10 +272,12 @@ export const WEIGHTS = {
   trustRules: 1,
   // xRead: Expert reads the board in sample games instead of favouring the rules' move (see cpuChoice). 1: block or receive only; 2: every choice.
   xRead: 1,
+  // evLater: an Event also allowed in a later phase of this turn waits for it (see the free step in `habit`).
+  evLater: 1,
 }
 export type Weights = typeof WEIGHTS
 /** The first values, kept for the tutorials' suggested moves so the lessons never change. */
-const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3, manyRecv: 0, dearUse: 0, recvEvent: 0, trustRules: 0, shortRecv: 0, handAtk: 0, ruleStart: 0, xRead: 0 }
+const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3, manyRecv: 0, dearUse: 0, recvEvent: 0, trustRules: 0, shortRecv: 0, handAtk: 0, ruleStart: 0, xRead: 0, evLater: 0 }
 /** Lets the bot lab give each seat its own numbers when it tests one set against another. */
 export const seatWeights: [Weights | null, Weights | null] = [null, null]
 
@@ -384,8 +386,16 @@ function habit(g: HQ, level: 'easy' | 'normal', rnd: () => number, classic = fal
     if (level === 'easy' && rnd() < 0.4) return say(find('done'), 'Easy sometimes holds its cards.')
     // Keep a card or two for the next turn unless the point is at stake right now.
     if (short <= 0 && P.hand.length <= W.freeKeep && phase !== 'draw') return say(find('done'), 'Keep a card or two for the next turn unless the point is at stake right now.')
+    // An Event that the card also allows in a later phase of this same turn waits for that phase, unless the point is short right now: by then more is
+    // known (the receive is made, more cards are in the Drop Area) and it is still in hand if needed. Read from the card's own timings.
+    // (2026-12-10: "—WE ARE THE BLOOD" [Draw][Receive] played in the Draw Phase lost up to 26 points against waiting; in the Receive Phase playing it was best.)
+    const order: string[] = ['draw', 'receive', 'set', 'attack']
+    const later = (x: (typeof opts)[number]) => W.evLater > 0 && short <= 0 && x.t === 'event' && order.indexOf(phase) >= 0 && g.timings(x.uid!).some((ph) => order.indexOf(ph) > order.indexOf(phase))
+    if (W.evLater > 0 && short <= 0) {
+      if (plays.every(later)) return say(find('done'), 'An Event that can also be played later this turn waits for that phase: by then more is known (the receive made, more cards in the Drop Area), and it is still in hand if needed.')
+    }
     // Shadowing Jeff: a skill used from the hand in the Attack Phase is used (23 of 27 times: it finds or draws a card); in the other phases only when the point is short.
-    return say(best(opts, (x) => (x.t === 'event' ? 3 : x.t === 'hand' ? (short > 0 ? 2 : W.handAtk && phase === 'attack' ? 1 : -1) : x.t === 'done' ? 0 : -9)), 'Play an Event first; a skill from the hand in the Attack Phase (Jeff, 23 of 27), in other phases only when the point is short.')
+    return say(best(opts, (x) => (x.t === 'event' ? (later(x) ? -1 : 3) : x.t === 'hand' ? (short > 0 ? 2 : W.handAtk && phase === 'attack' ? 1 : -1) : x.t === 'done' ? 0 : -9)), 'Play an Event first; a skill from the hand in the Attack Phase (Jeff, 23 of 27), in other phases only when the point is short.')
   }
 
   // Shadowing Jeff: a skill whose cost is a card from hand (discard, or send one to the Drop Area) is used even with a small hand (39 of 46 times with 1 to 3 cards).
