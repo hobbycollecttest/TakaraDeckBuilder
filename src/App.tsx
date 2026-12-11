@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { LangPicker } from './LangPicker'
 import { authReady, currentAccount, signInWithGoogle, signOut, type Account } from './auth'
 import { renderDeckImage } from './deckImage'
 import { ApiError, deleteDeck, likeDeck, listDecks, listLiked, listPublicDecks, saveDeck as saveCloudDeck, saveUsername, type CloudDeck, type PublicDeck } from './cloud'
+import { importList } from './importList'
 import { GamesBar, store, type Card, type Deck, type Game, type View } from './game'
 import { deckKeyOf, deckStats, MIN_GAMES, weekStats, winRate, type DeckStats, type WeekStats } from './stats'
 
@@ -96,8 +97,11 @@ export default function App({ game }: { game: Game }) {
   // Automatic deck builder: what it added (marked Auto), the deck before it, and its suggestions.
   const [autoAdded, setAutoAdded] = useState<Deck>({})
   const [beforeFill, setBeforeFill] = useState<Deck | null>(null)
-  const [tips, setTips] = useState<{ id: string; why: string }[] | null>(null)
+  const [tips, setTips] = useState<{ id: string; why: string; syn: string[] }[] | null>(null)
   const [autoBusy, setAutoBusy] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const [importText, setImportText] = useState('')
+  const [importError, setImportError] = useState('')
 
   useEffect(() => store.set(key('view'), view), [view])
   useEffect(() => store.set(key('deck'), deck), [deck])
@@ -338,6 +342,23 @@ export default function App({ game }: { game: Game }) {
     }
   }
 
+  // Paste a deck list as text and load it as the current deck.
+  function runImport() {
+    const r = importList(importText, game)
+    if (!Object.keys(r.deck).length) { setImportError(r.notFound.length ? `None of these lines matched a card: ${r.notFound.slice(0, 3).join(', ')}` : 'Paste a deck list first, one card per line, like "4 BS13-016 General Jujube Cookie".'); return }
+    if (any && !window.confirm('Replace the deck you are building with the imported list?')) return
+    setDeck(r.deck)
+    if (r.title) setName(r.title)
+    setCloudId(null)
+    setIsPublic(true)
+    setImporting(false)
+    setImportText('')
+    setImportError('')
+    const extra = r.notFound.length ? ` Not found: ${r.notFound.slice(0, 3).join(', ')}${r.notFound.length > 3 ? ` and ${r.notFound.length - 3} more` : ''}.` : ''
+    const cut = r.trimmed.length ? ` Over the limit, cut: ${r.trimmed.slice(0, 2).join(', ')}.` : ''
+    setNote(`Imported ${r.cards} cards.${extra}${cut}`)
+  }
+
   // The saved public decks teach the builder which cards players run together. Loaded once, only when asked.
   async function publicCards(): Promise<Deck[]> {
     if (publicDecks) return publicDecks.map((d) => d.cards)
@@ -379,7 +400,9 @@ export default function App({ game }: { game: Game }) {
     setAutoBusy(true)
     try {
       const [lib, pubs] = await Promise.all([game.auto(), publicCards()])
-      setTips(lib.suggest(deck, pubs).slice(0, 15))
+      // Cards that work with the picks first, then other good cards for the deck.
+      const all = lib.suggest(deck, pubs)
+      setTips([...all.filter((t) => t.syn.length).slice(0, 12), ...all.filter((t) => !t.syn.length).slice(0, 6)])
     } finally {
       setAutoBusy(false)
     }
@@ -742,6 +765,7 @@ export default function App({ game }: { game: Game }) {
             <button onClick={() => copy(textList(), 'Deck list copied')} disabled={!any}>Copy list</button>
             <button onClick={makePicture} disabled={!any || drawing}>{drawing ? 'Making' : 'Image'}</button>
             <button onClick={() => any && confirmClear(() => setDeck({}))} disabled={!any}>Clear</button>
+            <button onClick={() => { setImportError(''); setImporting(true) }}>Import</button>
           </div>
           {game.auto ? (
             <div className="actions auto-actions">
@@ -754,15 +778,18 @@ export default function App({ game }: { game: Game }) {
             <div className="tips">
               {tips.length === 0 ? <p className="empty">No suggestions yet. Pick a few cards first.</p> : (
                 <ul>
-                  {tips.map((t) => {
+                  {tips.map((t, i) => {
                     const c = BY_ID.get(t.id)
                     if (!c) return null
                     return (
-                      <li key={t.id}>
+                      <Fragment key={t.id}>
+                      {i === 0 || !!tips[i - 1].syn.length !== !!t.syn.length ? <li className="tip-head">{t.syn.length ? 'Works with your cards' : 'Also good in this deck'}</li> : null}
+                      <li>
                         <button className="tip-name" onClick={() => setOpen(c)}>{c.name} <small>{c.no} · {c.type}</small></button>
-                        <span className="tip-why">{t.why}</span>
+                        <span className="tip-why">{t.syn.length ? t.syn.join('. ') : t.why}</span>
                         <button className="tip-add" onClick={() => change(c, 1)} disabled={!canAdd(c)} aria-label={`Add one ${c.name}`}>+</button>
                       </li>
+                      </Fragment>
                     )
                   })}
                 </ul>
@@ -909,6 +936,20 @@ export default function App({ game }: { game: Game }) {
             {nameError ? <p className="field-error">{nameError}</p> : null}
             <div className="picture-actions">
               <button type="submit" className="btn" disabled={busy}>{busy ? 'Saving' : 'Save username'}</button>
+            </div>
+          </form>
+        </div>
+      ) : null}
+      {importing ? (
+        <div className="modal" onClick={() => setImporting(false)}>
+          <form className="sheet namebox importbox" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); runImport() }} role="dialog" aria-modal="true" aria-label="Import a deck list">
+            <button type="button" className="x" onClick={() => setImporting(false)} aria-label="Close">×</button>
+            <h2>Import a deck list</h2>
+            <p className="jp">Paste the list, one card per line with the number of copies, like "4 BS13-016 General Jujube Cookie". Lists copied from this site work too.</p>
+            <textarea autoFocus value={importText} onChange={(e) => { setImportText(e.target.value); setImportError('') }} rows={12} placeholder={'Main Deck:\n4 BS13-016 General Jujube Cookie\n4 ST6-002 Fire Spirit Cookie\n\nExtra Deck:\n1 BS11-091 Avatar of Destiny'} aria-label="Deck list" />
+            {importError ? <p className="field-error">{importError}</p> : null}
+            <div className="picture-actions">
+              <button type="submit" className="btn" disabled={!importText.trim()}>Import deck</button>
             </div>
           </form>
         </div>

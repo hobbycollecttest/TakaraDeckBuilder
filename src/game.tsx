@@ -49,7 +49,7 @@ export type Game = {
   body: (c: Card) => ReactNode
   footer: string
   /** Automatic deck builder: fills a deck from a few picks, and suggests cards with a reason. Loaded only when used. */
-  auto?: () => Promise<{ fill: (deck: Deck, publicDecks: Deck[]) => { deck: Deck; added: Deck; notes: string[] }; suggest: (deck: Deck, publicDecks: Deck[]) => { id: string; why: string }[] }>
+  auto?: () => Promise<{ fill: (deck: Deck, publicDecks: Deck[]) => { deck: Deck; added: Deck; notes: string[] }; suggest: (deck: Deck, publicDecks: Deck[]) => { id: string; why: string; syn: string[] }[] }>
 }
 
 export const store = {

@@ -51,7 +51,7 @@ const themesOf = (c: CR) => THEMES.filter(([, re]) => re.test(c.text || '')).map
 const isCookie = (c: CR) => c.type === 'Cookie'
 const group = (c: CR) => (c.type === 'Cookie' ? 'cookie' : c.type === 'FLIP' ? 'flip' : c.type === 'Trap' ? 'trap' : c.type === 'Item' ? 'item' : c.type === 'Stage' ? 'stage' : c.type === 'Extra' ? 'extra' : 'other')
 
-export type Suggestion = { id: string; name: string; no: string; type: string; score: number; why: string }
+export type Suggestion = { id: string; name: string; no: string; type: string; score: number; why: string; /** How it works with the cards already picked. */ syn: string[] }
 export type Plan = { colors: string[]; tag: string | null; themes: string[]; shadowMilk: boolean }
 export type FillResult = { deck: Deck; added: Deck; plan: Plan; notes: string[] }
 
@@ -97,7 +97,8 @@ export function learn(publicDecks: Deck[]): Stats {
 }
 
 /** Every card the deck could add, best first, with the reason in plain words. */
-export function suggest(deck: Deck, publicDecks: Deck[] = [], plan = readPlan(deck)): Suggestion[] {
+/** Cards to add, best first. The list for players leaves out cards already in the deck; the filler also tops up the picks. */
+export function suggest(deck: Deck, publicDecks: Deck[] = [], plan = readPlan(deck), owned = false): Suggestion[] {
   if (!plan.colors.length) return []
   const st = learn(publicDecks.filter((d) => readPlan(d).colors[0] === plan.colors[0]))
   const chosen = new Map<string, { c: CR; n: number }>()
@@ -107,7 +108,8 @@ export function suggest(deck: Deck, publicDecks: Deck[] = [], plan = readPlan(de
   const out: Suggestion[] = []
   for (const c of FIRST.values()) {
     const inColor = plan.colors.includes(c.color) || (c.color === 'Pure' && c.type === 'Extra')
-    if (!inColor || group(c) === 'other' || (chosen.get(c.no)?.n || 0) >= RULES.copies) continue
+    if (!inColor || group(c) === 'other' || (chosen.get(c.no)?.n || 0) >= RULES.copies || (!owned && chosen.has(c.no))) continue
+    const syn: string[] = []
     if (c.type === 'Extra' && /Shadow Milk/.test(c.name) && !plan.shadowMilk && c.color !== plan.colors[0]) continue
     let score = 0
     const why: string[] = []
@@ -133,7 +135,7 @@ export function suggest(deck: Deck, publicDecks: Deck[] = [], plan = readPlan(de
     if (atk && (c.type === 'Cookie' || c.type === 'FLIP')) score += (Number(atk[2]) - atk[1].length / 3) * 0.35
     if (c.type === 'Cookie') score += (c.hp || 0) * 0.12 + ((c.text || '').split('\n').length > 2 ? 0.4 : 0)
     // A card that powers up the deck's own attackers.
-    if (new RegExp(`your \\[(${plan.colors.map((x) => x[0]).join('|')})\\][^\\n]*?Cookies (gain|deal) \\+`).test(c.text || '')) { score += 2; why.push('powers up your attackers') }
+    if (new RegExp(`your \\[(${plan.colors.map((x) => x[0]).join('|')})\\][^\\n]*?Cookies (gain|deal) \\+`).test(c.text || '')) { score += 2; why.push('powers up your attackers'); syn.push(`Powers up your ${plan.colors[0]} attackers`) }
     const u = used(c)
     score += (u - 0.4) * 4
     if (u >= 0.6 && !why.length) why.push('a card players use a lot')
@@ -143,16 +145,16 @@ export function suggest(deck: Deck, publicDecks: Deck[] = [], plan = readPlan(de
     // An Awaken Extra needs its own Cookie in the main deck.
     if (c.type === 'Extra' && /Awaken/.test(c.text || '') && !mine.some((n) => [...chosen.values()].some((x) => x.c.type !== 'Extra' && baseName(x.c.name) === n))) continue
     const hit = mine.find((n) => chosenNames.has(n))
-    if (hit) { score += 3; why.push(`works with ${hit}`) }
+    if (hit) { score += 3; why.push(`works with ${hit}`); syn.push(`Its effect uses ${hit}`) }
     else if (mine.length && !mine.includes(baseName(c.name))) {
       // Its effect names a card the deck does not have.
       if (c.type === 'Extra' && /Awaken/.test(c.text || '')) continue
       score -= 2.5
     }
     const wanted = [...chosen.values()].find((x) => names(x.c).map(baseName).includes(baseName(c.name)))
-    if (wanted) { score += 3; why.push(`${wanted.c.name} calls for it`) }
+    if (wanted) { score += 3; why.push(`${wanted.c.name} calls for it`); syn.push(`${wanted.c.name} names it in its effect`) }
     const needs = tagsIn(c)
-    if (needs.length && plan.tag && needs.includes(plan.tag)) { score += 1.5; if (!why.length) why.push(`uses [${plan.tag}] Cookies`) }
+    if (needs.length && plan.tag && needs.includes(plan.tag)) { score += 1.5; if (!why.length) why.push(`uses [${plan.tag}] Cookies`); syn.push(`Uses your [${plan.tag}] Cookies`) }
     if (needs.length && !needs.some((t) => t === plan.tag)) score -= 2.5 // its effect needs a kind of Cookie the deck does not run
     if (plan.tag && TAG[c.no] === plan.tag) { score += 1.5; if (!why.length) why.push(`an [${plan.tag}] card like your deck`) }
     if (plan.tag && (c.type === 'Cookie' || c.type === 'FLIP') && TAG[c.no] !== plan.tag) score -= 2 // a tribe deck wants its own tribe
@@ -160,11 +162,17 @@ export function suggest(deck: Deck, publicDecks: Deck[] = [], plan = readPlan(de
     const shared = themesOf(c).filter((t) => plan.themes.includes(t))
     score += shared.reduce((a, t) => a + (/^playing/.test(t) ? 1.5 : 0.6), 0)
     if (shared.length && !why.length) why.push(`plays into ${shared.slice(0, 2).join(' and ')}`)
+    // Broad words like "the trash" match too many cards to count as a real link.
+    for (const t of shared.filter((x) => x !== 'the trash' && x !== 'the support area').slice(0, 2)) {
+      const re = THEMES.find(([n]) => n === t)![1]
+      const mate = [...chosen.values()].find((x) => x.c.no !== c.no && re.test(x.c.text || ''))
+      if (mate) syn.push(`Plays into ${t}, like ${mate.c.name}`)
+    }
     if (isCookie(c) && c.lv === 3 && (c.hp || 0) >= 5) score += 0.4
     if (c.no === RULES.destiny && !plan.shadowMilk) { score += 4; why.unshift('goes in almost every Extra Deck') }
     if (!why.length) why.push(`a ${plan.colors[0]} ${c.type === 'Cookie' ? `LV.${c.lv} Cookie` : c.type}`)
     if (chosen.has(c.no)) why.unshift('more copies of a card you picked')
-    out.push({ id: c.id, name: c.name, no: c.no, type: c.type, score, why: why.slice(0, 2).join(', ') })
+    out.push({ id: c.id, name: c.name, no: c.no, type: c.type, score, why: why.slice(0, 2).join(', '), syn: syn.slice(0, 2) })
   }
   return out.sort((a, b) => b.score - a.score)
 }
@@ -180,7 +188,7 @@ export function fill(deck: Deck, publicDecks: Deck[] = []): FillResult {
   const count = (g: string) => Object.entries(out).reduce((a, [id, n]) => a + (group(BY_ID.get(id)!) === g ? n : 0), 0)
   const main = () => Object.entries(out).reduce((a, [id, n]) => a + (BY_ID.get(id)!.type === 'Extra' ? 0 : n), 0)
   const add = (id: string, n: number) => { if (n <= 0) return; out[id] = (out[id] || 0) + n; added[id] = (added[id] || 0) + n }
-  const ranked = suggest(deck, publicDecks, plan)
+  const ranked = suggest(deck, publicDecks, plan, true)
   const best = ranked[0]?.score || 1
   // Fewer kinds in more copies: a deck draws its key cards more often that way.
   const want = (s: Suggestion) => (s.score >= best * 0.35 ? 4 : 3)
