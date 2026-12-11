@@ -4,12 +4,14 @@
 import { readFileSync } from 'node:fs'
 import { T } from './card-board.js'
 import { compile } from '../../src/sim/cr/text.js'
-import type { Req } from '../../src/sim/cr/engine.js'
+import { Match, type Req } from '../../src/sim/cr/engine.js'
+// --force-if: every "if" in card text counts as met, to read what each conditional effect does once its condition is true.
+if (process.argv.includes('--force-if')) Match.forceIf = true
 
 type Card = { no: string; alt: number; name: string; type: string; color: string; lv: number | null; hp: number | null; text: string }
 const all = (JSON.parse(readFileSync(new URL('../../src/cookierun.json', import.meta.url), 'utf8')) as Card[]).filter((c) => !c.alt)
 const set = process.argv[2] || 'BS1'
-const only = process.argv[3]
+const only = process.argv[3]?.startsWith('--') ? undefined : process.argv[3]
 const cards = all.filter((c) => c.no.split('-')[0] === set && (!only || c.no === only))
 const LETTER: Record<string, string> = { Red: 'R', Yellow: 'Y', Green: 'G', Blue: 'B', Purple: 'P', Black: 'K', Pure: 'R' }
 const FILL: Record<string, string> = { R: 'BS1-007', Y: 'BS1-032', G: 'BS1-057', B: 'BS2-032', P: 'BS2-053', K: 'BS11-102' }
@@ -40,7 +42,9 @@ function run(what: string, make: () => T, go: (t: T) => void): string {
   const before = snap(t)
   try { go(t) } catch (e) { return `- ${what}: NOT OFFERED or failed: ${(e as Error).message.slice(0, 220)}` }
   const after = snap(t)
-  const lines = t.m.log.slice(from).map((l) => l.text).filter((x) => !/^(Turn \d+|A draws|B draws)/.test(x))
+  // The draw at the start of a turn is noise; draws made by card effects are kept.
+  const all = t.m.log.slice(from).map((l) => l.text)
+  const lines = all.filter((x, i) => !/^Turn \d+/.test(x) && !(/^[AB] draws/.test(x) && /^Turn \d+/.test(all[i - 1] ?? '')))
   const diff = Object.keys(after).filter((k) => after[k] !== before[k]).map((k) => `${k}: ${before[k]} -> ${after[k]}`)
   return `- ${what}:\n${lines.slice(0, 16).map((l) => `    - ${l}`).join('\n')}${lines.length > 16 ? `\n    - (${lines.length - 16} more lines)` : ''}\n    - CHANGED: ${diff.join('; ') || 'nothing'}`
 }
