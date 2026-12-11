@@ -804,4 +804,22 @@ const ups = (t: T, no: string, p: 0 | 1 = 0) => t.ck(no, p)!.hp.filter((h) => h.
   check(t.m.P(0).trash.length === trash + 2 && t.m.P(0).hand.length === hand - 1, 'BS2-025 Mango Cookie: when it faints it draws 1 and then discards 1 (trash +1 HP card +1 discard; hand +1 -1, -1 for the Cookie played in its place)')
 }
 
+// Per-set check BS3, 2026-12-11.
+{
+  // The Trap's "during this battle" effect is finished as written, so the player is not out while it is still waiting.
+  const t = new T({ a: [PEP], b: [{ no: 'BS3-033', hp: 1 }], supB: 'YY', handB: ['BS3-046', 'BS1-032'], brkB: ['BS1-032'], supA: 'RRR' })
+  t.attack(PEP, 'BS3-033').till('main', (r) => (r.kind === 'trap' ? r.opts.findIndex((o) => o.t === 'trap') : undefined))
+  check(!t.m.s.winner && t.m.cookies(1).length === 1 && t.m.def(t.m.cookies(1)[0].uid).no === 'BS1-032', 'BS3-046 Golden Cheese Colosseum: when the last [Y] LV.2 Cookie faints, a LV.1 [Y] Cookie comes back from the break area and the game goes on')
+}
+{
+  const t = new T({ a: [PEP], b: [PEP, 'BS1-031'], supA: 'RRR', supB: 'YY', handA: ['BS3-018'] })
+  t.pick((o) => o.t === 'item').till('main', (r) => (r.kind === 'mode' ? 0 : undefined))
+  check(t.m.s.seen.noBlock[1] && t.said(/B cannot use Blocker/), 'BS3-018 Mushroom Spore Punch: the Blocker ban is set and shown in the log')
+}
+{
+  const t = new T({ a: [PEP], b: [PEP, 'BS1-007'], supA: 'BBBB', handA: ['BS3-076'] })
+  t.pick((o) => o.t === 'play').till('main', (r) => (r.kind === 'target' ? r.opts.findIndex((o) => o.uid === t.uid('BS1-007', 1)) : undefined))
+  check(t.m.cookies(1).length === 1 && t.said(/Melon Bun Cookie is placed on the top of B's deck/), "BS3-076 Strawberry Crepe Cookie: the Cookie goes to the top of its owner's deck and the log says so")
+}
+
 done()

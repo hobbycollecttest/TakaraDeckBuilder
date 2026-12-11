@@ -153,7 +153,7 @@ export class Match {
   /** Whose attack or effect is dealing damage right now. */
   src: Side | null = null
   /** The fight in progress, if any. */
-  fight: { att: number; target: number; p: Side; a?: number; ban?: ('trap' | 'flip' | 'blocker')[]; after?: { p: Side; self: number; f: Filt; steps: Step[]; from: number }[] } | null = null
+  fight: { att: number; target: number; p: Side; a?: number; ban?: ('trap' | 'flip' | 'blocker')[]; after?: { p: Side; self: number; f: Filt; steps: Step[]; from: number; began?: boolean }[] } | null = null
   /** The optional effect being offered right now, so the computer can weigh its price against what it does. */
   offer: { costs: Cost[]; steps: Step[] } | null = null
   /** The card each player last put on the bottom of their own deck, or last revealed there (both players saw it). The computer knows the bottom card while it is still this one. */
@@ -1243,7 +1243,7 @@ export class Match {
             else { const f = this.leave(k.uid); if (f) this.toBottom(k.uid, f.p) }
           }
           break
-        case 'afterBattle': if (this.fight) (this.fight.after ||= []).push({ p: x.p, self: x.self, f: st.f, steps: st.steps, from: this.s.faintLog.length }); break
+        case 'afterBattle': if (this.fight) (this.fight.after ||= []).push({ p: x.p, self: x.self, f: st.f, steps: st.steps, from: this.s.faintLog.length, began: this.cookies(x.p).length > 0 }); break
         case 'atkUntilMyNext': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'atk', n: st.n, dur: 'turn', by: x.p, until: this.s.active === x.p ? this.s.turn + 2 : this.s.turn + 1 }); break
         // "Until the end of your opponent's next turn": played in the opponent's own turn (as a replacement Cookie), that is their turn after this one.
         case 'attackPrice': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'noAttack', n: st.n, dur: 'oppTurn', by: x.p, until: this.s.active === x.p ? undefined : this.s.turn + 2 }); break
@@ -1660,7 +1660,7 @@ export class Match {
           for (const u of got) { P.trash.splice(P.trash.indexOf(u), 1); this.supIn(P, { uid: u, rested: st.rested }) }
           break
         }
-        case 'banTurn': this.s.seen.noBlock[other(x.p)] = true; break
+        case 'banTurn': this.s.seen.noBlock[other(x.p)] = true; this.say(`${this.sv(other(x.p), 'cannot')} use Blocker for the rest of this turn.`, { t: 'effect', p: x.p }); break
         case 'ban': if (this.fight) (this.fight.ban ??= []).push(st.what); break
         case 'reveal': {
           const P = this.P(x.p)
@@ -1711,7 +1711,7 @@ export class Match {
           break
         }
         case 'drawTo': { const n = (st.oppHand ? this.P(other(x.p)).hand.length : st.n) - this.P(x.p).hand.length; if (n > 0) yield* this.draw(x.p, n); break }
-        case 'toDeckBottom': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) this.toBottom(u, f.p) } break
+        case 'toDeckBottom': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { this.toBottom(u, f.p); this.say(`${this.name(u)} is placed on the bottom of ${this.poss(f.p)} deck.`, { t: 'bounce', p: f.p, uid: u }) } } break
         case 'bothSupportTrash':
           for (const p of [this.s.active, other(this.s.active)]) {
             const S = this.P(p)
@@ -1759,7 +1759,7 @@ export class Match {
           break
         }
         case 'toBreak': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { this.toBrk(u, f.p, x); this.say(`${this.name(u)} is placed in ${this.poss(f.p)} break area (LV.${this.breakLv(f.p)}).`, { t: 'faint', p: f.p, uid: u }); this.checkBreak(f.p) } } break
-        case 'toDeckTop': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { this.toPrivate(u, f.p, 'top'); this.note(f.p, 'decked') } } break
+        case 'toDeckTop': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { this.toPrivate(u, f.p, 'top'); this.note(f.p, 'decked'); this.say(`${this.name(u)} is placed on the top of ${this.poss(f.p)} deck.`, { t: 'bounce', p: f.p, uid: u }) } } break
         case 'supportOut': {
           const P = this.P(x.p)
           const got = yield* this.choose(x.p, 'discard', st.to === 'hand' ? `Return ${st.n} support card to your hand.` : `Place ${st.n} support card in the trash.`, P.support.filter((v) => !st.f || this.fits(v.uid, st.f)).map((v) => v.uid), st.n, !!st.upto)
@@ -1889,7 +1889,7 @@ export class Match {
       const can = this.startable(p)
       const empty = !this.cookies(p).length
       if (!can.length || !P.battle.some((k) => !k)) {
-        if (empty && !can.length) throw new Over(other(p), `${this.sv(p, 'has')} no Cookie in the battle area and none in hand to play.`)
+        if (empty && !can.length && !this.rescue(p)) throw new Over(other(p), `${this.sv(p, 'has')} no Cookie in the battle area and none in hand to play.`)
         continue
       }
       const opts: Opt[] = can.map((u) => ({ t: 'pick', label: `Play ${this.name(u)}`, uid: u }))
@@ -1899,9 +1899,11 @@ export class Match {
     }
     for (const p of [0, 1] as Side[]) this.P(p).owed = 0
     for (const p of [this.s.active, other(this.s.active)]) {
-      if (!this.cookies(p).length && !this.startable(p).length) throw new Over(other(p), `${this.sv(p, 'has')} no Cookie in the battle area and none in hand to play.`)
+      if (!this.cookies(p).length && !this.startable(p).length && !this.rescue(p)) throw new Over(other(p), `${this.sv(p, 'has')} no Cookie in the battle area and none in hand to play.`)
     }
   }
+  /** Golden Cheese Colosseum: a Trap that plays a Cookie once one faints in this battle is still waiting, so the empty battle area is not a loss yet. */
+  private rescue(p: Side) { return !!this.fight?.after?.some((w) => w.p === p && this.s.faintLog.slice(w.from).some((e) => e.p === w.p && this.fits(e.uid, w.f))) }
 
   // ---------- the match ----------
   private *run(): Gen {
@@ -2340,7 +2342,7 @@ export class Match {
     }
     // Traps that waited for a Cookie to faint in this battle.
     for (const w of this.fight?.after || []) {
-      if (this.s.faintLog.slice(w.from).some((e) => e.p === w.p && this.fits(e.uid, w.f))) { yield* this.exec(w.steps, { p: w.p, self: w.self, sel: [] }); yield* this.settle() }
+      if (this.s.faintLog.slice(w.from).some((e) => e.p === w.p && this.fits(e.uid, w.f))) { yield* this.exec(w.steps, { p: w.p, self: w.self, sel: [], began: w.began }); yield* this.settle() }
     }
     // 7-1-3-2: effects that are still waiting ("when this Cookie faints") are carried out before the End Battle Step, so "during this battle" effects such as Divine Light Crystal still count for them.
     yield* this.settle()
