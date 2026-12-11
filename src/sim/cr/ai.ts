@@ -153,6 +153,8 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'toDeckTop': v -= 10; break
       case 'supportOut': v -= st.to === 'hand' ? 4 : 9; break
       case 'oppRandomDiscard': case 'oppMill': v += st.n * 3; break
+      case 'hpUp': v += st.n; break
+      case 'flipSwap': v += st.n * 3; break
       case 'equip': v += 10; break
       case 'ban': v += 3; break
       case 'reveal': v += worth(m, p, st.steps, spend, self) * 0.3; break
@@ -224,6 +226,10 @@ function price(costs: Cost[], m?: Match, p?: Side, self = -1): number {
         break
       }
       case 'hpTop': case 'hpTopAny': v += c.n * 7; break
+      // BS13 Yellow: turning HP cards face-up only shows them; turning them back down gives up what face-up cards count for.
+      case 'hpUp': v += c.n * 0.5; break
+      case 'handTrashToDeck': v += 6; break
+      case 'hpDown': v += c.n * 2; break
       case 'brkThisToTrash': v -= 6; break
       case 'recycle': v += 2; break
       case 'hpTopToHand': v += 1; break
@@ -839,6 +845,10 @@ function score(m: Match, x: Opt, i: number): number {
   const P = m.P(p)
   const o = other(p)
   switch (r.kind) {
+    // Coin toss: going first lays the first support card and starts the race to the break area.
+    case 'toss': return x.t === 'first' ? 1 : 0
+    // Which HP card to turn face-up: the lowest stays on the Cookie longest, so the face-up count lasts.
+    case 'hpPick': return x.t === 'none' ? -1 : -(x.a ?? 0)
     case 'mulligan': {
       // Rulebook, and Jeff's review of game 178 ("too many FLIPs with 3 in hand and no good starting Cookie"): redraw with too many FLIP cards, not enough Cookies, or no opening Cookie (a LV.1 or LV.2 that is not a FLIP card).
       const cookies = P.hand.filter((u) => isCookie(m.def(u)))
@@ -1356,7 +1366,7 @@ function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort
   const e = effort ?? EFFORT[level]
   if (!e) return fav
   // The hidden opening choices are not worth sample games. Which support cards to rest is settled by habit: sample games never showed a difference worth the time.
-  if (m.req!.kind === 'mulligan' || m.req!.kind === 'start' || m.req!.kind === 'pay') return fav
+  if (m.req!.kind === 'mulligan' || m.req!.kind === 'start' || m.req!.kind === 'pay' || m.req!.kind === 'toss' || m.req!.kind === 'hpPick') return fav
   // Choices where Jeff's own play is matched better by the rules than by sample games (shadow test, 2026-12-07) are settled by the rules.
   // Which Cookie to bring out is thought about again since the daily study of 2026-12-07: with the thinking kept to the rules' two best choices (`ruleTop`) Hard matches Jeff
   // on 37 of 53 of those, the rules alone on 36. Targets stay with the rules (103 of 108 since "trap the one that attacks"; thinking: 100).

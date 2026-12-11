@@ -3,6 +3,7 @@
 import { T, check, done } from './card-board.js'
 import { readFileSync } from 'node:fs'
 import { compile } from '../../src/sim/cr/text.js'
+import { Match } from '../../src/sim/cr/engine.js'
 const ALL_CARDS = JSON.parse(readFileSync(new URL('../../src/cookierun.json', import.meta.url), 'utf8')) as { no: string; alt: number; type: string; text: string }[]
 const PEP = 'ST1-014' // Peperoncino Cookie: LV.3, 6 HP, no effect
 const R1 = 'BS1-007', Y1 = 'BS1-032', B1 = 'BS2-032' // plain LV.1 Cookies (4 HP, 4 HP, ? HP)
@@ -652,7 +653,147 @@ for (const [no, lv] of [['BS7-051', 1], ['BS7-049', 2]] as const) {
     for (const v of Object.values(st)) if (Array.isArray(v)) walk(v, no) } }
   const visit = (o: any, no: string) => { if (Array.isArray(o)) { walk(o, no); o.forEach((x) => visit(x, no)) } else if (o && typeof o === 'object') Object.values(o).forEach((x) => visit(x, no)) }
   for (const c of ALL_CARDS) if (!c.alt) visit(JSON.parse(JSON.stringify(compile(c.type, c.text || ''))), c.no)
-  check(loose.length === 0, `every card keeps "that Cookie" inside the If that chose it (${loose.length ? 'not: ' + [...new Set(loose)].join(', ') : 'all 1,689'})`)
+  check(loose.length === 0, `every card keeps "that Cookie" inside the If that chose it (${loose.length ? 'not: ' + [...new Set(loose)].join(', ') : 'all ' + ALL_CARDS.filter((c) => !c.alt).length})`)
+}
+
+// ---- BS13 Legend of the Spirit Weapons (2026-12-11) ----
+const ups = (t: T, no: string, p: 0 | 1 = 0) => t.ck(no, p)!.hp.filter((h) => h.up).length
+// Yellow: HP cards turned face-up, and turned back down to pay.
+{
+  const t = new T({ a: [PEP], b: [PEP], supA: 'YYY', stageA: 'BS13-034' })
+  t.pick((o) => o.t === 'skill').till()
+  check(ups(t, PEP, 0) === 1 && t.hp(PEP, 0) === 6, 'BS13-034 The Halite Monastery: 1 HP card of the chosen Cookie turns face-up, the Cookie keeps all its HP')
+}
+{
+  const t = new T({ a: [PEP], b: [PEP], supA: 'Y', handA: ['BS13-032'] })
+  const hand = t.m.P(0).hand.length
+  t.pick((o) => o.t === 'play' && t.m.def(o.uid!).no === 'BS13-032').till('main', yes)
+  check(ups(t, 'BS13-032', 0) === 2 && t.m.P(0).hand.length === hand, 'BS13-032 Pine Monk Cookie: On Play turns its 2 HP cards face-up and draws 1')
+}
+{
+  const t = new T({ a: ['BS13-027'], b: [PEP], supA: 'YYY' })
+  check(!t.m.mainOpts(0).some((o) => o.t === 'skill' && t.m.def(o.uid!).no === 'BS13-027') || (t.pick((o) => o.t === 'skill').till(), t.uid('BS13-027', 0) >= 0), 'BS13-027 Flat Tofu Cookie: with no face-up HP card it stays')
+  t.ck('BS13-027', 0)!.hp.forEach((h) => (h.up = true))
+  t.req.opts.splice(0, t.req.opts.length, ...t.m.mainOpts(0))
+  t.pick((o) => o.t === 'skill' && t.m.def(o.uid!).no === 'BS13-027').till()
+  check(t.uid('BS13-027', 0) < 0 && t.m.P(0).trash.some((u) => t.m.def(u).no === 'BS13-027'), 'BS13-027 Flat Tofu Cookie: with 2 face-up HP cards it can place itself in the trash')
+}
+{
+  const t = new T({ a: ['BS13-035'], b: [R1, PEP], supA: 'YYY' })
+  const k = t.ck('BS13-035', 0)!; k.hp[0].up = true; k.hp[1].up = true
+  t.attack('BS13-035', PEP).till('main', yes)
+  check(ups(t, 'BS13-035', 0) === 0 && t.hp(R1, 1) === 3 && t.hp(PEP, 1) === 2, 'BS13-035 Kaymak Cookie: turning 2 HP cards face-down deals 1 damage to all opposing Cookies (3 + 1 to the attacked one)')
+}
+{
+  const t = new T({ a: [PEP], b: [PEP], supA: 'YYY', extraA: ['BS13-038'] })
+  check(!t.m.mainOpts(0).some((o) => o.t === 'extra'), 'BS13-038 Halite Gauntlet Cookie: not playable with no Cookie showing 3 face-up HP cards')
+  t.ck(PEP, 0)!.hp.slice(0, 3).forEach((h) => (h.up = true))
+  check(t.m.mainOpts(0).some((o) => o.t === 'extra'), 'BS13-038 Halite Gauntlet Cookie: playable once one Cookie has 3 face-up HP cards')
+}
+// Purple: the opponent discards, and cards that look back at it.
+{
+  const t = new T({ a: ['BS13-077'], b: [PEP], supA: 'PPP', handA: ['BS13-087'], handB: [R1, R1, R1, R1, R1, R1, R1] })
+  const before = t.m.P(1).hand.length
+  t.pick((o) => o.t === 'skill').till()
+  const hpAfterEarly = t.hp(PEP, 1)
+  t.req.opts.splice(0, t.req.opts.length, ...t.m.mainOpts(0))
+  t.pick((o) => o.t === 'item').till()
+  check(hpAfterEarly === 6 && t.m.P(1).hand.length === before - 2, 'BS13-087 Peachy Bo-staff: with 7 cards in hand the opponent discards 2; BS13-077 Lilac Cookie did nothing before that')
+  t.req.opts.splice(0, t.req.opts.length, ...t.m.mainOpts(0))
+  check(!t.has((o) => o.t === 'skill'), 'BS13-077 Lilac Cookie: once per turn, already used')
+  const u = new T({ a: ['BS13-077'], b: [PEP], supA: 'PPP', handA: ['BS13-087'], handB: [R1, R1, R1, R1, R1, R1, R1] })
+  u.pick((o) => o.t === 'item').till()
+  u.pick((o) => o.t === 'skill').till()
+  check(u.hp(PEP, 1) === 5, 'BS13-077 Lilac Cookie: after the opponent discarded by your effect this turn, it deals 1 damage')
+}
+// Blue: cards discarded from your hand by your Cookie's effect.
+{
+  const t = new T({ a: ['BS13-070'], b: [PEP], supA: 'BBB', handA: ['BS13-057', B1, B1] })
+  t.pick((o) => o.t === 'skill').till('main', (r) => (r.kind === 'discard' ? r.opts.findIndex((o) => o.uid != null && t.m.def(o.uid).no !== 'BS13-057') : undefined))
+  const hand = t.m.P(0).hand.length
+  t.req.opts.splice(0, t.req.opts.length, ...t.m.mainOpts(0))
+  t.pick((o) => o.t === 'play' && t.m.def(o.uid!).no === 'BS13-057').till()
+  check(t.m.P(0).hand.length === hand - 1 + 2, 'BS13-057 Iced Tea Cookie: after Nimbus Cake Cookie discarded 2 cards, its On Play draws 2')
+  const u = new T({ a: [PEP], b: [PEP], supA: 'BBB', handA: ['BS13-057', B1, B1] })
+  const h2 = u.m.P(0).hand.length
+  u.pick((o) => o.t === 'play' && u.m.def(o.uid!).no === 'BS13-057').till()
+  check(u.m.P(0).hand.length === h2 - 1, 'BS13-057 Iced Tea Cookie: without a discard this turn, it draws nothing')
+}
+// Black: Cookies played by an effect.
+{
+  const t = new T({ a: ['BS13-107'], b: [PEP], supA: 'KKK', handA: ['BS13-095'] })
+  t.pick((o) => o.t === 'skill').till('main', (r) => (r.kind === 'take' ? r.opts.findIndex((o) => o.uid != null && t.m.def(o.uid).no === 'BS13-095') : undefined))
+  check(t.uid('BS13-095', 0) >= 0 && t.ck('BS13-095', 0)!.fxAt === t.m.s.turn, 'BS13-107 Agar Agar Cookie: places itself in the trash and plays Matcha Cookie from the hand (played by an effect)')
+  t.req.opts.splice(0, t.req.opts.length, ...t.m.mainOpts(0))
+  t.pick((o) => o.t === 'skill' && t.m.def(o.uid!).no === 'BS13-095').till()
+  check(t.hp(PEP, 1) === 5, 'BS13-095 Matcha Cookie: played by an effect this turn, its skill deals 1 damage')
+  const u = new T({ a: [PEP], b: [PEP], supA: 'KKK', handA: ['BS13-095'] })
+  u.pick((o) => o.t === 'play' && u.m.def(o.uid!).no === 'BS13-095').till()
+  u.req.opts.splice(0, u.req.opts.length, ...u.m.mainOpts(0))
+  if (u.has((o) => o.t === 'skill')) u.pick((o) => o.t === 'skill').till()
+  check(u.hp(PEP, 1) === 6, 'BS13-095 Matcha Cookie: played from the hand normally, its skill does nothing')
+}
+// Green: FLIP cards placed in the opponent's support area.
+{
+  const t = new T({ a: ['BS13-054'], b: [PEP], supA: 'GGG', supB: 'GR', trashB: ['BS13-041'] })
+  t.m.P(1).support.forEach((v) => (v.rested = true))
+  t.pick((o) => o.t === 'skill').till('main', (r) => (r.kind === 'target' ? r.opts.findIndex((o) => o.uid != null && t.m.def(o.uid).no !== 'BS13-041') : undefined))
+  const sup = t.m.P(1).support.map((v) => t.m.def(v.uid).no)
+  check(sup.includes('BS13-041') && sup.length === 2 && t.m.P(1).support.find((v) => t.m.def(v.uid).no === 'BS13-041')!.rested && t.m.P(1).trash.some((u) => t.m.def(u).no === 'BS1-057'), `BS13-054 Leek Cookie: a FLIP card from the opponent's trash goes to their support area as rested, and a rested Green card goes from there to their trash (support now ${sup.join(', ')})`)
+}
+{
+  const t = new T({ a: ['BS13-056'], b: [R1, PEP], supA: 'GGG' })
+  t.attack('BS13-056', PEP).till()
+  check(t.hp(R1, 1) === 4 && t.hp(PEP, 1) === 3, 'BS13-056 Bamboo Blade Cookie: no extra damage when no card was placed in the opponent\'s support area this turn')
+  const u = new T({ a: ['BS13-056', 'BS13-054'], b: [R1, PEP], supA: 'GGG', supB: 'G', trashB: ['BS13-041'] })
+  u.m.P(1).support.forEach((v) => (v.rested = true))
+  u.pick((o) => o.t === 'skill' && u.m.def(o.uid!).no === 'BS13-054').till()
+  u.req.opts.splice(0, u.req.opts.length, ...u.m.mainOpts(0))
+  u.attack('BS13-056', PEP).till()
+  check(u.hp(R1, 1) === 3 && u.hp(PEP, 1) === 2, 'BS13-056 Bamboo Blade Cookie: after Leek Cookie placed a card in the opponent\'s support area, all opposing Cookies receive 1 damage')
+}
+// Red: a Cookie that made an opposing Cookie faint, and an opposing LV.3 Cookie fainting.
+{
+  const t = new T({ a: ['BS13-016'], b: [{ no: R1, hp: 3 }, PEP], supA: 'RRRRR', handA: [R1] })
+  check(!t.m.mainOpts(0).some((o) => o.t === 'skill') || (() => { const v = new T({ a: ['BS13-016'], b: [PEP], supA: 'RRRRR', handA: [R1] }); v.m.P(0).support.forEach((x) => (x.rested = true)); v.req.opts.splice(0, v.req.opts.length, ...v.m.mainOpts(0)); v.pick((o) => o.t === 'skill').till(); return v.m.P(0).support.every((x) => x.rested) })(), 'BS13-016 General Jujube Cookie: before any Cookie fainted, the skill sets nothing active')
+  t.attack('BS13-016', R1).till('main', (r) => (r.kind === 'replace' || r.kind === 'start' ? 0 : undefined))
+  t.req.opts.splice(0, t.req.opts.length, ...t.m.mainOpts(0))
+  t.pick((o) => o.t === 'skill').till('main', (r) => (r.kind === 'discard' ? 0 : undefined))
+  check(t.m.P(0).support.filter((v) => !v.rested).length === 4, 'BS13-016 General Jujube Cookie: after its attack made a Cookie faint, the skill sets 2 support cards as active')
+}
+{
+  const t = new T({ a: ['BS13-003'], b: [{ no: PEP, hp: 3 }, R1], supA: 'RRR', extraA: ['BS13-018'] })
+  check(!t.m.mainOpts(0).some((o) => o.t === 'extra'), 'BS13-018 Blooming Dancheong Cookie: not playable before an opposing LV.3 Cookie fainted this turn')
+  t.attack('BS13-003', PEP).till('main', (r) => (r.kind === 'replace' || r.kind === 'start' ? 0 : undefined))
+  check(t.m.mainOpts(0).some((o) => o.t === 'extra'), 'BS13-018 Blooming Dancheong Cookie: playable after an opposing LV.3 Cookie fainted this turn')
+}
+
+// Jeff 2026-12-11: the player chooses which HP cards turn face-up, one at a time, counted from the top.
+{
+  const t = new T({ a: [PEP], b: [PEP], supA: 'YYY', stageA: 'BS13-034' })
+  let asked = ''
+  t.pick((o) => o.t === 'skill').till('main', (r) => { if (r.kind !== 'hpPick') return undefined; asked = r.opts.map((o) => o.label).join(' | '); return r.opts.findIndex((o) => /HP card 3 from the top/.test(o.label)) })
+  const k = t.ck(PEP, 0)!
+  check(k.hp[k.hp.length - 3].up && k.hp.filter((h) => h.up).length === 1 && /HP card 1 from the top \(taken next\)/.test(asked) && /\(bottom\)/.test(asked), `BS13-034 The Halite Monastery: the player picks HP card 3 from the top and only that one turns face-up (offered: ${asked})`)
+}
+{
+  const t = new T({ a: [PEP], b: [PEP], supA: 'Y', handA: ['BS13-029'] })
+  let n = 0
+  t.pick((o) => o.t === 'item').till('main', (r) => { if (r.kind !== 'hpPick') return undefined; n++; return n === 1 ? 0 : r.opts.findIndex((o) => o.t === 'none') })
+  check(n === 2 && ups(t, PEP, 0) === 1, 'BS13-029 Mountain Ridge Halite: "up to 2" lets the player stop after one')
+}
+// Coin toss: the winner chooses to go first or second; old games without it start as before.
+{
+  const deck = Array(50).fill('st1-014')
+  for (const want of [0, 1]) {
+    const m = new Match({ seed: 5, decks: [deck, deck], names: ['A', 'B'], toss: true })
+    check(m.req!.kind === 'toss', 'coin toss: the game starts with the toss winner choosing')
+    const won = m.req!.p
+    m.answer(want)
+    check(m.s.first === (want === 0 ? won : 1 - won), `coin toss: choosing ${want === 0 ? 'first' : 'second'} decides who goes first`)
+  }
+  const old = new Match({ seed: 5, decks: [deck, deck], names: ['A', 'B'] })
+  check(old.req!.kind === 'mulligan', 'coin toss: a game saved without the toss starts with the opening hand, as before')
 }
 
 done()

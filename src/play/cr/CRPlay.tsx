@@ -53,11 +53,14 @@ export default function CRPlay() {
     setPlaying(true)
   }
   const start = (mine: string[], theirs: string[], level: Level, extra: string[] = [], cpuExtra: string[] = []) => {
-    keep({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [mine, theirs], extras: [extra, cpuExtra], names: ['You', 'CPU'], manualPay: [true, true] }, answers: [], level })
+    keep({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [mine, theirs], extras: [extra, cpuExtra], names: ['You', 'CPU'], manualPay: [true, true], toss: true }, answers: [], level })
     setMatchId((n) => n + 1)
     setPlaying(true)
   }
-  const inMatch = playing && !!save
+  // A finished game watched back from the start (replays, Jeff 2026-12-11).
+  const [watching, setWatching] = useState<Save | null>(null)
+  const watchLast = () => { const s = store.get<Save | null>('cookierun.last', null); if (s) setWatching(s) }
+  const inMatch = (playing && !!save) || !!watching
   return (
     <div className={`app play cr ${inMatch ? 'in-match' : ''}`}>
       {inMatch ? null : <GamesBar current="cookierun" />}
@@ -70,16 +73,19 @@ export default function CRPlay() {
         {inMatch ? <button className="signin" onClick={() => setPlaying(false)}>Menu</button> : <AccountChip />}
       </header>
       {inMatch ? null : <SiteMenu game="cookierun" current="/cookierun/play" />}
-      {inMatch ? (
-        <Table key={matchId} save={save!} onSave={keep} record={!borrowed} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level, save!.setup.extras?.[0], save!.setup.extras?.[1])} onMenu={() => { if (borrowed) giveBack(); else { keep(null); setPlaying(false) } }} onLeave={giveBack} />
+      {watching ? (
+        <Table key={`w${matchId}`} save={watching} watch onSave={() => {}} onAgain={() => {}} onMenu={() => setWatching(null)} onLeave={() => setWatching(null)} />
+      ) : inMatch ? (
+        <Table key={matchId} save={save!} onSave={keep} record={!borrowed} onWatch={() => { setWatching({ ...save! }); }} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level, save!.setup.extras?.[0], save!.setup.extras?.[1])} onMenu={() => { if (borrowed) giveBack(); else { keep(null); setPlaying(false) } }} onLeave={giveBack} />
       ) : (
-        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} />
+        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatchLast={watchLast} />
       )}
     </div>
   )
 }
 
-function Lobby({ save, onResume, onStart, onReport }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void; onReport: (r: Report) => void }) {
+function Lobby({ save, onResume, onStart, onReport, onWatchLast }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void; onReport: (r: Report) => void; onWatchLast: () => void }) {
+  const last = store.get<Save | null>('cookierun.last', null)
   const [account, setAccount] = useState<CloudDeck[]>([])
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
   // Problem reports, for the site owner only. Null means this account is not an admin, so nothing is shown.
@@ -110,7 +116,10 @@ function Lobby({ save, onResume, onStart, onReport }: { save: Save | null; onRes
     store.set('cookierun.play.deck', picked.key)
     store.set('cookierun.play.level', level)
     const ok = STARTERS.filter((st) => !st.error)
-    const cpu = rivals.find((r) => r.key === theirs) || ok.find((st) => `starter:${st.key}` === theirs) || ok[Math.floor(Math.random() * ok.length)]
+    // The CPU can play any deck the simulator can run: a starter, a public deck, or one of yours (Jeff 2026-12-11).
+    const own = choices.filter((c) => !c.error && !c.key.startsWith('starter:'))
+    const pool = theirs === 'random-public' && rivals.length ? rivals : theirs === 'random-any' ? [...ok.map((st) => ({ ids: st.ids, extra: st.extra })), ...rivals, ...own] : ok
+    const cpu = rivals.find((r) => r.key === theirs) || own.find((c) => `mine:${c.key}` === theirs) || ok.find((st) => `starter:${st.key}` === theirs) || pool[Math.floor(Math.random() * pool.length)]
     onStart(picked.ids, cpu.ids, level, picked.extra, cpu.extra)
   }
   return (
@@ -120,6 +129,12 @@ function Lobby({ save, onResume, onStart, onReport }: { save: Save | null; onRes
         <div className="resume">
           <span>You have a match in progress.</span>
           <button className="btn" onClick={onResume}>Resume match</button>
+        </div>
+      ) : null}
+      {last ? (
+        <div className="resume">
+          <span>Watch your last finished game again, step by step.</span>
+          <button className="btn" onClick={onWatchLast}>Watch replay</button>
         </div>
       ) : null}
       <div className="lobby-cols">
@@ -150,8 +165,11 @@ function Lobby({ save, onResume, onStart, onReport }: { save: Save | null; onRes
               <span>CPU deck</span>
               <select className="pick" aria-label="CPU deck" value={theirs} onChange={(e) => setTheirs(e.target.value)}>
                 <option value="random">Random starter deck</option>
+                {rivals.length ? <option value="random-public">Random public deck</option> : null}
+                <option value="random-any">Random, any deck</option>
                 <optgroup label="Starter decks">{STARTERS.filter((st) => !st.error).map((st) => <option key={st.key} value={`starter:${st.key}`}>{st.name}</option>)}</optgroup>
                 {rivals.length ? <optgroup label="Public decks">{rivals.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}</optgroup> : null}
+                {choices.some((c) => !c.error && !c.key.startsWith('starter:')) ? <optgroup label="Your decks">{choices.filter((c) => !c.error && !c.key.startsWith('starter:')).map((c) => <option key={c.key} value={`mine:${c.key}`}>{c.label}</option>)}</optgroup> : null}
               </select>
             </div>
             <div className="field-row">
