@@ -789,6 +789,7 @@ export class Match {
         const f = this.find(x.self)!
         x.shown = []
         for (let i = 0; i < c.n; i++) { const h = f.c.hp.pop()!.uid; x.shown.push(h); this.toTrash(h, x.p) }
+        this.say(`${this.name(x.self)} pays ${c.n} HP card${c.n === 1 ? '' : 's'}.`, { t: 'damage', p: x.p, uid: x.self, n: c.n })
         if (!f.c.hp.length) this.faint(x.self)
       } else if (c.k === 'mill') {
         for (let i = 0; i < c.n; i++) this.toTrash(yield* this.takeTop(x.p), x.p)
@@ -830,6 +831,7 @@ export class Match {
           const got = yield* this.choose(x.p, 'discard', `Choose a Cookie to pay an HP card from (${c.n - i} left).`, this.cookies(x.p).filter((k) => k.hp.length && this.fits(k.uid, c.f)).map((k) => k.uid), 1, false)
           const f = this.find(got[0])!
           this.toTrash(f.c.hp.pop()!.uid, x.p)
+          this.say(`${this.name(got[0])} pays 1 HP card.`, { t: 'damage', p: x.p, uid: got[0], n: 1 })
           if (!f.c.hp.length) this.faint(got[0])
         }
       } else if (c.k === 'pickSupport') {
@@ -837,7 +839,9 @@ export class Match {
       } else if (c.k === 'hpDownTo1') {
         const got = yield* this.choose(x.p, 'discard', 'Choose the Cookie that goes down to 1 HP.', this.cookies(x.p).filter((k) => k.hp.length >= 2).map((k) => k.uid), 1, false)
         const f = this.find(got[0])!
+        const was = f.c.hp.length
         while (f.c.hp.length > 1) this.toTrash(f.c.hp.pop()!.uid, x.p)
+        this.say(`${this.name(got[0])} pays ${was - 1} HP card${was - 1 === 1 ? '' : 's'} and is down to 1 HP.`, { t: 'damage', p: x.p, uid: got[0], n: was - 1 })
       } else if (c.k === 'wakeCookies') {
         const got = yield* this.choose(x.p, 'discard', `Set ${c.n} of your rested Cookies as active to pay.`, this.cookies(x.p).filter((k) => k.rested && this.fits(k.uid, c.f)).map((k) => k.uid), c.n, false)
         // Jeff's ruling 2026-12-06: being set as active to pay a cost counts as "set as active by an effect" (Strawberry Mochi Cookie).
@@ -864,6 +868,7 @@ export class Match {
         const got = yield* this.choose(x.p, 'discard', 'Choose one of your Cookies to pay HP from.', this.cookies(x.p).filter((k) => k.hp.length >= c.n && (!c.other || k.uid !== x.self) && (!c.f || this.fits(k.uid, c.f, k.hp.length))).map((k) => k.uid), 1, false)
         const f = this.find(got[0])!
         for (let i = 0; i < c.n; i++) { const h = f.c.hp.pop()!.uid; if (c.toHand) this.toPrivate(h, x.p, 'hand'); else this.toTrash(h, x.p) }
+        this.say(`${this.name(got[0])} ${c.toHand ? 'returns' : 'pays'} ${c.n} HP card${c.n === 1 ? '' : 's'}${c.toHand ? ' to the hand' : ''}.`, { t: c.toHand ? 'note' : 'damage', p: x.p, uid: got[0], n: c.n })
         if (!f.c.hp.length) this.faint(got[0])
         // "That Cookie gains ...": the Cookie that paid is the one meant (not for Spoiler Raid, where "that Cookie" is the opponent's).
         if (!c.keepSel) x.sel = this.find(got[0]) ? [got[0]] : []
@@ -1019,7 +1024,7 @@ export class Match {
             const n = st.k === 'atk' && st.perBrk ? st.n * Math.floor(this.breakLv(x.p) / st.perBrk) : st.k === 'atk' && st.per ? st.n * Math.floor(this.P(x.p).brk.filter((v) => this.fits(v, st.per!)).length / (st.every || 1)) : st.n
             if (!n) continue
             this.s.mods.push({ on: u, k: st.k, n, dur: st.dur, by: x.p })
-            this.say(st.k === 'atk' ? `${this.name(u)} ${n > 0 ? `gains +${n}` : `deals ${n}`} attack damage this ${st.dur === 'battle' ? 'battle' : 'turn'}.` : `${this.name(u)} takes ${st.n} less attack damage.`, { t: 'mod', uid: u, n: st.n })
+            this.say(st.k === 'atk' ? `${this.name(u)} ${n > 0 ? `gains +${n}` : `deals ${n}`} attack damage ${st.dur === 'battle' ? 'this battle' : st.dur === 'oppTurn' ? (this.s.active === x.p ? "during the opponent's next turn" : 'this turn') : 'this turn'}.` : `${this.name(u)} takes ${st.n} less attack damage${st.dur === 'oppTurn' && this.s.active === x.p ? " during the opponent's next turn" : ''}.`, { t: 'mod', uid: u, n: st.n })
           }
           break
         case 'draw': {
@@ -1030,12 +1035,15 @@ export class Match {
             n = most - a
           }
           yield* this.draw(x.p, n)
+          // "You can draw 1 card. If you did, ..." (Mango Cookie; found by the per-set check 2026-12-11: the discard never happened).
+          x.did = n > 0
           break
         }
         case 'discard': {
           const P = this.P(x.p)
           const got = yield* this.choose(x.p, 'discard', `Discard ${st.n}.`, [...P.hand], st.n, false)
           for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); this.toTrash(u, x.p); this.thrown(u, x) }
+          if (got.length) this.say(`${this.sv(x.p, 'discards')} ${got.map((u) => this.name(u)).join(', ')}.`, { t: 'discard', p: x.p })
           break
         }
         case 'mill': {
