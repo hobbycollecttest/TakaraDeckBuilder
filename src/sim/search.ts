@@ -16,6 +16,8 @@ export type SearchGame<M> = {
   answer: (m: M, i: number) => void
   /** The quick habit used to play out the rest of the match. */
   habit: (m: M, rnd: () => number) => number
+  /** Where a sample game stops early to be judged (the position judge). */
+  stop?: (m: M) => boolean
   /** How the finished (or cut off) match went for the deciding player, from 0 to 1. */
   result: (m: M) => number
   /** Is it the deciding player's turn to answer in this copy? Needed for `sharp`. */
@@ -32,6 +34,8 @@ export type SearchGame<M> = {
 /** `sims` is how many sample games one choice may use in all, `ms` the longest it may take. `plain` keeps the first, simpler way of sharing them out (for comparisons). `lean` and `plan` switch on two experiments that have not yet beaten the standard player in testing: leaning the guess about the other player's hand, and weighing whole turns instead of one choice at a time. */
 export type Effort = {
   sims: number; ms: number; maxSteps: number; plain?: boolean; lean?: boolean; plan?: boolean
+  /** The position judge (HORO-BEAT): a sample game is played only this many rounds past the choice, then the board is read by the judge. 0: to the end. */
+  judge?: number
   /**
    * An experiment: assume a sharp opponent. In each sample game the other player's next `sharpDepth`
    * decisions (default 1) are not left to habit: every reply is tried in `sharp` sample games of its own,
@@ -109,7 +113,7 @@ export function searchChoice<M>(game: SearchGame<M>, count: number, favourite: n
       const luck = rng(base + k * 104729 + 1)
       game.answer(m, choice)
       if (!effort.sharp || !game.mine) {
-        for (let steps = 0; game.open(m) && steps < effort.maxSteps; steps++) game.answer(m, game.habit(m, luck))
+        for (let steps = 0; game.open(m) && steps < effort.maxSteps && !game.stop?.(m); steps++) game.answer(m, game.habit(m, luck))
       } else {
         const path = [choice]
         let left = effort.sharpDepth ?? 1

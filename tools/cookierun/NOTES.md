@@ -933,3 +933,11 @@ Jeff's points, and what was done:
 - Overbeating a line already won and hard-casting Horobeast Jumbo for 8 (503 rounds 7 and 8); Shinazui-sama then Horobeast Shinazui plus Keukegen (503 round 5). Tried as `overWon`, `bigNew`, `stepUp`/`stackCheap`: the win chances and 100-game checks did not show a gain (details in WEIGHTS), left off.
 
 Bot score, HORO-BEAT Normal, all 7,872 positions: 5,220 to 5,227 (66.4%), given away 6.3 to 6.2. Hard / Expert on the 2026-12-11 games (1,612 positions, 60 sample games): 1,210 / 1,207 before, 1,208 / 1,214 after. Normal against old Normal, 100 games: 51, 52, 50; Expert against old Expert: 46, 52. bot:check, tsc, build pass.
+
+### 2026-12-11, evening: HORO-BEAT position judge (experiment, off)
+
+Jeff: "if the bot can't see two-card or multi-card plays, change that in all our games"; HORO-BEAT first.
+- Whole-turn planning (branch `claude/horobeat-turn-plans`, off): plans picked by a quick board reading. Expert with it against Expert without, 100 games at 60 sample games: 47 and 53. On Jeff's game 503 positions it picks the same plays, because the sample games (played with the Normal habits) rate them highest.
+- A position judge (this branch, off): `judgeFeatures`/`judge` in src/sim/ai.ts, a logistic model of the board at the start of a round (Hearts, lines won/lost/open, power, Double Damage, hand, Ena, deck, First Player), fitted on 375,000 positions of 30,000 Normal self-play games (`tools/bot-lab/judge-data.ts`, `judge-fit.py`): 64% right on held-out games. Expert's sample games stop `judge` rounds after the choice and the judge reads the board (`expert:judge=N` in the lab).
+  100 games against Expert without it: judge=1 (one more round played) 54 and 54 at 60 sample games a move; judge=2 55 and 54; but at 200 sample games 47 and 53 (even), and judging right after the current round 30 and 31 (much worse). On Jeff's positions it still picks the same plays.
+  Learned: a judge this simple does not beat playing the game out once Expert has enough sample games. Next: a richer judge (line by line margins, Waza and Boosts in hand, Ena left), trained on stronger games; and the summon habits themselves, since Hard and Expert keep the Normal habit's choice in the Summon Phase unless the sample games clearly beat it.
