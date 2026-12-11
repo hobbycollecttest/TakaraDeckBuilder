@@ -1005,4 +1005,11 @@ for (const other of ['BS1-007', 'BS7-013']) {
   check(t.said(/Director Q can use an \[Activate\] skill only by discarding 2 cards/), 'BS11-031 Winged Tree: the skill tax is in the log')
 }
 
+// Jeff's ruling 2026-12-11: under the opponent's Timekeeper Cookie, Smoked Cheese Cookie's skill is not offered at all.
+for (const opp of ['BS6-010', 'BS1-007']) {
+  const t = new T({ a: ['BS8-034'], b: [opp], supA: 'Y', handA: ['BS1-027'], brkA: ['BS8-026'] })
+  const offered = t.has((o) => o.t === 'skill')
+  check(offered === (opp === 'BS1-007'), `BS8-034 Smoked Cheese Cookie: skill ${opp === 'BS6-010' ? 'not offered under the opponent\'s Timekeeper Cookie' : 'offered normally'}`)
+}
+
 done()
