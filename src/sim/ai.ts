@@ -40,6 +40,17 @@ export const WEIGHTS = {
   // tieOut: the sample games inside Hard and Expert's thinking keep the old habit. With it on there too, Expert found fewer winning plays on the stored win
   // chances (1,494 to 1,459 of 1,868; they were measured with the old habit) and played 100 games against the old one at 50 of 100: no proof either way yet.
   tieHearts: 2, tieOut: 1,
+  // Jeff's review of games 503 to 505 (2026-12-11), each tried against the win chance of every play in 253 recorded games (7,872 positions):
+  // tieRich 1: a tie is broken when my Horobeat there has Double Damage or does something when it wins (Horobeast Jumbo draws 3, Strike First! Shinazui & Sho
+  // makes them discard). Normal battles 1,388 to 1,396 winning plays of 1,738 (given away 4.9 to 4.7). tieRichOut: kept out of Hard and Expert's sample games
+  // (inside them Expert found 1,189 instead of 1,207 of 1,612; outside 1,206), but their own choice follows it: in game 503 round 4 all levels now Boost at 19,000 all.
+  // freeLine 5: a Horobeat a trigger plays for free does not go to a line it loses anyway when another line is open (game 504 round 5, Hitodama Morun).
+  // Checks given away 3.7 to 3.4 a position (2: 3.5, 100: 3.6). Normal against the old Normal, 100 games each: 51, 52 (test decks), 50 (green mirror);
+  // Expert against the old Expert: 46 (recorded green decks), 52 (test decks).
+  // Tried and left off, the win chances and 100-game checks did not agree: overWon (no Overbeat on a line already won: main 1,757 to 1,736, 47 of 100),
+  // bigNew (Ena above 5 for a new Horobeat weighed twice: 1,756, 51 and 50 of 100; it does make the bot play Horobeast Shinazui instead of hard-casting
+  // Horobeast Jumbo in game 503 round 8), stepUp with stackCheap (Shinazui-sama then Horobeast Shinazui as one play: main 1,751).
+  tieRich: 1, tieRichOut: 1, stackCheap: 0, overWon: 0, bigNew: 0, bigNewW: 1, stepUp: 0, freeLine: 5, freeLineOut: 0,
   // fullAt (0: off). Tried in the morning of 2026-12-08 to copy Jeff (with four Horobeats out he often leaves the fifth line empty); by the win chance of every play
   // in 125 recorded games it found fewer winning Summon Phase plays (710 of 1,131 against 720 without it), so it is off.
   fullAt: 0,
@@ -154,6 +165,9 @@ function stackingPays(m: Match, p: Side, uid: number, line: number, paying = tru
   if (/Overbeat onto this/i.test(text(base)) && !/is downed/i.test(text(base))) return true
   if (/cards? under(neath)? (this|it)/i.test(text(uid))) return true
   if (P.hand.some((u) => u !== uid && m.def(u).type === 'Waza' && /(1|2) or more cards underneath/i.test(text(u)))) return true
+  // stackCheap (Jeff, review of game 503): a Horobeat whose cost goes up while it is in a line (Shinazui-sama: 2, 3 in a line) makes covering it cheaper
+  // than playing the bigger card alone (Shinazui-sama 2, then Horobeast Shinazui for 2 more: 4 Ena instead of 5, and one more card under it).
+  if (WEIGHTS.stackCheap && m.def(base).cost + Math.max(0, d.cost - m.costInLine(base)) < d.cost) return true
   // Covering a card of the same color waives the color requirement.
   return paying && !P.ena.some((e) => m.def(e.uid).color === d.color)
 }
@@ -614,11 +628,28 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
       const d = m.def(x.uid!)
       let value: number
       let paid: number
+      let extra = 0
       if (x.via === 'new') {
         // Shadowing Jeff: with four Horobeats out the fifth line stays empty; the Ena is kept for Waza and Boosts in the battles.
         if (careful && W.fullAt && m.countH(p) >= W.fullAt) { held = true; return }
         paid = d.cost
         value = W.body + (d.power / 1500) * W.power
+        // bigNew (Jeff, review of game 503: "hard casting Horobeast Jumbo for 8 was just wrong, it's too much"): a new Horobeat on an empty line is there to
+        // hold the line; Ena paid above bigNew is weighed twice, so a small body fills the line and the rest is kept for Boosts.
+        if (careful && W.bigNew && d.cost > W.bigNew) extra = (d.cost - W.bigNew) * W.bigNewW
+        // stepUp (Jeff, review of game 503: "Level 2 Shinazui, Overbeat to Level 5 Shinazui, then Keukegen on the next line"): a Horobeat whose cost goes up while
+        // it is in a line is a step to a bigger one: played now and covered right after, the two cost less than the bigger one alone (needs stackCheap).
+        const up = careful && W.stepUp ? Number(/its cost is (\d+) higher/i.exec(d.effect || '')?.[1] ?? 0) : 0
+        if (up > 0) {
+          for (const c of P.hand) {
+            const b = m.def(c)
+            if (c === x.uid || b.type !== 'Horobeat' || b.cost <= d.cost + up) continue
+            const total = d.cost + (b.cost - d.cost - up)
+            if (total > free - reserve || total >= b.cost) continue
+            const combo = (W.body + (b.power / 1500) * W.power + W.cover) / (total + 1) * W.stepUp
+            if (combo > (value / (paid + 1))) { value = combo * (paid + 1) }
+          }
+        }
         if (careful) value += matchup(x, d.power, null)
       } else {
         const base = m.top(p, x.line!)!
@@ -627,11 +658,14 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
         // Do not cover a Horobeat that came down this very turn unless something gains from the stack.
         if (careful && wasteful(m, x)) return
         if (careful) { const was = m.power(p, x.line!); value += matchup(x, was + d.power - m.def(base).power, was) }
+        // overWon (Jeff, review of game 503): covering a line my Horobeat already wins, or one with nobody across, adds nothing this round; the Ena is
+        // better kept for Boosts and Waza or spent on an empty line.
+        if (careful && W.overWon) { const across = m.top(o, x.line!); if (across == null || m.power(p, x.line!) > m.power(o, x.line!)) value -= W.overWon }
       }
       // With a draw engine standing, cards are coming anyway: fill an empty line rather than save Ena for the Ena Draw.
       const go = W.engineGo > 0 && engine >= W.engineGo && x.via === 'new'
       if (free - paid < reserve && !go) return
-      const v = value / (paid + 1) + (level === 'easy' ? rnd() * 0.8 : 0) + (go ? 1 : 0)
+      const v = value / (paid + 1 + extra) + (level === 'easy' ? rnd() * 0.8 : 0) + (go ? 1 : 0)
       if (v > top) { top = v; pick = i }
     })
     if (careful && pick >= 0 && opts[pick].t === 'play') {
@@ -674,7 +708,10 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
       if (fx.length) return say(fx.sort((a, b) => m.def(a.x.uid!).cost - m.def(b.x.uid!).cost)[0].i, 'On a line already won, a Waza whose effect does something besides power is used: the opponent discards or I draw, more damage to the player, back to hand, or Ena readied.')
     }
     if (mine > theirs) return say(pass, 'This line is already won: no card is spent on it.')
-    if (W.tiePass && mine === theirs && m.top(p, line) != null && !(m.P(o).hearts.length <= W.tieHearts && !(W.tieOut && playout))) return say(pass, 'Shadowing Jeff: a tied line is left as it is (both Horobeats are damaged, nobody takes damage); a card is not spent to break it. Not when the opponent has 2 Hearts or fewer: then winning the line brings the Finishing Blow near.')
+    // tieRich (Jeff, review of game 503, 2026-12-11: "I dislike how the bot settles for a draw especially when the Horobeat they have is a Double Damage or
+    // has effects when winning the battle"): a tie is broken when my Horobeat there deals Double Damage or does something when it wins (Horobeast Jumbo draws 3).
+    const rich = W.tieRich > 0 && !(W.tieRichOut && playout) && /Double Damage|wins a battle/i.test(m.def(m.top(p, line) ?? m.top(o, line)!).effect || '')
+    if (W.tiePass && !rich && mine === theirs && m.top(p, line) != null && !(m.P(o).hearts.length <= W.tieHearts && !(W.tieOut && playout))) return say(pass, 'Shadowing Jeff: a tied line is left as it is (both Horobeats are damaged, nobody takes damage); a card is not spent to break it. Not when the opponent has 2 Hearts or fewer: then winning the line brings the Finishing Blow near.')
     if (level === 'easy' && rnd() < 0.4) return say(pass, 'Easy sometimes lets a line go.')
     const plays = powerPlays(m, p, line, opts)
     const need = theirs - mine
@@ -690,6 +727,17 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
 
   // A Waza an effect lets me use for free is used.
   if (W.freeUse && req.kind === 'pick' && /for free\?$/.test(req.text) && opts.some((x) => x.t === 'card')) return say(best(opts, (x) => (x.t === 'card' ? x.w ?? 0 : -99)), 'A Waza an effect lets me use for free is used.')
+  // freeLine (Jeff, review of game 504: "should not have Overbeaten into Hitodama on line 2, should have placed it on line 3 instead since line 2 was going to
+  // die for sure"): a Horobeat a trigger plays for free does not go to a line it loses anyway when another line is open to it; there it is only thrown away.
+  if (W.freeLine && !(W.freeLineOut && playout) && req.kind === 'check' && opts.some((x) => x.t === 'trig-play')) {
+    const lost = (x: Opt) => {
+      if (x.t !== 'trig-play' || x.uid == null || x.line == null || m.top(o, x.line) == null) return false
+      const base = m.top(p, x.line), now = base == null ? 0 : m.power(p, x.line) - m.def(base).power
+      return now + m.def(x.uid).power < m.power(o, x.line)
+    }
+    if (opts.some((x) => x.t === 'trig-play' && !lost(x)) && opts.some(lost))
+      return say(best(opts, (x) => (x.w ?? 0) - (lost(x) ? W.freeLine : 0)), 'A Horobeat a trigger plays for free goes to a line where it is not lost anyway.')
+  }
   // Everything else carries a hint from the card that asked: take the best-rated choice.
   return say(best(opts, (x) => x.w ?? 0), 'Everything else carries a hint from the card that asked: take the best-rated choice.')
 }
