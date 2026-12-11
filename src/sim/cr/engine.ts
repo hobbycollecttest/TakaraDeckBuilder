@@ -1457,7 +1457,7 @@ export class Match {
           const f = st.t ? this.aim(st.t, x).map((u) => this.find(u))[0] : this.find(x.self)
           if (!f) break
           const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: place up to ${st.n} card from your support area on top of a Cookie's HP.`, P.support.filter((v) => this.fits(v.uid, st.f)).map((v) => v.uid), st.n, true)
-          for (const u of got) { P.support.splice(P.support.findIndex((v) => v.uid === u), 1); f.c.hp.push({ uid: u, up: false }) }
+          for (const u of got) { P.support.splice(P.support.findIndex((v) => v.uid === u), 1); f.c.hp.push({ uid: u, up: false }); this.say(`${this.name(f.c.uid)} gets ${this.name(u)} from the support area on top of its HP.`, { t: 'heal', p: x.p, uid: f.c.uid, n: 1 }) }
           break
         }
         case 'restSupport': {

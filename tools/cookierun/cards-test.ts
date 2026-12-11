@@ -933,4 +933,15 @@ const ups = (t: T, no: string, p: 0 | 1 = 0) => t.ck(no, p)!.hp.filter((h) => h.
   check(t.said(/Black Raisin Cookie is placed on the top of A's deck/), 'BS9-077 Black Raisin Cookie: going to the top of the deck is in the log')
 }
 
+// Per-set check BS10, 2026-12-11.
+{
+  const t = new T({ a: [{ no: 'BS1-057', hp: 1 }, 'BS1-057'], b: [PEP], supA: 'GGGG', supB: 'RRR', handA: ['BS10-062'], turn: 1 })
+  t.attack(PEP, 'BS1-057').till('main', (r) => (r.kind === 'trap' ? r.opts.findIndex((o) => o.t === 'trap') : r.kind === 'target' || r.kind === 'take' ? r.opts.findIndex((o) => o.t === 'pick') : undefined))
+  check(t.said(/gets Bellflower Cookie from the support area on top of its HP/), 'BS10-062 Freedom Blooms Again: the support card added to HP is in the log')
+}
+{
+  const t = new T({ a: [{ no: 'BS10-021', hp: 3 }], b: [PEP], supA: 'RRR' })
+  check(!t.has((o) => o.t === 'attack'), 'BS10-021 Hollyberry Cookie: cannot attack with 3 HP or less')
+}
+
 done()
