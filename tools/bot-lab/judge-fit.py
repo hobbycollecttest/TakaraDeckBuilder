@@ -43,7 +43,8 @@ for ep in range(int(next((a[9:] for a in sys.argv if a.startswith('--epochs=')),
     print('epoch %d net test loss %.4f acc %.4f' % (ep, loss(pn, y[te]), np.mean((pn > .5) == y[te])), file=sys.stderr)
 if '--dry' in sys.argv: sys.exit()
 r = lambda a: '[' + ', '.join('%.5g' % x for x in a) + ']'
-with open('src/sim/judge-net.ts', 'w') as f:
-    f.write('// The HORO-BEAT position judge\'s weights (see judge() in ai.ts). Written by tools/bot-lab/judge-fit.py; do not edit by hand.\n')
+out = next((a[6:] for a in sys.argv if a.startswith('--out=')), 'src/sim/judge-net.ts')
+with open(out, 'w') as f:
+    f.write('// The %s position judge\'s weights' % ('CookieRun' if 'cr/' in out else 'HORO-BEAT') + ' (see judge() in ai.ts). Written by tools/bot-lab/judge-fit.py; do not edit by hand.\n')
     f.write('// %d positions; held-out loss %.4f, right %.1f%% of the time (plain logistic model: %.4f, %.1f%%).\n' % (n, loss(pn, y[te]), 100 * np.mean((pn > .5) == y[te]), loss(pl, y[te]), 100 * np.mean((pl > .5) == y[te])))
     f.write('export const JUDGE_NET = {\n  mean: %s,\n  std: %s,\n  w1: [\n%s  ],\n  b1: %s,\n  w2: %s,\n  b2: %.5g,\n}\n' % (r(mu), r(sd), ''.join('    ' + r(row) + ',\n' for row in W1), r(B1), r(W2), B2))

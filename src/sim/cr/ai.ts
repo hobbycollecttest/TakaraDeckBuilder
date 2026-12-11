@@ -5,6 +5,7 @@
 import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
+import { JUDGE_NET } from './judge-net.js'
 import { EFFORT, LEVELS, searchChoice, shuffleSlots, type Effort, type Level, type SearchGame } from '../search.js'
 export { EFFORT, LEVELS, type Level }
 
@@ -1292,8 +1293,9 @@ function habitRaw(m: Match, level: Level, rnd: () => number): number {
   return best
 }
 
-export function searchGame(real: Match, free = false): SearchGame<Match> {
+export function searchGame(real: Match, free = false, turns = 0, net = JUDGE_NET): SearchGame<Match> {
   const me = real.req!.p
+  const until = real.s.turn + turns
   const shown = new Set<number>(real.req!.show ?? [])
   let bad: boolean[] | undefined
   let far: boolean[] | undefined
@@ -1350,8 +1352,11 @@ export function searchGame(real: Match, free = false): SearchGame<Match> {
     options: (m) => m.req!.opts.length,
     answer: (m, i) => m.answer(i),
     habit: (m, rnd) => { playout = true; try { return habit(m, 'normal', rnd) } finally { playout = false } },
+    // The position judge: with turns > 0 a sample game stops at the start of that later turn and the board is read instead of played on.
+    stop: turns > 0 ? (m) => m.s.turn > until && m.s.winner == null : undefined,
     result: (m) => {
       if (m.s.winner != null) return m.s.winner === me ? 1 : 0
+      if (turns > 0 && net.b1.length) return judge(m, me, net)
       const diff = m.breakLv(other(me)) - m.breakLv(me)
       return 0.5 + Math.max(-0.4, Math.min(0.4, diff * 0.05))
     },
@@ -1378,7 +1383,7 @@ function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort
   // Drawing and the Refresh stay with the rules: reading them in sample games found fewer winning plays (draw 9 to 6 of 11, Refresh 5 to 3 of 5).
   if (free && (k === 'draw' || k === 'refresh')) return fav
   if (!free && ((k === 'support' && W.hkSupport) || (k === 'discard' && W.hkDiscard) || (k === 'draw' && W.hkDraw) || (k === 'take' && W.hkTake) || (k === 'target' && W.hkTarget) || (k === 'trap' && W.hkTrap) || (k === 'optional' && W.hkOptional) || (k === 'flip' && W.hkFlip))) return fav
-  const g = searchGame(m, free)
+  const g = searchGame(m, free, e.turns ?? 0, (e.judgeNet as typeof JUDGE_NET | undefined) ?? JUDGE_NET)
   // Thinking plus the rules: the rules' own choice stands unless the sample games show another one clearly ahead of it.
   if (free ? W.xTrust : W.trustRules) { const was = g.doubt; g.doubt = (c) => c !== fav || !!was?.(c) }
   const pick = searchChoice(g, n, fav, e, rnd)
@@ -1394,4 +1399,43 @@ function wasted(m: Match, o: Opt): boolean {
   const brings = ab.steps.filter((st) => st.k === 'revive' || st.k === 'playShown')
   const self = ab.costs.some((c) => c.k === 'trashThis' || c.k === 'faintThis' || c.k === 'thisToBreak')
   return brings.length > 0 && m.cookies(q.p).length >= 2 && !self && ab.steps.every((st) => st.k === 'revive' || st.k === 'playShown' || st.k === 'if' || st.k === 'draw')
+}
+
+/**
+ * The CookieRun position judge (Jeff, 2026-12-11: a smarter board reader, CookieRun first). At the start of a turn, from player p's side: break area
+ * level (and how near 10), the Cookies in the battle area (how many, HP left, levels, the biggest attack, how many of the other side's Cookies that
+ * attack could faint), support area cards and how many are active, the Stage, the hand (Cookies, FLIP cards, Traps and Items), deck, trash and Extra
+ * Deck; then whose turn it is and the turn. A small network (judge-net.ts) turns that into the chance to win, fitted on self-play games
+ * (tools/cookierun/judge-data.ts, tools/bot-lab/judge-fit.py). Hard and Expert's sample games stop `judge` turns after the choice and use it.
+ */
+export function judgeFeatures(m: Match, p: Side): number[] {
+  const side = (q: Side) => {
+    const Q = m.P(q), r = other(q)
+    const brk = m.breakLv(q)
+    const mine = m.cookies(q), theirs = m.cookies(r)
+    let hp = 0, lv = 0, maxHp = 0, atk = 0, ready = 0
+    for (const c of mine) {
+      hp += c.hp.length; lv += m.def(c.uid).lv; maxHp = Math.max(maxHp, c.hp.length)
+      const d = Math.max(0, ...m.rl(c.uid).attacks.map((a) => a.dmg))
+      atk = Math.max(atk, d); if (!c.rested) ready++
+    }
+    const kills = theirs.filter((c) => c.hp.length <= atk).length
+    let cookies = 0, flips = 0, others = 0
+    for (const u of Q.hand) { const d = m.def(u); if (d.type === 'Cookie') cookies++; else if (d.type === 'FLIP') flips++; else others++ }
+    return [brk, brk >= 6 ? 1 : 0, brk >= 8 ? 1 : 0, brk >= 9 ? 1 : 0, mine.length, hp, lv, maxHp, atk, ready, kills,
+      Q.support.length, m.active(q).length, Q.stage ? 1 : 0, Q.hand.length, cookies, flips, others, Q.deck.length / 10, Q.trash.length / 10,
+      Q.extraPlayed ? 0 : Q.extra.length, Q.deck.length <= 5 ? 1 : 0]
+  }
+  return [...side(p), ...side(other(p)), m.s.active === p ? 1 : 0, m.s.turn / 10]
+}
+export function judge(m: Match, p: Side, J = JUDGE_NET) {
+  if (m.s.winner != null) return m.s.winner === p ? 1 : 0
+  const f = judgeFeatures(m, p).map((x, i) => (x - J.mean[i]) / J.std[i])
+  let z = J.b2
+  for (let j = 0; j < J.b1.length; j++) {
+    let h = J.b1[j]
+    for (let i = 0; i < f.length; i++) h += J.w1[j][i] * f[i]
+    z += J.w2[j] * Math.tanh(h)
+  }
+  return 1 / (1 + Math.exp(-z))
 }

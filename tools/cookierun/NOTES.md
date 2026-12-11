@@ -973,3 +973,13 @@ Hard and Expert's sample games now stop one round after the choice and the judge
 - Jeff's game 503: round 4 goes back to ending the Summon Phase (the Normal-only judge put Strike First! on line 2); round 5 now plays Hitodama Morun on line 2; Horobeast Jumbo in round 8 and the round 3 endings of 504 and 505 unchanged.
 - `expert:net=<file.json>` in the lab plays with another set of judge weights, for comparisons like this one.
 Published because it wins more games at the same bot score; the round 4 case is open.
+
+### 2026-12-11, night: the CookieRun position judge (Jeff: "do it for CookieRun first")
+
+The same idea as HORO-BEAT's board reader. `judgeFeatures`/`judge` in src/sim/cr/ai.ts read, at the start of a turn and for each side: break area level (and flags for 6, 8, 9 and more), the Cookies in the battle area (how many, HP left, levels, the biggest attack, how many of the other side's Cookies it could faint, how many are active), support area cards and how many are active, the Stage, the hand (Cookies, FLIP cards, others), deck, trash, Extra Deck left; then whose turn it is and the turn. A 32-unit network (src/sim/cr/judge-net.ts) fitted on 1,251,000 positions of 40,000 Normal self-play games on the 8 test decks and the official starter decks (`tools/cookierun/judge-data.ts`, `tools/bot-lab/judge-fit.py --out=src/sim/cr/judge-net.ts`): 81.0% right on held-out positions (straight sum: 78.0%). CookieRun boards say much more about who wins than HORO-BEAT's.
+Hard and Expert's sample games now stop two turns after the choice (the other player's turn and back) and the judge reads the board (`turns: 2` in EFFORT; `expert:48:j2` in lab.ts, `--turns=N` in swing-bot.ts).
+- Expert against Expert without it, lab, 48 sample games a move: 32 of 50 and 30 of 50 (62 of 100). Three turns: 29 of 50.
+- Bot score, all 3,352 CookieRun positions at 60 sample games: Expert 2,206 (65.8%, 4.8 given away) to 2,227 (66.4%, 4.6): main 823 to 851, target 220 to 228, flip 66 to 69; support 339 to 331, replace 180 to 176, trap 104 to 101, optional 120 to 117. Hard 2,081 to 2,098 (main 793 to 802, take 81 to 86, nothing down).
+- Hard against Hard without it, 24 sample games: 24 and 23 of 50 (even; Hard keeps the rules' move unless clearly beaten).
+- rules-test, cards-test (210), bot-test, bot:check, tsc, build pass. `ai-2026-12-06c.ts` refreshed.
+Next: train it on Expert's own games, as for HORO-BEAT; then Haikyu.
