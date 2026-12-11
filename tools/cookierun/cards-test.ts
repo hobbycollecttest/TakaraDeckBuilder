@@ -972,4 +972,44 @@ for (const other of ['BS1-007', 'BS7-013']) {
   check(t.hp(PEP, 1) === hp - 1, 'P-093 White Peach Cookie: after an HP card is paid from it this turn, its skill deals 1 damage')
 }
 
+// Second pass, 2026-12-11: every condition forced true, boundaries, always-on abilities.
+{
+  const t = new T({ a: ['P-025', 'P-026'], b: [{ no: 'BS1-012', hp: 6 }], supA: 'YYY', supCardsA: ['BS3-027', 'P-025', 'P-026', 'P-027'] })
+  t.attack('P-025', 'BS1-012').till('main')
+  check(t.said(/Wildberry Cookie takes 6 damage/), 'P-025 Marzipan Cookie: Marzipan Cookie 2, 3 and 4 count as [Marzipan Cookie], so the attack is doubled (6)')
+}
+{
+  const t = new T({ a: ['BS1-032'], b: [PEP], supA: 'Y', brkA: ['BS3-025'] })
+  t.pick((o) => o.t === 'brkPlay').till('main')
+  check(t.said(/plays Golden Cheese Cookie \(LV\.3, 1 HP\)/) && t.hp('BS3-025', 0) === 1, 'BS3-025 Golden Cheese Cookie: played from the break area with 1 HP, and the log says 1 HP')
+}
+{
+  const t = new T({ a: ['BS1-032'], b: [PEP], supA: 'Y', brkA: ['BS8-026', 'BS1-027'], handA: ['BS9-043'], handB: ['BS3-043'] })
+  const P = t.m.P(1); const u = P.hand.shift()!; P.battle[0]!.equip = { uid: u, owner: 1, grant: {} }
+  t.pick((o) => o.t === 'item').till('main', (r) => (r.kind === 'target' ? r.opts.findIndex((o) => o.t === 'pick') : undefined))
+  check(t.said(/Soul Jam: Light of Abundance is placed on top of Peperoncino Cookie's HP/), 'BS9-043 Heart Stained With Lies: the Soul Jam moved onto the HP is in the log')
+}
+{
+  const t = new T({ a: ['BS10-052'], b: [PEP], supA: 'GGG', supB: 'RRRRRRR' })
+  t.attack('BS10-052', PEP).till('main')
+  check(t.said(/A places Bellflower Cookie from the support area in the trash/) && t.said(/B places Melon Bun Cookie from the support area in the trash/), 'BS10-052 Beet Cookie: both support cards sent to the trash are in the log')
+}
+{
+  const t = new T({ a: ['BS12-109'], b: [PEP], supA: 'KK', supB: 'RRR', handA: ['BS11-112'] })
+  t.attack('BS12-109', PEP).till('main', (r) => (r.kind === 'take' || r.kind === 'target' ? r.opts.findIndex((o) => o.t === 'pick') : undefined))
+  check(t.said(/gets Pom-pom Dough Cookie face-up from the hand on top of its HP/), 'BS12-109 Licorice Cookie: a face-up card put on the HP is named in the log')
+}
+{
+  const t = new T({ a: ['BS1-032'], b: ['BS11-038'], supA: 'Y', brkA: ['BS1-007', 'BS1-007', 'BS1-007', 'BS1-007'], handA: ['BS11-031'] })
+  t.pick((o) => o.t === 'item').till('main', (r) => (r.kind === 'target' ? r.opts.findIndex((o) => o.t === 'pick') : undefined))
+  check(t.said(/Director Q can use an \[Activate\] skill only by discarding 2 cards/), 'BS11-031 Winged Tree: the skill tax is in the log')
+}
+
+// Jeff's ruling 2026-12-11: under the opponent's Timekeeper Cookie, Smoked Cheese Cookie's skill is not offered at all.
+for (const opp of ['BS6-010', 'BS1-007']) {
+  const t = new T({ a: ['BS8-034'], b: [opp], supA: 'Y', handA: ['BS1-027'], brkA: ['BS8-026'] })
+  const offered = t.has((o) => o.t === 'skill')
+  check(offered === (opp === 'BS1-007'), `BS8-034 Smoked Cheese Cookie: skill ${opp === 'BS6-010' ? 'not offered under the opponent\'s Timekeeper Cookie' : 'offered normally'}`)
+}
+
 done()

@@ -922,6 +922,19 @@ Checks: rules-test, cards-test (143), bot-test, `npm run bot:check`, tsc and the
 | ST1 to ST11 | 224 | No rule bugs. The only skills that did nothing had unmet conditions or an optional draw the test declined (Sour Belt ST4-007 draws when asked). |
 All sets checked (2026-12-11).
 
+Second pass (2026-12-11, Jeff: "are you sure every card plays out by its card text?"):
+
+- `set-check.ts --force-if` runs every card with each "if" forced true, so the part behind the condition always shows; the forced and normal reports were compared for all 25 sets and each new line read against the card text.
+- About 75 cards changed nothing when forced (the condition needs a board the checker does not build). Each got its own board with the condition really true (scratch scenarios) and passed.
+- Every "N or more / N or less" phrase in the card texts was matched against the compiled condition (all 35 odd ones use another condition kind on purpose), and the main condition kinds were tested on both sides of the boundary.
+- The always-on abilities (52 cards) were tested true against false: attack bonuses, cost cuts on Traps, attack-cost changes, move locks, "can only attack this Cookie", end-of-turn damage.
+- Fixed: Marzipan Cookie 2, 3 and 4 (P-025 to P-027) did not count as [Marzipan Cookie], so their double attack never happened. Names the site numbers ("Marzipan Cookie 2") now match the printed name.
+- Fixed in the log only: a Cookie played with a set HP showed its printed HP (Golden Cheese Cookie BS3-025 said 3 HP, had 1); support cards trashed by Beet Cookie / Collapsing Floor; the Soul Jam put onto HP by Heart Stained With Lies; Winged Tree's skill tax; face-up cards put on HP (Licorice Cookie BS12-109).
+- Fettuccine Cookie (BS8-043) checks at the moment it is used whether a LV.3 Cookie came out of the break area this turn ("has been played").
+- 20 cards read "If X, do A. Then, do B." and the game does B only when X is true. Jeff confirmed (2026-12-11): yes.
+- Fettuccine Cookie: Jeff confirmed it does not work if the LV.3 Cookie comes out after Fettuccine is used.
+- Smoked Cheese Cookie (BS8-034) under the opponent's Timekeeper Cookie: Jeff's ruling, the skill is not offered at all (`moveLocked`).
+
 ### 2026-12-11, later: Jeff's review of HORO-BEAT games 503 to 505 (Expert, green Shinazui deck both sides)
 
 Records 503 to 505 (played after #93, replay on main) saved in `tools/bot-lab/records/horobeat-2026-12-11b.json`, scored in `tools/bot-lab/swing/horobeat_2026-12-11b.jsonl` (57 positions that matter). Expert won 503, Jeff 504 and 505. The judge says Expert gave away little (0.1 to 0.5 a game), but Jeff pointed at plays it cannot see well: many come late with more than 14 options (swing.ts skips those) or in positions already won or lost (every option near 100 or 0).
