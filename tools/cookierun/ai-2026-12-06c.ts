@@ -1,4 +1,4 @@
-// FROZEN COPY of src/sim/cr/ai.ts as published 2026-12-11 (the CookieRun position judge), for lab comparisons (@pub). Refresh it after every publish that changes ai.ts; older copies are in git history.
+// FROZEN COPY of src/sim/cr/ai.ts as published 2026-12-11 (the CookieRun position judge with Jeff's questions, retrained on Expert games), for lab comparisons (@pub). Refresh it, and judge-net-pub.ts, after every publish that changes ai.ts or judge-net.ts; older copies are in git history.
 // The CookieRun computer players. Built like the HORO-BEAT ones:
 // Beginner, Easy and Normal play by habits (rules of thumb, below). Hard and Expert think ahead:
 // they imagine the cards they cannot see, play sample games with the Normal habits for each choice,
@@ -6,7 +6,7 @@
 import { Match, isCookie, type Opt, type Side } from '../../src/sim/cr/engine.js'
 import type { Cost, Filt, Step } from '../../src/sim/cr/text.js'
 import { readDeck, type DeckPlan } from '../../src/sim/cr/plan.js'
-import { JUDGE_NET } from '../../src/sim/cr/judge-net.js'
+import { JUDGE_NET } from './judge-net-pub.js'
 import { EFFORT, LEVELS, searchChoice, shuffleSlots, type Effort, type Level, type SearchGame } from '../../src/sim/search.js'
 export { EFFORT, LEVELS, type Level }
 
@@ -1403,29 +1403,61 @@ function wasted(m: Match, o: Opt): boolean {
 }
 
 /**
- * The CookieRun position judge (Jeff, 2026-12-11: a smarter board reader, CookieRun first). At the start of a turn, from player p's side: break area
- * level (and how near 10), the Cookies in the battle area (how many, HP left, levels, the biggest attack, how many of the other side's Cookies that
- * attack could faint), support area cards and how many are active, the Stage, the hand (Cookies, FLIP cards, Traps and Items), deck, trash and Extra
- * Deck; then whose turn it is and the turn. A small network (judge-net.ts) turns that into the chance to win, fitted on self-play games
- * (tools/cookierun/judge-data.ts, tools/bot-lab/judge-fit.py). Hard and Expert's sample games stop `judge` turns after the choice and use it.
+ * The CookieRun position judge (Jeff, 2026-12-11: a smarter board reader, CookieRun first). At the start of a turn, from player p's side, for each side:
+ * break area level (and how near 10), the Cookies in the battle area (how many, HP left, levels, the biggest attack, how many of the other side's Cookies
+ * that attack could faint), support area cards and how many are active, the Stage, the hand (Cookies, FLIP cards, others), deck, trash, Extra Deck.
+ * Jeff's questions for CookieRun (2026-12-11), read from the cards each side's deck list holds (being familiar with the opponent's deck is key):
+ * "how many support cards does my opponent have on his next turn, how much damage can he do" (nextDmg: the biggest attack each Cookie can pay with all its
+ * support cards active, and how many of the other side's Cookies that faints); "does my opponent have traps I have to be wary about" (Traps not yet used);
+ * "do I take my chances of consecutive heal FLIPs" (heal FLIP cards not yet used); "will the opponent be able to tuck this if it survives" (cards that put
+ * their own Cookie back in the support area, not yet used); "is my opponent going to remove my Cookies or discard my hand as his win condition" (cards that
+ * remove an opposing Cookie or make the opponent discard, not yet used); and the deck's game plan (plan.ts). Then whose turn it is and the turn.
+ * A small network (judge-net.ts) turns that into the chance to win (tools/cookierun/judge-data.ts, tools/bot-lab/judge-fit.py).
  */
+const PLANS = ['Fair fight', 'Break-area engine', 'Support-area loop', 'Special Play boss', 'Special Play bodies', 'Sacrifice engine', 'Tuck and reveal', 'Blocker wall', 'All-out damage']
+const kinds = new Map<string, number[]>()
+/** What a card is, for the judge: [Trap, heal FLIP, tucks its own Cookie, removes an opposing Cookie, makes the opponent discard]. */
+function cardKind(m: Match, uid: number) {
+  const id = m.s.cards[uid]
+  let k = kinds.get(id)
+  if (!k) {
+    const d = m.def(uid), js = JSON.stringify(m.rl(uid))
+    k = [d.type === 'Trap' ? 1 : 0, d.type === 'FLIP' && /"k":"heal"/.test(js) ? 1 : 0, tucks(m, uid) ? 1 : 0,
+      /"who":"opp".*?"k":"(trash|toBreak|bounce|toDeckBottom)","t":"that"/.test(js) ? 1 : 0,
+      /"k":"(oppRandomDiscard|oppMill)"|"k":"discard"[^}]*"who":"opp"/.test(js) ? 1 : 0]
+    kinds.set(id, k)
+  }
+  return k
+}
 export function judgeFeatures(m: Match, p: Side): number[] {
   const side = (q: Side) => {
     const Q = m.P(q), r = other(q)
     const brk = m.breakLv(q)
     const mine = m.cookies(q), theirs = m.cookies(r)
-    let hp = 0, lv = 0, maxHp = 0, atk = 0, ready = 0
+    const energyNext = Q.support.length
+    let hp = 0, lv = 0, maxHp = 0, atk = 0, ready = 0, next = 0
     for (const c of mine) {
       hp += c.hp.length; lv += m.def(c.uid).lv; maxHp = Math.max(maxHp, c.hp.length)
-      const d = Math.max(0, ...m.rl(c.uid).attacks.map((a) => a.dmg))
-      atk = Math.max(atk, d); if (!c.rested) ready++
+      const ats = m.rl(c.uid).attacks
+      atk = Math.max(atk, 0, ...ats.map((a) => a.dmg)); if (!c.rested) ready++
+      ats.forEach((at, a) => { if (energy(m.atkCosts(q, c.uid, a)) <= energyNext) next = Math.max(next, at.dmg) })
     }
     const kills = theirs.filter((c) => c.hp.length <= atk).length
+    const nextKills = theirs.filter((c) => c.hp.length <= next).length
     let cookies = 0, flips = 0, others = 0
     for (const u of Q.hand) { const d = m.def(u); if (d.type === 'Cookie') cookies++; else if (d.type === 'FLIP') flips++; else others++ }
-    return [brk, brk >= 6 ? 1 : 0, brk >= 8 ? 1 : 0, brk >= 9 ? 1 : 0, mine.length, hp, lv, maxHp, atk, ready, kills,
+    // Cards of this deck not yet used up (in hand, deck or face-down HP): what the other player has to be wary of.
+    const left = [0, 0, 0, 0, 0]
+    const gone = new Set<number>([...Q.trash, ...Q.brk])
+    for (let uid = 0; uid < m.s.cards.length; uid++) {
+      if (m.own(uid) !== q || gone.has(uid)) continue
+      const k = cardKind(m, uid)
+      for (let i = 0; i < 5; i++) left[i] += k[i]
+    }
+    const plan = deckPlan(m, q).name
+    return [brk, brk >= 6 ? 1 : 0, brk >= 8 ? 1 : 0, brk >= 9 ? 1 : 0, mine.length, hp, lv, maxHp, atk, ready, kills, next, nextKills,
       Q.support.length, m.active(q).length, Q.stage ? 1 : 0, Q.hand.length, cookies, flips, others, Q.deck.length / 10, Q.trash.length / 10,
-      Q.extraPlayed ? 0 : Q.extra.length, Q.deck.length <= 5 ? 1 : 0]
+      Q.extraPlayed ? 0 : Q.extra.length, Q.deck.length <= 5 ? 1 : 0, ...left, ...PLANS.map((n) => (n === plan ? 1 : 0))]
   }
   return [...side(p), ...side(other(p)), m.s.active === p ? 1 : 0, m.s.turn / 10]
 }

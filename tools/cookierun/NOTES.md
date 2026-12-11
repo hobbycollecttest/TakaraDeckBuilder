@@ -983,3 +983,13 @@ Hard and Expert's sample games now stop two turns after the choice (the other pl
 - Hard against Hard without it, 24 sample games: 24 and 23 of 50 (even; Hard keeps the rules' move unless clearly beaten).
 - rules-test, cards-test (210), bot-test, bot:check, tsc, build pass. `ai-2026-12-06c.ts` refreshed.
 Next: train it on Expert's own games, as for HORO-BEAT; then Haikyu.
+
+### 2026-12-11, late night: the CookieRun judge reads Jeff's questions, retrained on Expert's games
+
+Jeff's questions for reading a CookieRun turn: enough damage to kill, or save some for Traps; who to kill first; can the opponent tuck it if it survives; what Traps to be wary of; force the opponent to spend Traps and support when no big damage is possible; heal FLIPs; is this a good end board; push damage from a risky board; will the opponent remove my Cookies or make me discard as his win condition; how many support cards he has next turn and how much damage he can do. "CookieRun is different from HORO-BEAT: a lot of reasoning and prediction, and being familiar with the opponent's deck is key."
+Added to the judge's reading (judgeFeatures in src/sim/cr/ai.ts), for each side: the biggest attack it can pay next turn with all its support cards active and how many of the other side's Cookies that faints; Traps, heal FLIP cards, tuck cards, Cookie-removal cards and hand-discard cards of its deck list not yet used up (in hand, deck or face-down HP); and its deck's game plan. The search itself (sample games two turns deep) answers the rest.
+- Normal data again (1,251,000 positions): held-out 81.0% to 82.5% right (loss 0.404 to 0.369).
+- Expert data: 4,150 Expert self-play games (24 sample games a move, the judge on), 130,000 positions, counted 5 times over. On held-out Expert positions: 79.4% to 81.1% right (loss 0.403 to 0.370).
+- Expert with it against the published Expert, lab, 48 sample games: 22 of 50 and 34 of 50 (56 of 100).
+- Bot score, Expert, all 3,352 positions: 2,227 to 2,229; Traps 101 to 104, optional 117 to 123, discard 116 to 122, flip 69 to 70; main 851 to 848, replace 176 to 172, target 228 to 224, support 331 to 328.
+- The frozen lab copy now has its own frozen judge weights (tools/cookierun/judge-net-pub.ts).
