@@ -93,9 +93,15 @@ export default function App({ game }: { game: Game }) {
   const [liked, setLiked] = useState<Record<string, number>>({})
   const [picture, setPicture] = useState<{ url: string; blob: Blob } | null>(null)
   const [drawing, setDrawing] = useState(false)
+  // Automatic deck builder: what it added (marked Auto), the deck before it, and its suggestions.
+  const [autoAdded, setAutoAdded] = useState<Deck>({})
+  const [beforeFill, setBeforeFill] = useState<Deck | null>(null)
+  const [tips, setTips] = useState<{ id: string; why: string }[] | null>(null)
+  const [autoBusy, setAutoBusy] = useState(false)
 
   useEffect(() => store.set(key('view'), view), [view])
   useEffect(() => store.set(key('deck'), deck), [deck])
+  useEffect(() => { if (!Object.keys(deck).length) { setAutoAdded({}); setTips(null); setBeforeFill(null) } }, [deck])
   useEffect(() => store.set(key('name'), name), [name])
   useEffect(() => store.set(key('saved'), saved), [saved])
   useEffect(() => {
@@ -192,6 +198,7 @@ export default function App({ game }: { game: Game }) {
   const canAdd = (c: Card) => copies(c) < MAX_COPIES && !typeFull(c)
 
   function change(c: Card, delta: number) {
+    setBeforeFill(null)
     setDeck((d) => {
       const cur = d[c.id] || 0
       if (delta > 0 && !canAdd(c)) return d
@@ -328,6 +335,53 @@ export default function App({ game }: { game: Game }) {
       await navigator.share({ files: [f], title: name.trim() || `${game.fullName} deck` })
     } catch {
       /* the share sheet was closed */
+    }
+  }
+
+  // The saved public decks teach the builder which cards players run together. Loaded once, only when asked.
+  async function publicCards(): Promise<Deck[]> {
+    if (publicDecks) return publicDecks.map((d) => d.cards)
+    try {
+      const all = await listPublicDecks(game.key)
+      setPublicDecks(all)
+      return all.map((d) => d.cards)
+    } catch {
+      return []
+    }
+  }
+  async function autoFill() {
+    if (!game.auto || !any) return
+    setAutoBusy(true)
+    try {
+      const [lib, pubs] = await Promise.all([game.auto(), publicCards()])
+      const r = lib.fill(deck, pubs)
+      const n = Object.values(r.added).reduce((a, b) => a + b, 0)
+      if (!n) { setNote(r.notes[0] || 'Nothing to add: the deck is already full.'); return }
+      setBeforeFill(deck)
+      setDeck(r.deck)
+      setAutoAdded(r.added)
+      setTips(null)
+      setNote(`Added ${n} cards. The ones marked Auto were picked for you. Swap any of them.`)
+    } finally {
+      setAutoBusy(false)
+    }
+  }
+  function undoFill() {
+    if (!beforeFill) return
+    setDeck(beforeFill)
+    setBeforeFill(null)
+    setAutoAdded({})
+    setNote('Fill undone')
+  }
+  async function showTips() {
+    if (tips) { setTips(null); return }
+    if (!game.auto || !any) return
+    setAutoBusy(true)
+    try {
+      const [lib, pubs] = await Promise.all([game.auto(), publicCards()])
+      setTips(lib.suggest(deck, pubs).slice(0, 15))
+    } finally {
+      setAutoBusy(false)
     }
   }
 
@@ -689,6 +743,32 @@ export default function App({ game }: { game: Game }) {
             <button onClick={makePicture} disabled={!any || drawing}>{drawing ? 'Making' : 'Image'}</button>
             <button onClick={() => any && confirmClear(() => setDeck({}))} disabled={!any}>Clear</button>
           </div>
+          {game.auto ? (
+            <div className="actions auto-actions">
+              <button onClick={autoFill} disabled={!any || autoBusy}>{autoBusy ? 'Working' : 'Fill the rest'}</button>
+              <button onClick={showTips} disabled={!any || autoBusy} aria-expanded={!!tips}>{tips ? 'Hide suggestions' : 'Suggestions'}</button>
+              {beforeFill ? <button onClick={undoFill}>Undo fill</button> : null}
+            </div>
+          ) : null}
+          {tips ? (
+            <div className="tips">
+              {tips.length === 0 ? <p className="empty">No suggestions yet. Pick a few cards first.</p> : (
+                <ul>
+                  {tips.map((t) => {
+                    const c = BY_ID.get(t.id)
+                    if (!c) return null
+                    return (
+                      <li key={t.id}>
+                        <button className="tip-name" onClick={() => setOpen(c)}>{c.name} <small>{c.no} · {c.type}</small></button>
+                        <span className="tip-why">{t.why}</span>
+                        <button className="tip-add" onClick={() => change(c, 1)} disabled={!canAdd(c)} aria-label={`Add one ${c.name}`}>+</button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+          ) : null}
 
           {account ? (
             <label className="public">
@@ -722,6 +802,7 @@ export default function App({ game }: { game: Game }) {
                             <button className="art" onClick={() => setOpen(card)} aria-label={`Details for ${card.name}`}>
                               <img src={img(card, view)} alt={card.name} loading="lazy" width={300} height={419} />
                               <span className="qty">{n}</span>
+                              {autoAdded[card.id] ? <span className="auto-tag">Auto</span> : null}
                             </button>
                             <span className="vstep">
                               <button onClick={() => change(card, -1)} aria-label={`Remove one ${card.name}`}>−</button>

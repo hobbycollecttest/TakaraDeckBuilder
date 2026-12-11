@@ -87,5 +87,6 @@ const game: Game = {
   },
   body: (c0) => <>{h(c0).text.split('\n').filter(Boolean).map((line, i) => <p key={i} className="text">{rich(line)}</p>)}</>,
   footer: 'Card images and text © Devsisters Corp. CookieRun: Braverse is a trademark of Devsisters Corp.',
+  auto: () => import('./cr-autofill'),
 }
 export default game
