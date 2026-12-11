@@ -984,6 +984,19 @@ Hard and Expert's sample games now stop two turns after the choice (the other pl
 - rules-test, cards-test (210), bot-test, bot:check, tsc, build pass. `ai-2026-12-06c.ts` refreshed.
 Next: train it on Expert's own games, as for HORO-BEAT; then Haikyu.
 
+## Meta decks to build, one set per color (Jeff, 2026-12-11)
+
+Jeff wants a meta-worthy CookieRun deck for each of these. Follow his deck rules: 24 to 30 Cookies, 12 to 16 FLIP (12 to 14 with Stages), Stages 0 or 3 to 4 of one Stage, 10 to 12 Traps (12 when there is room), Items at most 8, a full 6-card Extra Deck with 1 Avatar of Destiny (not in Shadow Milk decks).
+
+- Red: New Standard Red with BS13, Hollyberry, Burning Spice with the Cake Hounds, Fire Spirit with the LV.1s, Arena Red
+- Yellow: Millennial Tree, Arena Yellow, Golden Cheese, BS13 Yellow, Eternal Sugar
+- Green: Mystic Flour / Shadow Milk, Arena Green, Wind Archer, BS13 Green, Longan Dragon
+- Blue: BS13 Blue, Arena Blue, Pure Vanilla, Shadow Milk, Sea Fairy
+- Purple: Moonlight, Dark Cacao, Arena Purple, BS13 Purple, Silent Salt
+- Black: Dark Enchantress, Arena Black, BS13 Black
+
+Started: BS13 Red (Jeff's list tested 61% against the 8 test decks; the existing Red Arena deck 73%).
+
 ### 2026-12-11, late night: the CookieRun judge reads Jeff's questions, retrained on Expert's games
 
 Jeff's questions for reading a CookieRun turn: enough damage to kill, or save some for Traps; who to kill first; can the opponent tuck it if it survives; what Traps to be wary of; force the opponent to spend Traps and support when no big damage is possible; heal FLIPs; is this a good end board; push damage from a risky board; will the opponent remove my Cookies or make me discard as his win condition; how many support cards he has next turn and how much damage he can do. "CookieRun is different from HORO-BEAT: a lot of reasoning and prediction, and being familiar with the opponent's deck is key."
