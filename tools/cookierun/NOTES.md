@@ -839,3 +839,44 @@ Checks: rules-test, cards-test (143), bot-test, `npm run bot:check`, tsc and the
 Jeff's rulings on the two questions of the 2026-12-10 report:
 - Mala Sauce Cookie (BS9-025): "yes": in its owner's turn the FLIP's +1 HP can go to any of their Cookies, the one it was attached to included. That is what the game does since this morning's fix; no change.
 - An attack's "Then ... select 1 of your opponent's Cookies ... 2 damage" after the attack fainted their last Cookie: it hits nothing; it does not wait for the Cookie they put down next. Checked by replaying game 391 turn 15 and paying Stormbringer Cookie's extra cost: no damage is dealt, then the CPU plays Dark Choco Cookie. The engine already resolves the attack's "Then" before the replacement (7-1-3-2-2, then settle), so no change. The report's guess that the game waited for the new Cookie was wrong: the 93 against 76 in the sample games there was luck (paying 1 energy for nothing), and the bot skipping it is right.
+
+### Daily study, 2026-12-11: games 442 to 502 (no new reviews)
+
+New records above the last ones studied (CookieRun 427, Haikyu and HORO-BEAT 441, reviews 228), saved in `tools/cookierun/records/2026-12-11.json`, `tools/bot-lab/records/haikyu-2026-12-11.json` and `tools/bot-lab/records/horobeat-2026-12-11.json`. The workspace still cannot reach the database host: the rows were copied from the Neon connector's answers (each distinct deck once, by its md5) and every record was checked against an md5 of its whole match column (all 61 match). No online games, no new reviews.
+- All 61 were played on 2026-12-10 between 00:32 and 23:18 UTC, after #91 (25ea2b6) went live, and all replay to the end with the right winner on main (25ea2b6). No old engine needed.
+- CookieRun, 2 games against Expert, Jeff won both: 443 (his EmTeeSee, an edited copy, against a purple Moonlight deck: Moonlight, Silent Salt, Salt Cellar, Stardust and Starfruit Cookies, read as "Sacrifice engine") and 461 (EmTeeSee mirror). Every card in both decks was already read in earlier studies.
+- Haikyu, 3 games: 456 (Expert won), 457 (Jeff won, Expert), 493 (Normal won).
+- HORO-BEAT, 56 games: Expert 18 (442, 458 to 460, 470, 481, 482, 485, 492, 494 to 502; Expert won 9), Normal 38 (444 to 455, 462 to 469, 471 to 480, 483, 484, 486 to 491; Normal won 11). Many new decks of Jeff's against Normal, and five recorded decks with Thousand-Year Tree Spirit Kyodama.
+- Records studied so far: CookieRun as before plus 443, 461. Haikyu and HORO-BEAT: ids 4 to 502. Reviews: 179 to 219, 227, 228.
+
+Scored (every play of both players, at most 100 sample games an option): `tools/cookierun/swing/swing_443_461.jsonl` (175 positions that matter), `tools/bot-lab/swing/horobeat_2026-12-11.jsonl` (1,555), `haikyu_2026-12-11.jsonl` (170).
+
+Bot score (positions that matter: the winning play found, win chance given away per position). Hard and Expert at 60 sample games a move.
+
+| | before | after |
+|---|---|---|
+| CookieRun Normal, all 3,352 positions | 2,014 (60.1%), 6.3 | 2,017 (60.2%), 6.3; replace 147 to 150 of 310 (given away 9.6 to 9.4) |
+| CookieRun Normal, the 2 new games, 175 | 99 (56.6%), 6.0 | 102 (58.3%), 5.9 |
+| CookieRun Hard / Expert, new games | 102 / 110 | 104 / 111 |
+| HORO-BEAT Normal, all 7,815 (no change published) | 5,181 (66.3%), 6.3 | same |
+| HORO-BEAT Normal / Hard / Expert, new games, 1,555 | 994 / 1,164 / 1,162 | same |
+| Haikyu Normal, all 5,636 (no change) | 4,428 (78.6%), 3.4 | same |
+| Haikyu Normal / Hard / Expert, new games, 170 | 140 / 143 / 144 | same |
+By kind, HORO-BEAT Normal (all): main 1,741 of 2,712, charge 1,282 of 2,384 (7.3 given away a position, the most), battle 1,379 of 1,726, check 541 of 636, pick 232 of 349. Haikyu new games: enter 80 of 99, free 34 of 38, pick 10 of 15, start 10 of 11. CookieRun new games: main 40 of 71, replace 3 to 6 of 17, support 13 of 31.
+The players themselves on the new games: CookieRun Jeff 75 of 118 of his positions, the CPU 40 of 57; Haikyu Jeff 77 of 95, the CPU 68 of 75; HORO-BEAT Jeff 538 of 803, the CPU 537 of 752.
+
+What the winners did and why the losers lost:
+- CookieRun: Jeff's key plays were Millennial Tree Cookie's On Play bringing a Cookie back from his break area (+14, "yes" 82 to 100), Eternal Sugar Cookie taken back (80 against 42) and its attack (+29), Mozzarella Cookie's attack (+44 a use), and leaving the place empty in game 443 turn 18 (70 against 35). Expert's misplays in 443 (it lost): turn 2 ended the turn instead of playing Salt Cellar Cookie (38 against 56), and it put Black Sapphire Cookie in support and discarded Blueberry Pie Cookie where Stardust Cookie was better. In 461 Expert gave away almost nothing (0.9 over the game): Jeff simply played better lines with the same deck.
+- Haikyu: Jeff's two losses came from declaring Lost where Hajime Iwaizumi could still enter at receive (493, 19 against 66) and receiving at the start where a block won (456, 24 against 67). Card scores: Morisuke Yaku entering +10 (57 times), Lev Haiba +8; "—WE ARE THE BLOOD" -4 again.
+- HORO-BEAT: Jeff's losses against Expert came from charging the wrong card and summoning where ending the Summon Phase won (488 turn 6: Raiju Leo charged, 9 against 76 for Ippon-Datara; Great Kappa Gatara played, 12 against 78 for ending), and from 458 turn 5 (ending the Summon Phase where Stray Inugami won, 19 against 63). His winning plays: ending the Summon Phase in 492 and 500 (63 and 90, the rules would have played a Horobeat), Illusion Healer Nanao's Boost in 451 (+87). The Normal CPU lost mostly by where Thousand-Year Tree Spirit Kyodama went (472 turn 5: line 1, 24 against 96 on line 0) and by keeping Kyodama in hand: charging it was best 20 times (23 to 35 points each). Expert's one big misplay: 500 turn 6, passing where "Is It 1?! Is It 2?! Which Is It?!" won the line (35 and 45 against 100). Card scores: Horobeast Leo's Boost +25, Snoozing Jumbo and Keukegen Boosts +18, Raijin Overbeat Leojin +18, Faceless Rider +16, Horobeast Shinazui +16 (131 times); Ippon-Datara -7 (58), Raiju Mom's Boost -10, Thunder and Wind Raging Surge -10.
+
+Learned and switched on (CookieRun W):
+- `bigBack` 3: the rule "a LV.3 is not the Cookie that takes a fainted one's place" does not hold for a LV.3 whose On Play takes one of my Cookies back out of my break area (plays it, or returns it to hand) when one there fits: it gives those levels back and brings another card. Read from the card text (a revive or recover step from the break area), not by name; today's cards: Millennial Tree Cookie BS4-038 and BS11-035. Normal 2,014 to 2,017 (replace 147 to 150); 0.01 to 6 the same, 10 and more 2,015. Kept out of Hard and Expert's sample games (`exOut`): inside them Hard 102 to 101 and Expert 110 to 108, outside 104 and 111. Mirror of Jeff's EmTeeSee (scratch only, the deck is not copied into the repo), 100 games new against old: 57, and 59 on a second seed. The lab test decks have no such card (lab against the frozen copy: 41 with or without it, seed luck as on 2026-12-09). bot-test: games 461 turn 14 and 443 turn 6 (both fail without the rule).
+
+Tried and left off:
+- HORO-BEAT `farGap` (with `farPlain`, `farKeep`, `farOut`, `farOver`): a Horobeat with no text besides its Power that costs 5 or more Ena beyond the Ena charged is charged first (Kyodama). The win chances like it: Normal 5,181 to 5,217 (charges 1,282 to 1,318, nothing else down), Expert 1,162 to 1,180 on the new games, Hard 1,164 to 1,169. But Normal against Normal on the five recorded Kyodama decks, 100 games each: 45, 46, 43 (gap 6 and 7 the same; counting what an Overbeat saves: 45, 42), and Expert against Expert 48 of 100. The games and the judge disagree, so it stays off; the likely reason is that against the bot a late Kyodama Overbeat wins lines, which the positions from Jeff's games do not show. Lowering `soonLate` for every far card was worse (4,993).
+- HORO-BEAT battles: passing where an effect or power Waza wins is still the biggest leak after charges (89 positions in all files, spread over 25 Waza, no single rule); left for a later study.
+- Haikyu: nothing repeats (each leak once or twice).
+
+Expert against Jeff so far: CookieRun 8 of 53 (15%; 0 of 2 today), Haikyu 36 of 85 (42%; 1 of 2 today), HORO-BEAT 121 of 182 (66%; 9 of 18 today). HORO-BEAT Normal beat him 11 of 38 today, Haikyu Normal 1 of 1.
+Checks: rules-test, cards-test (143), bot-test, `npm run bot:check`, tsc and the build pass. `ai-2026-12-06c.ts` refreshed. Shadow score not re-run (reference only).

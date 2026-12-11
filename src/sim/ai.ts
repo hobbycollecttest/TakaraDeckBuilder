@@ -27,6 +27,13 @@ export const WEIGHTS = {
   body: 2, power: 2, downed: 3.5, cover: 0.1, worthIt: 0.55, reserve: 2, reserveBodies: 4,
   // He passes on a tied line (18 of 22: both Horobeats are damaged and nobody takes damage), and takes a free Waza use an effect offers (9 of 10).
   tiePass: 1, freeUse: 1,
+  // farGap (0: off; tried in the daily study of 2026-12-11): a Horobeat with no text besides its Power (farPlain) that costs farGap or more Ena beyond what
+  // is charged now is charged as Ena first. By the win chance of every charge in 250 recorded games it finds more winning plays (Thousand-Year Tree Spirit
+  // Kyodama, cost 10, kept 20 times where charging it was best): Normal 5,181 to 5,217 of 7,815, Expert 1,162 to 1,180 of 1,555 on the new games.
+  // But Normal against Normal on the five recorded decks with Kyodama lost three 100-game checks (45, 46 and 43 of 100; gap 6 and 7 the same), and
+  // counting what an Overbeat onto a standing Horobeat saves (farOver) took the gain away (5,185). Expert against Expert, 100 games: 48. So it stays off
+  // until the reason is found (a guess: covering with Kyodama late wins lines against the bot, which the recorded positions with Jeff do not show).
+  farGap: 0, farKeep: 0, farPlain: 1, farOut: 0, farOver: 0,
   // tieHearts (daily study 2026-12-09, the win chance of 368 tied lines in 193 recorded games): the tie is broken when the opponent has this many Hearts or fewer
   // left. Then the damage of winning the line brings the Finishing Blow near, and breaking the tie gained 13 to 14 points on average; with 3 or more Hearts, 3.
   // Normal found 3,768 to 3,784 winning plays of 5,651 (battles 1,004 to 1,020, given away 5.5 to 4.4 a position).
@@ -115,12 +122,21 @@ function read(m: Match, uid: number) {
 }
 
 /** How much the CPU wants to hold on to a card in its hand. */
+/** The most Ena an Overbeat onto one of my standing Horobeats saves (a card covering another pays only the difference). */
+function overbeatDiscount(m: Match, p: Side) {
+  let best = 0
+  for (let l = 0; l < m.P(p).lines.length; l++) { const t = m.top(p, l); if (t != null) best = Math.max(best, m.costInLine(t)) }
+  return best
+}
+
 function keepValue(m: Match, p: Side, uid: number, W: Weights) {
   const P = m.P(p)
   const d = m.def(uid)
   const ena = P.ena.length
   const twins = P.hand.filter((u) => m.name(u) === d.name).length - 1
   if (d.type === 'Waza') return W.keepWaza - (P.hand.filter((u) => m.def(u).type === 'Waza').length > 2 ? W.wazaGlut : 0) - twins * W.twinWaza
+  // farGap (0: off): a Horobeat that costs farGap or more Ena beyond what is charged now stays dead in hand for many rounds.
+  if (W.farGap > 0 && !(W.farOut && playout) && d.cost - overbeatDiscount(m, p) * W.farOver - ena >= W.farGap && (!W.farPlain || !d.effect)) return W.farKeep - twins * W.twin
   const soon = d.cost <= ena + 1 ? W.soonNow : d.cost <= ena + 3 ? W.soonNext : W.soonLate
   return soon + (d.power / 10000) * W.keepPower - twins * W.twin
 }
