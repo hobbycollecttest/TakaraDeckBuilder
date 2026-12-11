@@ -909,4 +909,16 @@ const ups = (t: T, no: string, p: 0 | 1 = 0) => t.ck(no, p)!.hp.filter((h) => h.
   check(t.said(/from the cards looked at in the support area as rested/) && t.said(/The other cards looked at go to the trash/), 'BS7-051 Mint Choco Cookie: the card placed in support and the ones trashed are in the log')
 }
 
+// Per-set check BS8, 2026-12-11: freezes, discards of any number and support freezes show in the log.
+{
+  const t = new T({ a: [R1], b: [PEP], supA: 'B', handA: ['BS8-083'] })
+  t.pick((o) => o.t === 'play').till('main', (r) => (r.kind === 'optional' ? 0 : r.kind === 'target' ? r.opts.findIndex((o) => o.t === 'pick') : undefined))
+  check(t.said(/Peperoncino Cookie is not set as active in B's next Active Phase/), 'BS8-083 Frost Queen Cookie: the frozen Cookie is named in the log')
+}
+{
+  const t = new T({ a: [B1], b: [PEP], supA: 'B', stageA: 'BS8-100', handA: [B1, B1] })
+  t.pick((o) => o.t === 'skill' || /Lantern/.test(o.label)).till('main', (r) => (r.kind === 'discard' ? 0 : undefined))
+  check(t.said(/A discards Blueberry Pie Cookie, Blueberry Pie Cookie/) && t.said(/A draws 2 cards/), 'BS8-100 Snowfall Lantern Tree: the discarded cards and the matching draw are in the log')
+}
+
 done()
