@@ -377,3 +377,6 @@ button.guts:hover, button.guts:focus-visible { background: #fff; color: #17140f;
 .hq-table[data-board='3'] .hq-center { background: radial-gradient(900px 560px at 50% 40%, #3b3936, #161514 78%); }
 .hq-table[data-board='3'] .court { border: 3px solid #f07800; border-radius: 22px; box-shadow: 0 0 0 6px #0c0c0c, 0 24px 44px rgba(0, 0, 0, 0.6); overflow: hidden; }
 .hq-table[data-board='3'] .hand .empty { color: #b9b3ab; }
+/* Replays: the other player's hand face-up (2026-12-11). */
+.hq-table .cpu-hand.open { gap: 3px; padding-left: 0; flex-wrap: wrap; }
+.hq-table .cpu-hand.open .cbo { width: 34px; border-radius: 4px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3); }

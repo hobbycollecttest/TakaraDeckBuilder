@@ -613,6 +613,9 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
   const v = useMemo(() => (ev ? ev.view : m.snapshot()), [ev, tick, version])
   const req = m.req
   const mine = !spectate && !playing && req && req.p === me ? req : null
+  // Replays show the other player's hand face-up, so you can see what they were holding (Jeff 2026-12-11). It can be hidden again.
+  const [openHand, setOpenHand] = useState(true)
+  const handOpen = !!spectate && openHand
   const over = !playing && m.s.phase === 'over'
   // The tutorial's lesson for this moment, and the move it suggests.
   const hint = useMemo(() => (tutor && mine && !busy ? tutor.suggest() : null), [mine, busy, tick, version, cursor])
@@ -919,8 +922,8 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
           <span className="who-name">{nm(foe)}</span>
           {v.serveRight === foe && v.phase !== 'over' && v.phase !== 'setup' ? <em>Serve right</em> : null}
           <span className="who-stat">Hand <b>{v.ps[foe].hand.length}</b></span>
-          <div className="cpu-hand" aria-label={`${nm(foe)}'s hand: ${v.ps[foe].hand.length} cards`}>
-            {v.ps[foe].hand.map((u) => <i key={u} className="cb" data-uid={u} data-side={foe} />)}
+          <div className={`cpu-hand ${handOpen ? 'open' : ''}`} aria-label={`${nm(foe)}'s hand: ${v.ps[foe].hand.length} cards`}>
+            {v.ps[foe].hand.map((u) => (handOpen ? <img key={u} className="cbo" data-uid={u} data-side={foe} src={img(m.s.cards[u], view)} alt={m.name(u)} onMouseEnter={() => show(u)} /> : <i key={u} className="cb" data-uid={u} data-side={foe} />))}
           </div>
         </div>
         <div className="phases" aria-live="polite">
@@ -948,6 +951,7 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
             </div>
           ) : null}
           {extra}
+          {spectate ? <button className="ctl" aria-pressed={openHand} onClick={() => setOpenHand(!openHand)}>{openHand ? 'Hide their hand' : 'Show their hand'}</button> : null}
         </div>
       </div>
 
