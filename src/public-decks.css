@@ -189,3 +189,79 @@
   .ps-stats > div { padding: 8px 4px; }
 }
 @media (max-width: 760px) { :root[data-game] .app:has(.layout.browse) .top .deck-toggle { display: none; } }
+
+/* ---------- the grid looks: decks as tiles in several columns ---------- */
+.look-pick { flex-wrap: wrap; border-radius: 18px; }
+.look-pick button b { opacity: 0.55; font-weight: 700; margin-right: 2px; }
+.pgrid { display: grid; gap: 14px; margin: 12px 0 0; padding: 0; list-style: none; }
+.pg-tile { position: relative; isolation: isolate; min-width: 0; border-radius: var(--g-r); background: var(--g-panel); box-shadow: var(--g-shadow); transition: transform 0.2s var(--t-ease), box-shadow 0.2s; }
+.pg-tile:hover { transform: translateY(-3px); }
+.pg-tile.on { box-shadow: 0 0 0 3px var(--g-hi), 0 14px 30px rgba(0, 0, 0, 0.22); }
+.pg-hit { position: absolute; inset: 0; z-index: 3; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.pg-hit:focus-visible { outline: 3px solid var(--g-hi); outline-offset: 2px; }
+.pg-info { position: relative; display: grid; gap: 3px; min-width: 0; }
+.pg-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 16px/1.2 var(--g-disp); font-style: var(--g-disp-style); letter-spacing: var(--g-disp-track); text-transform: var(--g-disp-case); }
+:root[data-game='horobeat'] .pg-name { font-size: 14px; }
+.pg-info small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-3); font-size: 12px; }
+.pg-dots { display: flex; gap: 4px; }
+.pg-dots .dot { width: 11px; height: 11px; }
+.pg-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; }
+.pg-foot .pt-like { position: relative; z-index: 4; margin-right: -6px; }
+.pg-rate { font: 700 13px var(--t-mark); color: var(--ink-3); }
+.pg-rate.has { color: var(--ok); }
+
+/* Look 4, Gallery: tall card tiles, the cover fills the tile and the name sits on it */
+.pgrid.look-4 { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
+.look-4 .pg-tile { overflow: hidden; aspect-ratio: 5 / 7; background: #111; }
+.look-4 .pg-art, .look-4 .pg-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.look-4 .pg-cover { transition: transform 0.35s var(--t-ease); }
+.look-4 .pg-tile:hover .pg-cover { transform: scale(1.05); }
+.look-4 .pg-info { position: absolute; inset: auto 0 0; padding: 46px 12px 8px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.55) 30%, rgba(0, 0, 0, 0.88)); color: #fff; }
+.look-4 .pg-info small, .look-4 .pg-rate { color: rgba(255, 255, 255, 0.75); }
+.look-4 .pg-rate.has { color: #7dffa8; }
+.look-4 .pg-foot .pt-like { color: #fff; }
+.look-4 .pg-dots { position: static; }
+
+/* Look 5, Banner: wide strips, art across the top, key cards below */
+.pgrid.look-5 { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.look-5 .pg-tile { overflow: hidden; }
+.look-5 .pg-art { position: relative; height: 120px; overflow: hidden; background: color-mix(in srgb, var(--c) 40%, #111); }
+.look-5 .pg-cover { width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; transition: transform 0.35s var(--t-ease); }
+.look-5 .pg-tile:hover .pg-cover { transform: scale(1.05); }
+.look-5 .pg-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 55%, color-mix(in srgb, var(--g-panel) 90%, transparent)); }
+.look-5 .pg-info { padding: 0 14px 10px; margin-top: -16px; }
+.look-5 .pg-dots { margin-bottom: 2px; }
+.pg-keys { display: flex; gap: 5px; margin-top: 6px; }
+.pg-keys img { width: 40px; height: auto; border-radius: 3px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2); }
+
+/* Look 6, Binder: the cover with its two key cards fanned behind, like a binder pocket */
+.pgrid.look-6 { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.look-6 .pg-tile { padding: 14px 14px 10px; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 22%, var(--g-panel)), var(--g-panel) 62%); }
+.look-6 .pg-art { position: relative; height: 176px; margin-bottom: 10px; }
+.look-6 .pg-art img { position: absolute; left: 50%; bottom: 0; width: 108px; height: auto; border-radius: 6px; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28); transition: transform 0.3s var(--t-ease); }
+.look-6 .pg-cover { z-index: 2; transform: translateX(-50%); }
+.look-6 .pg-back.b0 { transform: translateX(-92%) rotate(-12deg) scale(0.88); transform-origin: 50% 100%; }
+.look-6 .pg-back.b1 { transform: translateX(-8%) rotate(12deg) scale(0.88); transform-origin: 50% 100%; }
+.look-6 .pg-tile:hover .pg-cover { transform: translateX(-50%) translateY(-6px); }
+.look-6 .pg-tile:hover .pg-back.b0 { transform: translateX(-104%) rotate(-17deg) scale(0.88); }
+.look-6 .pg-tile:hover .pg-back.b1 { transform: translateX(4%) rotate(17deg) scale(0.88); }
+.look-6 .pg-info { text-align: center; justify-items: center; }
+.look-6 .pg-foot { width: 100%; }
+
+/* Haikyu: sharp tiles */
+:root[data-game='haikyu'] .pg-tile { border-radius: 0; }
+:root[data-game='haikyu'] .look-4 .pg-tile { clip-path: polygon(0 0, 100% 0, 100% 94%, 92% 100%, 0 100%); }
+
+@media (max-width: 760px) {
+  .pgrid { gap: 10px; }
+  .pgrid.look-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pgrid.look-5 { grid-template-columns: 1fr; }
+  .pgrid.look-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .look-6 .pg-tile { padding: 10px 8px 6px; }
+  .look-6 .pg-art { height: 140px; }
+  .look-6 .pg-art img { width: 84px; }
+  .look-4 .pg-name, .look-6 .pg-name { font-size: 14px; }
+}
+.look-6 .pg-tile { overflow: hidden; }
+.ps-like .ps-n { opacity: 0.6; font-variant-numeric: tabular-nums; }
+.pside:not(:has(.ps-stats)) .ps-actions { margin-top: 18px; }
