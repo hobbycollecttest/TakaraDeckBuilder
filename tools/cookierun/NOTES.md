@@ -931,7 +931,9 @@ Second pass (2026-12-11, Jeff: "are you sure every card plays out by its card te
 - Fixed: Marzipan Cookie 2, 3 and 4 (P-025 to P-027) did not count as [Marzipan Cookie], so their double attack never happened. Names the site numbers ("Marzipan Cookie 2") now match the printed name.
 - Fixed in the log only: a Cookie played with a set HP showed its printed HP (Golden Cheese Cookie BS3-025 said 3 HP, had 1); support cards trashed by Beet Cookie / Collapsing Floor; the Soul Jam put onto HP by Heart Stained With Lies; Winged Tree's skill tax; face-up cards put on HP (Licorice Cookie BS12-109).
 - Fettuccine Cookie (BS8-043) checks at the moment it is used whether a LV.3 Cookie came out of the break area this turn ("has been played").
-- 20 cards read "If X, do A. Then, do B." and the game does B only when X is true, the same reading as Jeff's Pirate Cookie ruling. Asked Jeff to confirm.
+- 20 cards read "If X, do A. Then, do B." and the game does B only when X is true. Jeff confirmed (2026-12-11): yes.
+- Fettuccine Cookie: Jeff confirmed it does not work if the LV.3 Cookie comes out after Fettuccine is used.
+- Smoked Cheese Cookie (BS8-034) under the opponent's Timekeeper Cookie: Jeff's ruling, the skill is not offered at all (`moveLocked`).
 
 ### 2026-12-11, later: Jeff's review of HORO-BEAT games 503 to 505 (Expert, green Shinazui deck both sides)
 

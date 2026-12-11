@@ -946,6 +946,14 @@ export class Match {
   /** 6-5-2-2-1: the cost of a Special Play, an Extra Deck play or an Awaken is paid as a rule procedure, not as an effect, so "cannot be moved by effects" does not stop it (Jeff's ruling 2026-12-06). */
   private byRule = false
   private ruled<V>(f: () => V): V { this.byRule = true; try { return f() } finally { this.byRule = false } }
+  /** Jeff's ruling 2026-12-11: a skill whose whole effect sits behind moving this Cookie (Smoked Cheese Cookie BS8-034) is not offered while that move is locked (Timekeeper Cookie). */
+  private moveLocked(steps: Step[], x: Ctx): boolean {
+    let s = steps
+    while (s.length === 1 && s[0].k === 'if') s = s[0].steps
+    if (s.length !== 1 || s[0].k !== 'opt') return false
+    const self = (c: Cost): boolean => c.k === 'both' ? self(c.a) || self(c.b) : ['trashThis', 'thisToDeckBottom', 'faintThis', 'thisToBreak'].includes(c.k)
+    return s[0].costs.some(self) && !!this.find(x.self) && !this.canMove(x.self, x.p)
+  }
   canMove(uid: number, by: Side): boolean {
     const f = this.find(uid)
     if (!f) return true
@@ -2276,7 +2284,7 @@ export class Match {
       const r = this.rl(c.uid)
       const x: Ctx = { p, self: c.uid, sel: [] }
       r.skills.forEach((ab, a) => {
-        if ((!ab.once || !c.once.includes(String(a))) && this.canPay(this.skillCosts(c.uid, ab), x)) opts.push({ t: 'skill', label: `${this.name(c.uid)}: skill`, uid: c.uid, a })
+        if ((!ab.once || !c.once.includes(String(a))) && this.canPay(this.skillCosts(c.uid, ab), x) && !this.moveLocked(ab.steps, x)) opts.push({ t: 'skill', label: `${this.name(c.uid)}: skill`, uid: c.uid, a })
       })
       if (!canFight || c.rested || this.s.mods.some((m) => m.k === 'noAttack' && !m.n && m.on === c.uid) || r.statics.some((st) => st.k === 'cantAttack' && this.holds(st.c, x))) continue
       if (P.hand.length < this.attackTax(p, c.uid)) continue
