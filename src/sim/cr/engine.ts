@@ -1107,25 +1107,28 @@ export class Match {
           const O = this.P(o)
           const got = yield* this.choose(o, 'discard', `Place ${st.n} card${st.n === 1 ? '' : 's'} from your hand in the trash.`, [...O.hand], st.n, false)
           for (const u of got) { O.hand.splice(O.hand.indexOf(u), 1); this.toTrash(u, o); this.note(x.p, 'oppDisc') }
+          if (got.length) this.say(`${this.sv(o, 'discards')} ${got.map((u) => this.name(u)).join(', ')}.`, { t: 'discard', p: o })
           break
         }
-        case 'defFx': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'defFx', n: st.n, dur: st.oppTurn ? 'oppTurn' : 'turn', by: x.p }); break
-        case 'capAtk': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'capAtk', n: st.to, min: st.min, dur: 'oppTurn', by: x.p }); break
-        case 'noHeal': this.s.mods.push({ on: -1, k: 'noHeal', n: 0, dur: 'turn', by: x.p }); break
+        case 'defFx': for (const u of this.aim(st.t, x)) { this.s.mods.push({ on: u, k: 'defFx', n: st.n, dur: st.oppTurn ? 'oppTurn' : 'turn', by: x.p }); this.say(`${this.name(u)} receives -${st.n} effect damage ${st.oppTurn ? "until the end of the opponent's turn" : 'this turn'}.`, { t: 'mod', p: x.p, uid: u }) } break
+        case 'capAtk': for (const u of this.aim(st.t, x)) { this.s.mods.push({ on: u, k: 'capAtk', n: st.to, min: st.min, dur: 'oppTurn', by: x.p }); this.say(`Attack damage of ${st.min} or more to ${this.name(u)} becomes ${st.to} until the end of the opponent's turn.`, { t: 'mod', p: x.p, uid: u }) } break
+        case 'noHeal': this.s.mods.push({ on: -1, k: 'noHeal', n: 0, dur: 'turn', by: x.p }); this.say(`${this.sv(other(x.p), 'cannot')} add HP to Cookies with card effects this turn.`, { t: 'effect', p: x.p }); break
         case 'atTurnEnd': this.s.later.push({ p: x.p, self: x.self, steps: st.steps }); break
         case 'oppHandToBottom': {
           const o = other(x.p)
           const got = yield* this.choose(o, 'discard', `${this.name(x.self)}: place ${st.n} card from your hand on the bottom of your deck.`, [...this.P(o).hand], st.n, false)
           for (const u of got) { this.P(o).hand.splice(this.P(o).hand.indexOf(u), 1); this.P(o).deck.unshift(u) }
+          if (got.length) this.say(`${this.sv(o, 'places')} a card from the hand on the bottom of the deck.`, { t: 'bounce', p: o })
           break
         }
         case 'oppSupportSelfTrash': {
           const o = other(x.p)
           const got = yield* this.choose(o, 'discard', `${this.name(x.self)}: place ${st.n} card from your support area in your trash.`, this.P(o).support.map((v) => v.uid), st.n, false)
           for (const u of got) { this.P(o).support.splice(this.P(o).support.findIndex((v) => v.uid === u), 1); this.toTrash(u, o); this.note(o, 'supTrashed') }
+          if (got.length) this.say(`${this.sv(o, 'places')} ${got.map((u) => this.name(u)).join(', ')} from the support area in the trash.`, { t: 'trashed', p: o })
           break
         }
-        case 'handToDeckAll': { const P = this.P(x.p); x.count = P.hand.length; P.deck.push(...P.hand.splice(0)); this.shuffle(P.deck); break }
+        case 'handToDeckAll': { const P = this.P(x.p); x.count = P.hand.length; P.deck.push(...P.hand.splice(0)); this.shuffle(P.deck); if (x.count) this.say(`${this.sv(x.p, 'shuffles')} the whole hand (${x.count} cards) into the deck.`, { t: 'bounce', p: x.p }); break }
         case 'peekHand': {
           const hand = [...this.P(other(x.p)).hand]
           if (hand.length) yield { p: x.p, kind: 'look', text: `${this.name(x.self)}: your opponent's hand.`, opts: [{ t: 'ok', label: 'Done' }], show: hand }
@@ -1547,6 +1550,7 @@ export class Match {
             const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: place up to ${st.n} card from your hand on top of ${this.name(u)}'s HP.`, P.hand.filter((h) => !st.f || this.fits(h, st.f)), st.n, !st.must)
             const c = this.find(u)!.c
             for (const h of got) { P.hand.splice(P.hand.indexOf(h), 1); c.hp.push({ uid: h, up: !!st.up }) }
+            if (got.length) this.say(`${this.name(u)} gets ${got.length === 1 ? 'a card' : `${got.length} cards`} from the hand on top of its HP.`, { t: 'heal', p: x.p, uid: u, n: got.length })
           }
           break
         }
@@ -1682,6 +1686,7 @@ export class Match {
             if (st.either) { top = (yield { p: x.p, kind: 'mode', text: `${this.name(u)}: top or bottom of your deck?`, opts: [{ t: 'mode', label: 'Top of the deck' }, { t: 'mode', label: 'Bottom of the deck' }] }) === 0; this.modes = null }
             P.hand.splice(P.hand.indexOf(u), 1)
             if (top) P.deck.push(u); else { P.deck.unshift(u); this.bottomSeen[x.p] = u }
+            this.say(`${this.sv(x.p, 'places')} a card from the hand on the ${top ? 'top' : 'bottom'} of the deck.`, { t: 'bounce', p: x.p })
           }
           break
         }
@@ -1716,7 +1721,7 @@ export class Match {
           const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: choose up to ${st.take} of the cards you looked at.`, x.viewed.filter((u) => this.fits(u, st.f)), st.take, true)
           x.viewed = x.viewed.filter((u) => !got.includes(u))
           for (const u of got) {
-            if (st.to === 'hand') { P.hand.push(u); this.say(`${this.sv(x.p, 'adds')} 1 of the cards looked at to the hand.`, { t: 'draw', p: x.p, n: 1 }) }
+            if (st.to === 'hand') P.hand.push(u)
             else if (st.to === 'support') { this.supIn(P, { uid: u, rested: true }); this.say(`${this.sv(x.p, 'places')} ${this.name(u)} from the cards looked at in the support area as rested.`, { t: 'support', p: x.p, uid: u }) }
             else if (P.battle.some((k) => !k) && (this.cookies(x.p).length || x.began)) {
               // Official FAQ: with no Cookie in the battle area, a Cookie can only be played from the hand.
@@ -1779,7 +1784,7 @@ export class Match {
         case 'topOrBottom': {
           const a = yield { p: x.p, kind: 'mode', text: `${this.name(x.self)}: top or bottom of your deck?`, opts: [{ t: 'mode', label: 'Top of the deck' }, { t: 'mode', label: 'Bottom of the deck' }] }
           this.modes = null
-          for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { if (a === 0) { this.toPrivate(u, f.p, 'top'); this.note(f.p, 'decked') } else this.toBottom(u, f.p) } }
+          for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { if (a === 0) { this.toPrivate(u, f.p, 'top'); this.note(f.p, 'decked'); this.say(`${this.name(u)} is placed on the top of ${this.poss(f.p)} deck.`, { t: 'bounce', p: f.p, uid: u }) } else this.toBottom(u, f.p) } }
           break
         }
         case 'redirect': {
@@ -1798,6 +1803,7 @@ export class Match {
           x.did = got.length >= st.n
           if (got.length < st.n && !st.upto) x.stop = true
           for (const u of got) { P.support.splice(P.support.findIndex((v) => v.uid === u), 1); if (st.to === 'hand') P.hand.push(u); else { this.toTrash(u, x.p); this.note(x.p, 'supTrashed') } }
+          if (got.length) this.say(st.to === 'hand' ? `${this.sv(x.p, 'returns')} ${got.map((u) => this.name(u)).join(', ')} from the support area to the hand.` : `${this.sv(x.p, 'places')} ${got.map((u) => this.name(u)).join(', ')} from the support area in the trash.`, { t: st.to === 'hand' ? 'bounce' : 'trashed', p: x.p })
           break
         }
         case 'oppRandomDiscard': {

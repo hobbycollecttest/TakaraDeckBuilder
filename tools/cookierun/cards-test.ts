@@ -921,4 +921,16 @@ const ups = (t: T, no: string, p: 0 | 1 = 0) => t.ck(no, p)!.hp.filter((h) => h.
   check(t.said(/A discards Blueberry Pie Cookie, Blueberry Pie Cookie/) && t.said(/A draws 2 cards/), 'BS8-100 Snowfall Lantern Tree: the discarded cards and the matching draw are in the log')
 }
 
+// Per-set check BS9, 2026-12-11: more silent moves now in the log.
+{
+  const t = new T({ a: ['BS9-062'], b: [PEP], supA: 'GGGG' })
+  t.attack('BS9-062', PEP).till('main')
+  check(t.said(/A places Bellflower Cookie, Bellflower Cookie from the support area in the trash/), 'BS9-062 Carameleon Cookie: the 2 support cards placed in the trash are in the log')
+}
+{
+  const t = new T({ a: ['BS9-077', R1], b: [PEP], supA: 'B', handA: [R1] })
+  t.attack('BS9-077', PEP).till('main', (r) => (r.kind === 'mode' ? 0 : undefined))
+  check(t.said(/Black Raisin Cookie is placed on the top of A's deck/), 'BS9-077 Black Raisin Cookie: going to the top of the deck is in the log')
+}
+
 done()
