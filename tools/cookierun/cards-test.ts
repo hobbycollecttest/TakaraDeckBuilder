@@ -822,4 +822,21 @@ const ups = (t: T, no: string, p: 0 | 1 = 0) => t.ck(no, p)!.hp.filter((h) => h.
   check(t.m.cookies(1).length === 1 && t.said(/Melon Bun Cookie is placed on the top of B's deck/), "BS3-076 Strawberry Crepe Cookie: the Cookie goes to the top of its owner's deck and the log says so")
 }
 
+// Per-set check BS4, 2026-12-11: cards moved by a cost or a trash recycle now show in the log.
+{
+  const t = new T({ a: [R1], b: [PEP], supA: 'B', handA: ['BS4-073'] })
+  t.pick((o) => o.t === 'play').till('main', (r) => (r.kind === 'optional' ? 0 : undefined))
+  check(t.said(/Melon Bun Cookie is placed on the bottom of A's deck/), 'BS4-073 Sea Fairy Cookie: the Cookie paid to the bottom of the deck is in the log')
+}
+{
+  const t = new T({ a: [R1], b: [PEP], supA: 'B', handA: ['BS4-074', R1, R1] })
+  t.pick((o) => o.t === 'play').till('main', (r) => (r.kind === 'optional' ? 0 : undefined))
+  check(t.said(/A discards Melon Bun Cookie, Melon Bun Cookie\./), 'BS4-074 Peppermint Cookie: discarding the whole hand is in the log')
+}
+{
+  const t = new T({ a: ['BS4-091'], b: [PEP], supA: 'PP', trashA: [R1, R1] })
+  t.attack('BS4-091', PEP).till('main')
+  check(t.m.P(0).trash.length === 0 && t.said(/returns Melon Bun Cookie, Melon Bun Cookie from the trash to the bottom of the deck/), 'BS4-091 Wizard Cookie: the cards returned from the trash are in the log')
+}
+
 done()

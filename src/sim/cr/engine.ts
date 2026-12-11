@@ -481,6 +481,7 @@ export class Match {
     this.note(p, 'decked')
     if (tagOf(this.def(uid)) === 'Arena') this.note(p, 'bottomedArena')
     this.toPrivate(uid, p, 'bottom')
+    this.say(`${this.name(uid)} is placed on the bottom of ${this.poss(this.own(uid))} deck.`, { t: 'bounce', p: this.own(uid), uid })
   }
   /** A card going to a hand or deck. An Extra Deck Cookie goes back to its Extra Deck instead (9-4-1). */
   private toPrivate(uid: number, _owner: Side, where: 'hand' | 'top' | 'bottom') {
@@ -854,7 +855,9 @@ export class Match {
         this.toTrash(x.self, x.p)
         this.say(`${this.name(x.self)} goes from the break area to the trash (now LV.${this.breakLv(x.p)}).`, { t: 'recover', p: x.p, uid: x.self })
       } else if (c.k === 'discardAll') {
-        for (const u of P.hand.splice(0)) { this.toTrash(u, x.p); this.thrown(u, x) }
+        const all = P.hand.splice(0)
+        if (all.length) this.say(`${this.sv(x.p, 'discards')} ${all.map((u) => this.name(u)).join(', ')}.`, { t: 'discard', p: x.p })
+        for (const u of all) { this.toTrash(u, x.p); this.thrown(u, x) }
       } else if (c.k === 'ownCookie') {
         const got = yield* this.choose(x.p, 'discard', `Choose ${c.upto ? 'up to ' : ''}${c.n} of your Cookies to pay.`, this.cookies(x.p).filter((k) => (!c.other || k.uid !== x.self) && this.fits(k.uid, c.f) && this.canMove(k.uid, x.p)).map((k) => k.uid), c.n, !!c.upto)
         x.shown = got
@@ -1489,6 +1492,7 @@ export class Match {
           const got = st.all ? [...P.trash] : yield* this.choose(x.p, 'take', `${this.name(x.self)}: choose up to ${st.n} cards in your trash to return to your deck.`, P.trash.filter((u) => this.fits(u, st.f)), st.n, true)
           for (const u of got) { P.trash.splice(P.trash.indexOf(u), 1); this.toPrivate(u, x.p, 'bottom') }
           if (st.to === 'shuffle' && got.length) this.shuffle(P.deck)
+          if (got.length) this.say(st.all ? `${this.sv(x.p, 'returns')} the whole trash (${got.length} cards) to the deck and shuffles it.` : `${this.sv(x.p, 'returns')} ${got.map((u) => this.name(u)).join(', ')} from the trash to the ${st.to === 'shuffle' ? 'deck' : 'bottom of the deck'}.`, { t: 'recover', p: x.p })
           break
         }
         case 'cost': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'cost', n: st.n, dur: st.dur, by: x.p, color: st.color }); break
@@ -1711,7 +1715,7 @@ export class Match {
           break
         }
         case 'drawTo': { const n = (st.oppHand ? this.P(other(x.p)).hand.length : st.n) - this.P(x.p).hand.length; if (n > 0) yield* this.draw(x.p, n); break }
-        case 'toDeckBottom': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { this.toBottom(u, f.p); this.say(`${this.name(u)} is placed on the bottom of ${this.poss(f.p)} deck.`, { t: 'bounce', p: f.p, uid: u }) } } break
+        case 'toDeckBottom': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) this.toBottom(u, f.p) } break
         case 'bothSupportTrash':
           for (const p of [this.s.active, other(this.s.active)]) {
             const S = this.P(p)
