@@ -1306,6 +1306,7 @@ export class Match {
           const P = this.P(x.p)
           const got = yield* this.choose(x.p, 'discard', `${this.name(x.self)}: discard any number of cards.`, P.hand.filter((u) => this.fits(u, st.f)), P.hand.length, true)
           for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); this.toTrash(u, x.p); this.thrown(u, x) }
+          if (got.length) this.say(`${this.sv(x.p, 'discards')} ${got.map((u) => this.name(u)).join(', ')}.`, { t: 'discard', p: x.p })
           x.count = got.length
           break
         }
@@ -1344,8 +1345,8 @@ export class Match {
           const can = P.hand.filter((u) => this.fits(u, st.f))
           let disc = can.length > 0
           if (disc && me) { const a = yield { p: x.p, kind: 'mode', text: `${this.name(x.self)}: discard a card or lose an HP card.`, opts: [{ t: 'mode', label: 'Discard from hand' }, { t: 'mode', label: 'Place 1 HP card in the trash' }] }; this.modes = null; disc = a === 0 }
-          if (disc) { const got = yield* this.choose(x.p, 'discard', `${this.name(x.self)}: discard 1 card.`, can, 1, false); for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); this.toTrash(u, x.p); this.thrown(u, x) } }
-          else if (me) { this.toTrash(me.c.hp.pop()!.uid, x.p); if (!me.c.hp.length) this.faint(x.self) }
+          if (disc) { const got = yield* this.choose(x.p, 'discard', `${this.name(x.self)}: discard 1 card.`, can, 1, false); for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); this.toTrash(u, x.p); this.thrown(u, x); this.say(`${this.sv(x.p, 'discards')} ${this.name(u)}.`, { t: 'discard', p: x.p }) } }
+          else if (me) { this.toTrash(me.c.hp.pop()!.uid, x.p); this.say(`${this.name(x.self)} places 1 HP card in the trash.`, { t: 'damage', p: x.p, uid: x.self, n: 1 }); if (!me.c.hp.length) this.faint(x.self) }
           break
         }
         case 'sumPick': {
@@ -1537,6 +1538,7 @@ export class Match {
           const O = this.P(other(x.p))
           const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: choose up to ${st.n} card in your opponent's support area. It stays as it is through their next Active Phase.`, O.support.map((v) => v.uid), st.n, true)
           for (const u of got) O.support.find((v) => v.uid === u)!.frozen = true
+          for (const u of got) this.say(`${this.name(u)} in ${this.poss(other(x.p))} support area stays as it is through their next Active Phase.`, { t: 'support', p: other(x.p), uid: u })
           break
         }
         case 'handToHp': {
@@ -1773,7 +1775,7 @@ export class Match {
           if (got.length) this.say(`${got.map((u) => this.name(u)).join(', ')} leaves ${this.poss(x.p)} break area (now LV.${this.breakLv(x.p)}).`, { t: 'recover', p: x.p })
           break
         }
-        case 'freeze': for (const u of this.aim(st.t, x)) { const c = this.find(u)!.c; c.frozen = true; c.thaw = st.unless } break
+        case 'freeze': for (const u of this.aim(st.t, x)) { const c = this.find(u)!.c; c.frozen = true; c.thaw = st.unless; this.say(`${this.name(u)} is not set as active in ${this.poss(this.find(u)!.p)} next Active Phase.`, { t: 'effect', p: x.p, uid: u }) } break
         case 'topOrBottom': {
           const a = yield { p: x.p, kind: 'mode', text: `${this.name(x.self)}: top or bottom of your deck?`, opts: [{ t: 'mode', label: 'Top of the deck' }, { t: 'mode', label: 'Bottom of the deck' }] }
           this.modes = null
