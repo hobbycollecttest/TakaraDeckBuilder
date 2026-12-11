@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { LangPicker } from '../LangPicker'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { LangMenu } from '../LangPicker'
 import { DEFS, Match, type Def, type Ev, type Opt, type Req, type Setup, type Side } from '../sim/engine'
 import { play, setSound, unlockSound } from './sound'
 import { PowerNum, useGlide } from './motion'
@@ -14,6 +14,9 @@ import { PRACTICE, expandDeck } from '../sim/decks'
 import AccountChip from '../AccountChip'
 import { GamesBar, SiteMenu, store, type Deck, type View } from '../game'
 import { TUTORIAL_SEED, lessonFor, steadyRandom, tipFor, tutorialDecks, type Tutor } from './tutor'
+
+/** The end of the match bar: the language menu and the way back to the menu, supplied by the page. */
+const BarEnd = createContext<React.ReactNode>(null)
 
 /** "CPU wins", but "You win" when the replay is of your own match. */
 const winsText = (name: string) => (name === 'You' ? 'You win' : `${name} wins`)
@@ -111,16 +114,12 @@ export default function Play() {
           <span className="brand-game">HORO-BEAT</span>
           <span className="brand-tool">Play</span>
         </a>
-        <div className="seg" role="group" aria-label="Card language">
-          <span className="seg-label">Cards</span>
-          <button className={view === 'en' ? 'on' : ''} onClick={() => setView('en')}>English</button>
-          <button className={view === 'jp' ? 'on' : ''} onClick={() => setView('jp')}>日本語</button>
-        </div>
-        <LangPicker />
+        <LangMenu view={view} setView={setView} />
         {(playing && save) || watch || room ? null : <AccountChip />}
         {watch ? <button className="signin" onClick={closeReplay}>Close replay</button> : room ? null : playing ? <button className="signin" onClick={leave}>Menu</button> : <a className="signin" href="/">Deck builder</a>}
       </header>
       {(playing && save) || watch || room ? null : <SiteMenu game="horobeat" current="/play" />}
+      <BarEnd.Provider value={<><LangMenu view={view} setView={setView} />{watch ? <button className="ctl mbar-menu" onClick={closeReplay}>Close replay</button> : room ? null : <button className="ctl mbar-menu" onClick={leave}>Menu</button>}</>}>
       {watch ? (
         <ReplayTable key={watchId} replay={watch} view={view} onExit={closeReplay} />
       ) : room ? (
@@ -131,6 +130,7 @@ export default function Play() {
       ) : (
         <Lobby save={save} view={view} onResume={() => setPlaying(true)} onStart={start} onTutorial={tutorial} onWatch={openReplay} onRoom={(p) => { store.set('hb.room', p.code); setRoom(p) }} />
       )}
+      </BarEnd.Provider>
     </div>
   )
 }
@@ -566,6 +566,7 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
   cpu?: Level; waitText: string; after: React.ReactNode; extra?: React.ReactNode; tutor?: Tutor
 }) {
   const foe = (1 - me) as Side
+  const barEnd = useContext(BarEnd)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const [tick, setTick] = useState(0)
@@ -942,6 +943,8 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
 
   // What is happening right now, in words.
   const who = v.active === me ? 'Your' : `${nm(foe)}'s`
+  // Whose turn it is, for the glow on that side of the table and the match bar.
+  const turnMine = v.round > 0 && v.active === me
   const step = v.round === 0 ? 'Getting ready'
     : v.phase === 'summon' ? `${who} Summon Phase`
     : v.phase === 'battle' ? (v.line >= 0 ? `Battle Phase · Line ${v.line + 1}` : 'Battle Phase')
@@ -956,41 +959,45 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
     : null
 
   return (
-    <main ref={tableRef} className="table" data-board="3" onPointerDown={unlockSound} style={{ '--spd': spd } as React.CSSProperties}>
+    <main ref={tableRef} className={`table mt ${over ? '' : turnMine ? 'turn-me' : 'turn-them'}`} data-board="3" onPointerDown={unlockSound} style={{ '--spd': spd } as React.CSSProperties}>
+      <header className="mbar">
+        <div className="mbar-l" aria-live="polite">
+          <span className="mbar-game">HORO-BEAT</span>
+          <span className="mbar-count">Round <b>{Math.max(v.round, 1)}</b></span>
+          <ol className="mbar-steps">
+            {PHASES.map(([key, label]) => <li key={key} className={v.phase === key ? 'on' : ''}>{label}</li>)}
+          </ol>
+          <span className={`mbar-who ${over ? '' : turnMine ? 'me' : 'them'}`}>{over ? 'Match over' : step}</span>
+        </div>
+        <div className="mbar-r controls">
+          {clock ? <span className={`clock ${clock.mine ? 'mine' : ''} ${clock.left <= 15 ? 'low' : ''}`} role="timer" aria-label={clock.mine ? 'Your time to choose' : 'Their time to choose'}>{clock.mine ? 'Your move' : 'Their move'} <b>{Math.floor(clock.left / 60)}:{String(clock.left % 60).padStart(2, '0')}</b></span> : null}
+          {emotes ? (
+            <div className="emote-menu">
+              <button className="ctl" aria-expanded={emoteOpen} onClick={() => setEmoteOpen(!emoteOpen)}>Say</button>
+              {emoteOpen ? (
+                <div className="emote-list" role="menu">
+                  {EMOTES.map((t) => <button key={t} role="menuitem" onClick={() => { emotes.send(t); setEmoteOpen(false) }}>{t}</button>)}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {extra}
+          {spectate ? <button className="ctl" aria-pressed={openHand} onClick={() => setOpenHand(!openHand)}>{openHand ? 'Hide their hand' : 'Show their hand'}</button> : null}
+          <div className="seg" role="group" aria-label="Animation speed">
+            {[1, 2, 3].map((n) => <button key={n} className={speed === n ? 'on' : ''} onClick={() => setSpeed(n)}>{n}×</button>)}
+          </div>
+          {onPay ? <button className="ctl" disabled={busy} onClick={togglePay} aria-pressed={!!manualPay} title="Auto pays Ena for you. Manual lets you tap the Ena you want to use.">Ena pay: {manualPay ? 'Manual' : 'Auto'}</button> : null}
+          <button className="ctl" onClick={() => { unlockSound(); setSoundOn(!sound) }} aria-pressed={sound}>Sound {sound ? 'on' : 'off'}</button>
+          {canFull ? <button className="ctl" onClick={toggleFull}>{isFull ? 'Exit full screen' : 'Full screen'}</button> : null}
+          {barEnd}
+        </div>
+      </header>
       <div className="board">
         <div className="cpu-row">
           {plate(foe)}
           <div className={`cpu-hand ${handOpen ? 'open' : ''}`} aria-label={`${nm(foe)}'s hand: ${v.ps[foe].hand.length} cards`}>
             {v.ps[foe].hand.map((u) => (handOpen ? <img key={u} className="cbo" data-uid={u} data-side={foe} src={img(m.s.cards[u], view)} alt={m.name(u)} onMouseEnter={() => show(u)} /> : <i key={u} className="cb" data-uid={u} data-side={foe} />))}
           </div>
-          <div className="controls">
-            {clock ? <span className={`clock ${clock.mine ? 'mine' : ''} ${clock.left <= 15 ? 'low' : ''}`} role="timer" aria-label={clock.mine ? 'Your time to choose' : 'Their time to choose'}>{clock.mine ? 'Your move' : 'Their move'} <b>{Math.floor(clock.left / 60)}:{String(clock.left % 60).padStart(2, '0')}</b></span> : null}
-            {emotes ? (
-              <div className="emote-menu">
-                <button className="ctl" aria-expanded={emoteOpen} onClick={() => setEmoteOpen(!emoteOpen)}>Say</button>
-                {emoteOpen ? (
-                  <div className="emote-list" role="menu">
-                    {EMOTES.map((t) => <button key={t} role="menuitem" onClick={() => { emotes.send(t); setEmoteOpen(false) }}>{t}</button>)}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-            {extra}
-            {spectate ? <button className="ctl" aria-pressed={openHand} onClick={() => setOpenHand(!openHand)}>{openHand ? 'Hide their hand' : 'Show their hand'}</button> : null}
-            <div className="seg" role="group" aria-label="Animation speed">
-              {[1, 2, 3].map((n) => <button key={n} className={speed === n ? 'on' : ''} onClick={() => setSpeed(n)}>{n}×</button>)}
-            </div>
-            {onPay ? <button className="ctl" disabled={busy} onClick={togglePay} aria-pressed={!!manualPay} title="Auto pays Ena for you. Manual lets you tap the Ena you want to use.">Ena pay: {manualPay ? 'Manual' : 'Auto'}</button> : null}
-            <button className="ctl" onClick={() => { unlockSound(); setSoundOn(!sound) }} aria-pressed={sound}>Sound {sound ? 'on' : 'off'}</button>
-            {canFull ? <button className="ctl" onClick={toggleFull}>{isFull ? 'Exit full screen' : 'Full screen'}</button> : null}
-          </div>
-        </div>
-        <div className="phasebar" aria-live="polite">
-          <span className="phase-round">Round <b>{Math.max(v.round, 1)}</b></span>
-          <ol>
-            {PHASES.map(([key, label]) => <li key={key} className={v.phase === key ? 'on' : ''}>{label} Phase</li>)}
-          </ol>
-          <span className="phase-step">{step}</span>
         </div>
         <div className={`mat ${ev && ev.t === 'damage' ? `shake${cursor % 2}${heavy ? ' heavy' : ''}` : ''}`}>
           <div className="embers" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} />)}</div>
@@ -1072,7 +1079,7 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
             </div>
           ) : null}
         </div>
-        {plate(me, bigOpt ? <button className={`endbtn ${bigOpt.i === hint ? 'hint' : ''}`} onClick={() => act(bigOpt.i)}>{bigOpt.t === 'end' ? 'End Summon Phase' : 'Skip Ena Charge'}</button> : null)}
+        {plate(me)}
         <div className={`hand ${v.ps[me].hand.length > 8 ? 'packed' : v.ps[me].hand.length > 6 ? 'snug' : ''}`}>
           {v.ps[me].hand.map((u, i) => {
             return (
@@ -1090,42 +1097,47 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
           })}
           {!v.ps[me].hand.length ? <span className="empty">Your hand is empty.</span> : null}
         </div>
-        <div className="prompt" aria-live="polite" ref={promptRef}>
+        <div className={`prompt mact ${mine ? 'go' : ''}`} aria-live="polite" ref={promptRef}>
           {over ? (
             <>
-              <p className="result">{spectate ? `${winsText(m.s.winner != null ? nm(m.s.winner as Side) : 'Nobody')}.` : m.s.winner === me ? 'You win.' : 'You lose.'} <span>{m.s.reason}</span></p>
-              <div className="choices">
+              <div className="act-text"><p className="result">{spectate ? `${winsText(m.s.winner != null ? nm(m.s.winner as Side) : 'Nobody')}.` : m.s.winner === me ? 'You win.' : 'You lose.'} <span>{m.s.reason}</span></p></div>
+              <div className="act-btns choices">
                 {after}
               </div>
             </>
           ) : playing ? (
             <>
-              <p className="caption" key={cursor}>{ev!.text}</p>
-              <div className="choices"><button className="ghost" onClick={skip}>Skip animation</button></div>
+              <div className="act-text"><p className="caption" key={cursor}>{ev!.text}</p></div>
+              <div className="act-btns choices"><button className="ghost" onClick={skip}>Skip animation</button></div>
             </>
           ) : !mine ? (
-            <p className="wait">{waitText}</p>
+            <div className="act-text"><p className="wait">{waitText}</p></div>
           ) : (
             <>
-              <p>{problem ? <span className="problem">{problem} </span> : null}{mine.text}</p>
-              {tutor && hintOpt && mine.kind !== 'battle' ? (
-                <p className="tip">Suggested: {tipFor(hintOpt, (u) => m.name(u))} <button className="linkish" onClick={() => act(hint!)}>Do this for me</button></p>
-              ) : null}
-              {tray.length ? (
-                <div className="tray">
-                  {tray.map((u) => (
-                    <button key={u} className={`hand-card ${cardOpts(u).length ? 'can' : 'dim'} ${chosen === u ? 'sel' : ''}`} onClick={() => pickCard(u)}>
-                      <img src={img(m.s.cards[u], view)} alt={m.name(u)} draggable={false} />
-                    </button>
-                  ))}
+              <div className="act-text">
+                <p>{problem ? <span className="problem">{problem} </span> : null}{mine.text}</p>
+                {tutor && hintOpt && mine.kind !== 'battle' ? (
+                  <p className="tip">Suggested: {tipFor(hintOpt, (u) => m.name(u))} <button className="linkish" onClick={() => act(hint!)}>Do this for me</button></p>
+                ) : null}
+                {tray.length ? (
+                  <div className="tray">
+                    {tray.map((u) => (
+                      <button key={u} className={`hand-card ${cardOpts(u).length ? 'can' : 'dim'} ${chosen === u ? 'sel' : ''}`} onClick={() => pickCard(u)}>
+                        <img src={img(m.s.cards[u], view)} alt={m.name(u)} draggable={false} />
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+              <div className="act-btns">
+                <div className="choices" hidden={mine.kind === 'battle' || mine.kind === 'mulligan'}>
+                  {chosen != null ? <span className="chosen">{m.name(chosen)}</span> : null}
+                  {chosenOpts.map((o) => <button key={o.i} className="btn" onClick={() => act(o.i)}>{shortLabel(o, chosen != null ? m.name(chosen) : '')}</button>)}
+                  {chosen != null ? <button className="ghost view" onClick={() => setZoom(true)}>View card</button> : null}
+                  {stackOpts.map((o) => <button key={o.i} className="btn" onClick={() => act(o.i)}>{o.label}</button>)}
+                  {plain.map((o) => <button key={o.i} className={`${o.t === 'yes' || o.t === 'keep' ? 'btn' : 'ghost'} ${o.i === hint ? 'hint' : ''}`} onClick={() => act(o.i)}>{o.label}</button>)}
                 </div>
-              ) : null}
-              <div className="choices" hidden={mine.kind === 'battle' || mine.kind === 'mulligan'}>
-                {chosen != null ? <span className="chosen">{m.name(chosen)}</span> : null}
-                {chosenOpts.map((o) => <button key={o.i} className="btn" onClick={() => act(o.i)}>{shortLabel(o, chosen != null ? m.name(chosen) : '')}</button>)}
-                {chosen != null ? <button className="ghost view" onClick={() => setZoom(true)}>View card</button> : null}
-                {stackOpts.map((o) => <button key={o.i} className="btn" onClick={() => act(o.i)}>{o.label}</button>)}
-                {plain.map((o) => <button key={o.i} className={`${o.t === 'yes' || o.t === 'keep' ? 'btn' : 'ghost'} ${o.i === hint ? 'hint' : ''}`} onClick={() => act(o.i)}>{o.label}</button>)}
+                {bigOpt ? <button className={`endbtn ${bigOpt.i === hint ? 'hint' : ''}`} onClick={() => act(bigOpt.i)}>{bigOpt.t === 'end' ? 'End Summon Phase' : 'Skip Ena Charge'}</button> : null}
               </div>
             </>
           )}
@@ -1203,6 +1215,7 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
         <div className={`shade result-shade ${spectate || m.s.winner === me ? 'won' : 'lost'}`} onClick={() => setResultOpen(false)}>
           <div className="result-pop" onClick={(e) => e.stopPropagation()}>
             <i className="rays" />
+            <span className="result-kicker">{spectate ? 'Replay' : 'Match over'}</span>
             <h2>{spectate ? (m.s.winner != null ? winsText(nm(m.s.winner as Side)) : 'Match over') : m.s.winner === me ? 'Victory' : 'Defeat'}</h2>
             <p>{m.s.reason}</p>
             {tutor ? <p className="result-note">That is the whole game. Try the other Start Deck, build your own deck in the deck builder, or play a friend with a room code.</p> : null}

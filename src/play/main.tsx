@@ -4,6 +4,8 @@ import { inject } from '@vercel/analytics'
 import Play from './Play'
 import '../styles.css'
 import './play.css'
+import '../theme.css'
+import './match.css'
 
 // Vercel Web Analytics: counts page views (no cookies).
 inject()

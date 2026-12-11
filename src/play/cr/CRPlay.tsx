@@ -7,7 +7,7 @@ import { STARTERS, expandDeck } from '../../sim/cr/decks'
 import { authReady, currentAccount } from '../../auth'
 import { listDecks, listPublicDecks, listReports, markReport, type CloudDeck, type PublicDeck, type Report } from '../../cloud'
 import AccountChip from '../../AccountChip'
-import { LangPicker } from '../../LangPicker'
+import { LangMenu } from '../../LangPicker'
 import { GamesBar, SiteMenu, store } from '../../game'
 
 const SAVE_VERSION = 2
@@ -69,7 +69,7 @@ export default function CRPlay() {
           <span className="brand-game">CookieRun: Braverse</span>
           <span className="brand-tool">Play</span>
         </a>
-        <LangPicker />
+        <LangMenu />
         {inMatch ? <button className="signin" onClick={() => setPlaying(false)}>Menu</button> : <AccountChip />}
       </header>
       {inMatch ? null : <SiteMenu game="cookierun" current="/cookierun/play" />}

@@ -22,13 +22,15 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700;1,800&family=Cinzel:wght@600;700;800&family=Fredoka:wght@500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/tokens.css" />
     <link rel="stylesheet" href="/home.css" />
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments) }</script>
     <script defer src="/_vercel/insights/script.js"></script>
     <script src="/i18n/i18n.js"></script>
   </head>
   <body>
+    <div class="slab" aria-hidden="true"></div>
     <header class="nav">
       <a class="mark" href="/" data-noi18n>TCGsimu</a>
       <nav><a id="nav-learn" href="/how-to-play">Learn</a></nav>
@@ -42,38 +44,64 @@
     <main class="poster">
       <div class="copy">
         <img class="logo" id="logo" alt="" />
-        <h1 id="h">Play it right now.</h1>
+        <h1 id="h" class="disp">Play it right now.</h1>
         <p id="line"></p>
-        <div class="go"><a class="pill main" id="play">Play</a><a class="pill" id="build">Build a deck</a></div>
+        <div class="go"><a class="pill main disp" id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" /></svg><span id="play-t">Play</span></a><a class="pill disp" id="build">Build a deck</a></div>
+        <div class="badges"><span>Free</span><span>No download</span><span>Runs in your browser</span></div>
         <div class="small" id="small"></div>
       </div>
       <div class="cards" id="cards" aria-hidden="true"></div>
     </main>
+    <section class="feats" aria-labelledby="feats-h">
+      <h2 id="feats-h" class="disp">Everything you need at the table</h2>
+      <ul id="feats"></ul>
+    </section>
     <footer class="foot">
       <p id="rights"></p>
+      <nav aria-label="All pages">
+        <a href="/horobeat">HORO-BEAT decks</a><a href="/play">Play HORO-BEAT</a><a href="/haikyu">Haikyu!! decks</a><a href="/haikyu/play">Play Haikyu!!</a><a href="/cookierun">CookieRun decks</a><a href="/cookierun/play">Play CookieRun</a>
+      </nav>
     </footer>
     <script type="module" src="/src/account-mount.tsx"></script>
     <script>
       const CR = (id) => 'https://cookierunbraverse.com/data/en_storage/' + id + '.webp'
+      const ICON = {
+        cpu: '<svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="3"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><path d="M12 6V3M8 21h8"/></svg>',
+        online: '<svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="17" cy="9" r="3"/><path d="M2.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M12.5 15.2c1.2-.5 2.7-.7 4.5-.7 2.5 0 4.7 1.5 5.5 4.5"/></svg>',
+        learn: '<svg viewBox="0 0 24 24"><path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c1.5 1.5 3 2 5 2s3.5-.5 5-2v-5M21 8v6"/></svg>',
+        replay: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/><path d="M10 9l5 3-5 3z"/></svg>',
+        build: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="8" height="12" rx="1.5"/><rect x="13" y="6" width="8" height="12" rx="1.5"/><path d="M7 3h10"/></svg>',
+        auto: '<svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>',
+        lang: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg>',
+      }
+      const CPU = ['cpu', 'Five CPU levels', 'Beginner to Expert. On Hard and Expert the CPU plays each choice out before it moves.']
+      const ONLINE = ['online', 'Play online', 'Find a match, or send a friend a room code and play together.']
+      const LEARN = ['learn', 'Learn by playing', 'A guided first match with tips along the way.']
+      const REPLAY = ['replay', 'Watch it back', 'Finished matches are saved so you can watch them again.']
       const GAMES = {
         cr: { name: 'CookieRun: Braverse', logo: '/logos/cookierun.webp', theme: 'cr', cards: ['CQo4UaGjVxvPh9wuJFjicw', 'P4p94quT_vgDozYLtL3WhQ', 'mL8M1J_t1h1AdgzdO-rVKg'].map(CR),
-          rights: 'CookieRun: Braverse card images and text © Devsisters Corp.', play: '/cookierun/play', build: '/cookierun', learn: null, head: 'Play it right now.', line: 'Cookies battle with HP cards and FLIP effects. Knock out LV.10 worth of Cookies to win.' },
+          rights: 'CookieRun: Braverse card images and text © Devsisters Corp.', play: '/cookierun/play', build: '/cookierun', learn: null, head: 'Play it right now.', line: 'Cookies battle with HP cards and FLIP effects. Knock out LV.10 worth of Cookies to win.',
+          feats: [CPU, ['build', 'Every starter deck', 'Play the starter decks straight away, or bring a deck you built.'], ['auto', 'A deck builder that helps', 'Fill the rest of a deck automatically, or get suggestions that work with your cards.'], ['replay', 'Watch it back', 'Replay your last game from the start.']] },
         hb: { name: 'HORO-BEAT', logo: '/logos/horobeat.svg', inv: true, theme: 'hb', cards: ['hb01-031-dr', 'hb01-033-sec', 'hb01-002-dr'].map((x) => '/cards/horobeat/en/' + x + '.webp'),
-          rights: 'HORO-BEAT card images and text © Shogakukan / TOMY.', play: '/play', build: '/horobeat', learn: '/how-to-play', head: 'Play it right now.', line: 'A supernatural battle game by Takara Tomy. Fight across five lines with your Horobeat.' },
+          rights: 'HORO-BEAT card images and text © Shogakukan / TOMY.', play: '/play', build: '/horobeat', learn: '/how-to-play', head: 'Play it right now.', line: 'A supernatural battle game by Takara Tomy. Fight across five lines with your Horobeat.',
+          feats: [CPU, ONLINE, LEARN, ['lang', 'English and Japanese cards', 'Switch every card picture between English and the original Japanese.']] },
         hq: { name: 'Haikyu!! VOBACA!! BREAK', logo: '/logos/haikyu.svg', theme: 'hq', cards: ['hv-p01-017-secret', 'hv-p01-001-secret', 'hv-p01-005-secret'].map((x) => '/cards/haikyu/en/' + x + '.webp'),
-          rights: 'Haikyu!! card images and text © H. Furudate / Shueisha, "Haikyu!!" Project, MBS © TOMY.', play: '/haikyu/play', build: '/haikyu', learn: '/haikyu/rules', head: 'Play it right now.', line: 'Volleyball as a card game. Serve, receive, set and attack to take the set.' },
+          rights: 'Haikyu!! card images and text © H. Furudate / Shueisha, "Haikyu!!" Project, MBS © TOMY.', play: '/haikyu/play', build: '/haikyu', learn: '/haikyu/rules', head: 'Play it right now.', line: 'Volleyball as a card game. Serve, receive, set and attack to take the set.',
+          feats: [CPU, ONLINE, LEARN, REPLAY] },
       }
       const $ = (id) => document.getElementById(id)
-      const tr = (s) => (window.TDi18n ? window.TDi18n.t(s) : s)
+      let swapTimer = 0
       function pick(k, keep) {
         const g = GAMES[k]
         document.documentElement.dataset.theme = g.theme
         $('logo').src = g.logo; $('logo').className = 'logo' + (g.inv ? ' inv' : ''); $('logo').alt = g.name
         $('rights').textContent = g.rights; $('h').textContent = g.head; $('line').textContent = g.line
-        $('play').textContent = g.play ? 'Play' : 'Simulator coming'; $('play').href = g.play || g.build; $('play').className = 'pill ' + (g.play ? 'main' : 'off')
-        $('build').href = g.build; $('build').className = 'pill' + (g.play ? '' : ' main')
+        $('play-t').textContent = g.play ? 'Play' : 'Simulator coming'; $('play').href = g.play || g.build; $('play').className = 'pill disp ' + (g.play ? 'main' : 'off')
+        $('build').href = g.build; $('build').className = 'pill disp' + (g.play ? '' : ' main')
         $('small').innerHTML = g.learn ? '<a href="' + g.learn + '">How to play</a>' : ''
         $('cards').innerHTML = g.cards.map((c) => '<img src="' + c + '" alt="" width="300" height="419">').join('')
+        $('cards').classList.add('swap'); clearTimeout(swapTimer); swapTimer = setTimeout(() => $('cards').classList.remove('swap'), 700)
+        $('feats').innerHTML = g.feats.map(([i, t, d]) => '<li>' + ICON[i] + '<b class="disp">' + t + '</b><span>' + d + '</span></li>').join('')
         $('nav-learn').href = g.learn || '#'; $('nav-learn').style.display = g.learn ? '' : 'none'
         for (const b of $('shelf').children) { const on = b.dataset.g === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on) }
         if (keep) try { localStorage.setItem('td.home', k) } catch (e) { /* private window */ }

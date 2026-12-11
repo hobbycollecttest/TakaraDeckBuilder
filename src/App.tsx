@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { LangPicker } from './LangPicker'
+import { LangMenu } from './LangPicker'
 import { authReady, currentAccount, signInWithGoogle, signOut, type Account } from './auth'
 import { renderDeckImage } from './deckImage'
 import { ApiError, deleteDeck, likeDeck, listDecks, listLiked, listPublicDecks, saveDeck as saveCloudDeck, saveUsername, type CloudDeck, type PublicDeck } from './cloud'
@@ -73,6 +73,8 @@ export default function App({ game }: { game: Game }) {
   const [open, setOpen] = useState<Card | null>(null)
   const [panel, setPanel] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  // Desktop shows the first two filters; the rest open on request.
+  const [moreFilters, setMoreFilters] = useState(false)
   const [note, setNote] = useState('')
   const [account, setAccount] = useState<Account | null>(null)
   const [cloud, setCloud] = useState<CloudDeck[]>([])
@@ -558,14 +560,7 @@ export default function App({ game }: { game: Game }) {
           <span className="brand-game">{game.title}</span>
           <span className="brand-tool">Deck Builder</span>
         </a>
-        {game.oneLanguage ? null : (
-          <div className="seg" role="group" aria-label="Card language">
-            <span className="seg-label">Cards</span>
-            <button className={view === 'en' ? 'on' : ''} onClick={() => setView('en')}>English</button>
-            <button className={view === 'jp' ? 'on' : ''} onClick={() => setView('jp')}>日本語</button>
-          </div>
-        )}
-        <LangPicker />
+        <LangMenu {...(game.oneLanguage ? {} : { view, setView })} />
         {authReady ? (
           account ? (
             <div className="who">
@@ -574,7 +569,7 @@ export default function App({ game }: { game: Game }) {
             </div>
           ) : (
             <button className="signin" onClick={() => signInWithGoogle().catch((e: unknown) => setNote(signInProblem(e)))}>
-              Sign in with Google
+              <span className="si-long">Sign in with Google</span><span className="si-short">Sign in</span>
             </button>
           )
         ) : null}
@@ -591,7 +586,7 @@ export default function App({ game }: { game: Game }) {
       </nav>
 
       <div className={`layout ${mode !== 'build' ? 'browse' : ''}`}>
-        <aside className={`filters ${filtersOpen ? 'show' : ''}`}>
+        <aside className={`filters ${filtersOpen ? 'show' : ''} ${moreFilters ? 'more' : ''}`}>
           <div className="filters-head">
             <h2>Filters</h2>
             <button className="link" onClick={() => setFiltersOpen(false)}>Done</button>
@@ -622,6 +617,15 @@ export default function App({ game }: { game: Game }) {
               )}
             </Group>
           ))}
+          {game.filters.length > 2 ? (() => {
+            const hidden = game.filters.slice(2).reduce((a, f) => a + (picked[f.key]?.size || 0), 0)
+            return (
+              <button className="more-filters" onClick={() => setMoreFilters((v) => !v)} aria-expanded={moreFilters}>
+                {moreFilters ? 'Fewer filters' : 'More filters'}{!moreFilters && hidden ? <b>{hidden}</b> : null}
+                <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d={moreFilters ? 'M2 8l4-4 4 4' : 'M2 4l4 4 4-4'} /></svg>
+              </button>
+            )
+          })() : null}
         </aside>
 
         <main className="pool">
@@ -826,7 +830,16 @@ export default function App({ game }: { game: Game }) {
           ) : null}
 
           {any === 0 ? (
-            <p className="empty">Add cards with the + button. {game.rulesLine}</p>
+            <div className="deck-empty">
+              <div className="ghosts" aria-hidden="true"><i /><i /><i /></div>
+              <h3>Start your deck</h3>
+              <ol>
+                <li><span>Press <b>+</b> under a card to add it, or tap the card to read it first.</span></li>
+                <li><span>{game.rulesLine}</span></li>
+                <li><span>Save it, share a link or picture, then take it to the table.</span></li>
+              </ol>
+              <button className="btn ghost" onClick={() => { setImportError(''); setImporting(true) }}>Import a deck list</button>
+            </div>
           ) : (
             <>
               {TYPES.map((t) => {

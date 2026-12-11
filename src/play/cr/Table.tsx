@@ -8,6 +8,7 @@ import { cpuChoice, deckPlan, type Level } from '../../sim/cr/ai'
 import { recordGame } from '../../cloud'
 import { store } from '../../game'
 import { sfx } from './sfx'
+import { LangMenu } from '../../LangPicker'
 import './table.css'
 
 export type Save = { v: number; setup: Setup; answers: number[]; level: Level }
@@ -78,6 +79,9 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const [openHand, setOpenHand] = useState(true)
   const [, setTick] = useState(0)
   const [zoom, setZoom] = useState<string | null>(null)
+  // The side panel keeps showing the last card pointed at, like the card reader in the other games.
+  const [lastZoom, setLastZoom] = useState<string | null>(null)
+  useEffect(() => { if (zoom) setLastZoom(zoom) }, [zoom])
   const [read, setRead] = useState<string | null>(null)
   // The HP pile under the pointer (CookieRift-style HP view, Jeff 2026-12-11).
   const [hpLook, setHpLook] = useState<{ uid: number; x: number; y: number; up: boolean } | null>(null)
@@ -122,6 +126,14 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   // The CPU reads its deck before the game and plays the plan its cards ask for (src/sim/cr/plan.ts). The player can read that plan from the game log corner.
   const cpuPlan = useMemo(() => deckPlan(m, 1), [m])
   const [planOpen, setPlanOpen] = useState(false)
+  // A new match opens with a short face-off, like the other games.
+  const [intro, setIntro] = useState(() => !watch && save.answers.length === 0)
+  useEffect(() => {
+    if (!intro) return
+    if (prefsRef.current.sound) sfx('turn')
+    const t = setTimeout(() => setIntro(false), 2400)
+    return () => clearTimeout(t)
+  }, [intro])
 
   const pump = () => {
     clearTimeout(timer.current)
@@ -666,40 +678,61 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const banner = frame && prefs.banners && BANNER[frame.t] && frame.uid != null ? frame : null
   const seg = <T extends string>(val: T, list: [T, string][], set: (x: T) => void) => <span className="pseg">{list.map(([k, l]) => <button key={k} className={k === val ? 'on' : ''} onClick={() => set(k)}>{l}</button>)}</span>
 
+  const sided = !!(banner || (!peek && !over && (isTrap || isPay || (inDialog && mine?.kind !== 'mulligan' && (cardOpts.length === 1 || (cardOpts.length === 0 && !mine?.show?.length))))))
+  const turnCls = over || !v.s.turn ? '' : v.s.active === me ? 'turn-me' : 'turn-them'
+  const reader = zoom || (sided ? null : lastZoom)
   return (
-    <main ref={root} className={`crt ${banner || (!peek && !over && (isTrap || isPay || (inDialog && mine?.kind !== 'mulligan' && (cardOpts.length === 1 || (cardOpts.length === 0 && !mine?.show?.length))))) ? 'sided' : ''} ${drag ? 'dragging' : ''} ${busy ? 'busy' : ''} ${prefs.preview === 'large' ? 'bigzoom' : ''} ${aim || (onBoard && !isMain && !isTrap && mine?.kind !== 'support') ? 'picking' : ''}`}>
-      <header className="crt-top">
-        <div className="track">
-          <div className="turn"><small>{v.s.turn ? `Turn ${v.s.turn}` : 'Setting up'}</small><b>{over ? 'Match over' : v.s.active === me ? 'Your turn' : "CPU's turn"}</b><em className={mine ? 'go' : ''}>{watch ? `Replay, step ${wi + 1} of ${evs.length}` : status}</em></div>
-          <ol>{PHASES.map((p, i) => <li key={p} className={i === phase ? 'on' : ''}>{p}</li>)}</ol>
-          {busy && !watch ? <button className="tbtn" onClick={skip}>Skip</button> : null}
+    <main ref={root} className={`crt mt ${turnCls} ${sided ? 'sided' : ''} ${drag ? 'dragging' : ''} ${busy ? 'busy' : ''} ${prefs.preview === 'large' ? 'bigzoom' : ''} ${aim || (onBoard && !isMain && !isTrap && mine?.kind !== 'support') ? 'picking' : ''}`}>
+      <header className="crt-top mbar">
+        <div className="mbar-l track" aria-live="polite">
+          <span className="mbar-game">CookieRun: Braverse</span>
+          <span className="mbar-count">{v.s.turn ? <>Turn <b>{v.s.turn}</b></> : 'Setting up'}</span>
+          <ol className="mbar-steps">{PHASES.map((p, i) => <li key={p} className={i === phase ? 'on' : ''}>{p}</li>)}</ol>
+          <span className={`mbar-who ${turnCls === 'turn-me' ? 'me' : turnCls ? 'them' : ''}`}>{over ? 'Match over' : !v.s.turn ? 'Getting ready' : v.s.active === me ? 'Your turn' : "CPU's turn"}</span>
+          <em className={`mbar-note ${mine ? 'go' : ''}`}>{watch ? `Replay, step ${wi + 1} of ${evs.length}` : status}</em>
         </div>
-        <div className={`vs ${watch && openHand ? 'open' : ''}`}><span>CPU's hand</span><div className="backs">{watch && openHand ? v.P(1).hand.map((u) => <img key={u} className="cd" src={pic(id(u))} alt={name(u)} onMouseEnter={() => setZoom(id(u))} onMouseLeave={() => setZoom(null)} />) : v.P(1).hand.slice(0, 10).map((u) => <i key={u} className="cback" />)}</div><b>{v.P(1).hand.length}</b></div>
-        <div className="tools">
-          {watch ? null : <button className="tbtn" disabled={!mine || m.answers.length === 0} onClick={undo} title="Go back to your previous decision">Undo</button>}
-          <button className="tbtn" onClick={() => setPanel(!panel)}>Menu</button>
+        <div className="mbar-r tools">
+          {busy && !watch ? <button className="tbtn ctl" onClick={skip}>Skip</button> : null}
+          <div className="seg" role="group" aria-label="Animation speed">
+            <button className={prefs.anim === 'normal' ? 'on' : ''} onClick={() => pref({ anim: 'normal' })}>1×</button>
+            <button className={prefs.anim === 'fast' ? 'on' : ''} onClick={() => pref({ anim: 'fast' })}>2×</button>
+          </div>
+          <button className="tbtn ctl" aria-pressed={prefs.sound} onClick={() => { pref({ sound: !prefs.sound }); if (!prefs.sound) sfx('tick') }}>Sound {prefs.sound ? 'on' : 'off'}</button>
+          {watch ? null : <button className="tbtn ctl" disabled={!mine || m.answers.length === 0} onClick={undo} title="Go back to your previous decision">Undo</button>}
+          <LangMenu />
+          <button className="tbtn ctl mbar-menu" onClick={() => setPanel(!panel)}>Menu</button>
         </div>
       </header>
-      {peek ? (
-        <div className="say on"><span>You are looking at the board.</span><button className="tbtn" onClick={() => setPeek(false)}>{over ? 'Back to the result' : 'Back to your decision'}</button></div>
-      ) : busy ? (
-        <div className="say on quiet"><span>{logLine(frame!.text)}</span></div>
-      ) : line || (loose.length && !isMain) ? (
-        <div className="say on">
-          <span><Rich text={line} /></span>
-          {about != null ? <button className="tbtn" onClick={() => setRead(id(about))}>Read {name(about)}</button> : null}
-          {aim ? <button className="tbtn" onClick={() => setAim(null)}>Cancel</button> : !isMain && !isTrap ? loose.map(({ o, i }) => <button key={i} className="tbtn" onClick={() => act(i)}>{o.label}</button>) : null}
+      <div className="crt-main">
+        <div className="stagewrap" onClick={busy && !banner ? skip : undefined}>
+          <div className={`vs ${watch && openHand ? 'open' : ''}`}><span>CPU's hand</span><div className="backs">{watch && openHand ? v.P(1).hand.map((u) => <img key={u} className="cd" src={pic(id(u))} alt={name(u)} onMouseEnter={() => setZoom(id(u))} onMouseLeave={() => setZoom(null)} />) : v.P(1).hand.slice(0, 10).map((u) => <i key={u} className="cback" />)}</div><b>{v.P(1).hand.length}</b></div>
+          <div className="pmat">
+            {side(1)}
+            <div className="pmid" />
+            {side(0)}
+          </div>
+          <div className="myhand">
+            {v.P(me).hand.map((u, i, h) => <span key={u} style={{ ['--i' as string]: i - (h.length - 1) / 2 }}>{face(u, '', true)}</span>)}
+          </div>
         </div>
-      ) : <div className="say" />}
-
-      <div className="stagewrap" onClick={busy && !banner ? skip : undefined}>
-        <div className="pmat">
-          {side(1)}
-          <div className="pmid" />
-          {side(0)}
-        </div>
-        <div className="myhand">
-          {v.P(me).hand.map((u, i, h) => <span key={u} style={{ ['--i' as string]: i - (h.length - 1) / 2 }}>{face(u, '', true)}</span>)}
+        <div className={`crt-act mact ${mine ? 'go' : ''}`}>
+          {peek ? (
+            <div className="say on"><span>You are looking at the board.</span><button className="tbtn" onClick={() => setPeek(false)}>{over ? 'Back to the result' : 'Back to your decision'}</button></div>
+          ) : busy ? (
+            <div className="say on quiet"><span>{logLine(frame!.text)}</span></div>
+          ) : line || (loose.length && !isMain) ? (
+            <div className="say on">
+              <span><Rich text={line} /></span>
+              {about != null ? <button className="tbtn" onClick={() => setRead(id(about))}>Read {name(about)}</button> : null}
+              {aim ? <button className="tbtn" onClick={() => setAim(null)}>Cancel</button> : !isMain && !isTrap ? loose.map(({ o, i }) => <button key={i} className="tbtn" onClick={() => act(i)}>{o.label}</button>) : null}
+            </div>
+          ) : <div className="say" />}
+          {isMain && !aim ? (
+            <div className="crt-end act-btns">
+              {loose.filter(({ o }) => o.t !== 'end' && o.uid == null).map(({ o, i }) => <button key={i} className="tbtn" onClick={() => start(i)}>{o.label}</button>)}
+              {endIdx ? <button className="endturn" onClick={() => act(endIdx.i)}>End turn</button> : null}
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -712,24 +745,20 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
         </div>
       ) : null}
 
-      <aside className={`crt-log ${logOpen ? '' : 'shut'}`}>
+      <aside className="crt-side side">
+      <aside className="crt-zoom peek">{reader ? <><img src={pic(reader)} alt="" /><div className="zinfo"><b>{DEFS.get(reader)?.name}</b><small>{kindLine(reader)}</small><CardText id={reader} /></div></> : <p className="peek-empty">Point at a card to read it here.</p>}</aside>
+      <div className={`crt-log ${logOpen ? '' : 'shut'}`}>
+        <h3 className="log-title">Match log</h3>
         {logOpen ? <ol ref={logRef}>{m.log.slice(Math.max(0, logTo - 80), logTo).map((l, i) => { const ic = logIcon(l.text); return <li key={i} className={`${/^Turn \d+/.test(l.text) ? 'turn' : / attacks | damage/.test(l.text) ? 'hit' : / plays | places | awakens /.test(l.text) ? 'put' : ''} ${/^(You|Your)\b/.test(l.text) ? 'me' : /^CPU\b/.test(l.text) ? 'them' : ''}`}><i className={`lic lic-${ic}`} aria-hidden="true" />{logLine(l.text)}</li> })}</ol> : null}
         {planOpen ? <div className="crt-plan"><b>The CPU read its deck: {cpuPlan.name}</b><ul>{cpuPlan.lines.map((l, i) => <li key={i}>{l}</li>)}</ul></div> : null}
         <div className="crt-logbtns">
           <button className="tbtn" onClick={() => setLogOpen(!logOpen)}>{logOpen ? 'Hide game log' : 'Game log'}</button>
           <button className="tbtn" onClick={() => setPlanOpen(!planOpen)} title="The game plan the CPU chose after reading its deck">{planOpen ? 'Hide CPU plan' : `CPU plan: ${cpuPlan.name}`}</button>
         </div>
+      </div>
       </aside>
       {isTrap && !peek ? trapPanel() : null}
       {hpLook ? hpPanel(hpLook.uid, { left: Math.max(8, Math.min(hpLook.x - 190, window.innerWidth - 388)), ...(hpLook.up ? { bottom: window.innerHeight - hpLook.y + 10 } : { top: hpLook.y + 10 }) }) : null}
-      <aside className="crt-zoom">{zoom ? <><img src={pic(zoom)} alt="" /><div className="zinfo"><b>{DEFS.get(zoom)?.name}</b><small>{kindLine(zoom)}</small><CardText id={zoom} /></div></> : null}</aside>
-
-      {isMain && !aim ? (
-        <div className="crt-end">
-          {loose.filter(({ o }) => o.t !== 'end' && o.uid == null).map(({ o, i }) => <button key={i} className="tbtn" onClick={() => start(i)}>{o.label}</button>)}
-          {endIdx ? <button className="endturn" onClick={() => act(endIdx.i)}>End turn</button> : null}
-        </div>
-      ) : null}
 
       {menu ? (
         <div className="veil clear" data-esc onClick={() => setMenu(null)}>
@@ -807,6 +836,14 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
         </div>
       ) : null}
 
+      {intro ? (
+        <div className="versus" onClick={() => setIntro(false)}>
+          <div className="vs-side theirs"><span>CPU</span></div>
+          <b>VS</b>
+          <div className="vs-side mine"><span>You</span></div>
+          <small>Tap to skip</small>
+        </div>
+      ) : null}
       {drag ? <img className="ghost" src={pic(id(drag.uid))} alt="" style={{ left: drag.x, top: drag.y }} /> : null}
 
       {watch ? (
@@ -823,11 +860,23 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
         </div>
       ) : null}
       {over && !peek ? (
-        <div className="veil">
-          <div className={`dlg endres ${m.s.winner === me ? 'won' : ''}`}>
-            <h2>{m.s.winner === me ? 'You win!' : 'CPU wins'}</h2>
+        <div className={`shade result-shade ${watch || m.s.winner === me ? 'won' : 'lost'}`}>
+          <div className="result-pop">
+            <i className="rays" />
+            <span className="result-kicker">{watch ? 'Replay' : 'Match over'}</span>
+            <h2>{watch ? (m.s.winner === me ? 'You win' : 'CPU wins') : m.s.winner === me ? 'Victory' : 'Defeat'}</h2>
             <p>{m.s.reason}</p>
-            <div className="btns"><button className="dbtn" data-key="1" onClick={onAgain}><kbd>1</kbd>Play again</button>{onWatch ? <button className="dbtn alt" data-key="2" onClick={onWatch}><kbd>2</kbd>Watch the replay</button> : null}<button className="dbtn alt" onClick={onMenu}>Back to menu</button><button className="dbtn alt see" onClick={() => setPeek(true)}>View board</button></div>
+            <dl>
+              <div><dt>Turns</dt><dd>{m.s.turn}</dd></div>
+              <div><dt>Your break area</dt><dd>{m.breakLv(me)}/10</dd></div>
+              <div><dt>CPU break area</dt><dd>{m.breakLv(1)}/10</dd></div>
+            </dl>
+            <div className="opening-actions">
+              {watch ? null : <button className="btn" data-key="1" onClick={onAgain}><kbd>1</kbd>Play again</button>}
+              {onWatch ? <button className="ghost" data-key="2" onClick={onWatch}><kbd>2</kbd>Watch replay</button> : null}
+              <button className="ghost" onClick={onMenu}>{watch ? 'Close replay' : 'Back to menu'}</button>
+              <button className="ghost" onClick={() => setPeek(true)}>View board</button>
+            </div>
           </div>
         </div>
       ) : null}
