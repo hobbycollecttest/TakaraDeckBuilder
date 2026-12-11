@@ -887,4 +887,26 @@ const ups = (t: T, no: string, p: 0 | 1 = 0) => t.ck(no, p)!.hp.filter((h) => h.
   check(t.said(/Melon Bun Cookie goes from B's break area to the trash/) && t.said(/Madeleine Cookie is placed in B's break area/), "BS6-039 Croissant Cookie: the break area Cookie goes to the trash and the Cookie 1 LV higher takes its place, both in the log")
 }
 
+// Per-set check BS7, 2026-12-11.
+{
+  // "does not have [Skill]" was read but never checked: a Cookie with a skill could be picked.
+  const t = new T({ a: ['BS5-036'], b: [PEP, 'BS1-031'], supA: 'Y', supB: 'Y', handA: [Y1] })
+  t.pick((o) => o.t === 'skill').till('main', (r) => (r.kind === 'target' ? r.opts.findIndex((o) => o.t === 'pick') : undefined))
+  check(t.hp('BS1-031', 1) > 0, 'BS5-036 Milk Cookie: a LV.1 Cookie with a skill (Marshmallow, Blocker) cannot be made to faint')
+  const u = new T({ a: [Y1], b: [PEP], supA: 'YY', handA: ['BS7-036'] })
+  u.pick((o) => o.t === 'play').till('main')
+  check(u.hp('BS7-036', 0) === 4, 'BS7-036 Creme Knights Preceptor: it has a skill itself, so it cannot give itself +1 HP')
+}
+{
+  // Official FAQ (Twizzly Gummy Cookie): the only Cookie faints and its effect still plays a Cookie from the trash; then one from hand too.
+  const t = new T({ a: [{ no: 'BS6-101', hp: 1 }], b: [PEP], supB: 'RRR', supA: 'P', trashA: ['BS2-053'], handA: ['BS2-053'], turn: 1 })
+  t.attack(PEP, 'BS6-101').till('main', (r) => (r.kind === 'optional' || r.kind === 'take' || r.kind === 'replace' ? 0 : undefined))
+  check(t.m.cookies(0).length === 2 && t.m.P(0).trash.every((u) => t.m.def(u).no !== 'BS2-053'), 'BS6-101 Twizzly Gummy Cookie: alone in the battle area, it still plays a Cookie from the trash when it faints, then one from hand')
+}
+{
+  const t = new T({ a: ['BS7-051'], b: [PEP], supCardsA: ['BS7-060'], deckA: ['BS7-044', R1, R1] })
+  t.pick((o) => o.t === 'skill').till('main', (r) => (r.kind === 'take' ? r.opts.findIndex((o) => o.t === 'pick') : undefined))
+  check(t.said(/from the cards looked at in the support area as rested/) && t.said(/The other cards looked at go to the trash/), 'BS7-051 Mint Choco Cookie: the card placed in support and the ones trashed are in the log')
+}
+
 done()
