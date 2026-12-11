@@ -16,7 +16,8 @@ import { rng, EFFORT, type Level } from '../../src/sim/search.js'
 import { cpuChoice as crChoice } from '../../src/sim/cr/ai.js'
 const level = (process.argv.find((a) => a.startsWith('--level='))?.slice(8) ?? 'normal') as Level
 const sims = Number(process.argv.find((a) => a.startsWith('--sims='))?.slice(7) ?? 0)
-const effort = level === 'normal' ? undefined : { ...EFFORT[level]!, ms: 1e9, ...(sims ? { sims } : {}) }
+const turns = Number(process.argv.find((a) => a.startsWith('--turns='))?.slice(8) ?? -1)
+const effort = level === 'normal' ? undefined : { ...EFFORT[level]!, ms: 1e9, ...(sims ? { sims } : {}), ...(turns >= 0 ? { turns } : {}) }
 
 const [game, out, ...rest] = process.argv.slice(2)
 const files = rest.filter((a) => !a.startsWith('--'))

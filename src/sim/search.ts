@@ -38,6 +38,8 @@ export type Effort = {
   judge?: number
   /** Another set of judge weights (the bot lab compares two). */
   judgeNet?: unknown
+  /** The position judge (CookieRun): a sample game is played this many turns past the choice, then the board is read. 0: to the end. */
+  turns?: number
   /**
    * An experiment: assume a sharp opponent. In each sample game the other player's next `sharpDepth`
    * decisions (default 1) are not left to habit: every reply is tried in `sharp` sample games of its own,
@@ -56,8 +58,9 @@ export const LEVELS: { id: Level; label: string }[] = [
 /** How long Hard and Expert may think about one choice. */
 export const EFFORT: Partial<Record<Level, Effort>> = {
   // judge 1 (2026-12-11): the sample games stop one round after the choice and the position judge reads the board (see judge() in ai.ts).
-  hard: { sims: 300, ms: 400, maxSteps: 600, judge: 1 },
-  expert: { sims: 600, ms: 900, maxSteps: 600, judge: 1 },
+  // turns 2 (CookieRun, 2026-12-11): the sample games stop two turns after the choice and the CookieRun position judge reads the board (judge() in cr/ai.ts).
+  hard: { sims: 300, ms: 400, maxSteps: 600, judge: 1, turns: 2 },
+  expert: { sims: 600, ms: 900, maxSteps: 600, judge: 1, turns: 2 },
 }
 
 export function rng(seed: number) {
