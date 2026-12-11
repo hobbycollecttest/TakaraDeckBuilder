@@ -434,6 +434,13 @@ export class Match {
     if (!P.deck.length) yield* this.refresh(p)
     return u
   }
+  /** Cards from the top of a deck to the trash, named in the log (the trash is public). */
+  private *mill(p: Side, n: number): Generator<Req, number[], number> {
+    const got: number[] = []
+    for (let i = 0; i < n; i++) { const u = yield* this.takeTop(p); got.push(u); this.toTrash(u, p) }
+    if (got.length) this.say(`${this.poss(p)} top ${got.length === 1 ? 'card goes' : `${got.length} cards go`} to the trash: ${got.map((u) => this.name(u)).join(', ')}.`, { t: 'trashed', p })
+    return got
+  }
   *draw(p: Side, n: number): Gen {
     for (let i = 0; i < n; i++) { this.P(p).hand.push(yield* this.takeTop(p)); this.beat(`${this.sv(p, 'draws')} a card.`, { t: 'draw1', p }) }
     if (n) this.say(`${this.sv(p, 'draws')} ${n} card${n === 1 ? '' : 's'}.`, { t: 'draw', p, n })
@@ -794,8 +801,7 @@ export class Match {
         this.say(`${this.name(x.self)} pays ${c.n} HP card${c.n === 1 ? '' : 's'}.`, { t: 'damage', p: x.p, uid: x.self, n: c.n })
         if (!f.c.hp.length) this.faint(x.self)
       } else if (c.k === 'mill') {
-        for (let i = 0; i < c.n; i++) this.toTrash(yield* this.takeTop(x.p), x.p)
-        this.say(`${this.sv(x.p, 'places')} the top ${c.n === 1 ? 'card' : `${c.n} cards`} of the deck in the trash.`, { t: 'trashed', p: x.p })
+        yield* this.mill(x.p, c.n)
       } else if (c.k === 'trashThis' && P.stage?.uid === x.self) {
         P.stage = null
         this.toTrash(x.self, x.p)
@@ -868,7 +874,7 @@ export class Match {
           if (c.to === 'faint') this.faint(u)
           else if (c.to === 'brk') { const f = this.leave(u); if (f) { this.toBrk(u, f.p, x); this.say(`${this.name(u)} is placed in ${this.poss(f.p)} break area (LV.${this.breakLv(f.p)}).`, { t: 'faint', p: f.p, uid: u }); this.checkBreak(f.p) } }
           else if (c.to === 'trash') this.trashCookie(u)
-          else if (this.leave(u)) { if (c.to === 'bottom') this.toBottom(u, x.p); else this.toPrivate(u, x.p, 'hand') }
+          else if (this.leave(u)) { if (c.to === 'bottom') this.toBottom(u, x.p); else { this.toPrivate(u, x.p, 'hand'); this.say(`${this.name(u)} returns to ${this.poss(x.p)} hand.`, { t: 'bounce', p: x.p, uid: u }) } }
         }
       } else if (c.k === 'hpTopAny') {
         const got = yield* this.choose(x.p, 'discard', 'Choose one of your Cookies to pay HP from.', this.cookies(x.p).filter((k) => k.hp.length >= c.n && (!c.other || k.uid !== x.self) && (!c.f || this.fits(k.uid, c.f, k.hp.length))).map((k) => k.uid), 1, false)
@@ -1056,7 +1062,7 @@ export class Match {
           let n = st.n
           if (st.upto) { const a = yield { p: x.p, kind: 'draw', text: `${this.name(x.self)}: place up to ${st.n} cards from the top of your deck in the trash.`, opts: [...Array(st.n + 1).keys()].reverse().map((k) => ({ t: 'n', label: k ? `Place ${k}` : 'Place none' })) }; n = st.n - a }
           x.shown = []
-          for (let i = 0; i < n; i++) { const u = yield* this.takeTop(x.p); x.shown.push(u); this.toTrash(u, x.p) }
+          x.shown = yield* this.mill(x.p, n)
           break
         }
         case 'trashStage': {
@@ -1304,6 +1310,7 @@ export class Match {
           }
           if (got.length < st.n) { x.stop = true; break }
           for (const u of got) { P.brk.splice(P.brk.indexOf(u), 1); this.toPrivate(u, x.p, 'hand') }
+          if (got.length) this.say(`${this.sv(x.p, 'returns')} ${got.map((u) => this.name(u)).join(', ')} from the break area to the hand (now LV.${this.breakLv(x.p)}).`, { t: 'recover', p: x.p })
           break
         }
         case 'bottomSort': {
@@ -1555,7 +1562,7 @@ export class Match {
           this.modes = null
           const who = a === 0 ? x.p : other(x.p)
           const b = yield { p: x.p, kind: 'draw', text: `${this.name(x.self)}: place up to ${st.n} cards from the top of that deck in the trash.`, opts: [...Array(st.n + 1).keys()].reverse().map((k) => ({ t: 'n', label: k ? `Place ${k}` : 'Place none' })) }
-          for (let i = 0; i < st.n - b; i++) this.toTrash(yield* this.takeTop(who), who)
+          yield* this.mill(who, st.n - b)
           break
         }
         case 'oppBrkToTrash': {
@@ -1563,7 +1570,7 @@ export class Match {
           const O = this.P(o)
           const got = yield* this.choose(x.p, 'take', `${this.name(x.self)}: choose ${st.n} Cookie in your opponent's break area to place in their trash.`, [...O.brk], st.n, false)
           x.shown = got
-          for (const u of got) { O.brk.splice(O.brk.indexOf(u), 1); this.toTrash(u, o) }
+          for (const u of got) { O.brk.splice(O.brk.indexOf(u), 1); this.toTrash(u, o); this.say(`${this.name(u)} goes from ${this.poss(o)} break area to the trash (now LV.${this.breakLv(o)}).`, { t: 'recover', p: o, uid: u }) }
           break
         }
         case 'deckToSupport': {
@@ -1619,14 +1626,14 @@ export class Match {
           for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); this.supIn(P, { uid: u, rested: st.rested }) }
           break
         }
-        case 'millBoth': for (const p of [this.s.active, other(this.s.active)]) for (let i = 0; i < st.n; i++) this.toTrash(yield* this.takeTop(p), p); break
+        case 'millBoth': for (const p of [this.s.active, other(this.s.active)]) yield* this.mill(p, st.n); break
         case 'oppMill': {
           let n = st.n
           if (st.upto) {
             const a = yield { p: x.p, kind: 'draw', text: `${this.name(x.self)}: place up to ${st.n} cards from the top of your opponent's deck in the trash.`, opts: [...Array(st.n + 1).keys()].reverse().map((k) => ({ t: 'n', label: k ? `Place ${k}` : 'Place none' })) }
             n = st.n - a
           }
-          for (let i = 0; i < n; i++) this.toTrash(yield* this.takeTop(other(x.p)), other(x.p))
+          yield* this.mill(other(x.p), n)
           break
         }
         case 'choose': {
