@@ -29,7 +29,6 @@ u0028	{1}: Event Area
 u0029	{1}: Graveyard
 u0030	{1}'s hand: {2} cards
 u0031	{1}'s turn
-u0032	{1}/{2} cards
 u0033	{1}/40 cards
 u0034	{1}/50 cards
 u0035	1st Year
@@ -52,8 +51,6 @@ u0051	A serve, or a ball sent back by a block, can’t be blocked. Those always 
 u0052	A Waza card adds its Power and costs its cost. A Horobeat in your hand with a Boost value can be thrown in for just 1 Ena.
 u0053	Add {1}
 u0054	Add {1} as a Side Blocker.
-u0055	Add cards with the + button.
-u0056	Add one
 u0057	Add the card to your hand.
 u0058	After each step you can play Event cards from your hand. The word in brackets on the card, like [Receive] or [Attack], tells you which phase it works in.
 u0059	Against
@@ -89,7 +86,6 @@ u0088	can't be blocked. Receive it.
 u0089	Cancel
 u0090	Card images and text © H. Furudate / Shueisha, "Haikyu!!" Project, MBS © TOMY.
 u0091	Card images and text © Shogakukan / TOMY. English card text is a reference translation, not an official release.
-u0092	Card language
 u0093	Card number
 u0094	Cards are shown in
 u0095	Center Blocker
@@ -297,7 +293,6 @@ u0296	Paused to save power. Tap anywhere to keep looking.
 u0297	Paused to save power. Tap anywhere to keep waiting.
 u0298	Paused. Tap anywhere to check again.
 u0299	Pay these {1} Guts
-u0300	Phase
 u0301	Picture of {1}
 u0302	Play
 u0303	Play {1} as your Center Blocker.
@@ -315,7 +310,6 @@ u0314	Play HORO-BEAT
 u0315	Play online
 u0316	Play the computer
 u0317	Play the Event {1}.
-u0318	Play vs CPU
 u0319	Play whoever else is looking right now.
 u0320	Play your attacker. Its Attack Point plus your setter’s Set Point is your new Offense Point.
 u0321	Play your Horobeat
@@ -356,7 +350,6 @@ u0355	Redraw
 u0356	Redraw your hand.
 u0357	Remove
 u0358	Remove {1}
-u0359	Remove one
 u0360	Remove your like
 u0361	Removed "{1}" from public decks
 u0362	Replay
@@ -566,7 +559,6 @@ u0565	of
 u0566	online,
 u0567	or
 u0568	or more
-u0569	public decks
 u0570	rules page
 u0571	Suggested:
 u0572	Their
@@ -588,3 +580,55 @@ u0587	3rd
 u0588	Red practice deck
 u0589	Green practice deck
 u0590	Blue practice deck
+u0591	· {1} Deck {2}/{3}
+u0592	{1}/{2} cards{3}
+u0593	A guided match with tips
+u0594	Add one {1}
+u0595	Added {1} cards. The ones marked Auto were picked for you. Swap any of them.
+u0596	Also good in this deck
+u0597	and {1} more
+u0598	CookieRun: Braverse
+u0599	Cover
+u0600	Cover: {1}
+u0601	Deck list
+u0602	Fewer filters
+u0603	Fill the rest
+u0604	Fill undone
+u0605	Find a match or use a room code
+u0606	Finished matches show up here so you can watch them again.
+u0607	Five levels, Beginner to Expert
+u0608	Hide suggestions
+u0609	Hide their hand
+u0610	How do you want to play?
+u0611	Import
+u0612	Import a deck list
+u0613	Import deck
+u0614	Imported {1} cards.{2}{3}
+u0615	Main Deck: 4 BS13-016 General Jujube Cookie 4 ST6-002 Fire Spirit Cookie Extra Deck: 1 BS11-091 Avatar of Destiny
+u0616	Make {1} the cover card
+u0617	Make this the cover card
+u0618	More filters
+u0619	No suggestions yet. Pick a few cards first.
+u0620	None of these lines matched a card: {1}
+u0621	Not found: {1}{2}.
+u0622	Nothing to add: the deck is already full.
+u0623	online winner=seat{1} {2}
+u0624	Over the limit, cut: {1}.
+u0625	Paste a deck list first, one card per line, like "4 BS13-016 General Jujube Cookie".
+u0626	Paste the list, one card per line with the number of copies, like "4 BS13-016 General Jujube Cookie". Lists copied from this site work too.
+u0627	Press
+u0628	Remove {1} as cover card
+u0629	Remove as cover card
+u0630	Remove one {1}
+u0631	Save it, share a link or picture, then take it to the table.
+u0632	Show their hand
+u0633	Sign in
+u0634	Start your deck
+u0635	Suggestions
+u0636	TCGsimu
+u0637	under a card to add it, or tap the card to read it first.
+u0638	Undo fill
+u0639	Watch your games again
+u0640	winner={1} level={2} {3}
+u0641	Working
+u0642	Works with your cards
