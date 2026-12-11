@@ -30,6 +30,31 @@ type Marks = { float?: { x: number; y: number; text: string; good: boolean; k: n
 function Rich({ text }: { text: string }) {
   return <>{text.split(/(\[[RYGBPKN]\])/).map((part, i) => (/^\[[RYGBPKN]\]$/.test(part) ? <i key={i} className={`epip epip-${part[1]}`} title={COLOR[part[1]]} /> : part))}</>
 }
+const KEYWORD = /(\[(?:On Play|Activate|Once Per Turn|Your Turn|Blocker|EXTRA|Special Play|Equip|Awaken|Skill)\]|FLIP:)/
+/** One line of card text: keywords as tags, costs in a box, energy as colored dots. */
+function Line({ text }: { text: string }) {
+  return <>{text.split(KEYWORD).map((part, i) => (KEYWORD.test(part) ? <span key={i} className={`ktag ${part === 'FLIP:' ? 'flip' : ''}`}>{part.replace(/^\[|\]$|:$/g, '')}</span> : part.split(/(<[^<>]*>)/).map((q, j) => (/^<.*>$/.test(q) ? <span key={`${i}.${j}`} className="kcost"><Rich text={q.slice(1, -1)} /></span> : <Rich key={`${i}.${j}`} text={q} />))))}</>
+}
+/**
+ * A card's text laid out the way the printed card reads (CookieRift-style preview, Jeff 2026-12-11): the skill name with a SKILL tag,
+ * each attack as its energy cost, name and a DMG tag, keywords as tags, and the rest as plain lines.
+ */
+function CardText({ id }: { id: string }) {
+  const d = DEFS.get(id)
+  if (!d?.text) return null
+  const lines = d.text.split('\n')
+  return (
+    <div className="ctext">
+      {lines.map((l, i) => {
+        const at = /^<((?:\[[RYGBPKN]\])+)>\s*(.*?)\s+(\d+)$/.exec(l)
+        if (at) return <div key={i} className="cline catk"><Rich text={at[1]} /><b>{at[2]}</b><span className="ktag dmg">DMG {at[3]}</span></div>
+        // A skill name stands alone on the first line: no keyword, no cost, no full stop.
+        if (i === 0 && lines.length > 1 && !/[.)]$/.test(l) && !/^[[<]|^FLIP:/.test(l)) return <div key={i} className="cline sk"><span className="ktag skill">SKILL</span><b>{l}</b></div>
+        return <div key={i} className="cline"><Line text={l} /></div>
+      })}
+    </div>
+  )
+}
 const kindLine = (id: string) => {
   const d = DEFS.get(id)
   if (!d) return ''
@@ -159,6 +184,20 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record }
     }
   })
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }) })
+  // Keyboard (CookieRift-style, Jeff 2026-12-11): 1 to 9 press the numbered button on screen, Esc closes a menu or the card reader.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement | null)?.closest('input, textarea, select')) return
+      const box = root.current
+      if (!box) return
+      if (e.key === 'Escape') { box.querySelector<HTMLElement>('[data-esc]')?.click(); return }
+      if (!/^[1-9]$/.test(e.key)) return
+      const hit = [...box.querySelectorAll<HTMLButtonElement>(`[data-key="${e.key}"]`)].find((b) => b.offsetParent !== null && !b.disabled)
+      if (hit) { e.preventDefault(); hit.click() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   // The board is drawn from the step being played back, or from the match itself when nothing is playing.
   const v: Match = frame ? (Object.assign(Object.create(m), { s: frame.view }) as Match) : m
@@ -412,7 +451,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record }
       <img src={pic(cardId)} alt="" />
       <b>{DEFS.get(cardId)?.name}</b>
       <small>{kindLine(cardId)}</small>
-      <p><Rich text={DEFS.get(cardId)?.text || ''} /></p>
+      <CardText id={cardId} />
     </aside>
   ) : null)
   const tile = (key: number, uid: number, note?: string, onClick?: () => void, cls = '') => (
@@ -441,7 +480,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record }
           {single ? (
             <div className="solo">
               <img src={pic(id(one!))} alt={name(one!)} />
-              <div><b>{name(one!)}</b><small>{kindLine(id(one!))}</small><p className="fx"><Rich text={DEFS.get(id(one!))?.text || ''} /></p></div>
+              <div><b>{name(one!)}</b><small>{kindLine(id(one!))}</small><div className="fx"><CardText id={id(one!)} /></div></div>
             </div>
           ) : big ? (
             <div className="dbody">
@@ -453,8 +492,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record }
             </div>
           ) : null}
           <div className="btns">
-            {single ? <button className="dbtn" onClick={() => { const keep = anchor.current; start(cardOpts[0].i); anchor.current = keep }}>{cardOpts[0].o.label}</button> : null}
-            {plain.map(({ o, i }) => <button key={i} className={`dbtn ${single || ['none', 'no', 'redraw'].includes(o.t) ? 'alt' : ''}`} onClick={() => act(i)}>{o.label}</button>)}
+            {single ? <button className="dbtn" data-key="1" onClick={() => { const keep = anchor.current; start(cardOpts[0].i); anchor.current = keep }}><kbd>1</kbd>{cardOpts[0].o.label}</button> : null}
+            {plain.map(({ o, i }, j) => { const k = j + (single ? 2 : 1); return <button key={i} data-key={k <= 9 ? k : undefined} className={`dbtn ${single || ['none', 'no', 'redraw'].includes(o.t) ? 'alt' : ''}`} onClick={() => act(i)}>{k <= 9 ? <kbd>{k}</kbd> : null}{o.label}</button> })}
             <button className="dbtn alt see" onClick={() => setPeek(true)}>View board</button>
           </div>
         </div>
@@ -524,8 +563,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record }
         <h3>Trap step</h3>
         {strip(att, target, +dmg || 0, 'Attack')}
         <div className="nums"><div><small>Incoming damage</small><b>{dmg}</b></div><div><small>Your HP</small><b>{hp}</b></div></div>
-        {cardOpts.map(({ o, i }) => <button key={i} className="useit" onClick={() => start(i)} onMouseEnter={() => setZoom(id(o.uid!))} onMouseLeave={() => setZoom(null)}><img className="cd" src={pic(id(o.uid!))} alt="" /><span><b>{o.label}</b><small>{kindLine(id(o.uid!))}</small></span></button>)}
-        {all.filter(({ o }) => o.uid == null).map(({ i }) => <button key={i} className="dbtn" onClick={() => act(i)}>Pass</button>)}
+        {cardOpts.map(({ o, i }, j) => <button key={i} data-key={j + 2 <= 9 ? j + 2 : undefined} className="useit" onClick={() => start(i)} onMouseEnter={() => setZoom(id(o.uid!))} onMouseLeave={() => setZoom(null)}><img className="cd" src={pic(id(o.uid!))} alt="" /><span><b>{j + 2 <= 9 ? <kbd>{j + 2}</kbd> : null}{o.label}</b><small>{kindLine(id(o.uid!))}</small></span></button>)}
+        {all.filter(({ o }) => o.uid == null).map(({ i }) => <button key={i} data-key="1" className="dbtn" onClick={() => act(i)}><kbd>1</kbd>Pass</button>)}
       </aside>
     )
   }
@@ -588,7 +627,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record }
         </div>
       </aside>
       {isTrap && !peek ? trapPanel() : null}
-      <aside className="crt-zoom">{zoom ? <><img src={pic(zoom)} alt="" /><p><Rich text={DEFS.get(zoom)?.text || ''} /></p></> : null}</aside>
+      <aside className="crt-zoom">{zoom ? <><img src={pic(zoom)} alt="" /><div className="zinfo"><b>{DEFS.get(zoom)?.name}</b><small>{kindLine(zoom)}</small><CardText id={zoom} /></div></> : null}</aside>
 
       {isMain && !aim ? (
         <div className="crt-end">
@@ -598,11 +637,11 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record }
       ) : null}
 
       {menu ? (
-        <div className="veil clear" onClick={() => setMenu(null)}>
+        <div className="veil clear" data-esc onClick={() => setMenu(null)}>
           <div className="cmenu" style={{ left: Math.max(8, Math.min(menu.x - 20, window.innerWidth - 336)), ...(menu.y > window.innerHeight / 2 ? { bottom: window.innerHeight - menu.y + 10 } : { top: menu.y + 10 }) }} onClick={(e) => e.stopPropagation()}>
             <h3>{menu.title}</h3>
-            {menu.items.map((it, i) => (it.run ? <button key={i} onClick={it.run}>{it.label}</button> : <p key={i} className="cant">{it.label}</p>))}
-            <button className="quiet" onClick={() => { setRead(menu.cardId); setMenu(null) }}>Read card</button>
+            {(() => { let k = 0; return menu.items.map((it, i) => (it.run ? <button key={i} data-key={++k} onClick={it.run}><kbd>{k}</kbd>{it.label}</button> : <p key={i} className="cant">{it.label}</p>)) })()}
+            <button className="quiet" data-key={menu.items.filter((it) => it.run).length + 1} onClick={() => { setRead(menu.cardId); setMenu(null) }}><kbd>{menu.items.filter((it) => it.run).length + 1}</kbd>Read card</button>
           </div>
         </div>
       ) : null}
@@ -665,10 +704,10 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record }
       ) : null}
 
       {read ? (
-        <div className="veil ovr" onClick={() => setRead(null)}>
+        <div className="veil ovr" data-esc onClick={() => setRead(null)}>
           <div className="reader" onClick={(e) => e.stopPropagation()}>
             <img src={pic(read)} alt="" />
-            <div><h2>{DEFS.get(read)?.name}</h2><small>{kindLine(read)}</small><p><Rich text={DEFS.get(read)?.text || ''} /></p><button className="dbtn" onClick={() => setRead(null)}>Close</button></div>
+            <div><h2>{DEFS.get(read)?.name}</h2><small>{kindLine(read)}</small><CardText id={read} /><button className="dbtn" onClick={() => setRead(null)}>Close</button></div>
           </div>
         </div>
       ) : null}

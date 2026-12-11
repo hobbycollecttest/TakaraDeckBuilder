@@ -147,6 +147,8 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'toDeckTop': v -= 10; break
       case 'supportOut': v -= st.to === 'hand' ? 4 : 9; break
       case 'oppRandomDiscard': case 'oppMill': v += st.n * 3; break
+      case 'hpUp': v += st.n; break
+      case 'flipSwap': v += st.n * 3; break
       case 'equip': v += 10; break
       case 'ban': v += 3; break
       case 'reveal': v += worth(m, p, st.steps, spend, self) * 0.3; break
@@ -216,6 +218,10 @@ function price(costs: Cost[], m?: Match, p?: Side, self = -1): number {
         break
       }
       case 'hpTop': case 'hpTopAny': v += c.n * 7; break
+      // BS13 Yellow: turning HP cards face-up only shows them; turning them back down gives up what face-up cards count for.
+      case 'hpUp': v += c.n * 0.5; break
+      case 'handTrashToDeck': v += 6; break
+      case 'hpDown': v += c.n * 2; break
       case 'brkThisToTrash': v -= 6; break
       case 'recycle': v += 2; break
       case 'hpTopToHand': v += 1; break
