@@ -1,12 +1,22 @@
 # Fits the HORO-BEAT position judge (judge() in src/sim/ai.ts) on tools/bot-lab/judge-data.ts output: a small network (inputs, H tanh units, 1 output)
 # trained to predict "this player won". Prints the held-out loss and accuracy next to a plain logistic model, and writes src/sim/judge-net.ts.
-# Run: python3 tools/bot-lab/judge-fit.py data.csv [H] [--dry]
+# Run: python3 tools/bot-lab/judge-fit.py data.csv [H] [--dry] [--extra=expert.csv:5]
+# --extra: positions from stronger games (Expert's own, 2026-12-11), counted that many times over in training; the held-out positions are then
+# taken from them only, so the score says how well the judge reads Expert's games.
 import sys, numpy as np
 rng = np.random.default_rng(1)
 X = np.loadtxt(sys.argv[1], delimiter=',')
-y = X[:, -1]; X = X[:, :-1]; g = None
 H = int(sys.argv[2]) if len(sys.argv) > 2 and not sys.argv[2].startswith('-') else 32
-n = len(y); perm = rng.permutation(n); cut = int(n * 0.8); tr, te = perm[:cut], perm[cut:]
+extra = next((a[8:] for a in sys.argv if a.startswith('--extra=')), None)
+if extra:
+    f, k = extra.rsplit(':', 1); E = np.loadtxt(f, delimiter=',')
+    pe = rng.permutation(len(E)); ce = int(len(E) * 0.8)
+    X = np.vstack([X, E]); base = len(X) - len(E)
+    tr = np.concatenate([rng.permutation(base)] + [base + pe[:ce]] * int(k)); te = base + pe[ce:]
+y = X[:, -1]; X = X[:, :-1]
+n = len(y)
+if not extra:
+    perm = rng.permutation(n); cut = int(n * 0.8); tr, te = perm[:cut], perm[cut:]
 mu = X[tr].mean(0); sd = X[tr].std(0) + 1e-6; Z = (X - mu) / sd
 def loss(p, t): p = np.clip(p, 1e-6, 1 - 1e-6); return float(-np.mean(t * np.log(p) + (1 - t) * np.log(1 - p)))
 # Plain logistic model for comparison.
@@ -19,7 +29,7 @@ print('logistic test loss %.4f acc %.4f' % (loss(pl, y[te]), np.mean((pl > .5) =
 W1 = rng.normal(0, 1 / np.sqrt(Z.shape[1]), (H, Z.shape[1])); B1 = np.zeros(H); W2 = rng.normal(0, 1 / np.sqrt(H), H); B2 = 0.0
 params = [W1, B1, W2]; m = [np.zeros_like(x) for x in params] + [0.0]; v = [np.zeros_like(x) for x in params] + [0.0]
 lr, bs, t = 0.003, 1024, 0
-for ep in range(12):
+for ep in range(int(next((a[9:] for a in sys.argv if a.startswith('--epochs=')), 12))):
     idx = rng.permutation(tr)
     for s in range(0, len(idx), bs):
         j = idx[s:s + bs]; x = Z[j]; hh = np.tanh(x @ W1.T + B1); p = 1 / (1 + np.exp(-(hh @ W2 + B2))); d = (p - y[j]) / len(j)

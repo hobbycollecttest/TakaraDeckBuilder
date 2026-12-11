@@ -36,6 +36,8 @@ export type Effort = {
   sims: number; ms: number; maxSteps: number; plain?: boolean; lean?: boolean; plan?: boolean
   /** The position judge (HORO-BEAT): a sample game is played only this many rounds past the choice, then the board is read by the judge. 0: to the end. */
   judge?: number
+  /** Another set of judge weights (the bot lab compares two). */
+  judgeNet?: unknown
   /**
    * An experiment: assume a sharp opponent. In each sample game the other player's next `sharpDepth`
    * decisions (default 1) are not left to habit: every reply is tried in `sharp` sample games of its own,
