@@ -1,6 +1,7 @@
 // The CPU opponent. It plays by the same rules as a person and only looks at what a
 // person in its seat could see: its own hand and the cards that are face up.
 import { DEFS, Match, type Opt, type Side } from './engine'
+import { JUDGE_NET } from './judge-net'
 import { EFFORT, LEVELS, dealLeaning, searchChoice, shuffleSlots, type Effort, type Level, type SearchGame } from './search'
 
 export { EFFORT, LEVELS, type Level }
@@ -495,33 +496,57 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
 }
 
 /**
- * The position judge (Jeff, 2026-12-11: the sample games should read the board, not only trust the Normal habits to play every game to its end).
- * A reading of the board at the start of a round, from player p's side: Hearts, who wins which line, power, Double Damage, cards in hand,
- * Ena, deck, who is First Player. JUDGE holds the weight of each, fitted on self-play games (tools/bot-lab/judge-fit.py); the chance to win the
- * match is 1 / (1 + e^-(sum of weight x feature)).
+ * The position judge (Jeff, 2026-12-11: "a smarter board reader should fix the previous habits"). Hard and Expert's sample games are played one more
+ * round past the choice and then this reads the board instead of the Normal habits playing on to the end (`judge` in EFFORT, search.ts).
+ * It reads, for each side: Hearts, lines won, lost, tied, open and held alone, power, Double Damage and win effects (on won lines too), downed
+ * Horobeats, Barrier, how close each contested line is, the hand (Waza and their power, Boosts and theirs, Horobeats, the biggest one playable
+ * soon), Ena and deck; then who is First Player and the round. A small network (judge-net.ts) turns that into the chance to win, fitted on
+ * 715,000 positions of 60,000 Normal self-play games (tools/bot-lab/judge-data.ts, judge-fit.py): 66.6% right on held-out positions.
  */
 export function judgeFeatures(m: Match, p: Side): number[] {
+  const f: number[] = []
   const o = (1 - p) as Side
-  const P = m.P(p), O = m.P(o)
-  let win = 0, lose = 0, tie = 0, mineOnly = 0, theirsOnly = 0, pm = 0, pt = 0, ddm = 0, ddt = 0, dm = 0, dt = 0
-  for (let l = 0; l < P.lines.length; l++) {
-    const a = m.top(p, l), b = m.top(o, l)
-    if (a != null) { pm += m.power(p, l); if (/Double Damage/i.test(m.def(a).effect || '')) ddm++; if (m.isDown(p, l)) dm++ }
-    if (b != null) { pt += m.power(o, l); if (/Double Damage/i.test(m.def(b).effect || '')) ddt++; if (m.isDown(o, l)) dt++ }
-    if (a != null && b != null) { const x = m.power(p, l), y = m.power(o, l); if (x > y) win++; else if (x < y) lose++; else tie++ }
-    else if (a != null) mineOnly++
-    else if (b != null) theirsOnly++
+  const side = (q: Side) => {
+    const Q = m.P(q), r = (1 - q) as Side
+    let win = 0, lose = 0, tie = 0, only = 0, open = 0, pw = 0, dd = 0, ddWin = 0, fx = 0, fxWin = 0, down = 0, bar = 0, margin = 0, close = 0
+    for (let l = 0; l < Q.lines.length; l++) {
+      const a = m.top(q, l), b = m.top(r, l)
+      if (a != null) {
+        const t = m.def(a).effect || ''
+        const isDD = /Double Damage/i.test(t), isFx = /wins a battle/i.test(t)
+        pw += m.power(q, l); dd += isDD ? 1 : 0; fx += isFx ? 1 : 0; down += m.isDown(q, l) ? 1 : 0
+        bar += Number(/(\d+) Barrier/.exec(t)?.[1] ?? 0)
+        if (b == null) { only++; ddWin += isDD ? 1 : 0; fxWin += isFx ? 1 : 0 }
+        else {
+          const d = m.power(q, l) - m.power(r, l)
+          margin += Math.max(-2, Math.min(2, d / 5000)); if (Math.abs(d) <= 3000) close++
+          if (d > 0) { win++; ddWin += isDD ? 1 : 0; fxWin += isFx ? 1 : 0 } else if (d < 0) lose++; else tie++
+        }
+      } else if (b != null) open++
+    }
+    let waza = 0, wazaPw = 0, boost = 0, boostPw = 0, bodies = 0, bigReady = 0
+    for (const u of Q.hand) {
+      const d = m.def(u)
+      if (d.type === 'Waza') { waza++; wazaPw += d.power } else { bodies++; if (d.cost <= Q.ena.length + 1) bigReady = Math.max(bigReady, d.power) }
+      if (d.boost > 0) { boost++; boostPw += d.boost }
+    }
+    const h = Q.hearts.length
+    return [h, h === 0 ? 1 : 0, h <= 1 ? 1 : 0, h <= 2 ? 1 : 0, win, lose, tie, only, open, pw / 10000, dd, ddWin, fx, fxWin, down, bar, margin, close,
+      Q.hand.length, waza, wazaPw / 10000, boost, boostPw / 10000, bodies, bigReady / 10000, Q.ena.length, Q.deck.length / 10]
   }
-  const hm = P.hearts.length, ht = O.hearts.length
-  return [1, hm, ht, win, lose, tie, mineOnly, theirsOnly, pm / 10000, pt / 10000, ddm, ddt, P.hand.length, O.hand.length, P.ena.length, O.ena.length,
-    P.deck.length / 10, O.deck.length / 10, m.s.first === p ? 1 : 0, dm, dt, hm === 0 ? 1 : 0, ht === 0 ? 1 : 0, hm <= 1 ? 1 : 0, ht <= 1 ? 1 : 0]
+  f.push(...side(p), ...side(o), m.s.first === p ? 1 : 0, m.s.round / 10)
+  return f
 }
-export let JUDGE: number[] = [-0.0072, 0.6668, -0.6596, 0.1372, -0.1444, -0.0048, 0.1144, -0.1201, 1.1241, -1.1091, 0.2104, -0.2126, 0.1693, -0.1714, 0.0195, -0.0151, 0.0687, -0.0588, -0.1277, -0.0849, 0.0827, -0.6306, 0.6355, -0.7170, 0.7099]
 export function judge(m: Match, p: Side) {
   if (m.s.winner != null) return m.s.winner === p ? 1 : 0
-  const f = judgeFeatures(m, p)
-  let z = 0
-  for (let i = 0; i < f.length; i++) z += f[i] * (JUDGE[i] ?? 0)
+  const J = JUDGE_NET
+  const f = judgeFeatures(m, p).map((x, i) => (x - J.mean[i]) / J.std[i])
+  let z = J.b2
+  for (let j = 0; j < J.b1.length; j++) {
+    let h = J.b1[j]
+    for (let i = 0; i < f.length; i++) h += J.w1[j][i] * f[i]
+    z += J.w2[j] * Math.tanh(h)
+  }
   return 1 / (1 + Math.exp(-z))
 }
 
@@ -581,7 +606,7 @@ export function searchGame(real: Match, flat = true, rounds = 0): SearchGame<Mat
     stop: rounds > 0 ? (m) => m.s.round > until && m.s.winner == null : undefined,
     result: (m) => {
       if (m.s.winner != null) return m.s.winner === me ? 1 : 0
-      if (rounds > 0 && JUDGE.length) return judge(m, me)
+      if (rounds > 0 && JUDGE_NET.b1.length) return judge(m, me)
       const diff = m.countH(me) - m.countH((1 - me) as Side)
       return 0.5 + Math.max(-0.4, Math.min(0.4, diff * 0.1))
     },

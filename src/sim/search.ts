@@ -53,8 +53,9 @@ export const LEVELS: { id: Level; label: string }[] = [
 ]
 /** How long Hard and Expert may think about one choice. */
 export const EFFORT: Partial<Record<Level, Effort>> = {
-  hard: { sims: 300, ms: 400, maxSteps: 600 },
-  expert: { sims: 600, ms: 900, maxSteps: 600 },
+  // judge 1 (2026-12-11): the sample games stop one round after the choice and the position judge reads the board (see judge() in ai.ts).
+  hard: { sims: 300, ms: 400, maxSteps: 600, judge: 1 },
+  expert: { sims: 600, ms: 900, maxSteps: 600, judge: 1 },
 }
 
 export function rng(seed: number) {
