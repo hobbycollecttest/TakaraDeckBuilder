@@ -10,6 +10,8 @@ export type DeckImageInput = {
   groups: { label: string; count: number; cards: ImageCard[] }[]
   colors: { label: string; color: string; count: number }[]
   site: string
+  /** The deck's cover card picture, shown beside the name. */
+  cover?: string
 }
 
 const W = 1600
@@ -69,13 +71,28 @@ export async function renderDeckImage(input: DeckImageInput): Promise<Blob> {
   ctx.fillRect(0, 0, W, canvas.height)
   ctx.textBaseline = 'alphabetic'
 
-  // header
+  // header, with the cover card at the left when there is one
+  let nameX = PAD
+  if (input.cover) {
+    const ch = 112, cw = ch * (600 / 838)
+    try {
+      const pic = await load(input.cover)
+      ctx.save()
+      roundRect(ctx, PAD, PAD - 6, cw, ch, cw * 0.06)
+      ctx.clip()
+      ctx.drawImage(pic, PAD, PAD - 6, cw, ch)
+      ctx.restore()
+      nameX = PAD + cw + 24
+    } catch {
+      /* no cover picture: the name starts at the edge */
+    }
+  }
   ctx.fillStyle = '#ffffff'
   ctx.font = `600 54px ${SANS}`
-  ctx.fillText(fit(ctx, input.name || 'Untitled deck', W - PAD * 2 - 260 - CURVE_W - 60), PAD, PAD + 58)
+  ctx.fillText(fit(ctx, input.name || 'Untitled deck', W - PAD - nameX - 260 - CURVE_W - 60), nameX, PAD + 58)
   ctx.font = `700 22px ${COND}`
   ctx.fillStyle = '#b9b9be'
-  ctx.fillText(input.brand, PAD, PAD + 100)
+  ctx.fillText(input.brand, nameX, PAD + 100)
   // cost curve, between the name and the count
   const peak = Math.max(1, ...input.curve)
   const cx = W - PAD - 250 - CURVE_W

@@ -216,7 +216,13 @@ select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); backgroun
   .layout { grid-template-columns: minmax(0, 1fr); }
   .tabs { padding: 0 12px; }
   .pub { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
-  .pub-thumbs, .pub-colors { display: none; }
+  .pub-colors { display: none; }
+  /* On a phone only the cover card shows, before the deck name. */
+  .pub-thumbs { order: -1; }
+  .pub-thumbs img:not(.pub-cover) { display: none; }
+  .pub-thumbs .pub-cover { width: 40px; }
+  .pub-thumbs:not(:has(.pub-cover)) { display: none; }
+  .pub:has(.pub-cover) { grid-template-columns: auto minmax(0, 1fr) auto; }
   .pubview .toolbar { flex-wrap: wrap; }
   .pubview .toolbar input { flex-basis: 100%; }
   .pool { padding: 12px 12px 50px; border: 0; }
@@ -476,3 +482,10 @@ select, .toolbar input, .namebox input { border-radius: 12px; padding: 9px 12px;
 .importbox textarea { width: 100%; margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); font: 13px/1.5 ui-monospace, Menlo, monospace; resize: vertical; }
 .importbox textarea:focus { outline: 0; border-color: var(--ink); }
 .tips li.tip-head { display: block; padding: 10px 0 4px; border-bottom: 0; font: 600 12px/1 var(--sans); opacity: 0.7; }
+
+/* Cover card */
+.cover-pick { position: absolute; top: -6px; left: -6px; width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 2px solid var(--panel); background: var(--line-2); color: var(--ink); font-size: 13px; line-height: 1; opacity: 0.55; }
+.vcard:hover .cover-pick, .cover-pick:focus-visible { opacity: 1; }
+.cover-pick.on { opacity: 1; background: var(--hi); color: #fff; }
+.cover-tag { position: absolute; left: 24px; top: 0; padding: 2px 6px; background: var(--hi); color: #fff; font: 700 10px/1.2 var(--cond); border-radius: 6px; }
+.pub-thumbs .pub-cover { width: 52px; outline: 2px solid var(--hi); outline-offset: 1px; }

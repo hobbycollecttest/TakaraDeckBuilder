@@ -7,7 +7,7 @@ import { importList } from './importList'
 import { GamesBar, store, type Card, type Deck, type Game, type View } from './game'
 import { deckKeyOf, deckStats, MIN_GAMES, weekStats, winRate, type DeckStats, type WeekStats } from './stats'
 
-type Saved = { id: string; name: string; deck: Deck; at: number }
+type Saved = { id: string; name: string; deck: Deck; at: number; cover?: string }
 type Picked = Record<string, Set<string>>
 
 const encodeDeck = (deck: Deck) =>
@@ -15,7 +15,7 @@ const encodeDeck = (deck: Deck) =>
     .filter(([, n]) => n > 0)
     .map(([id, n]) => `${id}.${n}`)
     .join('~')
-function readHash(known: Map<string, Card>, maxCopies: number): { deck: Deck; name: string } | null {
+function readHash(known: Map<string, Card>, maxCopies: number): { deck: Deck; name: string; cover: string } | null {
   const params = new URLSearchParams(location.hash.slice(1))
   const d = params.get('d')
   if (!d) return null
@@ -25,7 +25,8 @@ function readHash(known: Map<string, Card>, maxCopies: number): { deck: Deck; na
     const qty = Number(n)
     if (known.has(id) && Number.isInteger(qty) && qty > 0) deck[id] = Math.min(qty, maxCopies)
   }
-  return { deck, name: params.get('n') || '' }
+  const c = params.get('c') || ''
+  return { deck, name: params.get('n') || '', cover: c in deck ? c : '' }
 }
 
 function toggle<T>(set: Set<T> | undefined, value: T) {
@@ -62,6 +63,8 @@ export default function App({ game }: { game: Game }) {
   const [view, setView] = useState<View>(() => store.get<View>(key('view'), 'en'))
   const [deck, setDeck] = useState<Deck>(() => shared?.deck ?? store.get<Deck>(key('deck'), {}))
   const [name, setName] = useState(() => shared?.name || store.get(key('name'), ''))
+  // The cover card: the one card the player features on the deck. Empty means none chosen.
+  const [cover, setCover] = useState(() => (shared ? shared.cover : store.get(key('cover'), '')))
   const [saved, setSaved] = useState<Saved[]>(() => store.get<Saved[]>(key('saved'), []))
   const [q, setQ] = useState('')
   const [picked, setPicked] = useState<Picked>({})
@@ -107,6 +110,9 @@ export default function App({ game }: { game: Game }) {
   useEffect(() => store.set(key('deck'), deck), [deck])
   useEffect(() => { if (!Object.keys(deck).length) { setAutoAdded({}); setTips(null); setBeforeFill(null) } }, [deck])
   useEffect(() => store.set(key('name'), name), [name])
+  useEffect(() => store.set(key('cover'), cover), [cover])
+  // A card taken out of the deck can no longer be its cover.
+  useEffect(() => { if (cover && !deck[cover]) setCover('') }, [deck])
   useEffect(() => store.set(key('saved'), saved), [saved])
   useEffect(() => {
     if (shared) history.replaceState(null, '', location.pathname)
@@ -263,7 +269,7 @@ export default function App({ game }: { game: Game }) {
       setNote('Copy was blocked by the browser')
     }
   }
-  const shareUrl = () => `${location.origin}${location.pathname}#d=${encodeDeck(deck)}${name ? `&n=${encodeURIComponent(name)}` : ''}`
+  const shareUrl = () => `${location.origin}${location.pathname}#d=${encodeDeck(deck)}${name ? `&n=${encodeURIComponent(name)}` : ''}${cover ? `&c=${encodeURIComponent(cover)}` : ''}`
   const textList = () =>
     [name || 'Untitled deck', `${total}/${DECK_SIZE} cards${beside ? ` + ${beside} ${game.outside![0]}` : ''}`, '', ...entries.map(({ card, n }) => `${n} ${card.no} ${view === 'jp' && card.jp ? card.jp : card.name}`)].join('\n')
 
@@ -275,7 +281,7 @@ export default function App({ game }: { game: Game }) {
       if (publish && !username) return askUsername('Choose a username first. It is the name shown on your public decks.')
       setBusy(true)
       try {
-        const saved = await saveCloudDeck({ game: game.key, id: cloudId ?? undefined, name: label, cards: deck, isPublic: publish })
+        const saved = await saveCloudDeck({ game: game.key, id: cloudId ?? undefined, name: label, cards: deck, isPublic: publish, cover })
         setCloudId(saved.id)
         setCloud((all) => [saved, ...all.filter((d) => d.id !== saved.id)])
         setNote(saved.isPublic ? `Saved "${saved.name}" as a public deck` : `Saved "${saved.name}" to your account`)
@@ -287,7 +293,7 @@ export default function App({ game }: { game: Game }) {
       }
       return
     }
-    setSaved((s) => [{ id: String(Date.now()), name: label, deck, at: Date.now() }, ...s.filter((x) => x.name !== label)].slice(0, 30))
+    setSaved((s) => [{ id: String(Date.now()), name: label, deck, at: Date.now(), cover }, ...s.filter((x) => x.name !== label)].slice(0, 30))
     setNote(`Saved "${label}" on this device`)
   }
 
@@ -297,6 +303,7 @@ export default function App({ game }: { game: Game }) {
     setDrawing(true)
     try {
       const blob = await renderDeckImage({
+        cover: cover && BY_ID.get(cover) ? (game.deckPic ? game.deckPic(BY_ID.get(cover)!) : img(BY_ID.get(cover)!, view)) : undefined,
         name: name.trim(),
         brand: game.fullName.toUpperCase(),
         curveLabels: game.curve.labels,
@@ -348,6 +355,7 @@ export default function App({ game }: { game: Game }) {
     if (!Object.keys(r.deck).length) { setImportError(r.notFound.length ? `None of these lines matched a card: ${r.notFound.slice(0, 3).join(', ')}` : 'Paste a deck list first, one card per line, like "4 BS13-016 General Jujube Cookie".'); return }
     if (any && !window.confirm('Replace the deck you are building with the imported list?')) return
     setDeck(r.deck)
+    setCover('')
     if (r.title) setName(r.title)
     setCloudId(null)
     setIsPublic(true)
@@ -413,6 +421,7 @@ export default function App({ game }: { game: Game }) {
     if (any && !window.confirm('Start a new deck? Any changes you have not saved will be lost.')) return
     setDeck({})
     setName('')
+    setCover('')
     setCloudId(null)
     setIsPublic(true)
     setNote('Started a new deck')
@@ -493,7 +502,7 @@ export default function App({ game }: { game: Game }) {
   async function unpublish(own: CloudDeck) {
     if (!window.confirm(`Remove "${own.name}" from public decks? It stays in your account as a private deck.`)) return
     try {
-      const saved = await saveCloudDeck({ game: game.key, id: own.id, name: own.name, cards: own.cards, isPublic: false })
+      const saved = await saveCloudDeck({ game: game.key, id: own.id, name: own.name, cards: own.cards, isPublic: false, cover: own.cover })
       setCloud((all) => all.map((c) => (c.id === saved.id ? saved : c)))
       setNote(`Removed "${saved.name}" from public decks`)
     } catch (e) {
@@ -508,6 +517,7 @@ export default function App({ game }: { game: Game }) {
     for (const [id, n] of Object.entries(d.cards)) if (BY_ID.has(id)) copy[id] = n
     setDeck(copy)
     setName(d.name)
+    setCover(d.cover && copy[d.cover] ? d.cover : '')
     setCloudId(null)
     // A copy of someone else's deck stays private unless you choose to publish it.
     setIsPublic(false)
@@ -710,7 +720,8 @@ export default function App({ game }: { game: Game }) {
               {publicShown.length === 0 ? <p className="empty">No public decks match. Try a different search or remove a filter.</p> : null}
               <ul className="pubs">
                 {publicShown.map(({ d, cards, key: dk, colors: colorsIn }) => {
-                  const top = [...cards].sort((a, b) => b.n - a.n || game.deckSort(b.card, a.card)).slice(0, 7)
+                  const coverCard = d.cover ? BY_ID.get(d.cover) : undefined
+                  const top = [...cards].filter((e) => e.card.id !== d.cover).sort((a, b) => b.n - a.n || game.deckSort(b.card, a.card)).slice(0, coverCard ? 6 : 7)
                   const own = cloud.find((c) => c.id === d.id)
                   const on = d.id in liked
                   return (
@@ -727,6 +738,7 @@ export default function App({ game }: { game: Game }) {
                           {colorsIn.map((c) => <i key={c} className="dot" style={hue(game.tagHex[c])} title={c} />)}
                         </span>
                         <span className="pub-thumbs">
+                          {coverCard ? <img className="pub-cover" src={img(coverCard, view)} alt={`Cover: ${coverCard.name}`} loading="lazy" width={300} height={419} /> : null}
                           {top.map((e) => <img key={e.card.id} src={img(e.card, view)} alt="" loading="lazy" width={300} height={419} />)}
                         </span>
                         <span className="pub-open">Open</span>
@@ -830,7 +842,9 @@ export default function App({ game }: { game: Game }) {
                               <img src={img(card, view)} alt={card.name} loading="lazy" width={300} height={419} />
                               <span className="qty">{n}</span>
                               {autoAdded[card.id] ? <span className="auto-tag">Auto</span> : null}
+                              {cover === card.id ? <span className="cover-tag">Cover</span> : null}
                             </button>
+                            <button className={`cover-pick ${cover === card.id ? 'on' : ''}`} onClick={() => setCover(cover === card.id ? '' : card.id)} aria-pressed={cover === card.id} title={cover === card.id ? 'Remove as cover card' : 'Make this the cover card'} aria-label={cover === card.id ? `Remove ${card.name} as cover card` : `Make ${card.name} the cover card`}>★</button>
                             <span className="vstep">
                               <button onClick={() => change(card, -1)} aria-label={`Remove one ${card.name}`}>−</button>
                               <button onClick={() => change(card, 1)} disabled={!canAdd(card)} aria-label={`Add one ${card.name}`}>+</button>
@@ -873,7 +887,7 @@ export default function App({ game }: { game: Game }) {
                 <ul>
                   {cloud.map((d) => (
                     <li key={d.id}>
-                      <button className="row-name" onClick={() => { setDeck(d.cards); setName(d.name); setCloudId(d.id); setIsPublic(cardCount(d.cards) === DECK_SIZE ? d.isPublic : true); setNote(`Loaded "${d.name}"`) }}>
+                      <button className="row-name" onClick={() => { setDeck(d.cards); setName(d.name); setCover(d.cover || ''); setCloudId(d.id); setIsPublic(cardCount(d.cards) === DECK_SIZE ? d.isPublic : true); setNote(`Loaded "${d.name}"`) }}>
                         {d.name}
                         <small>{Object.values(d.cards).reduce((a, b) => a + b, 0)} cards{d.isPublic ? ', public' : ''}</small>
                       </button>
@@ -895,7 +909,7 @@ export default function App({ game }: { game: Game }) {
               <ul>
                 {saved.map((s) => (
                   <li key={s.id}>
-                    <button className="row-name" onClick={() => { setDeck(s.deck); setName(s.name); setCloudId(null); setIsPublic(true); setNote(`Loaded "${s.name}"`) }}>
+                    <button className="row-name" onClick={() => { setDeck(s.deck); setName(s.name); setCover(s.cover || ''); setCloudId(null); setIsPublic(true); setNote(`Loaded "${s.name}"`) }}>
                       {s.name}
                       <small>{Object.values(s.deck).reduce((a, b) => a + b, 0)} cards</small>
                     </button>

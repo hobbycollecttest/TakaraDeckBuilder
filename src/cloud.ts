@@ -1,7 +1,7 @@
 import { accessToken } from './auth'
 
-export type CloudDeck = { id: string; name: string; cards: Record<string, number>; isPublic: boolean; updatedAt: string }
-export type PublicDeck = { id: string; name: string; author: string; cards: Record<string, number>; updatedAt: string; likes: number }
+export type CloudDeck = { id: string; name: string; cards: Record<string, number>; isPublic: boolean; cover?: string; updatedAt: string }
+export type PublicDeck = { id: string; name: string; author: string; cards: Record<string, number>; cover?: string; updatedAt: string; likes: number }
 
 export class ApiError extends Error {
   needsUsername = false
@@ -26,7 +26,7 @@ async function call<T>(method: string, body?: unknown, query = '', path = '/api/
 
 export const listDecks = (game: string) => call<{ decks: CloudDeck[]; username?: string }>('GET', undefined, `?game=${game}`).then((r) => ({ decks: r.decks, username: r.username || '' }))
 export const saveUsername = (username: string) => call<{ username: string }>('PUT', { username }, '', '/api/profile').then((r) => r.username)
-export const saveDeck = (deck: { game: string; id?: string; name: string; cards: Record<string, number>; isPublic: boolean }) =>
+export const saveDeck = (deck: { game: string; id?: string; name: string; cards: Record<string, number>; isPublic: boolean; cover?: string }) =>
   call<{ deck: CloudDeck }>('PUT', deck).then((r) => r.deck)
 export const deleteDeck = (id: string) => call<{ ok: true }>('DELETE', undefined, `?id=${encodeURIComponent(id)}`)
 
