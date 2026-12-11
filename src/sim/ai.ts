@@ -356,8 +356,8 @@ export const MISTAKES: { id: string; taught: string; what: string; forbid: boole
 
 /** One play in a planned Summon Phase. A plan is a list of these, and always finishes by ending the phase. */
 type Step = { uid: number; via: Opt['via']; line?: number }
-const MAX_PLANS = 5
-const MAX_NODES = 40
+const MAX_PLANS = 6
+const PLAN_NODES = 160
 
 /** A copy of the match for thinking ahead. Imagined games always pay Ena automatically, even if the player pays by hand. */
 function imagined(real: Match, path: number[] = []) {
@@ -372,7 +372,7 @@ function imagined(real: Match, path: number[] = []) {
  * The first plan is always what the Normal habits would do. Plans that end with the same board,
  * hand and Ena are the same plan (the order the cards went down in does not matter).
  */
-function turnPlans(real: Match, rnd: () => number): Step[][] {
+export function turnPlans(real: Match, rnd: () => number): Step[][] {
   const me = real.req!.p
   const stamp = real.turnStamp()
   const inHand = new Set(real.P(me).hand)
@@ -407,28 +407,57 @@ function turnPlans(real: Match, rnd: () => number): Step[][] {
     }
     plans.push(steps)
   }
+  // Jeff (2026-12-11): "if the bot can't see two-card or multi-card plays, change that in all our games". Every way to spend the Summon Phase is walked
+  // (up to PLAN_NODES positions), each end of turn is given a quick reading of the board (planScore), and the best few distinct ones, with the habits'
+  // own plan and ending at once, are played out in sample games. Before, the first 5 plans the walk happened to reach were used.
   let nodes = 0
-  const walk = (path: number[], steps: Step[]) => {
-    if (plans.length >= MAX_PLANS || nodes++ > MAX_NODES) return
-    const m = at(path)
+  const found: { steps: Step[]; score: number }[] = []
+  const same = (a: Step[], b: Step[]) => a.length === b.length && a.every((x, i) => x.uid === b[i].uid && x.via === b[i].via && x.line === b[i].line)
+  const walk = (path: number[], steps: Step[], m: Match) => {
+    if (nodes++ > PLAN_NODES) return
     if (!(mine(m) && m.req!.kind === 'main')) return
     const key = sign(m)
     if (seen.has(key)) return
     seen.add(key)
-    // Stopping here is a plan of its own.
-    const same = (a: Step[], b: Step[]) => a.length === b.length && a.every((x, i) => x.uid === b[i].uid && x.via === b[i].via && x.line === b[i].line)
-    if (!plans.some((pl) => same(pl, steps))) plans.push(steps)
+    found.push({ steps, score: planScore(m, me) })
     m.req!.opts.forEach((o, i) => {
       if (o.t !== 'play' || o.uid == null || !inHand.has(o.uid)) return
       if (MISTAKES.some((k) => k.forbid && k.is(m, o))) return
       const next = [...path, i]
       const child = at(next)
       if (!settle(child, next)) return
-      walk(next, [...steps, { uid: o.uid, via: o.via, line: o.line }])
+      walk(next, [...steps, { uid: o.uid, via: o.via, line: o.line }], child)
     })
   }
-  walk([], [])
+  walk([], [], at([]))
+  found.sort((a, b) => b.score - a.score)
+  for (const f of found) {
+    if (plans.length >= MAX_PLANS) break
+    if (!plans.some((pl) => same(pl, f.steps))) plans.push(f.steps)
+  }
+  if (!plans.some((pl) => pl.length === 0)) plans.push([])
   return plans
+}
+
+/**
+ * A quick reading of my board at the end of a planned Summon Phase, used only to pick which plans are worth sample games.
+ * Each line: winning it +1 (+1 more with Double Damage), losing it -1, an empty line across from theirs -1, my Horobeat with nobody across +0.7
+ * (+0.4 when the other side has already summoned this round). Ena left is worth a little (Boosts, Waza and the Ena Draw), and so are cards kept in hand.
+ */
+function planScore(m: Match, me: Side) {
+  const o = (1 - me) as Side
+  const done = m.s.first !== me
+  let v = 0
+  for (let l = 0; l < m.P(me).lines.length; l++) {
+    const a = m.top(me, l), b = m.top(o, l)
+    if (a == null && b == null) continue
+    if (a == null) { v -= 1; continue }
+    const dd = /Double Damage/i.test(m.def(a).effect || '') ? 1 : 0
+    if (b == null) { v += 0.7 + (done ? 0.4 : 0) + dd * 0.5; continue }
+    const pa = m.power(me, l), pb = m.power(o, l)
+    v += pa > pb ? 1 + dd : pa < pb ? -1 : 0
+  }
+  return v + m.unused(me) * 0.25 + m.P(me).hand.length * 0.05
 }
 
 /** Carry a plan out on a copy of the match (whose hidden cards may have been reshuffled), then end the phase. */
