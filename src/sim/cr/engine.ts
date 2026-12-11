@@ -92,7 +92,7 @@ export type State = {
 }
 export type Ev = { t: string; text: string; p?: Side; uid?: number; target?: number; n?: number; view: State; /** A step that is only shown, not written in the log. */ mute?: boolean }
 /** `fixed` is for rule tests only: decks keep their order (last card on top) and that player goes first. */
-export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; fixed?: Side; extras?: [string[], string[]]; /** Players who choose for themselves which support cards to rest. */ manualPay?: [boolean, boolean] }
+export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; fixed?: Side; /** A coin toss whose winner chooses to go first or second (games before 2026-12-11 had none). */ toss?: boolean; extras?: [string[], string[]]; /** Players who choose for themselves which support cards to rest. */ manualPay?: [boolean, boolean] }
 export type Gen<T = void> = Generator<Req, T, number>
 /** What an effect knows while it runs. */
 export type Ctx = { p: Side; self: number; sel: number[]; /** The player had a Cookie in the battle area when this effect began: the effect is then finished as written even if paying for it emptied the battle area (Jeff's ruling 2026-12-06, Truffle Cookie). */ began?: boolean; attached?: number; battle?: number; killed?: boolean; /** The last optional or moving step really happened ("if you did"). */ did?: boolean; /** Cards revealed or discarded to pay, for effects that refer back to them. */ shown?: number[]; /** Cards revealed from hand to pay, kept apart because a Cookie played in between replaces `shown` (Puny Strength). */ revealed?: number[]; /** How many cards an effect rested, for damage that depends on it. */ count?: number; /** Cards taken off the deck to be looked at, waiting to be put somewhere. */ viewed?: number[]; /** A required step could not be done, so the rest of the effect does not happen (official FAQ, Cookies of Legend). */ stop?: boolean }
@@ -161,7 +161,8 @@ export class Match {
   /** The choices of a "select 1 of the following" being offered right now, for the computer. */
   modes: Step[][] | null = null
 
-  constructor(public setup: Setup) {
+  constructor(public setup: Setup, rec = false) {
+    this.record = rec
     this.rand = mulberry32(setup.seed)
     const cards: string[] = []
     const mk = (ids: string[], extra: string[]): PlayerState => ({
@@ -177,6 +178,12 @@ export class Match {
 
   static replay(setup: Setup, answers: number[]) {
     const m = new Match(setup)
+    for (const a of answers) m.answer(a)
+    return m
+  }
+  /** A finished game played again from the first card with every step kept, for watching it back (replays, Jeff 2026-12-11). */
+  static watch(setup: Setup, answers: number[]) {
+    const m = new Match(setup, true)
     for (const a of answers) m.answer(a)
     return m
   }
@@ -442,13 +449,25 @@ export class Match {
   private toTrash(uid: number, _owner: Side) { this.P(this.own(uid)).trash.push(uid) }
   /** A card enters a support area. Counted for "if a card has been placed in your opponent's support area" (BS13 Green). */
   /**
-   * Turns face-down HP cards of a Cookie face-up (BS13 Yellow). HP cards are hidden from their owner too (3-10-3), so "of your choice" is a choice of places,
-   * not of cards: the lowest ones are turned, because they stay on the Cookie longest. Turning a card up does not use its FLIP (that happens on damage, 2-8-1).
+   * Turns face-down HP cards of a Cookie face-up (BS13 Yellow). HP cards are hidden from their owner too (3-10-3), so "of your choice" is a choice of places
+   * in the pile: the player picks them one at a time, counted from the top (Jeff 2026-12-11: "implement features to handle this better").
+   * Turning a card up does not use its FLIP (that happens on damage, 2-8-1).
    */
-  private turnUp(c: Cookie, n: number, uid: number) {
+  private *turnUp(p: Side, c: Cookie, n: number, uid: number, upto = false): Gen<number> {
     let done = 0
-    for (const h of c.hp) { if (done >= n) break; if (!h.up) { h.up = true; done++ } }
-    if (done) this.say(`${this.name(uid)} turns ${done} HP card${done === 1 ? '' : 's'} face-up.`, { t: 'note', uid })
+    for (; done < n; done++) {
+      const down = c.hp.map((h, i) => ({ h, i })).filter(({ h }) => !h.up)
+      if (!down.length) break
+      const opts: Opt[] = down.reverse().map(({ i }) => ({ t: 'hp', label: `HP card ${c.hp.length - i} from the top${i === c.hp.length - 1 ? ' (taken next)' : i === 0 ? ' (bottom)' : ''}`, a: i, target: uid }))
+      if (upto) opts.push({ t: 'none', label: done ? 'Stop here' : 'Turn none' })
+      const left = n - done
+      const a = yield { p, kind: 'hpPick', text: `${this.name(uid)}: choose ${left === 1 ? 'an HP card' : `${left} HP cards, one at a time,`} to turn face-up.${upto ? ' You may stop.' : ''}`, opts, show: [uid] }
+      const o = opts[a]
+      if (!o || o.t === 'none') break
+      const h = c.hp[o.a!]
+      h.up = true
+      this.say(`${this.name(uid)} turns its HP card ${c.hp.length - o.a!} from the top face-up: ${this.name(h.uid)}.`, { t: 'faceup', p, uid, target: h.uid })
+    }
     return done
   }
   private supIn(P: PlayerState, e: { uid: number; rested: boolean }) { P.support.push(e); this.note(this.s.ps.indexOf(P) as Side, 'supIn') }
@@ -757,7 +776,7 @@ export class Match {
         this.shuffle(P.deck)
         this.say(`${this.sv(x.p, 'returns')} the hand and trash to the deck and shuffles it.`, { t: 'note', p: x.p })
       } else if (c.k === 'hpUp') {
-        this.turnUp(this.find(x.self)!.c, c.n, x.self)
+        yield* this.turnUp(x.p, this.find(x.self)!.c, c.n, x.self)
       } else if (c.k === 'hpDown') {
         // Face-up HP cards are public, so the player picks which ones.
         const pool = this.cookies(x.p).filter((k) => !c.other || k.uid !== x.self).flatMap((k) => k.hp.filter((h) => h.up).map((h) => h.uid))
@@ -1158,7 +1177,7 @@ export class Match {
           this.checkBreak(x.p)
           break
         }
-        case 'hpUp': for (const u of this.aim(st.t, x)) { const f = this.find(u); if (f) this.turnUp(f.c, st.n, u) } break
+        case 'hpUp': for (const u of this.aim(st.t, x)) { const f = this.find(u); if (f) yield* this.turnUp(x.p, f.c, st.n, u, st.upto) } break
         case 'flipSwap': {
           // BS13 Green: up to N FLIP cards from the opponent's trash go to their support area as rested, then as many of their rested cards of those colors go from there to their trash.
           const o = other(x.p)
@@ -1876,6 +1895,14 @@ export class Match {
   private *run(): Gen {
     const s = this.s
     s.first = this.setup.fixed ?? (this.rand() < 0.5 ? 0 : 1)
+    // The coin toss (5-2-1-2): the winner decides who goes first. Older saved games were made without it and keep the old start.
+    if (this.setup.toss && this.setup.fixed == null) {
+      const won = s.first
+      this.say(`${this.sv(won, 'wins')} the coin toss.`, { t: 'toss', p: won })
+      const a = yield { p: won, kind: 'toss', text: `${won === 0 ? 'You' : this.setup.names[won]} won the coin toss. Go first or second?`, opts: [{ t: 'first', label: 'Go first' }, { t: 'second', label: 'Go second' }] }
+      s.first = a === 0 ? won : other(won)
+      this.say(`${this.sv(won, 'chooses')} to go ${a === 0 ? 'first' : 'second'}.`, { t: 'note', p: won })
+    }
     if (this.setup.fixed == null) for (const p of [0, 1] as Side[]) this.shuffle(this.P(p).deck)
     const order = [s.first, other(s.first)]
     // 5-2-1-5: six cards each, one optional redraw; a hand with no Cookie to start with must be redrawn.

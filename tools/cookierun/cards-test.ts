@@ -3,6 +3,7 @@
 import { T, check, done } from './card-board.js'
 import { readFileSync } from 'node:fs'
 import { compile } from '../../src/sim/cr/text.js'
+import { Match } from '../../src/sim/cr/engine.js'
 const ALL_CARDS = JSON.parse(readFileSync(new URL('../../src/cookierun.json', import.meta.url), 'utf8')) as { no: string; alt: number; type: string; text: string }[]
 const PEP = 'ST1-014' // Peperoncino Cookie: LV.3, 6 HP, no effect
 const R1 = 'BS1-007', Y1 = 'BS1-032', B1 = 'BS2-032' // plain LV.1 Cookies (4 HP, 4 HP, ? HP)
@@ -723,6 +724,34 @@ const ups = (t: T, no: string, p: 0 | 1 = 0) => t.ck(no, p)!.hp.filter((h) => h.
   check(!t.m.mainOpts(0).some((o) => o.t === 'extra'), 'BS13-018 Blooming Dancheong Cookie: not playable before an opposing LV.3 Cookie fainted this turn')
   t.attack('BS13-003', PEP).till('main', (r) => (r.kind === 'replace' || r.kind === 'start' ? 0 : undefined))
   check(t.m.mainOpts(0).some((o) => o.t === 'extra'), 'BS13-018 Blooming Dancheong Cookie: playable after an opposing LV.3 Cookie fainted this turn')
+}
+
+// Jeff 2026-12-11: the player chooses which HP cards turn face-up, one at a time, counted from the top.
+{
+  const t = new T({ a: [PEP], b: [PEP], supA: 'YYY', stageA: 'BS13-034' })
+  let asked = ''
+  t.pick((o) => o.t === 'skill').till('main', (r) => { if (r.kind !== 'hpPick') return undefined; asked = r.opts.map((o) => o.label).join(' | '); return r.opts.findIndex((o) => /HP card 3 from the top/.test(o.label)) })
+  const k = t.ck(PEP, 0)!
+  check(k.hp[k.hp.length - 3].up && k.hp.filter((h) => h.up).length === 1 && /HP card 1 from the top \(taken next\)/.test(asked) && /\(bottom\)/.test(asked), `BS13-034 The Halite Monastery: the player picks HP card 3 from the top and only that one turns face-up (offered: ${asked})`)
+}
+{
+  const t = new T({ a: [PEP], b: [PEP], supA: 'Y', handA: ['BS13-029'] })
+  let n = 0
+  t.pick((o) => o.t === 'item').till('main', (r) => { if (r.kind !== 'hpPick') return undefined; n++; return n === 1 ? 0 : r.opts.findIndex((o) => o.t === 'none') })
+  check(n === 2 && ups(t, PEP, 0) === 1, 'BS13-029 Mountain Ridge Halite: "up to 2" lets the player stop after one')
+}
+// Coin toss: the winner chooses to go first or second; old games without it start as before.
+{
+  const deck = Array(50).fill('st1-014')
+  for (const want of [0, 1]) {
+    const m = new Match({ seed: 5, decks: [deck, deck], names: ['A', 'B'], toss: true })
+    check(m.req!.kind === 'toss', 'coin toss: the game starts with the toss winner choosing')
+    const won = m.req!.p
+    m.answer(want)
+    check(m.s.first === (want === 0 ? won : 1 - won), `coin toss: choosing ${want === 0 ? 'first' : 'second'} decides who goes first`)
+  }
+  const old = new Match({ seed: 5, decks: [deck, deck], names: ['A', 'B'] })
+  check(old.req!.kind === 'mulligan', 'coin toss: a game saved without the toss starts with the opening hand, as before')
 }
 
 done()
