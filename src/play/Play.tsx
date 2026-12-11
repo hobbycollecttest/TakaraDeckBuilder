@@ -621,6 +621,9 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
   const v = useMemo(() => (ev ? ev.view : m.snapshot()), [ev, tick, version])
   const req = m.req
   const mine = !spectate && !playing && req && req.p === me ? req : null
+  // Replays show the other player's hand face-up, so you can see what they were holding (Jeff 2026-12-11). It can be hidden again.
+  const [openHand, setOpenHand] = useState(true)
+  const handOpen = !!spectate && openHand
   const over = !playing && m.s.phase === 'over'
   // The tutorial's lesson for this moment, and the move it suggests.
   const hint = useMemo(() => (tutor && mine && !busy ? tutor.suggest() : null), [mine, busy, tick, version, cursor])
@@ -957,8 +960,8 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
       <div className="board">
         <div className="cpu-row">
           {plate(foe)}
-          <div className="cpu-hand" aria-label={`${nm(foe)}'s hand: ${v.ps[foe].hand.length} cards`}>
-            {v.ps[foe].hand.map((u) => <i key={u} className="cb" data-uid={u} data-side={foe} />)}
+          <div className={`cpu-hand ${handOpen ? 'open' : ''}`} aria-label={`${nm(foe)}'s hand: ${v.ps[foe].hand.length} cards`}>
+            {v.ps[foe].hand.map((u) => (handOpen ? <img key={u} className="cbo" data-uid={u} data-side={foe} src={img(m.s.cards[u], view)} alt={m.name(u)} onMouseEnter={() => show(u)} /> : <i key={u} className="cb" data-uid={u} data-side={foe} />))}
           </div>
           <div className="controls">
             {clock ? <span className={`clock ${clock.mine ? 'mine' : ''} ${clock.left <= 15 ? 'low' : ''}`} role="timer" aria-label={clock.mine ? 'Your time to choose' : 'Their time to choose'}>{clock.mine ? 'Your move' : 'Their move'} <b>{Math.floor(clock.left / 60)}:{String(clock.left % 60).padStart(2, '0')}</b></span> : null}
@@ -973,6 +976,7 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
               </div>
             ) : null}
             {extra}
+            {spectate ? <button className="ctl" aria-pressed={openHand} onClick={() => setOpenHand(!openHand)}>{openHand ? 'Hide their hand' : 'Show their hand'}</button> : null}
             <div className="seg" role="group" aria-label="Animation speed">
               {[1, 2, 3].map((n) => <button key={n} className={speed === n ? 'on' : ''} onClick={() => setSpeed(n)}>{n}×</button>)}
             </div>
