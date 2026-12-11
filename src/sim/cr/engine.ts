@@ -743,6 +743,8 @@ export class Match {
   *pay(costs: Cost[], x: Ctx): Gen {
     const P = this.P(x.p)
     costs = flat(costs)
+    // Note the HP counts before a cost takes HP cards, so "if this Cookie's HP was reduced" sees HP paid as a cost (per-set check 2026-12-11, White Peach Cookie P-093).
+    this.watch()
     this.actor = x.p
     const spent: number[] = []
     for (const c0 of costs) {

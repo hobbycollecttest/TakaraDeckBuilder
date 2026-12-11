@@ -956,4 +956,20 @@ const ups = (t: T, no: string, p: 0 | 1 = 0) => t.ck(no, p)!.hp.filter((h) => h.
   check(t.m.P(0).trash.length === 0 && t.m.P(1).trash.length === 0 && t.said(/A's whole trash \(3 cards\) is shuffled into the deck/), "BS11-081 Dream Traveler's Hourglass: both trashes go back into the decks, the Hourglass with them (rule 2-5-3: it goes to the trash first), and the log says so")
 }
 
+// Per-set check BS12, 2026-12-11.
+for (const other of ['BS1-007', 'BS7-013']) {
+  const t = new T({ a: [{ no: 'BS12-014', rested: true }, other], b: [PEP], supB: 'R' })
+  t.pick((o) => o.t === 'end').till('main').pick((o) => o.t === 'end').till('main')
+  check(t.ck('BS12-014', 0)!.rested === (other === 'BS1-007'), `BS12-014 Strawberry Crepe Cookie: stays rested in the Active Phase ${other === 'BS1-007' ? 'without' : 'with'} another [Arena] Cookie ${other === 'BS1-007' ? '(stays rested)' : '(set active)'}`)
+}
+
+// Per-set check promos, 2026-12-11: HP paid as a cost counts as "this Cookie's HP was reduced".
+{
+  const t = new T({ a: ['P-093'], b: [PEP], supA: 'RR', handA: ['BS10-018'] })
+  t.pick((o) => o.t === 'item').till('main', (r) => (r.kind === 'target' ? r.opts.findIndex((o) => o.t === 'pick') : undefined))
+  const hp = t.hp(PEP, 1)
+  t.pick((o) => o.t === 'skill').till('main', (r) => (r.kind === 'target' ? r.opts.findIndex((o) => o.t === 'pick') : undefined))
+  check(t.hp(PEP, 1) === hp - 1, 'P-093 White Peach Cookie: after an HP card is paid from it this turn, its skill deals 1 damage')
+}
+
 done()
