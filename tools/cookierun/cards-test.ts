@@ -864,4 +864,27 @@ const ups = (t: T, no: string, p: 0 | 1 = 0) => t.ck(no, p)!.hp.filter((h) => h.
   check(t.m.P(0).support.filter((v) => !v.rested).length === 5 && t.said(/A sets 3 support cards as active/), 'BS5-060 Croissant Cookie: 3 support cards come back at the end of the turn and the log says so')
 }
 
+// Jeff 2026-12-11: Pirate Cookie draws only when its attack makes the Cookie faint.
+{
+  const t = new T({ a: ['BS5-085'], b: [PEP, { no: R1, hp: 2 }], supA: 'BBB' })
+  const h = t.m.P(0).hand.length
+  t.attack('BS5-085', PEP).till('main', (r) => (r.kind === 'draw' ? 0 : undefined))
+  check(t.m.P(0).hand.length === h, 'BS5-085 Pirate Cookie: no draw when the attacked Cookie survives')
+  const u = new T({ a: ['BS5-085'], b: [PEP, { no: R1, hp: 2 }], supA: 'BBB' })
+  u.attack('BS5-085', R1).till('main', (r) => (r.kind === 'draw' ? 0 : undefined))
+  check(u.m.P(0).hand.length === h + 1, 'BS5-085 Pirate Cookie: draws 1 when its attack makes the Cookie faint')
+}
+
+// Per-set check BS6, 2026-12-11: milled cards and Cookies moved out of a break area show in the log.
+{
+  const t = new T({ a: ['BS6-095'], b: [PEP], supA: 'PPP', trashA: ['BS6-098'] })
+  t.attack('BS6-095', PEP).till('main', (r) => (r.kind === 'take' ? 0 : undefined))
+  check(t.said(/B's top 5 cards go to the trash/), 'BS6-098 Currant Cream Cookie: played from the trash, it mills 5 from the opponent and the log names them')
+}
+{
+  const t = new T({ a: [PEP], b: [PEP, 'BS4-003'], supA: 'Y', handA: ['BS6-039'], brkB: [R1] })
+  t.pick((o) => o.t === 'play').till('main', (r) => (r.kind === 'optional' ? 0 : undefined))
+  check(t.said(/Melon Bun Cookie goes from B's break area to the trash/) && t.said(/Madeleine Cookie is placed in B's break area/), "BS6-039 Croissant Cookie: the break area Cookie goes to the trash and the Cookie 1 LV higher takes its place, both in the log")
+}
+
 done()
