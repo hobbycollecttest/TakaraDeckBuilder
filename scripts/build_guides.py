@@ -1,4 +1,4 @@
-"""Turns content/rules.html and content/faq.html (the article text) into the static /rules and /faq pages.
+"""Turns the article text in content/*.html into the static guide pages in public/ (HORO-BEAT, Haikyu and CookieRun).
 Run from the repo root:  python3 scripts/build_guides.py"""
 import html, json, re
 
@@ -16,13 +16,34 @@ PAGES = {
                          desc='The Haikyu!! VOBACA!! BREAK Comprehensive Rules ver. 1.06 in English: terms, card details, zones, setup, phases, skills, keywords and appendices.'),
     'haikyu/faq': dict(title='Haikyu!! VOBACA!! BREAK FAQ', nav='FAQ', src='haikyu-faq',
                        desc='Official English questions and answers for Haikyu!! VOBACA!! BREAK from Takara Tomy, by topic.'),
+    'cookierun/learn-to-play': dict(title='Learn to Play CookieRun: Braverse', nav='Learn to play', src='cookierun-learn-to-play',
+                       desc='Learn CookieRun: Braverse in twelve steps: the goal, the 60 card deck, zones, setup, the turn, costs, attacks, HP and FLIP, fainting and keywords.'),
+    'cookierun/rules': dict(title='CookieRun: Braverse Rules', nav='Rules', src='cookierun-rules',
+                       desc='CookieRun: Braverse rules on one page: deck building, winning and losing, setup checklist, turn structure, battle steps, glossary and keywords.'),
+    'cookierun/comprehensive-rules': dict(title='CookieRun: Braverse Comprehensive Rules ver. 1.8 in English', nav='Comprehensive rules', src='cookierun-comprehensive',
+                       desc='The official CookieRun: Braverse TCG Comprehensive Rules ver. 1.8 in English: card information, zones, setup, turn, battle, effects and keywords.'),
+    'cookierun/faq': dict(title='CookieRun: Braverse FAQ: Official Rulings', nav='FAQ', src='cookierun-faq',
+                       desc='All official CookieRun: Braverse FAQ rulings from Devsisters, grouped by topic: keywords, general rules, then card rulings set by set.'),
 }
+# Each game's header, section menu and display font. The look itself comes from /tokens.css, switched by <html data-game>.
+GAMES = {
+    'horobeat': dict(name='HORO-BEAT', home='/horobeat', theme='#c8201a',
+                     font='Cinzel:wght@600;700;800',
+                     menu=[('Deck builder', '/horobeat'), ('Public decks', '/horobeat?show=decks'), ('This week', '/horobeat?show=week'), ('Play', '/play'), ('How to play', '/how-to-play'), ('Rules', '/rules'), ('FAQ', '/faq')]),
+    'haikyu': dict(name='HAIKYU!!', home='/haikyu', theme='#ffffff',
+                   font='Barlow+Condensed:ital,wght@0,700;1,700;1,800',
+                   menu=[('Deck builder', '/haikyu'), ('Public decks', '/haikyu?show=decks'), ('This week', '/haikyu?show=week'), ('Play', '/haikyu/play'), ('Rules', '/haikyu/rules'), ('FAQ', '/haikyu/faq')]),
+    'cookierun': dict(name='CookieRun', home='/cookierun', theme='#f47b00',
+                      font='Fredoka:wght@500;600;700',
+                      menu=[('Deck builder', '/cookierun'), ('Public decks', '/cookierun?show=decks'), ('Play', '/cookierun/play'), ('Learn to play', '/cookierun/learn-to-play'), ('Rules', '/cookierun/rules'), ('Comprehensive rules', '/cookierun/comprehensive-rules'), ('FAQ', '/cookierun/faq')]),
+}
+game_of = lambda key: key.split('/')[0] if key.split('/')[0] in ('haikyu', 'cookierun') else 'horobeat'
 strip = lambda s: html.unescape(re.sub(r'<[^>]+>', '', s)).strip()
 slug = lambda s: re.sub(r'[^a-z0-9]+', '-', strip(s).lower()).strip('-')[:60]
 
 def build(key):
     page = PAGES[key]
-    hv = key.startswith('haikyu/')
+    g = game_of(key); G = GAMES[g]
     body = open(f'content/{page.get("src", key)}.html', encoding='utf8').read()
     body = body.replace('href="/blog/horo-beat-faq"', 'href="/faq"').replace('href="/blog/horo-beat-comprehensive-rules"', 'href="/rules"')
     toc, used = [], set()
@@ -35,19 +56,16 @@ def build(key):
         return f'<{tag} id="{i}">{inner}</{tag}>'
     body = re.sub(r'<(h[23])>(.*?)</\1>', anchor, body, flags=re.S)
     extra = ''
-    if key == 'faq':  # lets Google show the questions directly in search results
+    if key in ('faq', 'cookierun/faq'):  # lets Google show the questions directly in search results
         qa = re.findall(r'<h3 id="[^"]*">(.*?)</h3>(.*?)(?=<h[23] |\Z)', body, flags=re.S)
         extra = '<script type="application/ld+json">' + json.dumps({
             '@context': 'https://schema.org', '@type': 'FAQPage',
             'mainEntity': [{'@type': 'Question', 'name': strip(q), 'acceptedAnswer': {'@type': 'Answer', 'text': re.sub(r'\s+', ' ', strip(a))}} for q, a in qa],
         }, ensure_ascii=False) + '</script>'
-    nav = ''.join(f'<a href="/{k}"{" aria-current=page" if k == key else ""}>{p["nav"]}</a>' for k, p in PAGES.items() if k.startswith('haikyu/') == hv)
-    MENU = ([('Deck builder', '/haikyu'), ('Public decks', '/haikyu?show=decks'), ('This week', '/haikyu?show=week'), ('Play', '/haikyu/play'), ('Rules', '/haikyu/rules'), ('FAQ', '/haikyu/faq')] if hv else
-            [('Deck builder', '/horobeat'), ('Public decks', '/horobeat?show=decks'), ('This week', '/horobeat?show=week'), ('Play', '/play'), ('How to play', '/how-to-play'), ('Rules', '/rules'), ('FAQ', '/faq')])
-    menu = ''.join(f'<a href="{h}"{' class="on" aria-current="page"' if h == '/' + key else ''}>{l}</a>' for l, h in MENU)
+    menu = ''.join(f'<a href="{h}"{' class="on" aria-current="page"' if h == '/' + key else ''}>{l}</a>' for l, h in G['menu'])
     contents = ''.join(f'<li><a href="#{i}">{html.escape(t)}</a></li>' for i, t in toc)
     out = f'''<!doctype html>
-<html lang="en" data-game="{'haikyu' if hv else 'horobeat'}">
+<html lang="en" data-game="{g}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -56,7 +74,7 @@ def build(key):
     <link rel="canonical" href="{SITE}/{key}" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script src="/i18n/i18n.js"></script>
-    <meta name="theme-color" content="#17171a" />
+    <meta name="theme-color" content="{G["theme"]}" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="TCGsimu" />
     <meta property="og:title" content="{page["title"]}" />
@@ -66,7 +84,8 @@ def build(key):
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,800&family={G["font"]}&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/tokens.css" />
     <link rel="stylesheet" href="/guide.css" />
     <script type="module" src="/account.js"></script>
     <script>window.va = window.va || function () {{ (window.vaq = window.vaq || []).push(arguments) }}</script>
@@ -74,12 +93,13 @@ def build(key):
     {extra}
   </head>
   <body>
-    <nav class="games" aria-label="Choose a game"><a class="home" href="/" data-noi18n>TCGsimu</a><a href="/cookierun"><img src="/logos/cookierun.webp" alt="CookieRun: Braverse" /></a><a href="/horobeat"{'' if hv else ' class="on"'}><img src="/logos/horobeat.svg" alt="HORO-BEAT" /></a><a href="/haikyu"{' class="on"' if hv else ''}><img src="/logos/haikyu.svg" alt="Haikyu!! VOBACA!! BREAK" /></a></nav>
+    <nav class="games" aria-label="Choose a game"><a class="home" href="/" data-noi18n>TCGsimu</a><a href="/cookierun"{' class="on"' if g == 'cookierun' else ''}><img src="/logos/cookierun.webp" alt="CookieRun: Braverse" /></a><a href="/horobeat"{' class="on"' if g == 'horobeat' else ''}><img src="/logos/horobeat.svg" alt="HORO-BEAT" /></a><a href="/haikyu"{' class="on"' if g == 'haikyu' else ''}><img src="/logos/haikyu.svg" alt="Haikyu!! VOBACA!! BREAK" /></a></nav>
     <header class="top">
-      <a class="brand" href="{'/haikyu' if hv else '/horobeat'}"><span class="brand-game">{'HAIKYU!!' if hv else 'HORO-BEAT'}</span><span class="brand-tool">Deck Builder</span></a>
+      <a class="brand" href="{G["home"]}"><span class="brand-game">{G["name"]}</span><span class="brand-tool">Deck Builder</span></a>
       <nav class="links"><span data-i18n-picker></span><span data-account></span></nav>
     </header>
     <nav class="tabs" aria-label="Sections">{menu}</nav>
+    <script>(function () {{ var t = document.querySelector('.tabs'), a = t && t.querySelector('.on'); if (a && t.scrollWidth > t.clientWidth) t.scrollLeft = a.offsetLeft - (t.clientWidth - a.offsetWidth) / 2 }})()</script>
     <div class="wrap">
       <aside class="toc"><h2>On this page</h2><ol>{contents}</ol></aside>
       <main class="doc" data-i18n-html>
@@ -90,7 +110,7 @@ def build(key):
   </body>
 </html>
 '''
-    __import__('os').makedirs('public/haikyu', exist_ok=True)
+    __import__('os').makedirs(__import__('os').path.dirname(f'public/{key}.html'), exist_ok=True)
     open(f'public/{key}.html', 'w', encoding='utf8').write(out)
     print(key, len(out), len(toc))
 
