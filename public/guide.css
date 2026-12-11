@@ -53,7 +53,7 @@ body::before { content: ''; position: fixed; z-index: 0; right: -8vw; top: -30vh
 .tabs a.on { background: var(--g-on); color: var(--g-c); font-weight: 700; }
 :root[data-game='horobeat'] .tabs a { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; }
 :root[data-game='horobeat'] .tabs a.on { color: var(--g-hi); box-shadow: inset 0 -3px 0 var(--g-gold); }
-:root[data-game='haikyu'] .tabs a { padding: 9px 24px; font-size: 17px; font-weight: 800; }
+:root[data-game='haikyu'] .tabs a { padding: 9px 24px; background: var(--g-panel-2); font-size: 17px; font-weight: 800; }
 :root[data-game='haikyu'] .tabs a.on { background: #111; color: #fff; }
 
 /* ---------- the sheets ---------- */
@@ -107,7 +107,7 @@ body::before { content: ''; position: fixed; z-index: 0; right: -8vw; top: -30vh
 .doc dt { padding-right: 18px; font-weight: 600; }
 
 /* numbered rules (comprehensive rules): deeper rules step in */
-.doc p.r { margin: 0 0 9px; }
+.doc p.r { margin: 0; padding-bottom: 9px; }
 .doc p.r b { font-weight: 600; color: var(--g-hi); font-variant-numeric: tabular-nums; }
 :root[data-game='haikyu'] .doc p.r b { color: var(--ink); }
 .doc p.r.d4 { padding-left: 18px; }
@@ -139,6 +139,7 @@ body::before { content: ''; position: fixed; z-index: 0; right: -8vw; top: -30vh
   :root[data-game='horobeat'] .tabs a { font-size: 11.5px; }
   :root[data-game='haikyu'] .tabs a { padding: 7px 18px; font-size: 15px; }
   .doc h2 { font-size: 24px; }
+  .doc h3 { font-size: 18px; }
   :root[data-game='haikyu'] .doc h2 { font-size: 27px; }
 }
 @media (max-width: 760px) {
