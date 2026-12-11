@@ -53,13 +53,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const rows = await withTable(() => sql!`
-      SELECT d.id, d.name, COALESCE(u.username, 'Player') AS author, d.cards, d.updated_at,
+      SELECT d.id, d.name, COALESCE(u.username, 'Player') AS author, d.cards, d.cover, d.updated_at,
         (SELECT count(*)::int FROM takaradecks_likes l WHERE l.deck_id = d.id) AS likes
       FROM takaradecks_decks d LEFT JOIN takaradecks_users u ON u.user_id = d.user_id
       WHERE d.is_public AND d.game = ${game} ORDER BY d.updated_at DESC LIMIT ${PAGE}`)
     // Vercel's network answers repeat visits for a minute, so browsing does not wake the database each time.
     res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=86400')
-    return res.status(200).json({ decks: rows.map((r) => ({ id: r.id, name: r.name, author: r.author || 'Player', cards: r.cards, updatedAt: r.updated_at, likes: r.likes || 0 })) })
+    return res.status(200).json({ decks: rows.map((r) => ({ id: r.id, name: r.name, author: r.author || 'Player', cards: r.cards, cover: r.cover || '', updatedAt: r.updated_at, likes: r.likes || 0 })) })
   } catch (err) {
     console.error('public decks api failed', err instanceof Error ? err.message : err)
     res.setHeader('Cache-Control', 'no-store')

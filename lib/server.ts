@@ -27,6 +27,8 @@ async function setup() {
     )`
   await sql!`ALTER TABLE takaradecks_decks ADD COLUMN IF NOT EXISTS is_public boolean NOT NULL DEFAULT false`
   await sql!`ALTER TABLE takaradecks_decks ADD COLUMN IF NOT EXISTS author text NOT NULL DEFAULT ''`
+  // The card the player features on the deck (its card id), shown on public decks.
+  await sql!`ALTER TABLE takaradecks_decks ADD COLUMN IF NOT EXISTS cover text NOT NULL DEFAULT ''`
   await sql!`CREATE TABLE IF NOT EXISTS takaradecks_users (user_id text PRIMARY KEY, username text NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())`
   // Usernames are unique whatever the capitals: "Leo" and "leo" are the same name.
   await sql!`CREATE UNIQUE INDEX IF NOT EXISTS takaradecks_users_name ON takaradecks_users (lower(username))`
