@@ -1135,7 +1135,7 @@ export class Match {
           break
         }
         case 'recycleBoth':
-          for (const q of [x.p, other(x.p)]) { const Q = this.P(q); const all = Q.trash.splice(0); Q.extra.push(...all.filter((u) => isExtra(this.def(u)))); Q.deck.push(...all.filter((u) => !isExtra(this.def(u)))); this.shuffle(Q.deck) }
+          for (const q of [x.p, other(x.p)]) { const Q = this.P(q); const all = Q.trash.splice(0); Q.extra.push(...all.filter((u) => isExtra(this.def(u)))); Q.deck.push(...all.filter((u) => !isExtra(this.def(u)))); this.shuffle(Q.deck); if (all.length) this.say(`${this.poss(q)} whole trash (${all.length} cards) is shuffled into the deck.`, { t: 'recover', p: q }) }
           break
         case 'hpSteal': {
           let to = this.find(x.self)
@@ -1386,7 +1386,7 @@ export class Match {
         }
         case 'win': throw new Over(x.p, `${this.name(x.self)}: ${this.sv(x.p, 'wins')} the game.`)
         case 'noop': break
-        case 'setLv': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'lv', n: st.n, dur: 'turn', by: x.p }); break
+        case 'setLv': for (const u of this.aim(st.t, x)) { this.s.mods.push({ on: u, k: 'lv', n: st.n, dur: 'turn', by: x.p }); this.say(`${this.name(u)} is LV.${st.n} this turn.`, { t: 'effect', p: x.p, uid: u }) } break
         case 'skillPrice': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'skillPrice', n: st.n, dur: 'oppTurn', by: x.p }); break
         // Jeff's rulings 2026-12-06: in the borrowed effect "this Cookie" is the Shadow Milk Cookie that attacked, and the effect's own cost is still paid.
         case 'extraAtkFx': {
