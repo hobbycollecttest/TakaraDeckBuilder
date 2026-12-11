@@ -456,7 +456,7 @@ function planTurn(real: Match, e: Effort, rnd: () => number): number | null {
   const stamp = real.turnStamp()
   const plans = turnPlans(real, rnd)
   if (plans.length < 2) return null
-  const base = searchGame(real, !e.lean, e.judge ?? 0)
+  const base = searchGame(real, !e.lean, e.judge ?? 0, e.judgeNet as typeof JUDGE_NET | undefined)
   const first = (i: number) => (plans[i].length ? real.req!.opts.findIndex((o) => o.t === 'play' && o.uid === plans[i][0].uid && o.via === plans[i][0].via && o.line === plans[i][0].line) : real.req!.opts.findIndex((o) => o.t === 'end'))
   const fresh = new WeakSet<Match>()
   const game: SearchGame<Match> = {
@@ -484,7 +484,7 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
     if (planned != null) return planned
   }
   const fav = habit(m, 'normal', rnd)
-  const sg = searchGame(m, !e.lean, e.judge ?? 0)
+  const sg = searchGame(m, !e.lean, e.judge ?? 0, e.judgeNet as typeof JUDGE_NET | undefined)
   // Jeff (2026-12-07): "Hard thinks plus the rules." The rules' own choice stands unless the sample games show another one clearly ahead of it.
   // Expert reads the board (xRead, Jeff 2026-12-08: "always read the cards and situation"): the sample games decide, the rules' move is not favoured.
   // xRead 1: only on the choices where that found more winning plays in the 125 scored games (which card to charge as Ena: 700 to 717 of 1,113; which card to pick: 147 to 153 of 189).
@@ -501,7 +501,8 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
  * It reads, for each side: Hearts, lines won, lost, tied, open and held alone, power, Double Damage and win effects (on won lines too), downed
  * Horobeats, Barrier, how close each contested line is, the hand (Waza and their power, Boosts and theirs, Horobeats, the biggest one playable
  * soon), Ena and deck; then who is First Player and the round. A small network (judge-net.ts) turns that into the chance to win, fitted on
- * 715,000 positions of 60,000 Normal self-play games (tools/bot-lab/judge-data.ts, judge-fit.py): 66.6% right on held-out positions.
+ * 715,000 positions of 60,000 Normal self-play games, then retrained with 68,000 positions of 5,700 Expert self-play games counted 5 times over
+ * (tools/bot-lab/judge-data.ts --level=expert:sims=60, judge-fit.py --extra): on held-out Expert positions 62.5% right (the Normal-only judge 62.3%, loss 0.623 to 0.617).
  */
 export function judgeFeatures(m: Match, p: Side): number[] {
   const f: number[] = []
@@ -537,9 +538,8 @@ export function judgeFeatures(m: Match, p: Side): number[] {
   f.push(...side(p), ...side(o), m.s.first === p ? 1 : 0, m.s.round / 10)
   return f
 }
-export function judge(m: Match, p: Side) {
+export function judge(m: Match, p: Side, J = JUDGE_NET) {
   if (m.s.winner != null) return m.s.winner === p ? 1 : 0
-  const J = JUDGE_NET
   const f = judgeFeatures(m, p).map((x, i) => (x - J.mean[i]) / J.std[i])
   let z = J.b2
   for (let j = 0; j < J.b1.length; j++) {
@@ -571,7 +571,7 @@ export const HAND_LEAN: Record<string, number>[] = [
   { bodyTooBig: 1.3, wazaLater: 1.42, wazaReady: 1.45, boost: 0.69, bodyLater: 0.88, bodyReady: 0.61 },
 ]
 
-export function searchGame(real: Match, flat = true, rounds = 0): SearchGame<Match> {
+export function searchGame(real: Match, flat = true, rounds = 0, net = JUDGE_NET): SearchGame<Match> {
   const me = real.req!.p
   const until = real.s.round + rounds
   const shown = new Set<number>([...(real.req!.show ?? []), ...real.req!.opts.map((x) => x.uid).filter((u): u is number => u != null)])
@@ -606,7 +606,7 @@ export function searchGame(real: Match, flat = true, rounds = 0): SearchGame<Mat
     stop: rounds > 0 ? (m) => m.s.round > until && m.s.winner == null : undefined,
     result: (m) => {
       if (m.s.winner != null) return m.s.winner === me ? 1 : 0
-      if (rounds > 0 && JUDGE_NET.b1.length) return judge(m, me)
+      if (rounds > 0 && net.b1.length) return judge(m, me, net)
       const diff = m.countH(me) - m.countH((1 - me) as Side)
       return 0.5 + Math.max(-0.4, Math.min(0.4, diff * 0.1))
     },

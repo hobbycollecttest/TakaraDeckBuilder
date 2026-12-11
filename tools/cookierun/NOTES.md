@@ -964,3 +964,12 @@ Hard and Expert's sample games now stop one round after the choice and the judge
 - Jeff's game 503: in round 4 Expert now puts Strike First! Shinazui & Sho on the empty line 2 instead of ending the Summon Phase, and in round 5 starts with Shinazui-sama (his "Shinazui-sama, then Overbeat to Horobeast Shinazui"). Still the same: hard-casting Horobeast Jumbo in round 8, and ending the Summon Phase in round 3 of games 504 and 505.
 - Thinking time: Expert typically 142 ms a decision, slowest 427 ms (the limit is 900).
 - Caveat: the held-out positions were split by position, not by game, so 66.6% flatters the judge a little. The judge learned from Normal games; training it on Expert's own games is the next step, then Haikyu and CookieRun.
+
+### 2026-12-11, night: the HORO-BEAT judge retrained on Expert's own games (Jeff: "retrain on expert")
+
+5,700 Expert self-play games (60 sample games a move, the judge on; test decks and the 50 recorded decks), 68,000 positions, added to the Normal data and counted 5 times over (`judge-data.ts --level=expert:sims=60`, `judge-fit.py --extra=...:5`). On held-out Expert positions: loss 0.623 to 0.617, right 62.3% to 62.5% (Expert games are closer, so harder to call than Normal ones).
+- Expert with the new judge against Expert with the Normal-only judge, 100 games at 200 sample games: 53 (recorded green decks) and 56 (test decks).
+- Bot score, Expert at 60 sample games, all 7,872 positions: 6,211 to 6,213 (main 2,123 to 2,134, battle 1,540 to 1,533). Hard on the 1,612 of 2026-12-11: 1,288 to 1,284. The same within luck.
+- Jeff's game 503: round 4 goes back to ending the Summon Phase (the Normal-only judge put Strike First! on line 2); round 5 now plays Hitodama Morun on line 2; Horobeast Jumbo in round 8 and the round 3 endings of 504 and 505 unchanged.
+- `expert:net=<file.json>` in the lab plays with another set of judge weights, for comparisons like this one.
+Published because it wins more games at the same bot score; the round 4 case is open.
