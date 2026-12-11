@@ -796,4 +796,12 @@ const ups = (t: T, no: string, p: 0 | 1 = 0) => t.ck(no, p)!.hp.filter((h) => h.
   check(old.req!.kind === 'mulligan', 'coin toss: a game saved without the toss starts with the opening hand, as before')
 }
 
+// Per-set check, 2026-12-11: "You can draw 1 card. If you did, discard 1 card." The discard never happened.
+{
+  const t = new T({ a: [{ no: 'BS2-025', hp: 1 }], b: [PEP], supB: 'RRRRRR', turn: 1, handA: [B1, B1, B1] })
+  const hand = t.m.P(0).hand.length, trash = t.m.P(0).trash.length
+  t.attack(PEP, 'BS2-025').till('main', (r) => (r.kind === 'optional' ? r.opts.findIndex((o) => o.t === 'yes') : undefined))
+  check(t.m.P(0).trash.length === trash + 2 && t.m.P(0).hand.length === hand - 1, 'BS2-025 Mango Cookie: when it faints it draws 1 and then discards 1 (trash +1 HP card +1 discard; hand +1 -1, -1 for the Cookie played in its place)')
+}
+
 done()

@@ -899,3 +899,12 @@ Tried and left off:
 
 Expert against Jeff so far: CookieRun 8 of 53 (15%; 0 of 2 today), Haikyu 36 of 85 (42%; 1 of 2 today), HORO-BEAT 121 of 182 (66%; 9 of 18 today). HORO-BEAT Normal beat him 11 of 38 today, Haikyu Normal 1 of 1.
 Checks: rules-test, cards-test (143), bot-test, `npm run bot:check`, tsc and the build pass. `ai-2026-12-06c.ts` refreshed. Shadow score not re-run (reference only).
+
+### Per-set card check (Jeff 2026-12-11: "test all the cards slow per set")
+
+`npx tsx tools/cookierun/set-check.ts BS1 [BS1-013]` plays every card of a set on a test board, one way of using it at a time (played from hand, each skill, each attack on a LV.3 and on a LV.1, as a FLIP HP card, as a Blocker, fainting, when attacked, at the end of the turn, Item, Trap with one of your Cookies on 1 HP, Stage placed and used, Extra Deck), and writes the log plus what changed on the board (hands, decks, trash, break area, support, HP, effects). Each card is then read by hand against its text.
+| Set | Cards | Result |
+|---|---|---|
+| BS1 | 78 | All correct. Log improvements: a discard step and HP paid as a cost now show in the log; an attack cut that lasts into the opponent's next turn now says so. |
+| BS2 | 81 | One bug fixed: Mango Cookie (BS2-025) drew but never discarded ("If you did" was not set by a draw; it is the only card with that wording). Question for Jeff: Blackberry Cookie (BS2-011) can be used when the break area cannot reach the LV.3 total; it then does nothing (cost paid). |
+Next: BS3 onward, one set at a time.
