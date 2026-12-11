@@ -5,7 +5,7 @@
 // and pick the choice that wins most (src/sim/search.ts, shared by all games).
 import { Match, isCookie, type Opt, type Side } from '../../src/sim/cr/engine.js'
 import type { Cost, Filt, Step } from '../../src/sim/cr/text.js'
-import { readDeck, type DeckPlan } from '../../src/sim/cr/plan.js'
+import { readDeck, type DeckPlan } from './plan-pub.js'
 import { JUDGE_NET } from './judge-net-pub.js'
 import { EFFORT, LEVELS, searchChoice, shuffleSlots, type Effort, type Level, type SearchGame } from '../../src/sim/search.js'
 export { EFFORT, LEVELS, type Level }

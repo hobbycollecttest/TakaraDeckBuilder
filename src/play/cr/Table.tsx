@@ -714,10 +714,10 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
 
       <aside className={`crt-log ${logOpen ? '' : 'shut'}`}>
         {logOpen ? <ol ref={logRef}>{m.log.slice(Math.max(0, logTo - 80), logTo).map((l, i) => { const ic = logIcon(l.text); return <li key={i} className={`${/^Turn \d+/.test(l.text) ? 'turn' : / attacks | damage/.test(l.text) ? 'hit' : / plays | places | awakens /.test(l.text) ? 'put' : ''} ${/^(You|Your)\b/.test(l.text) ? 'me' : /^CPU\b/.test(l.text) ? 'them' : ''}`}><i className={`lic lic-${ic}`} aria-hidden="true" />{logLine(l.text)}</li> })}</ol> : null}
-        {planOpen ? <div className="crt-plan"><b>The CPU read its deck: {cpuPlan.name}</b><ul>{cpuPlan.lines.map((l, i) => <li key={i}>{l}</li>)}</ul></div> : null}
+        {planOpen ? <div className="crt-plan"><b>The CPU read its deck: {cpuPlan.styles.join(" + ")}</b><ul>{cpuPlan.lines.map((l, i) => <li key={i}>{l}</li>)}</ul></div> : null}
         <div className="crt-logbtns">
           <button className="tbtn" onClick={() => setLogOpen(!logOpen)}>{logOpen ? 'Hide game log' : 'Game log'}</button>
-          <button className="tbtn" onClick={() => setPlanOpen(!planOpen)} title="The game plan the CPU chose after reading its deck">{planOpen ? 'Hide CPU plan' : `CPU plan: ${cpuPlan.name}`}</button>
+          <button className="tbtn" onClick={() => setPlanOpen(!planOpen)} title="The game plan the CPU chose after reading its deck">{planOpen ? 'Hide CPU plan' : `CPU plan: ${cpuPlan.styles.join(" + ")}`}</button>
         </div>
       </aside>
       {isTrap && !peek ? trapPanel() : null}

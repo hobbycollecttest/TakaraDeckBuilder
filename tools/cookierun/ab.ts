@@ -1,0 +1,42 @@
+// The current bot against itself with different settings on each side, over every pairing of the test decks, both seats (decks and going first cancel out).
+// Run: npx tsx tools/cookierun/ab.ts <level> <games> [--a=k:v,...] [--b=k:v,...] [--sa=N] [--sb=N] [--seed=N]
+//   --sa/--sb: sample games a move for side A and B (Hard and Expert), so a slower idea can be tested at equal thinking time.
+// Example (2026-12-11, the imagined opponent that thinks): npx tsx tools/cookierun/ab.ts expert 60 --a=oppThink:1 --sa=12 --sb=48
+import { Match } from '../../src/sim/cr/engine.js'
+import { cpuChoice, W } from '../../src/sim/cr/ai.js'
+import { DECKS } from './lab.js'
+import { rng, type Level } from '../../src/sim/search.js'
+
+const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3)
+const parse = (s?: string) => Object.fromEntries((s ?? '').split(',').filter(Boolean).map((kv) => { const [k, v] = kv.split(':'); if (!(k in W)) throw new Error(`no weight ${k}`); return [k, Number(v)] }))
+const level = process.argv[2] as Level
+const games = Number(process.argv[3] || 60)
+const base = { ...W }
+const wa = { ...base, ...parse(arg('a')) }, wb = { ...base, ...parse(arg('b')) }
+const sa = Number(arg('sa') ?? (level === 'expert' ? 48 : 24)), sb = Number(arg('sb') ?? (level === 'expert' ? 48 : 24))
+const seed0 = Number(arg('seed') ?? 1)
+const t0 = Date.now()
+let wins = 0, done = 0
+const time = [0, 0]
+for (let g = 0; done < games; g++) {
+  const d1 = g % DECKS.length, d2 = (Math.floor(g / DECKS.length) + g * 3 + 1) % DECKS.length
+  for (const swap of [false, true]) {
+    const a = DECKS[d1], b = DECKS[d2]
+    const seatA = swap ? 1 : 0
+    const m = new Match({ seed: seed0 * 100000 + g, decks: swap ? [b.ids, a.ids] : [a.ids, b.ids], extras: swap ? [b.extra, a.extra] : [a.extra, b.extra], names: ['0', '1'], manualPay: [true, true] })
+    const rnd = rng(seed0 * 31 + g * 7 + (swap ? 3 : 0))
+    let steps = 0
+    while (m.req && steps++ < 4000) {
+      const isA = m.req.p === seatA
+      Object.assign(W, isA ? wa : wb)
+      const t = Date.now()
+      m.answer(cpuChoice(m, level, rnd, level === 'hard' || level === 'expert' ? { sims: isA ? sa : sb, ms: 1e9, maxSteps: 400, turns: 2 } : undefined))
+      time[isA ? 0 : 1] += Date.now() - t
+    }
+    if (m.s.winner == null) continue
+    done++
+    if (m.s.winner === seatA) wins++
+  }
+}
+Object.assign(W, base)
+console.log(`A ${arg('a') ?? '(as is)'} ${level}:${sa} beat B ${arg('b') ?? '(as is)'} ${level}:${sb} in ${wins} of ${done} games: ${((wins / done) * 100).toFixed(1)}% (margin about ${(196 * Math.sqrt(0.25 / done)).toFixed(0)} points). Thinking time A ${(time[0] / 1000).toFixed(0)}s, B ${(time[1] / 1000).toFixed(0)}s; ${((Date.now() - t0) / 1000).toFixed(0)}s in all`)

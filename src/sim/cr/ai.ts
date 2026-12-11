@@ -6,12 +6,12 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { JUDGE_NET } from './judge-net.js'
-import { EFFORT, LEVELS, searchChoice, shuffleSlots, type Effort, type Level, type SearchGame } from '../search.js'
+import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, type Effort, type Level, type SearchGame } from '../search.js'
 export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3 }
+export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -267,6 +267,11 @@ export function deckPlan(m: Match, p: Side): DeckPlan {
   if (!v) { const of = (q: Side) => readDeck(m.s.cards.filter((_, uid) => m.own(uid) === q)); v = [of(0), of(1)]; planDeck.set(m.setup, v) }
   return v[p]
 }
+/** Does this player's deck fit this style (plan.ts STYLES)? With `multiStyle` 0 only its main style counts (the bot before 2026-12-11's change). */
+export function fits(m: Match, p: Side, style: string): boolean {
+  const pl = deckPlan(m, p)
+  return W.multiStyle ? pl.styles.includes(style) : pl.name === style
+}
 /** Jeff (2026-12-07): "first figure out what deck you are playing and what it wants to do", and test lines in mirror matches, "fighting the same deck with different gameplays".
  * The lines each kind of plan plays, where they differ from the bot's general weights. Each one was chosen in mirror matches of a deck with that plan (tools/cookierun/mirror-sweep.ts; NOTES.md).
  * The plan of the player who is choosing decides (in sample games, each side plays its own). `planLines` 0 turns this off, for comparisons. */
@@ -282,7 +287,11 @@ export const PLAN_LINES: Record<string, Record<string, number>> = {
   'Special Play boss': { riskPlay: 60 },
 }
 function withLines<T>(m: Match, f: () => T): T {
-  const o = W.planLines && m.req ? PLAN_LINES[deckPlan(m, m.req.p).name] : undefined
+  if (!W.planLines || !m.req) return f()
+  const pl = deckPlan(m, m.req.p)
+  // Every style the deck fits brings its lines; where two disagree, the main style's line wins.
+  let o: Record<string, number> | undefined
+  for (const st of W.multiStyle ? [...pl.styles].reverse() : [pl.name]) if (PLAN_LINES[st]) o = { ...o, ...PLAN_LINES[st] }
   if (!o) return f()
   const was: Record<string, number> = {}
   for (const k in o) { was[k] = W[k]; W[k] = o[k] }
@@ -492,7 +501,7 @@ function stageOf(m: Match, p: Side): Stage {
   const n = m.P(p).support.length
   return n <= 3 ? 'early' : n <= 5 ? 'middle' : 'midlate'
 }
-const isTuckPlan = (m: Match, p: Side) => deckPlan(m, p).name === 'Tuck and reveal'
+const isTuckPlan = (m: Match, p: Side) => fits(m, p, 'Tuck and reveal')
 /** The bottom card of my deck when I know it (I put it there or saw it revealed, and it is still there); -1 when I do not. */
 function knownBottom(m: Match, p: Side): number { const u = m.P(p).deck[0]; return u != null && (m as { bottomSeen?: number[] }).bottomSeen?.[p] === u ? u : -1 }
 /** Chance that a bottom reveal takes the card back: 1 or 0 when I know the bottom card, otherwise the share of my deck that fits. */
@@ -517,6 +526,46 @@ function bigNow(m: Match, p: Side, uid: number, spend: number): boolean {
   // (`bBig` 8: late in the game, any faint is enough.)
   const late = (W.bBig & 8) && stageOf(m, p) === 'late'
   return m.rl(uid).attacks.some((at, a2) => energy(m.atkCosts(p, uid, a2)) <= left && m.cookies(o).some((c) => at.dmg >= c.hp.length && (late || m.breakLv(o) + m.def(c.uid).lv >= 10)))
+}
+/**
+ * Finishers (Jeff, 2026-12-11): "Cookies you would usually play when the game ends this turn or the next, but making sure it doesn't die."
+ * A finisher (plan.ts: a LV.3 or Extra Deck Cookie with a big attack) next to a Cookie of mine is held (finHold) until the game can end:
+ * one faint of theirs takes their break area to LV.10, or mine is at LV.8 or more (my last turns). Then it comes down (finGo) when it ends the
+ * game with its own attack this turn, or when it can attack this turn and is unlikely to faint before my next turn; otherwise the other rules decide.
+ */
+function finisherCall(m: Match, p: Side, x: Opt): number | null {
+  if ((!W.finHold && !W.finGo) || x.uid == null || !m.cookies(p).length) return null
+  const d = m.def(x.uid)
+  if (!deckPlan(m, p).finisherIds.includes(d.id)) return null
+  const o = other(p)
+  const ends = m.breakLv(o) >= 9 || m.cookies(o).some((c) => m.breakLv(o) + m.def(c.uid).lv >= 10) || m.breakLv(p) >= 8
+  if (!ends) return W.finHold ? say(-1, `Finisher: ${d.name} waits in hand until the game can end this turn or the next.`) : null
+  const cost = x.t === 'play' && m.rl(x.uid).play ? energy(m.playCosts(p, x.uid)) : 0
+  const left = m.active(p).length - cost
+  const winsNow = m.s.active === p && m.s.turn > 1 && m.rl(x.uid).attacks.some((at, a2) => energy(m.atkCosts(p, x.uid!, a2)) <= left && m.cookies(o).some((c) => at.dmg >= c.hp.length && m.breakLv(o) + m.def(c.uid).lv >= 10))
+  // It must be able to attack this turn: a finisher that only sits there is a target (game 316: Black Lemonade Cookie swapped in, unable to attack).
+  const canHit = m.s.active === p && m.s.turn > 1 && m.rl(x.uid).attacks.some((_, a2) => energy(m.atkCosts(p, x.uid!, a2)) <= left)
+  if (winsNow || (canHit && danger(m, p, x.uid, d.hp) < 0.5)) return W.finGo ? say(W.finGo + d.hp, winsNow ? `Finisher: ${d.name} comes down and its attack ends the game.` : `Finisher: the game can end soon and ${d.name} will not faint first, so it comes down.`) : null
+  return W.finHold ? say(-1, `Finisher: the game can end soon, but ${d.name} cannot attack this turn or would likely faint first; it waits.`) : null
+}
+/**
+ * How dangerous one of their Cookies is to me (Jeff, 2026-12-11: "add to the target choice the threat level of the card"), from 0 up:
+ * what its best attack, paid with all of its side's support cards, does to my Cookies next turn (a faint counts by what that faint costs me,
+ * up to the game), plus 1 when it is one of its deck's finishers.
+ */
+function threat(m: Match, p: Side, uid: number): number {
+  const o = other(p)
+  const budget = m.P(o).support.length + 1
+  let t = 0
+  for (const c of m.cookies(p)) {
+    m.rl(uid).attacks.forEach((_, a) => {
+      if (energy(m.atkCosts(o, uid, a)) > budget) return
+      const d = m.damage(uid, a, c.uid)
+      const v = d >= c.hp.length ? 1 + stake(m, p, m.def(c.uid).lv) * 5 : (d / Math.max(1, c.hp.length)) * 0.5
+      if (v > t) t = v
+    })
+  }
+  return t + (deckPlan(m, o).finisherIds.includes(m.def(uid).id) ? 1 : 0)
 }
 let inBlue = false
 function blueLine(m: Match, x: Opt, i: number): number | null {
@@ -667,7 +716,7 @@ function greenStage(m: Match, p: Side): Stage {
   const n = m.P(p).support.length
   return n < W.gStart ? 'early' : n <= 6 ? 'middle' : 'midlate'
 }
-const isLoopPlan = (m: Match, p: Side) => deckPlan(m, p).name === 'Support-area loop'
+const isLoopPlan = (m: Match, p: Side) => fits(m, p, 'Support-area loop')
 /** A big body that comes out of the support area and hits as it lands (Choco Drizzle Cookie). */
 const landsHit = (m: Match, uid: number) => m.rl(uid).onPlay.some((q) => q.from === 'support' && q.steps.some((y) => y.k === 'dmg')) && m.def(uid).lv >= 3
 function greenLine(m: Match, x: Opt, i: number): number | null {
@@ -736,50 +785,50 @@ function greenLine(m: Match, x: Opt, i: number): number | null {
 function planLine(m: Match, x: Opt, i: number): number | null {
   const r = m.req!
   const p = r.p, o = other(p), P = m.P(p)
-  const plan = deckPlan(m, p).name
+  const is = (style: string) => fits(m, p, style)
   const st = stageOf(m, p)
   const actSteps = (u: number) => (x.t === 'item' ? m.rl(u).play?.steps : x.t === 'skill' ? m.rl(u).skills[x.a!]?.steps : undefined) ?? []
   if (r.kind === 'main') {
     // All-out damage (Red Arena). rTwo: two Cookies on the table is the normal ("the one deck where two Cookies is the normal").
-    if (plan === 'All-out damage' && W.rTwo && (W.rTwo < 2 || st !== 'early') && x.t === 'play' && m.cookies(p).length === 1 && m.def(x.uid!).type === 'Cookie' && m.def(x.uid!).lv <= 2 && m.fits(x.uid!, { tag: 'Arena' } as Filt))
+    if (is('All-out damage') && W.rTwo && (W.rTwo < 2 || st !== 'early') && x.t === 'play' && m.cookies(p).length === 1 && m.def(x.uid!).type === 'Cookie' && m.def(x.uid!).lv <= 2 && m.fits(x.uid!, { tag: 'Arena' } as Filt))
       return say(75 + m.def(x.uid!).hp, 'Game plan (Red Arena): two Cookies on the table, so both can attack and be set active again.')
     // rAgain: an effect that sets my Cookie active (Strawberry Mochi Cookie, Limited Edition Record, Bacon Roll Cookie) goes on one that has attacked and can pay to attack again.
-    if (plan === 'All-out damage' && W.rAgain && (x.t === 'item' || x.t === 'skill') && actSteps(x.uid!).some((y) => y.k === 'active')) {
+    if (is('All-out damage') && W.rAgain && (x.t === 'item' || x.t === 'skill') && actSteps(x.uid!).some((y) => y.k === 'active')) {
       const cost = x.t === 'item' ? energy(m.rl(x.uid!).play!.costs) : energy(m.rl(x.uid!).skills[x.a!].costs)
       const again = m.cookies(p).some((c) => c.rested && c.uid !== x.uid && m.rl(c.uid).attacks.some((_, a2) => energy(m.atkCosts(p, c.uid, a2)) <= m.active(p).length - cost))
       return say(again ? 80 : -2, again ? 'Game plan (Red Arena): set a Cookie that has attacked active, and attack again.' : 'Game plan (Red Arena): no Cookie could attack again yet, so this waits.')
     }
     // rBomb: Giant Cherry Bomb (3 damage) only when it faints a Cookie.
-    if (plan === 'All-out damage' && W.rBomb && x.t === 'item' && actSteps(x.uid!).some((y) => y.k === 'dmg' && y.n >= 3)) {
+    if (is('All-out damage') && W.rBomb && x.t === 'item' && actSteps(x.uid!).some((y) => y.k === 'dmg' && y.n >= 3)) {
       const kill = m.cookies(o).some((c) => c.hp.length <= 3)
       return say(kill ? 120 : -3, kill ? 'Game plan (Red Arena): the 3 damage faints a Cookie.' : 'Game plan (Red Arena): 3 damage that faints nothing is saved for a faint.')
     }
     // Special Play bodies (Black DEC). kDEC: Dark Enchantress Cookie comes out by Special Play as soon as it can, above all with 4 or more cards in their support area (1 damage to all of theirs).
-    if (plan === 'Special Play boss' && W.kDEC && x.t === 'play' && /^Special Play/.test(x.label ?? '') && m.def(x.uid!).lv >= 3)
+    if (is('Special Play boss') && W.kDEC && x.t === 'play' && /^Special Play/.test(x.label ?? '') && m.def(x.uid!).lv >= 3)
       return say(m.P(o).support.length >= 4 ? 130 : W.kDEC >= 2 ? -1 : 90, 'Game plan (Black DEC): get Dark Enchantress Cookie out, best with 4 or more cards in their support area (1 damage to all of theirs).')
     // kSpecial: the Special Play Cookies come out by trading a LV.1 body, in every stage: the deck wants bodies out.
-    if (plan === 'Special Play bodies' && W.kSpecial && x.t === 'play' && /^Special Play/.test(x.label ?? ''))
+    if (is('Special Play bodies') && W.kSpecial && x.t === 'play' && /^Special Play/.test(x.label ?? ''))
       return say(85 + m.def(x.uid!).hp, 'Game plan (Special Play): trade a LV.1 body for a bigger Special Play Cookie.')
     // Blocker wall (Purple Arena). pMoon: Moonlight Cookie when they have two Cookies out (it trashes one of them).
-    if (plan === 'Blocker wall' && W.pMoon && x.t === 'play' && m.rl(x.uid!).onPlay.some((q) => q.steps.some((y) => y.k === 'if' && y.c.k === 'oppCookies')) && m.cookies(o).length >= 2)
+    if (is('Blocker wall') && W.pMoon && x.t === 'play' && m.rl(x.uid!).onPlay.some((q) => q.steps.some((y) => y.k === 'if' && y.c.k === 'oppCookies')) && m.cookies(o).length >= 2)
       return say(130, 'Game plan (Purple Arena): Moonlight Cookie trashes one of their two Cookies.')
     // Sacrifice engine (Purple). uTrade: Little Star trades my LV.1 for one of their LV.2 Cookies.
-    if (plan === 'Sacrifice engine' && W.uTrade && x.t === 'item' && m.rl(x.uid!).play?.costs.some((c) => c.k === 'ownCookie' && c.to === 'trash')) {
+    if (is('Sacrifice engine') && W.uTrade && x.t === 'item' && m.rl(x.uid!).play?.costs.some((c) => c.k === 'ownCookie' && c.to === 'trash')) {
       const big = m.cookies(o).some((c) => m.def(c.uid).lv === 2)
       return say(big ? 110 : -2, big ? 'Game plan (Purple): my LV.1 for their LV.2.' : 'Game plan (Purple): no LV.2 of theirs to trade for.')
     }
     // Break-area engine (Arena Yellow). yKouign: once the engine is on, Kouign-Amann Cookie comes down for its 2 damage.
-    if (plan === 'Break-area engine' && W.yKouign && x.t === 'play' && brkShort(m, p) === 0 && m.rl(x.uid!).onPlay.some((q) => !q.from && q.steps.some((y) => y.k === 'dmg') && energy(q.costs) <= m.active(p).length))
+    if (is('Break-area engine') && W.yKouign && x.t === 'play' && brkShort(m, p) === 0 && m.rl(x.uid!).onPlay.some((q) => !q.from && q.steps.some((y) => y.k === 'dmg') && energy(q.costs) <= m.active(p).length))
       return say(80, 'Game plan (Arena Yellow): the engine is on, so Kouign-Amann Cookie comes down for its 2 damage.')
   }
   // yMull (Jeff, review of game 226: "Arena Yellow wants to play effective level 1s early"; in game 229 he redrew his own Arena Yellow hand with two): a break-area engine redraws a hand
   // with fewer than three LV.1 Cookies that are not FLIP cards. They are its attackers and what it places in the break area.
-  if (r.kind === 'mulligan' && plan === 'Break-area engine' && W.yMull && P.hand.filter((u) => m.def(u).type === 'Cookie' && m.def(u).lv === 1).length < W.yMull)
+  if (r.kind === 'mulligan' && is('Break-area engine') && W.yMull && P.hand.filter((u) => m.def(u).type === 'Cookie' && m.def(u).lv === 1).length < W.yMull)
     return say(x.t === 'keep' ? 1 : 2, 'Jeff, review of game 226: Arena Yellow wants to play effective LV.1 Cookies early, so a hand with fewer than three of them (FLIP cards not counted) is redrawn.')
   // yStart (Jeff, review of game 226: "Level 1 is better in Arena Yellow") and rStart (his Red Arena wins: Rye Cookie starts, 3 of 3, over Choco Drizzle Cookie and Parfait Cookie):
   // in a break-area engine and in an all-out damage deck the first Cookie is a LV.1 that is not a FLIP card. It gives up one level, and the LV.2s stay in hand for the turn they attack.
   // Among the LV.1s, one whose attack places a Cookie in my break area starts the engine (Clotted Cream Cookie, his start in games 226 and 229).
-  if (r.kind === 'start' && x.uid != null && ((plan === 'Break-area engine' && W.yStart) || (plan === 'All-out damage' && W.rStart))) {
+  if (r.kind === 'start' && x.uid != null && ((is('Break-area engine') && W.yStart) || (is('All-out damage') && W.rStart))) {
     const one = (u: number) => m.def(u).type === 'Cookie' && m.def(u).lv === 1
     if (r.opts.some((y) => y.uid != null && one(y.uid))) {
       const d = m.def(x.uid)
@@ -788,12 +837,12 @@ function planLine(m: Match, x: Opt, i: number): number | null {
       return say(one(x.uid) ? 30 + d.hp + (fills ? 4 : 0) + (back ? 1 : 0) : 0, one(x.uid) ? `Jeff: in this deck a LV.1 starts (${d.name}); it gives up only one level and the bigger Cookies stay in hand.` : 'Jeff: in this deck a LV.1 starts, not a bigger Cookie.')
     }
   }
-  if (r.kind === 'start' && W.xOpen && x.uid != null && ['All-out damage', 'Special Play bodies', 'Special Play boss', 'Break-area engine'].includes(plan)) {
+  if (r.kind === 'start' && W.xOpen && x.uid != null && ['All-out damage', 'Special Play bodies', 'Special Play boss', 'Break-area engine'].some(is)) {
     // xOpen: the first Cookie is the LV.2 (or LV.1) with the most HP that is not a FLIP card or a LV.3.
     const d = m.def(x.uid)
     return say(d.type === 'FLIP' || d.lv >= 3 ? -10 : d.hp * 3 + d.lv, `Game plan: ${d.name} (${d.hp} HP) starts and takes the early hits.`)
   }
-  if (r.kind === 'main' && plan === 'Break-area engine') {
+  if (r.kind === 'main' && is('Break-area engine')) {
     // yExtra: Clotted Cream Cookie from the Extra Deck once the engine is on, when it can attack this turn.
     if (W.yExtra && x.t === 'extra' && m.def(x.uid!).lv <= 2 && m.s.turn > 1 && m.rl(x.uid!).attacks.some((_, a2) => energy(m.atkCosts(p, x.uid!, a2)) <= m.active(p).length))
       return say(90, 'Game plan (Arena Yellow, middle): the Extra Deck LV.2 comes out with the engine on and attacks.')
@@ -801,9 +850,9 @@ function planLine(m: Match, x: Opt, i: number): number | null {
     if (W.yBig && (x.t === 'play' || x.t === 'extra') && isBig(m, x.uid!) && m.cookies(p).length && st !== 'late' && !bigNow(m, p, x.uid!, 0))
       return say(-3, 'Game plan (Arena Yellow): a LV.3 comes down late or to finish; the break area is for LV.1s.')
   }
-  if (r.kind === 'replace' && plan === 'Break-area engine' && W.yBig && x.uid != null && isBig(m, x.uid) && m.breakLv(p) < 8 && st !== 'late')
+  if (r.kind === 'replace' && is('Break-area engine') && W.yBig && x.uid != null && isBig(m, x.uid) && m.breakLv(p) < 8 && st !== 'late')
     return say(-50, 'Game plan (Arena Yellow): a LV.3 does not take a fainted Cookie\'s place early.')
-  if (r.kind === 'main' && plan === 'All-out damage') {
+  if (r.kind === 'main' && is('All-out damage')) {
     // rBacon: Bacon Roll Cookie comes down when one of my Cookies has attacked, so its skill (+1 and set active) gives an extra attack at once.
     if (W.rBacon && x.t === 'play' && isBig(m, x.uid!) && m.rl(x.uid!).skills.some((ab) => ab.steps.some((y) => y.k === 'active'))) {
       const again = m.cookies(p).some((c) => c.rested && m.rl(c.uid).attacks.some((_, a2) => energy(m.atkCosts(p, c.uid, a2)) + 1 <= m.active(p).length))
@@ -813,7 +862,7 @@ function planLine(m: Match, x: Opt, i: number): number | null {
     // rRuin: Avatar of Ruin as soon as it can come out (1 damage to all of theirs).
     if (W.rRuin && x.t === 'extra' && m.rl(x.uid!).onPlay.some((q) => q.steps.some((y) => y.k === 'dmg' && y.t === 'allOpp'))) return say(120, 'Game plan (Red Arena, late): Avatar of Ruin comes out and hits all of theirs.')
   }
-  if (r.kind === 'main' && (plan === 'Special Play bodies' || plan === 'Special Play boss')) {
+  if (r.kind === 'main' && (is('Special Play bodies') || is('Special Play boss'))) {
     // kStage: the Stage (Coffee Truck, Dark Enchantress's Castle) early.
     if (W.kStage && x.t === 'stage' && !P.stage) return say(90, 'Game plan (Black): the Stage goes down early.')
     // kMush: Poison Mushroom Cookie from the Extra Deck as soon as it can (+1 attack for the others).
@@ -821,13 +870,13 @@ function planLine(m: Match, x: Opt, i: number): number | null {
     // kAwaken: awaken Dark Enchantress Cookie into LV.5 whenever it can.
     if (W.kAwaken && x.t === 'awaken') return say(200, 'Game plan (Black DEC): awaken Dark Enchantress Cookie.')
   }
-  if (r.kind === 'optional' && x.t === 'yes' && plan === 'Sacrifice engine' && W.uTrade && m.offer?.steps.some((y) => y.k === 'select' && y.sel.who === 'you')) {
+  if (r.kind === 'optional' && x.t === 'yes' && is('Sacrifice engine') && W.uTrade && m.offer?.steps.some((y) => y.k === 'select' && y.sel.who === 'you')) {
     // uTrade: Starfruit Cookie's On Play, my LV.1 for their LV.2.
     const big = m.cookies(o).some((c) => m.def(c.uid).lv === 2)
     const mine = m.cookies(p).some((c) => c.uid !== x.uid && m.def(c.uid).lv === 1)
     return say(big && mine ? 12 : -1, 'Game plan (Purple): trade my LV.1 for their LV.2, not more.')
   }
-  if (r.kind === 'target' && plan === 'Blocker wall' && W.pBonbon && x.t !== 'none' && x.uid != null && m.after?.k === 'trash' && m.find(x.uid)?.p === p) {
+  if (r.kind === 'target' && is('Blocker wall') && W.pBonbon && x.t !== 'none' && x.uid != null && m.after?.k === 'trash' && m.find(x.uid)?.p === p) {
     // pBonbon: Chocolate Bonbon Cookie trashes my hurt LV.2 or lower Cookie (it is fresh again later), not a healthy one.
     const c = m.find(x.uid)!.c
     const hurt = m.def(x.uid).hp - c.hp.length
@@ -854,7 +903,8 @@ function score(m: Match, x: Opt, i: number): number {
       // Rulebook, and Jeff's review of game 178 ("too many FLIPs with 3 in hand and no good starting Cookie"): redraw with too many FLIP cards, not enough Cookies, or no opening Cookie (a LV.1 or LV.2 that is not a FLIP card).
       const cookies = P.hand.filter((u) => isCookie(m.def(u)))
       const flips = P.hand.filter((u) => m.def(u).type === 'FLIP').length
-      const opener = cookies.some((u) => m.def(u).type !== 'FLIP' && m.def(u).lv <= 2)
+      // mullOpen: the opening Cookie must be one of the deck's own openers (plan.ts), not just any LV.1 or LV.2.
+      const opener = W.mullOpen ? cookies.some((u) => deckPlan(m, p).openerIds.includes(m.def(u).id)) : cookies.some((u) => m.def(u).type !== 'FLIP' && m.def(u).lv <= 2)
       const redraw = cookies.length <= 1 || (W.mullFlip > 0 && (flips >= W.mullFlip || !opener))
       return say(x.t === 'keep' ? 1 : redraw ? 2 : 0, 'Rulebook: redraw with too many FLIP cards (3 or more), one Cookie or none, or no opening Cookie (a LV.1 or LV.2 that is not a FLIP card); keep any other hand.')
     }
@@ -867,7 +917,13 @@ function score(m: Match, x: Opt, i: number): number {
       const aim = W.yRefresh && pl.brkGoal && brkShort(m, p) > 0 && (!pl.brkTag || m.fits(x.uid, { tag: pl.brkTag } as Filt)) ? 1 : 0
       return say(10 - d.lv * 3 - (m.breakLv(p) + d.lv >= 10 ? 100 : 0) - (d.type === 'FLIP' ? 0.5 : 0) + aim, aim ? 'Refresh: a LV.1 the game plan counts goes to the break area.' : 'Jeff, review of game 178: on a Refresh a LV.1 goes to the break area, almost always.')
     }
-    case 'start': { const d = m.def(x.uid!); return say(d.hp * 2 - d.lv * W.startLv - (d.type === 'FLIP' ? W.flipBody : 0) - (d.lv >= 3 ? W.startBig : 0), 'Rulebook: the first Cookie is a LV.1 or LV.2 with high HP; a FLIP card before a LV.3; a LV.3 is the worst start.') }
+    case 'start': {
+      const d = m.def(x.uid!)
+      // opener (Jeff, 2026-12-11: "take note of openers, good Cookies to start with"): the deck's openers (plan.ts), best first, read from its cards and styles.
+      const rank = W.opener ? deckPlan(m, p).openerIds.indexOf(d.id) : -1
+      if (rank >= 0) return say(d.hp * 2 - d.lv * W.startLv + W.opener * (3 - rank), `Game plan: ${d.name} is one of this deck's openers (number ${rank + 1}).`)
+      return say(d.hp * 2 - d.lv * W.startLv - (d.type === 'FLIP' ? W.flipBody : 0) - (d.lv >= 3 ? W.startBig : 0), 'Rulebook: the first Cookie is a LV.1 or LV.2 with high HP; a FLIP card before a LV.3; a LV.3 is the worst start.')
+    }
     // Jeff 2026-12-06: with only a LV.3 and FLIP cards to start with, the FLIP card is the smaller commitment (it can be tucked later); a LV.3 on turn 1 is the worst start.
     case 'support': {
       if (x.t === 'none') return say(P.support.length >= W.supMax ? 6 : 0, 'Jeff 2026-12-06: with only a LV.3 and FLIP cards to start with, the FLIP card is the smaller commitment (it can be tucked later); a LV.3 on turn 1 is the worst start.')
@@ -900,6 +956,7 @@ function score(m: Match, x: Opt, i: number): number {
     }
     case 'main': {
       if (x.t === 'end') return say(0, 'Ending the turn is the baseline: any move must score above it to be played.')
+      if (x.t === 'play' || x.t === 'extra') { const fin = finisherCall(m, p, x); if (fin != null) return fin }
       if (x.t === 'play') {
         // A Cookie that moves another of my Cookies to the support area when it is played comes after that Cookie has attacked.
         const tk = tucks(m, x.uid!) ? m.rl(x.uid!).onPlay.find((q) => !q.from) : undefined
@@ -1066,7 +1123,9 @@ function score(m: Match, x: Opt, i: number): number {
         const then = m.rl(x.uid!).attacks[x.a!].then
         const after = then.length ? worth(m, p, then, energy(m.atkCosts(p, x.uid!, x.a!)), x.uid!) : 0
         const extra = after < -20 ? after : after * W.then
-        if (kills) return say((m.breakLv(o) + lv >= 10 ? 1000 : 100) + lv * W.lvKill - costOf(m, x.uid!, x.a!) + (m.breakLv(o) + lv >= 10 ? 0 : extra), 'A faint is worth its level; a faint that ends the game is worth everything. What the attack does afterwards counts too, above all when it would empty my own deck.')
+        // atkThreat: between targets, the attack goes to the Cookie that threatens mine the most next turn (Jeff, 2026-12-11).
+        const thr = W.atkThreat ? W.atkThreat * threat(m, p, x.target!) : 0
+        if (kills) return say((m.breakLv(o) + lv >= 10 ? 1000 : 100) + lv * W.lvKill - costOf(m, x.uid!, x.a!) + (m.breakLv(o) + lv >= 10 ? 0 : extra) + thr, 'A faint is worth its level; a faint that ends the game is worth everything. What the attack does afterwards counts too, above all when it would empty my own deck.')
         // Two attacks on the same Cookie: damage that my other Cookies can finish this turn is worth part of the faint.
         const rest = hits(m, p, x.target!, false, x.uid!).reduce((a, b) => a + b, 0)
         const finish = dmg + rest >= t.c.hp.length ? ((m.breakLv(o) + lv >= 10 ? 300 : 60) + lv * W.lvKill) * W.focus : 0
@@ -1086,7 +1145,7 @@ function score(m: Match, x: Opt, i: number): number {
           const mineCost = energy(m.atkCosts(p, x.uid!, x.a!))
           if (m.cookies(p).some((c) => c.uid !== x.uid && !c.rested && m.def(c.uid).lv <= 2 && m.rl(c.uid).attacks.some((_, a2) => energy(m.atkCosts(p, c.uid, a2)) + mineCost <= m.active(p).length))) wait = 40
         }
-        return say(10 + dmg * W.dmg - t.c.hp.length - costOf(m, x.uid!, x.a!) * W.atkCost + finish - hold + extra - wait, 'An attack that can afterwards move one of my small Cookies to the support area goes last, so that Cookie attacks first.')
+        return say(10 + dmg * W.dmg - t.c.hp.length - costOf(m, x.uid!, x.a!) * W.atkCost + finish - hold + extra - wait + thr, 'An attack that can afterwards move one of my small Cookies to the support area goes last, so that Cookie attacks first.')
       }
       return say(1, 'Any other move scores just above ending the turn.')
     }
@@ -1176,7 +1235,7 @@ function score(m: Match, x: Opt, i: number): number {
         // Not yet for decks that play Cookies out of the support area: until the bot can run their whole loop, one Cookie only costs it its second attacker (28% of 4,000 Arena Green mirrors).
         // redSolo (Jeff's Red Arena wins, games 231, 232 and 234: with a Cookie still out he left the place empty 9 times of 9 in the opponent's turn): an all-out damage deck
         // brings its second Cookie down on its own turn, right before the two attack together, so the opponent gets no turn to hit it first.
-        if (m.s.active !== p && ((W.redSolo && deckPlan(m, p).name === 'All-out damage') || (W.ySolo && deckPlan(m, p).name === 'Break-area engine' && !P.hand.some((u) => isCookie(m.def(u)) && m.rl(u).onPlay.some((q) => !q.from && !q.yourTurn && q.steps.some((st) => st.k === 'if') && q.steps.every((st) => st.k !== 'if' || m.holds(st.c, { p, self: u, sel: [] }))))))) return say(60, 'Jeff\'s Red Arena and Arena Yellow games: the place stays empty in the opponent\'s turn; the second Cookie comes down on my own turn, right before it attacks.')
+        if (m.s.active !== p && ((W.redSolo && fits(m, p, 'All-out damage')) || (W.ySolo && fits(m, p, 'Break-area engine') && !P.hand.some((u) => isCookie(m.def(u)) && m.rl(u).onPlay.some((q) => !q.from && !q.yourTurn && q.steps.some((st) => st.k === 'if') && q.steps.every((st) => st.k !== 'if' || m.holds(st.c, { p, self: u, sel: [] }))))))) return say(60, 'Jeff\'s Red Arena and Arena Yellow games: the place stays empty in the opponent\'s turn; the second Cookie comes down on my own turn, right before it attacks.')
         if (W.soloReplace && !twoDeck(m, p) && !playsFromSupport(m, p) && deckColor(m, p) !== 'Red' && (m.s.active === p || deckColor(m, p) !== 'Yellow')) return say(W.soloReplace, 'In the opponent\'s turn a second Cookie is only one more target (the lesson from Jeff\'s games, as for playing from hand). Rulebook: with a Cookie still out, a fainted one is almost never replaced right away (Yellow decks aside); the better play shows on my own turn. In my own turn the place I just emptied stays empty too, unless a Cookie in hand scores higher than this. Red decks keep filling the table: there, holding back from hand measured better (54% of 2,000 mirror games), holding back a replacement was not tried. Not yet for decks that play Cookies out of the support area: until the bot can run their whole loop, one Cookie only costs it its second attacker (28% of 4,000 Arena Green mirrors).')
         return say(0, 'A fainted Cookie is replaced when no rule says to leave the place empty.')
       }
@@ -1269,7 +1328,8 @@ function score(m: Match, x: Opt, i: number): number {
       // Jeff, review of game 178: "most of the time you trap the one that attacks." A Trap that makes a Cookie deal less attack damage is aimed at the attacker.
       if (W.trapAtt && f.p !== p && m.fight && m.fight.p !== p && nx && nx.k === 'atk' && nx.n < 0) return say(x.uid === m.fight.att ? 20 : 1, 'Jeff, review of game 178: "most of the time you trap the one that attacks." A Trap that makes a Cookie deal less attack damage is aimed at the attacker.')
       // Harm goes to the Cookie closest to fainting, help to the one most worth saving.
-      return say(f.p === p ? 5 + lv * 2 - f.c.hp.length : 5 + lv * W.tgtLv - f.c.hp.length * W.tgtHp, 'Harm goes to the Cookie closest to fainting, help to the one most worth saving.')
+      // tgtThreat: harm also goes to the Cookie that threatens mine the most next turn.
+      return say(f.p === p ? 5 + lv * 2 - f.c.hp.length : 5 + lv * W.tgtLv - f.c.hp.length * W.tgtHp + (W.tgtThreat ? W.tgtThreat * threat(m, p, x.uid!) : 0), 'Harm goes to the Cookie closest to fainting (and, with tgtThreat, the one most dangerous to mine), help to the one most worth saving.')
     }
   }
   return 0
@@ -1293,15 +1353,58 @@ function habitRaw(m: Match, level: Level, rnd: () => number): number {
   return best
 }
 
+const dealSeed = new WeakMap<Match, number>()
+const thought = new WeakMap<Match, number>()
+let deep = false
+/** The hiding step of searchGame on its own (oppThink deals the same imagined cards again from a seed). */
+function searchGameHide(real: Match, me: Side, shown: Set<number>) {
+  return (m: Match, rnd: () => number) => {
+    m.rand = rnd
+    for (const side of [0, 1] as Side[]) {
+      const P = m.P(side)
+      const slots: { get: () => number; set: (u: number) => void }[] = []
+      const list = (arr: number[]) => arr.forEach((u, i) => { if (!shown.has(u)) slots.push({ get: () => arr[i], set: (v) => { arr[i] = v } }) })
+      list(P.deck)
+      for (const c of P.battle) if (c) c.hp.forEach((h) => { if (!h.up) slots.push({ get: () => h.uid, set: (v) => { h.uid = v } }) })
+      if (side !== me) list(P.hand)
+      shuffleSlots(slots, rnd)
+    }
+  }
+}
 export function searchGame(real: Match, free = false, turns = 0, net = JUDGE_NET): SearchGame<Match> {
   const me = real.req!.p
   const until = real.s.turn + turns
   const shown = new Set<number>(real.req!.show ?? [])
   let bad: boolean[] | undefined
   let far: boolean[] | undefined
+  const oppLook = (m: Match, rnd: () => number): number => {
+    thought.set(m, (thought.get(m) ?? 0) + 1)
+    const q = m.req!, opp = q.p
+    const v = q.opts.map((o, j) => score(m, o, j))
+    const order = v.map((_, j) => j).sort((a, b) => v[b] - v[a]).slice(0, Math.max(1, W.oppTop))
+    if (order.length < 2) return order[0]
+    const seed = dealSeed.get(m)!
+    const path = m.answers.slice(real.answers.length)
+    let best = order[0], top = -1
+    for (const j of order) {
+      const c = Match.replay(real.setup, real.answers)
+      // The same imagined deal: the hidden cards dealt again from the same seed, and the sample game's moves so far played again.
+      const hide = searchGameHide(real, me, shown)
+      hide(c, rng(seed))
+      for (const a of path) c.answer(a)
+      c.answer(j)
+      deep = true
+      try { for (let st = 0; c.req && st < 400 && !(turns > 0 && c.s.turn > until); st++) c.answer(habit(c, 'normal', rnd)) } finally { deep = false }
+      const r = c.s.winner != null ? (c.s.winner === opp ? 1 : 0) : turns > 0 && net.b1.length ? 1 - judge(c, me, net) : 0.5
+      if (r > top) { top = r; best = j }
+    }
+    return best
+  }
   return {
     copy: () => Match.replay(real.setup, real.answers),
     hide: (m, rnd) => {
+      // oppThink: the imagined deal is remembered (a seed for the dice), so the opponent can look ahead inside it.
+      if (W.oppThink) { const seed = Math.floor(rnd() * 2 ** 31); dealSeed.set(m, seed); rnd = rng(seed) }
       m.rand = rnd
       for (const side of [0, 1] as Side[]) {
         const P = m.P(side)
@@ -1351,7 +1454,15 @@ export function searchGame(real: Match, free = false, turns = 0, net = JUDGE_NET
     open: (m) => !!m.req,
     options: (m) => m.req!.opts.length,
     answer: (m, i) => m.answer(i),
-    habit: (m, rnd) => { playout = true; try { return habit(m, 'normal', rnd) } finally { playout = false } },
+    habit: (m, rnd) => {
+      playout = true
+      try {
+        // oppThink (Jeff, 2026-12-11: "the imagined opponent should also play like Expert"): in a sample game, the other player's first oppThink choices
+        // in its own turn are not left to habit. Each of its rules' oppTop best moves is played out in the same imagined game to the judge's horizon, and it takes the best for itself.
+        if (W.oppThink && !deep && m.req!.p !== me && m.req!.kind === 'main' && m.s.active !== me && (thought.get(m) ?? 0) < W.oppThink) return oppLook(m, rnd)
+        return habit(m, 'normal', rnd)
+      } finally { playout = false }
+    },
     // The position judge: with turns > 0 a sample game stops at the start of that later turn and the board is read instead of played on.
     stop: turns > 0 ? (m) => m.s.turn > until && m.s.winner == null : undefined,
     result: (m) => {
