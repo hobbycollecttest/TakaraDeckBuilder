@@ -1,6 +1,7 @@
 // The CPU opponent. It plays by the same rules as a person and only looks at what a
 // person in its seat could see: its own hand and the cards that are face up.
 import { DEFS, Match, type Opt, type Side } from './engine'
+import { JUDGE_NET } from './judge-net'
 import { EFFORT, LEVELS, dealLeaning, searchChoice, shuffleSlots, type Effort, type Level, type SearchGame } from './search'
 
 export { EFFORT, LEVELS, type Level }
@@ -455,7 +456,7 @@ function planTurn(real: Match, e: Effort, rnd: () => number): number | null {
   const stamp = real.turnStamp()
   const plans = turnPlans(real, rnd)
   if (plans.length < 2) return null
-  const base = searchGame(real, !e.lean)
+  const base = searchGame(real, !e.lean, e.judge ?? 0)
   const first = (i: number) => (plans[i].length ? real.req!.opts.findIndex((o) => o.t === 'play' && o.uid === plans[i][0].uid && o.via === plans[i][0].via && o.line === plans[i][0].line) : real.req!.opts.findIndex((o) => o.t === 'end'))
   const fresh = new WeakSet<Match>()
   const game: SearchGame<Match> = {
@@ -483,7 +484,7 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
     if (planned != null) return planned
   }
   const fav = habit(m, 'normal', rnd)
-  const sg = searchGame(m, !e.lean)
+  const sg = searchGame(m, !e.lean, e.judge ?? 0)
   // Jeff (2026-12-07): "Hard thinks plus the rules." The rules' own choice stands unless the sample games show another one clearly ahead of it.
   // Expert reads the board (xRead, Jeff 2026-12-08: "always read the cards and situation"): the sample games decide, the rules' move is not favoured.
   // xRead 1: only on the choices where that found more winning plays in the 125 scored games (which card to charge as Ena: 700 to 717 of 1,113; which card to pick: 147 to 153 of 189).
@@ -492,6 +493,61 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   const reads = level === 'expert' && WEIGHTS.xRead > 0 && (WEIGHTS.xRead >= 2 || m.req!.kind === 'charge' || m.req!.kind === 'pick')
   if (WEIGHTS.trustRules && !reads) { const was = sg.doubt; sg.doubt = (c) => c !== fav || !!was?.(c) }
   return searchChoice(sg, count, fav, e, rnd)
+}
+
+/**
+ * The position judge (Jeff, 2026-12-11: "a smarter board reader should fix the previous habits"). Hard and Expert's sample games are played one more
+ * round past the choice and then this reads the board instead of the Normal habits playing on to the end (`judge` in EFFORT, search.ts).
+ * It reads, for each side: Hearts, lines won, lost, tied, open and held alone, power, Double Damage and win effects (on won lines too), downed
+ * Horobeats, Barrier, how close each contested line is, the hand (Waza and their power, Boosts and theirs, Horobeats, the biggest one playable
+ * soon), Ena and deck; then who is First Player and the round. A small network (judge-net.ts) turns that into the chance to win, fitted on
+ * 715,000 positions of 60,000 Normal self-play games (tools/bot-lab/judge-data.ts, judge-fit.py): 66.6% right on held-out positions.
+ */
+export function judgeFeatures(m: Match, p: Side): number[] {
+  const f: number[] = []
+  const o = (1 - p) as Side
+  const side = (q: Side) => {
+    const Q = m.P(q), r = (1 - q) as Side
+    let win = 0, lose = 0, tie = 0, only = 0, open = 0, pw = 0, dd = 0, ddWin = 0, fx = 0, fxWin = 0, down = 0, bar = 0, margin = 0, close = 0
+    for (let l = 0; l < Q.lines.length; l++) {
+      const a = m.top(q, l), b = m.top(r, l)
+      if (a != null) {
+        const t = m.def(a).effect || ''
+        const isDD = /Double Damage/i.test(t), isFx = /wins a battle/i.test(t)
+        pw += m.power(q, l); dd += isDD ? 1 : 0; fx += isFx ? 1 : 0; down += m.isDown(q, l) ? 1 : 0
+        bar += Number(/(\d+) Barrier/.exec(t)?.[1] ?? 0)
+        if (b == null) { only++; ddWin += isDD ? 1 : 0; fxWin += isFx ? 1 : 0 }
+        else {
+          const d = m.power(q, l) - m.power(r, l)
+          margin += Math.max(-2, Math.min(2, d / 5000)); if (Math.abs(d) <= 3000) close++
+          if (d > 0) { win++; ddWin += isDD ? 1 : 0; fxWin += isFx ? 1 : 0 } else if (d < 0) lose++; else tie++
+        }
+      } else if (b != null) open++
+    }
+    let waza = 0, wazaPw = 0, boost = 0, boostPw = 0, bodies = 0, bigReady = 0
+    for (const u of Q.hand) {
+      const d = m.def(u)
+      if (d.type === 'Waza') { waza++; wazaPw += d.power } else { bodies++; if (d.cost <= Q.ena.length + 1) bigReady = Math.max(bigReady, d.power) }
+      if (d.boost > 0) { boost++; boostPw += d.boost }
+    }
+    const h = Q.hearts.length
+    return [h, h === 0 ? 1 : 0, h <= 1 ? 1 : 0, h <= 2 ? 1 : 0, win, lose, tie, only, open, pw / 10000, dd, ddWin, fx, fxWin, down, bar, margin, close,
+      Q.hand.length, waza, wazaPw / 10000, boost, boostPw / 10000, bodies, bigReady / 10000, Q.ena.length, Q.deck.length / 10]
+  }
+  f.push(...side(p), ...side(o), m.s.first === p ? 1 : 0, m.s.round / 10)
+  return f
+}
+export function judge(m: Match, p: Side) {
+  if (m.s.winner != null) return m.s.winner === p ? 1 : 0
+  const J = JUDGE_NET
+  const f = judgeFeatures(m, p).map((x, i) => (x - J.mean[i]) / J.std[i])
+  let z = J.b2
+  for (let j = 0; j < J.b1.length; j++) {
+    let h = J.b1[j]
+    for (let i = 0; i < f.length; i++) h += J.w1[j][i] * f[i]
+    z += J.w2[j] * Math.tanh(h)
+  }
+  return 1 / (1 + Math.exp(-z))
 }
 
 /** Everything the player to move cannot see is reshuffled: the other hand, both decks and the Hearts. */
@@ -515,8 +571,9 @@ export const HAND_LEAN: Record<string, number>[] = [
   { bodyTooBig: 1.3, wazaLater: 1.42, wazaReady: 1.45, boost: 0.69, bodyLater: 0.88, bodyReady: 0.61 },
 ]
 
-export function searchGame(real: Match, flat = true): SearchGame<Match> {
+export function searchGame(real: Match, flat = true, rounds = 0): SearchGame<Match> {
   const me = real.req!.p
+  const until = real.s.round + rounds
   const shown = new Set<number>([...(real.req!.show ?? []), ...real.req!.opts.map((x) => x.uid).filter((u): u is number => u != null)])
   return {
     copy: () => imagined(real),
@@ -545,8 +602,11 @@ export function searchGame(real: Match, flat = true): SearchGame<Match> {
     habit: (m, rnd) => { playout = true; try { return habit(m, 'normal', rnd) } finally { playout = false } },
     skip: (i) => MISTAKES.some((k) => k.forbid && k.is(real, real.req!.opts[i])),
     doubt: (i) => MISTAKES.some((k) => !k.forbid && k.is(real, real.req!.opts[i])),
+    // The position judge: with rounds > 0 a sample game stops at the start of that later round and the board is read instead of played on.
+    stop: rounds > 0 ? (m) => m.s.round > until && m.s.winner == null : undefined,
     result: (m) => {
       if (m.s.winner != null) return m.s.winner === me ? 1 : 0
+      if (rounds > 0 && JUDGE_NET.b1.length) return judge(m, me)
       const diff = m.countH(me) - m.countH((1 - me) as Side)
       return 0.5 + Math.max(-0.4, Math.min(0.4, diff * 0.1))
     },
