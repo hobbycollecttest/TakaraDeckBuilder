@@ -7,7 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const SETS: Record<string, string[]> = {
-  ui: ['src/App.tsx', 'src/game.tsx', 'src/games/horobeat.tsx', 'src/games/haikyu.tsx', 'src/auth.ts', 'src/cloud.ts', 'src/stats.ts', 'src/deckImage.ts', 'src/play/Play.tsx', 'src/play/tutor.tsx', 'src/play/online.ts', 'src/play/replay.ts', 'src/play/motion.tsx', 'src/play/hq/HQPlay.tsx', 'src/play/hq/tutor.tsx', 'src/play/hq/online.ts'],
+  ui: ['src/App.tsx', 'src/game.tsx', 'src/games/horobeat.tsx', 'src/games/haikyu.tsx', 'src/auth.ts', 'src/cloud.ts', 'src/stats.ts', 'src/deckImage.ts', 'src/play/Play.tsx', 'src/play/tutor.tsx', 'src/play/online.ts', 'src/play/replay.ts', 'src/play/motion.tsx', 'src/play/hq/HQPlay.tsx', 'src/play/hq/tutor.tsx', 'src/play/hq/online.ts', 'src/play/cr/CRPlay.tsx', 'src/sim/cr/tutorial.ts'],
   game: ['src/sim/engine.ts', 'src/sim/scripts.ts', 'src/sim/hq/engine.ts', 'src/sim/hq/scripts.ts', 'src/sim/hq/kit.ts'],
   server: ['api/match.ts', 'api/decks.ts', 'api/public-decks.ts', 'api/stats.ts', 'lib/server.ts'],
 }

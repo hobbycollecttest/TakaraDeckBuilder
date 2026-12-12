@@ -4,6 +4,7 @@ import { authReady, currentAccount, signInWithGoogle, signOut, type Account } fr
 import { renderDeckImage } from './deckImage'
 import { ApiError, deleteDeck, likeDeck, listDecks, listLiked, listPublicDecks, saveDeck as saveCloudDeck, saveUsername, type CloudDeck, type PublicDeck } from './cloud'
 import { importList } from './importList'
+import { PubSide, PubTable } from './PublicDecks'
 import { GamesBar, store, type Card, type Deck, type Game, type View } from './game'
 import { deckKeyOf, deckStats, MIN_GAMES, weekStats, winRate, type DeckStats, type WeekStats } from './stats'
 
@@ -97,6 +98,9 @@ export default function App({ game }: { game: Game }) {
   const [publicDecks, setPublicDecks] = useState<PublicDeck[] | null>(null)
   const [publicError, setPublicError] = useState('')
   const [liked, setLiked] = useState<Record<string, number>>({})
+  // The public deck shown in the panel on the right.
+  const [pubPick, setPubPick] = useState<string | null>(null)
+  // Preview: three looks for the public decks, to pick one from.
   const [picture, setPicture] = useState<{ url: string; blob: Blob } | null>(null)
   const [drawing, setDrawing] = useState(false)
   // Automatic deck builder: what it added (marked Auto), the deck before it, and its suggestions.
@@ -479,6 +483,10 @@ export default function App({ game }: { game: Game }) {
     return rows
   }, [publicDecks, pq, pColors, pSort, liked, cloud, results])
 
+  // On a wide screen the panel always shows a deck: the one picked, or the first in the table.
+  const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 1181px)').matches
+  const pubRow = publicShown.find((r) => r.d.id === pubPick) ?? (wide ? publicShown[0] ?? null : null)
+
   async function toggleLike(d: PublicDeck) {
     if (!account) return setNote('Sign in to like decks')
     const on = !(d.id in liked)
@@ -722,45 +730,18 @@ export default function App({ game }: { game: Game }) {
                 </div>
               ) : null}
               {publicShown.length === 0 ? <p className="empty">No public decks match. Try a different search or remove a filter.</p> : null}
-              <ul className="pubs">
-                {publicShown.map(({ d, cards, key: dk, colors: colorsIn }) => {
-                  const coverCard = d.cover ? BY_ID.get(d.cover) : undefined
-                  const top = [...cards].filter((e) => e.card.id !== d.cover).sort((a, b) => b.n - a.n || game.deckSort(b.card, a.card)).slice(0, coverCard ? 6 : 7)
-                  const own = cloud.find((c) => c.id === d.id)
-                  const on = d.id in liked
-                  return (
-                    <li key={d.id}>
-                      <button className="pub" onClick={() => openPublic(d)}>
-                        <span className="pub-main">
-                          <b>{d.name}</b>
-                          <small>
-                            by {d.author}, {new Date(d.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
-                          </small>
-                          <PubStat r={results[dk]} />
-                        </span>
-                        <span className="pub-colors">
-                          {colorsIn.map((c) => <i key={c} className="dot" style={hue(game.tagHex[c])} title={c} />)}
-                        </span>
-                        <span className="pub-thumbs">
-                          {coverCard ? <img className="pub-cover" src={img(coverCard, view)} alt={`Cover: ${coverCard.name}`} loading="lazy" width={300} height={419} /> : null}
-                          {top.map((e) => <img key={e.card.id} src={img(e.card, view)} alt="" loading="lazy" width={300} height={419} />)}
-                        </span>
-                        <span className="pub-open">Open</span>
-                      </button>
-                      <button className={`pub-like ${on ? 'on' : ''}`} aria-pressed={on} title={on ? 'Remove your like' : 'Like this deck'} onClick={() => toggleLike(d)}>
-                        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.9a4.2 4.2 0 0 1 7.5 2.5c0 5.5-7.5 10.1-7.5 10.1z" /></svg>
-                        {d.likes}
-                        <span className="sr">{d.likes === 1 ? 'like' : 'likes'}</span>
-                      </button>
-                      {own ? <button className="link pub-remove" onClick={() => unpublish(own)}>Remove</button> : null}
-                    </li>
-                  )
-                })}
-              </ul>
+              <PubTable game={game} rows={publicShown} view={view} selected={pubRow?.d.id ?? null} results={results} liked={liked} onSelect={setPubPick} onLike={toggleLike} />
             </>
           )}
         </main>
 
+        {mode === 'browse' ? (
+          <div className={`pside-wrap ${pubPick ? 'show' : ''}`}>
+            <PubSide game={game} row={pubRow} view={view} results={results} liked={liked} own={pubRow ? cloud.find((c) => c.id === pubRow.d.id) : undefined}
+              onOpen={openPublic} onLike={toggleLike} onCopy={copy} onRead={setOpen} onUnpublish={unpublish} onClose={() => setPubPick(null)}
+              shareUrl={(r) => `${location.origin}${location.pathname}#d=${encodeDeck(r.d.cards)}&n=${encodeURIComponent(r.d.name)}${r.d.cover ? `&c=${encodeURIComponent(r.d.cover)}` : ''}`} />
+          </div>
+        ) : null}
         <section className={`deck ${panel ? 'show' : ''}`}>
           <div className="deck-head">
             <input className="deck-name" placeholder="Untitled deck" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />

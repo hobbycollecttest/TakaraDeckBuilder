@@ -21,3 +21,13 @@ color
 Red practice deck
 Green practice deck
 Blue practice deck
+Tutorial complete
+You did it!
+Try the other tutorial
+Play vs CPU
+Build a deck
+Restart the tutorial
+Leave the tutorial
+Got it
+Not that one right now. Follow the glowing card or button.
+The CPU is making its move. Watch what it does.

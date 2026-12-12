@@ -1,133 +1,157 @@
-:root { --ink: #17171a; --ink-2: #55565c; --ink-3: #8a8b91; --line: #dcdcd8; --page: #f5f5f2; --panel: #fff; --accent: #c2261c;
-  --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; --cond: 'IBM Plex Sans Condensed', 'IBM Plex Sans', system-ui, sans-serif; }
+/* Guide pages (how to play, rules, FAQ) for every game.
+   The game's personality comes from /tokens.css, switched by <html data-game="cookierun|horobeat|haikyu">:
+   brand color, display font, corners and texture. Long reading text stays IBM Plex Sans on a light sheet. */
+:root {
+  --ink: var(--t-ink, #16161a); --ink-2: #4f5057; --ink-3: #85868d; --line: #e3e1dc; --line-2: #efede9;
+  --sans: var(--t-body, 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif);
+  --cond: 'IBM Plex Sans Condensed', 'IBM Plex Sans', system-ui, sans-serif;
+  --disp: var(--g-disp); --c: var(--g-c); --on: var(--g-on); --soft: var(--g-soft); --hi: var(--g-hi); --accent: var(--g-hi);
+}
 * { box-sizing: border-box; }
-html { scroll-padding-top: 68px; scroll-behavior: smooth; }
-body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+html { scroll-padding-top: 20px; scroll-behavior: smooth; }
+body { position: relative; margin: 0; min-height: 100vh; background: var(--g-c); color: var(--ink); font: 16px/1.65 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 20px; height: 52px; padding: 0 20px; background: var(--bar, #17171a); color: #fff; }
-.brand { display: flex; align-items: baseline; gap: 10px; text-decoration: none; margin-right: auto; }
-.brand-game { font: 700 20px/1 var(--cond); letter-spacing: 0.06em; white-space: nowrap; }
-.brand-tool { font: 500 13px/1 var(--sans); color: #b9b9be; }
-.links { display: flex; align-items: center; gap: 18px; font-size: 13px; }
-.links a { color: #c9c9ce; text-decoration: none; white-space: nowrap; }
-.links a:hover, .links a[aria-current] { color: #fff; }
-.links a[aria-current] { font-weight: 600; }
-.links .build { border: 1px solid #4a4a50; padding: 6px 12px; color: #fff; }
-.links .build:hover { background: #fff; color: #17171a; }
-.wrap { display: grid; grid-template-columns: 240px minmax(0, 760px); gap: 56px; max-width: 1120px; margin: 0 auto; padding: 40px 20px 96px; }
-.toc { position: sticky; top: 84px; align-self: start; max-height: calc(100vh - 110px); overflow: auto; font-size: 14px; }
-.toc h2 { margin: 0 0 10px; font: 600 12px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
-.toc ol { margin: 0; padding: 0; list-style: none; border-left: 1px solid var(--line); }
-.toc a { display: block; padding: 5px 0 5px 14px; margin-left: -1px; border-left: 1px solid transparent; color: var(--ink-2); text-decoration: none; }
-.toc a:hover { color: var(--ink); border-left-color: var(--ink); }
-.doc h1 { margin: 0 0 24px; font: 700 40px/1.1 var(--cond); letter-spacing: 0.01em; }
-.doc h2 { margin: 56px 0 8px; padding-top: 20px; border-top: 2px solid var(--ink); font: 700 26px/1.2 var(--cond); }
-.doc h3 { margin: 36px 0 8px; font: 600 18px/1.35 var(--sans); }
-.doc h4 { margin: 24px 0 6px; font: 600 15px/1.4 var(--sans); color: var(--ink-2); }
-.doc p { margin: 0 0 12px; }
-.doc ul, .doc ol { margin: 0 0 14px; padding-left: 22px; }
-.doc li { margin-bottom: 6px; }
-.doc ul { list-style: none; padding-left: 22px; }
-.doc a { color: var(--accent); text-underline-offset: 3px; }
-.doc em { color: var(--ink-2); }
-.doc blockquote { margin: 0 0 14px; padding: 2px 0 2px 16px; border-left: 3px solid var(--line); color: var(--ink-2); }
-@media (max-width: 900px) {
-  .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 28px; }
-  .toc { position: static; max-height: none; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
-  .doc h1 { font-size: 32px; }
-}
-@media (max-width: 520px) { .brand-tool, .links .build { display: none; } }
 
-.games { display: flex; justify-content: center; background: #0b0b0d; border-bottom: 1px solid #2a2a2e; }
-.games a { position: relative; display: grid; place-items: center; flex: 0 1 300px; min-width: 0; height: 76px; padding: 10px 26px; opacity: 0.42; }
-.games a img { display: block; height: 54px; width: auto; max-width: 100%; object-fit: contain; filter: invert(1); }
-.games a img[src$='.webp'] { filter: none; }
-.games a:hover { opacity: 0.85; background: #17171b; }
-.games a.on { opacity: 1; background: #1d1d22; }
-.games a.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 4px; background: var(--accent); }
-@media (max-width: 760px) { .games a { height: 58px; padding: 8px 16px; } .games a img { height: 40px; } .links { gap: 10px; font-size: 12px; } .links .build { display: none; } }
-.doc img { display: block; width: 100%; height: auto; margin: 6px 0 14px; border: 1px solid var(--line); }
-
-/* ================= TCGsimu look: each game's color fills the header, with rounded, bold lettering ================= */
-:root { --c: #c8201a; --deep: #3a0e0b; --on: #fff; --soft: rgba(0, 0, 0, 0.22); --hi: #c8201a; --disp: 'Bricolage Grotesque', 'IBM Plex Sans', system-ui, sans-serif;
-  --ink: #16161a; --ink-2: #53535a; --ink-3: #8a8a92; --line: #e3e1dc; --line-2: #efede9; --page: #f3f2ef; --panel: #ffffff; --accent: var(--hi); --on-ink: #fff; --bar: var(--c); }
-:root[data-game='cookierun'] { --c: #f47b00; --deep: #4a1d00; --hi: #d96500; }
-:root[data-game='horobeat'] { --c: #c8201a; --deep: #3a0e0b; --hi: #c8201a; }
-:root[data-game='haikyu'] { --c: #ffffff; --deep: #141414; --on: #111; --soft: rgba(0, 0, 0, 0.08); --hi: #111; }
-.games { display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 14px 20px 6px; background: var(--c); border: 0; }
-.games::after { content: none; }
-.games a { position: relative; display: grid; place-items: center; flex: 0 1 210px; min-width: 0; height: 54px; padding: 8px 18px; border-radius: 16px; background: #17171a; opacity: 1; transition: transform 0.15s; }
-.games a img { display: block; height: 36px; width: auto; max-width: 100%; object-fit: contain; filter: invert(1); opacity: 0.45; transition: opacity 0.15s; }
-.games a img[src$='.webp'] { filter: none; }
-.games a:hover { background: #17171a; opacity: 1; transform: translateY(-2px); }
-.games a:hover img, .games a.on img { opacity: 1; }
-.games a.on { background: #17171a; box-shadow: inset 0 -5px 0 var(--tab, #fff); }
-.games a.on::after { content: none; }
-.games a[href='/cookierun'] { --tab: #f47b00; } .games a[href='/horobeat'] { --tab: #e0271f; } .games a[href='/haikyu'] { --tab: #fff; }
-.games a.home, .games a.home:hover { flex: 0 0 auto; width: auto; height: auto; margin: 0 14px 0 0; padding: 0; background: none; box-shadow: none; transform: none; color: var(--on); font: 800 25px/1 var(--disp); letter-spacing: -0.03em; text-decoration: none; }
-.top { background: var(--c); color: var(--on); border: 0; height: 56px; }
-.brand-game { font: 800 21px/1 var(--disp); letter-spacing: -0.02em; color: var(--on); text-transform: none; }
-.brand-tool { color: var(--on); opacity: 0.75; font: 500 14px/1 var(--disp); }
-.lang-pick { appearance: none; height: 34px; padding: 0 12px; margin: 0; border: 0; border-radius: 999px; background: var(--soft); color: var(--on); font: 500 13px var(--disp); max-width: 150px; cursor: pointer; }
-.lang-pick option { color: #17171a; background: #fff; }
-.lang-pick:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
-:root[data-game='haikyu'] .top { border-bottom: 1px solid var(--line); }
-@media (max-width: 760px) {
-  .games { gap: 6px; padding: 10px 12px 4px; }
-  .games a { height: 44px; padding: 6px 8px; border-radius: 12px; } .games a img { height: 28px; }
-  .games a.home, .games a.home:hover { margin-right: 4px; font-size: 19px; }
-  .brand-game { font-size: 16px; white-space: normal; }
-  .lang-pick { max-width: 96px; padding: 0 8px; font-size: 12px; }
-}
-
-body { background: var(--page); }
-.links a { color: var(--on); opacity: 0.8; font: 500 14px var(--disp); }
-.links a:hover, .links a[aria-current] { color: var(--on); opacity: 1; }
-.links a[aria-current] { font-weight: 800; }
-.links .build { border: 0; border-radius: 999px; padding: 8px 16px; background: var(--on); color: var(--c); opacity: 1; font-weight: 800; }
-:root[data-game='haikyu'] .links .build { color: #fff; }
-.links .build:hover { background: var(--on); color: var(--c); opacity: 0.85; }
-.doc h1 { font: 800 clamp(34px, 5vw, 52px)/1.02 var(--disp); letter-spacing: -0.035em; color: var(--ink); }
-.doc h2 { font: 800 28px/1.15 var(--disp); letter-spacing: -0.02em; border-top: 3px solid var(--ink); color: var(--ink); }
-.doc h3 { font: 800 19px/1.3 var(--disp); }
-.doc a { color: var(--hi); }
-.doc img { border: 0; border-radius: 14px; }
-.toc h2 { font: 800 14px/1 var(--disp); letter-spacing: -0.01em; text-transform: none; color: var(--ink); }
-
-/* Full color look: the game color fills the page and the guide sits on white rounded sheets */
-body { background: var(--c); }
-body::before { content: ''; position: fixed; z-index: 0; right: -8vw; top: -30vh; width: 58vw; height: 170vh; background: var(--deep); transform: rotate(12deg); pointer-events: none; }
+/* the page: brand color, the game's texture and the slanted slab behind the sheets */
+body::after { content: ''; position: fixed; inset: 0; z-index: 0; background: var(--g-texture); pointer-events: none; }
+body::before { content: ''; position: fixed; z-index: 0; right: -8vw; top: -30vh; width: 58vw; height: 170vh; background: var(--g-deep); box-shadow: var(--g-slab-edge); transform: rotate(12deg); pointer-events: none; }
+:root[data-game='horobeat'] body::before { background: linear-gradient(90deg, var(--g-deep), #2b0c0a 40%, var(--g-deep)); }
 .games, .top, .tabs, .wrap { position: relative; z-index: 1; }
-.games, .top { background: none; border: 0; }
-.top { position: relative; }
-.top .lang-pick { background: #17171a; color: #fff; }
-.tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 20px 8px; }
-.tabs a { padding: 10px 18px; border-radius: 999px; background: var(--soft); color: var(--on); font: 600 15px/1.2 var(--disp); text-decoration: none; white-space: nowrap; }
-.tabs a.on { background: var(--on); color: var(--c); font-weight: 800; }
-:root[data-game='haikyu'] .tabs a.on { color: #fff; }
-.wrap { grid-template-columns: 250px minmax(0, 820px); gap: 18px; max-width: 1130px; padding: 14px 20px 80px; align-items: start; }
-.toc, .doc { background: #fff; border-radius: 26px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22); }
-:root[data-game='haikyu'] .toc, :root[data-game='haikyu'] .doc { box-shadow: 0 0 0 2px #111, 0 16px 40px rgba(0, 0, 0, 0.18); }
-.toc { top: 16px; max-height: calc(100vh - 32px); padding: 22px 20px; }
-.doc { padding: 34px clamp(20px, 4vw, 44px) 44px; }
-@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 10px 12px 60px; } .toc { position: static; max-height: none; margin: 0; border: 0; } .tabs { flex-wrap: nowrap; overflow-x: auto; padding: 4px 12px 8px; } }
 
-/* Sign in with Google, or who is signed in */
-.signin, .who button { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; font: 800 13px var(--disp, var(--f)); cursor: pointer; white-space: nowrap; }
-.signin { background: #fff; color: #111; box-shadow: 0 0 0 2px #17171a; }
-.who { display: inline-flex; align-items: center; gap: 8px; padding-left: 12px; border-radius: 999px; background: #17171a; color: #fff; font: 500 13px var(--disp, var(--f)); }
+/* ---------- header: site mark, the three games, then language and account ---------- */
+.games { display: flex; align-items: center; gap: 10px; padding: 14px 20px 8px; }
+.games a { display: grid; place-items: center; flex: 0 1 190px; min-width: 0; height: 50px; padding: 8px 18px; border-radius: 16px; background: var(--t-slab, #17171a); transition: transform 0.15s; }
+:root[data-game='horobeat'] .games a { border-radius: 8px; }
+:root[data-game='haikyu'] .games a { border-radius: 3px; }
+.games a img { display: block; height: 32px; width: auto; max-width: 100%; object-fit: contain; filter: invert(1); opacity: 0.45; transition: opacity 0.15s; }
+.games a img[src$='.webp'] { filter: none; }
+.games a:hover { transform: translateY(-2px); }
+.games a:hover img, .games a.on img { opacity: 1; }
+.games a.on { box-shadow: inset 0 -4px 0 var(--tab, #fff), 0 0 0 2px rgba(255, 255, 255, 0.14); transform: translateY(-1px); }
+.games a[href='/cookierun'] { --tab: #f47b00; } .games a[href='/horobeat'] { --tab: #e0271f; } .games a[href='/haikyu'] { --tab: #f07800; }
+.games a.home, .games a.home:hover { flex: 0 0 auto; height: auto; margin-right: 14px; padding: 0; border-radius: 0; background: none; box-shadow: none; transform: none; color: var(--g-on); font: 800 25px/1 var(--t-mark); letter-spacing: -0.03em; text-decoration: none; }
+.top { display: flex; align-items: center; justify-content: flex-end; gap: 20px; height: 44px; padding: 0 20px; color: var(--g-on); }
+.top .brand { display: none; }
+.links { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.lang-pick { appearance: none; height: 36px; max-width: 150px; margin: 0; padding: 0 12px; border: 0; border-radius: 999px; background: var(--t-slab, #17171a); color: #fff; font: 600 13px var(--t-mark); cursor: pointer; }
+.lang-pick option { color: #17171a; background: #fff; }
+.signin, .who button { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; font: 700 13px var(--t-mark); cursor: pointer; white-space: nowrap; }
+.signin { background: #fff; color: #111; box-shadow: 0 0 0 2px var(--t-slab, #17171a); }
+.who { display: inline-flex; align-items: center; gap: 8px; padding-left: 12px; border-radius: 999px; background: var(--t-slab, #17171a); color: #fff; font: 500 13px var(--t-mark); }
 .who button { background: #fff; color: #111; }
 .who-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.links { gap: 8px; }
-:root[data-game='haikyu'] .top { border-bottom: 0; }
-@media (max-width: 520px) { .brand-tool { display: none; } .signin { padding: 0 10px; font-size: 12px; } .top .lang-pick { max-width: 84px; } }
-
-/* One header row: the game's name is not repeated next to its logo. */
-body { position: relative; }
-.top .brand { display: none; }
-.top { justify-content: flex-end; height: 44px; }
 @media (min-width: 1181px) {
-  .top { position: absolute; z-index: 3; top: 14px; right: 20px; height: 54px; padding: 0; }
-  .games { padding-right: 340px; padding-bottom: 10px; }
+  .top { position: absolute; z-index: 3; top: 14px; right: 20px; height: 50px; padding: 0; }
+  .games { padding-right: 340px; }
 }
+
+/* section tabs, in the game's display font */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 20px 10px; }
+.tabs a { padding: 10px 18px; border-radius: var(--g-r-btn); clip-path: var(--g-btn-shape); background: var(--g-soft); color: var(--g-on); font: 600 16px/1.2 var(--g-disp); font-style: var(--g-disp-style); text-transform: var(--g-disp-case); letter-spacing: var(--g-disp-track); text-decoration: none; white-space: nowrap; transition: background 0.15s, color 0.15s, transform 0.15s; }
+.tabs a:hover { transform: translateY(-1px); }
+.tabs a.on { background: var(--g-on); color: var(--g-c); font-weight: 700; }
+:root[data-game='horobeat'] .tabs a { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; }
+:root[data-game='horobeat'] .tabs a.on { color: var(--g-hi); box-shadow: inset 0 -3px 0 var(--g-gold); }
+:root[data-game='haikyu'] .tabs a { padding: 9px 24px; background: var(--g-panel-2); font-size: 17px; font-weight: 800; }
+:root[data-game='haikyu'] .tabs a.on { background: #111; color: #fff; }
+
+/* ---------- the sheets ---------- */
+.wrap { display: grid; grid-template-columns: 250px minmax(0, 820px); gap: 18px; max-width: 1130px; margin: 0 auto; padding: 14px 20px 80px; align-items: start; }
+.toc, .doc { background: var(--g-panel); border-radius: var(--g-r); box-shadow: var(--g-shadow); }
+.toc { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; padding: 22px 20px; font-size: 14px; }
+.toc h2 { margin: 0 0 12px; font: var(--g-disp-w) 17px/1.1 var(--g-disp); font-style: var(--g-disp-style); text-transform: var(--g-disp-case); letter-spacing: var(--g-disp-track); color: var(--ink); }
+.toc ol { margin: 0; padding: 0; list-style: none; border-left: 2px solid var(--line); }
+.toc a { display: block; margin-left: -2px; padding: 5px 0 5px 14px; border-left: 2px solid transparent; color: var(--ink-2); line-height: 1.35; text-decoration: none; }
+.toc a:hover { color: var(--ink); border-left-color: var(--g-hi); }
+:root[data-game='haikyu'] .toc a:hover { border-left-color: var(--g-gold); }
+.doc { min-width: 0; padding: 34px clamp(20px, 4vw, 48px) 44px; }
+
+/* headings in the game's voice */
+.doc :is(h1, h2, h3) { font-family: var(--g-disp); font-style: var(--g-disp-style); color: var(--ink); }
+.doc h1 { margin: 0 0 22px; font-weight: var(--g-disp-w); font-size: clamp(32px, 4.6vw, 48px); line-height: 1.05; text-transform: var(--g-disp-case); letter-spacing: var(--g-disp-track); }
+.doc h2 { margin: 52px 0 12px; padding-top: 18px; border-top: 3px solid var(--g-c); font-weight: var(--g-disp-w); font-size: 28px; line-height: 1.15; text-transform: var(--g-disp-case); letter-spacing: var(--g-disp-track); }
+.doc h3 { margin: 32px 0 8px; font-weight: 600; font-size: 20px; line-height: 1.3; }
+.doc h4 { margin: 24px 0 6px; font: 600 16px/1.4 var(--sans); color: var(--ink); }
+:root[data-game='horobeat'] .doc h1 { font-size: clamp(28px, 4vw, 40px); }
+:root[data-game='horobeat'] .doc h2 { font-size: 23px; border-top-color: var(--g-gold); }
+:root[data-game='horobeat'] .doc h3 { font: 600 18px/1.35 var(--sans); }
+:root[data-game='haikyu'] .doc h1 { font-size: clamp(36px, 5vw, 54px); line-height: 0.98; }
+:root[data-game='haikyu'] .doc h2 { font-size: 32px; border-top: 4px solid #111; }
+:root[data-game='haikyu'] .doc h3 { font: 600 18px/1.35 var(--sans); }
+.doc h1 + p, .doc h1 + p + p { font-size: 17px; }
+
+.doc p { margin: 0 0 12px; }
+.doc ul, .doc ol { margin: 0 0 16px; padding-left: 24px; }
+.doc li { margin-bottom: 6px; }
+.doc li::marker { color: var(--g-hi); font-weight: 600; }
+:root[data-game='haikyu'] .doc li::marker { color: var(--g-gold); }
+.doc a { color: var(--g-hi); font-weight: 500; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.doc a:hover { text-decoration-thickness: 2px; }
+.doc em { color: var(--ink-2); }
+.doc strong { font-weight: 600; }
+.doc blockquote { margin: 0 0 14px; padding: 2px 0 2px 16px; border-left: 3px solid var(--line); color: var(--ink-2); }
+.doc img { display: block; width: 100%; height: auto; margin: 6px 0 14px; border-radius: var(--g-r-sm); }
+
+/* credit line and a quiet note */
+.doc .credit { margin: 14px 0 18px; padding: 12px 16px; border-radius: var(--g-r-sm); background: var(--g-panel-2); color: var(--ink-2); font-size: 14px; line-height: 1.55; }
+
+/* tables and definition lists in quick references */
+.doc table { width: 100%; margin: 4px 0 18px; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-radius: var(--g-r-sm); overflow: hidden; font-size: 15px; line-height: 1.5; }
+.doc th, .doc td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.doc tr:last-child > * { border-bottom: 0; }
+.doc thead th { background: var(--g-panel-2); font: 600 13px/1.3 var(--sans); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); }
+.doc tbody th { width: 30%; font-weight: 600; white-space: nowrap; }
+.doc dl { display: grid; grid-template-columns: minmax(130px, max-content) 1fr; gap: 0; margin: 0 0 18px; border-top: 1px solid var(--line); }
+.doc dt, .doc dd { margin: 0; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.doc dt { padding-right: 18px; font-weight: 600; }
+
+/* numbered rules (comprehensive rules): deeper rules step in */
+.doc p.r { margin: 0; padding-bottom: 9px; }
+.doc p.r b { font-weight: 600; color: var(--g-hi); font-variant-numeric: tabular-nums; }
+:root[data-game='haikyu'] .doc p.r b { color: var(--ink); }
+.doc p.r.d4 { padding-left: 18px; }
+.doc p.r.d5 { padding-left: 36px; }
+.doc p.r.d6, .doc p.r.d7 { padding-left: 54px; }
+.doc p.r.d4, .doc p.r.d5, .doc p.r.d6, .doc p.r.d7 { border-left: 2px solid var(--line-2); }
+.doc ul.hist { columns: 3 150px; column-gap: 24px; font-size: 14px; }
+.doc ul.hist li { break-inside: avoid; margin-bottom: 3px; }
+
+/* a row of card pictures */
+.doc figure.cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 8px 0 18px; }
+.doc figure.cards img { margin: 0; border-radius: 4.5% / 3.2%; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); }
+.doc figure.cards figcaption { grid-column: 1 / -1; color: var(--ink-3); font-size: 13.5px; }
+
+/* call to action */
+.doc .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.doc .btn { display: inline-flex; align-items: center; height: 46px; padding: 0 22px; border-radius: var(--g-r-btn); clip-path: var(--g-btn-shape); background: var(--g-hi); color: #fff; font: var(--g-disp-w) 17px/1 var(--g-disp); font-style: var(--g-disp-style); text-transform: var(--g-disp-case); letter-spacing: var(--g-disp-track); text-decoration: none; box-shadow: var(--g-press); }
+.doc .btn.ghost { background: var(--g-panel-2); color: var(--ink); box-shadow: inset 0 0 0 2px var(--line); }
+:root[data-game='haikyu'] .doc .btn { padding: 0 30px; }
+:root[data-game='haikyu'] .doc .btn.ghost { box-shadow: none; }
+.doc .btn:hover { filter: brightness(1.06); }
+
+@media (max-width: 900px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 10px 12px 60px; }
+  .toc { position: static; max-height: none; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 4px 12px 10px; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs a { flex: none; padding: 8px 14px; font-size: 14px; }
+  :root[data-game='horobeat'] .tabs a { font-size: 11.5px; }
+  :root[data-game='haikyu'] .tabs a { padding: 7px 18px; font-size: 15px; }
+  .doc h2 { font-size: 24px; }
+  .doc h3 { font-size: 18px; }
+  :root[data-game='haikyu'] .doc h2 { font-size: 27px; }
+}
+@media (max-width: 760px) {
+  .games { gap: 6px; padding: 10px 12px 6px; }
+  .games a { flex: 1 1 0; height: 40px; padding: 5px 6px; border-radius: 12px; }
+  .games a img { height: 24px; }
+  .games a.home, .games a.home:hover { flex: 0 0 auto; margin-right: 6px; font-size: 20px; }
+  .top { padding: 0 12px; }
+  .doc figure.cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .doc tbody th { white-space: normal; width: 34%; }
+  .doc dl { grid-template-columns: 1fr; }
+  .doc dt { padding-bottom: 0; border-bottom: 0; }
+  .doc p.r.d4 { padding-left: 10px; } .doc p.r.d5 { padding-left: 20px; } .doc p.r.d6, .doc p.r.d7 { padding-left: 30px; }
+}
+@media (max-width: 520px) { .signin { padding: 0 10px; font-size: 12px; } .lang-pick { max-width: 84px; } }

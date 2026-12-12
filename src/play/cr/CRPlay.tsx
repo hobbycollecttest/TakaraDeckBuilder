@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { DEFS, isCookie } from '../../sim/cr/engine'
 import { LEVELS, type Level } from '../../sim/cr/ai'
 import Table, { type Save } from './Table'
+import { TUTORIALS, tutorial, type Tutorial } from '../../sim/cr/tutorial'
 import { STARTERS, expandDeck } from '../../sim/cr/decks'
 import { authReady, currentAccount } from '../../auth'
 import { listDecks, listPublicDecks, listReports, markReport, type CloudDeck, type PublicDeck, type Report } from '../../cloud'
@@ -12,6 +13,9 @@ import { GamesBar, SiteMenu, store } from '../../game'
 
 const SAVE_VERSION = 2
 const SAVE_KEY = 'cookierun.play'
+// A tutorial keeps its progress apart from the player's own match (Jeff 2026-12-11).
+const TUT_KEY = 'cookierun.tutorial'
+type TutSave = { key: string; save: Save }
 type Deck = Record<string, number>
 const pic = (id: string) => `https://cookierunbraverse.com/data/en_storage/${DEFS.get(id)?.pic}.webp`
 const HEX: Record<string, string> = { Red: '#e23a2e', Yellow: '#e8a800', Green: '#2e9e4b', Blue: '#1c7fe6', Purple: '#8a3fd1', Black: '#33313a', Pure: '#ffffff' }
@@ -60,7 +64,22 @@ export default function CRPlay() {
   // A finished game watched back from the start (replays, Jeff 2026-12-11).
   const [watching, setWatching] = useState<Save | null>(null)
   const watchLast = () => { const s = store.get<Save | null>('cookierun.last', null); if (s) setWatching(s) }
-  const inMatch = (playing && !!save) || !!watching
+  // Tutorials: ?tutorial=fire or ?tutorial=moon opens one straight away; its progress is kept until it is finished.
+  const [tut, setTut] = useState<{ t: Tutorial; save: Save } | null>(() => {
+    const t = tutorial(new URLSearchParams(window.location.search).get('tutorial') || '')
+    return t ? openTutorial(t) : null
+  })
+  const goTutorial = (key: string | null, fresh = false) => {
+    const t = key ? tutorial(key) : null
+    const url = new URL(window.location.href)
+    if (t) url.searchParams.set('tutorial', t.key); else url.searchParams.delete('tutorial')
+    window.history.replaceState(null, '', url)
+    if (t && fresh) store.set(TUT_KEY, null)
+    setTut(t ? openTutorial(t) : null)
+    setMatchId((n) => n + 1)
+    window.scrollTo(0, 0)
+  }
+  const inMatch = (playing && !!save) || !!watching || !!tut
   return (
     <div className={`app play cr ${inMatch ? 'in-match' : ''}`}>
       {inMatch ? null : <GamesBar current="cookierun" />}
@@ -73,18 +92,29 @@ export default function CRPlay() {
         {inMatch ? <button className="signin" onClick={() => setPlaying(false)}>Menu</button> : <AccountChip />}
       </header>
       {inMatch ? null : <SiteMenu game="cookierun" current="/cookierun/play" />}
-      {watching ? (
+      {tut ? (
+        <Table key={`t${matchId}`} save={tut.save} onSave={(s) => { store.set(TUT_KEY, { key: tut.t.key, save: s }); setTut({ ...tut, save: s }) }}
+          tut={{ t: tut.t, onOther: () => goTutorial(tut.t.key === 'fire' ? 'moon' : 'fire', true), onCpu: () => { store.set(TUT_KEY, null); goTutorial(null) } }}
+          onAgain={() => goTutorial(tut.t.key, true)} onMenu={() => { store.set(TUT_KEY, null); goTutorial(null) }} onLeave={() => goTutorial(null)} />
+      ) : watching ? (
         <Table key={`w${matchId}`} save={watching} watch onSave={() => {}} onAgain={() => {}} onMenu={() => setWatching(null)} onLeave={() => setWatching(null)} />
       ) : inMatch ? (
         <Table key={matchId} save={save!} onSave={keep} record={!borrowed} onWatch={() => { setWatching({ ...save! }); }} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level, save!.setup.extras?.[0], save!.setup.extras?.[1])} onMenu={() => { if (borrowed) giveBack(); else { keep(null); setPlaying(false) } }} onLeave={giveBack} />
       ) : (
-        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatchLast={watchLast} />
+        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatchLast={watchLast} onTutorial={(k) => goTutorial(k)} />
       )}
     </div>
   )
 }
 
-function Lobby({ save, onResume, onStart, onReport, onWatchLast }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void; onReport: (r: Report) => void; onWatchLast: () => void }) {
+/** A tutorial from where it was left, or from the start. A finished one starts again. */
+function openTutorial(t: Tutorial): { t: Tutorial; save: Save } {
+  const kept = store.get<TutSave | null>(TUT_KEY, null)
+  if (kept && kept.key === t.key && kept.save.v === SAVE_VERSION && kept.save.answers.length < t.beats.length) return { t, save: { ...kept.save, setup: t.setup } }
+  return { t, save: { v: SAVE_VERSION, setup: t.setup, answers: [], level: 'normal' } }
+}
+
+function Lobby({ save, onResume, onStart, onReport, onWatchLast, onTutorial }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void; onReport: (r: Report) => void; onWatchLast: () => void; onTutorial: (key: string) => void }) {
   const last = store.get<Save | null>('cookierun.last', null)
   const [account, setAccount] = useState<CloudDeck[]>([])
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
@@ -137,6 +167,18 @@ function Lobby({ save, onResume, onStart, onReport, onWatchLast }: { save: Save 
           <button className="btn" onClick={onWatchLast}>Watch replay</button>
         </div>
       ) : null}
+      <section className="blk-tut">
+        <h2>New to the game? Play a tutorial battle</h2>
+        <p className="tut-lede">A guided match against the CPU with a starter deck. A coach shows you every step, from your first Cookie to the winning hit.</p>
+        <div className="tut-picks">
+          {TUTORIALS.map((t) => (
+            <button key={t.key} className="tut-pick" onClick={() => onTutorial(t.key)}>
+              <span className="tut-faces"><img src={pic(t.coach)} alt="" /><img src={pic(t.foe)} alt="" /></span>
+              <span><b>{t.you}</b><small>vs {t.cpu}</small><span>{t.blurb}</span><i className="tut-go">Start tutorial</i></span>
+            </button>
+          ))}
+        </div>
+      </section>
       <div className="lobby-cols">
         <section className="blk-decks">
           <h2>Your deck</h2>

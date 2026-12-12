@@ -226,7 +226,6 @@ u0229	Learn by playing
 u0230	Leave and lose?
 u0231	Legal deck
 u0232	Let the computer serve first.
-u0233	Like this deck
 u0234	Line
 u0235	Line {1}
 u0236	Lines fight one at a time, starting with Line 1. The Horobeat with more Power wins.
@@ -276,7 +275,6 @@ u0279	Offense
 u0280	on the left does against the one on top. Shown once a pairing has 5 games.
 u0281	On your phone? Add this page to your home screen to play full screen like an app: on iPhone tap Share, then Add to Home Screen. On Android tap the menu, then Install app.
 u0282	Oops!
-u0283	Open
 u0284	Opened a copy of "{1}"
 u0285	Opponent
 u0286	Or create a room and send the code to a friend. They pick a deck, type the code and join. You play with the deck selected on the left. Each choice has a 90 second clock.
@@ -348,9 +346,7 @@ u0353	Red
 u0354	Red Start Deck: Leojin against Green Start Deck: Shinazui. The computer plays the other deck.
 u0355	Redraw
 u0356	Redraw your hand.
-u0357	Remove
 u0358	Remove {1}
-u0360	Remove your like
 u0361	Removed "{1}" from public decks
 u0362	Replay
 u0363	Replay paused.
@@ -589,7 +585,6 @@ u0596	Also good in this deck
 u0597	and {1} more
 u0598	CookieRun: Braverse
 u0599	Cover
-u0600	Cover: {1}
 u0601	Deck list
 u0602	Fewer filters
 u0603	Fill the rest
@@ -632,3 +627,304 @@ u0639	Watch your games again
 u0640	winner={1} level={2} {3}
 u0641	Working
 u0642	Works with your cards
+u0643	{1}: {2} cards
+u0644	{1}: no more copies of {2} to stack
+u0645	A guided match against the CPU with a starter deck. A coach shows you every step, from your first Cookie to the winning hit.
+u0646	A ready support card at the end of your turn is a promise: it can pay for a Trap or a Blocker on your opponent's turn.
+u0648	Agar Agar Cookie
+u0650	Aim at Wizard Cookie. 1 energy for a free hit!
+u0654	Blockers
+u0655	Blueberry Pie Cookie
+u0656	Blueberry Pie Cookie's Secret Grimoire: on your turn, when it is placed from your battle area into your trash, it deals 1 damage. Pay for Lunar Compendium with Blueberry Pie and you get two hits for one energy!
+u0657	Bring Cookies back from the trash with Moonlight Cookie.
+u0658	by {1}
+u0659	Candy Apple Cookie
+u0663	Choose Fire Spirit Cookie as your first Cookie.
+u0666	Choose Wizard Cookie as your first Cookie.
+u0667	Comprehensive rules
+u0668	Cookies fight in the battle area, which holds 2 Cookies. Each player starts with 1 Cookie from their hand. When the game begins it turns face up and gets its HP: cards from the top of your deck, placed under it face down. 1 HP card = 1 hit point.
+u0669	Cream Unicorn Cookie
+u0670	Damage takes HP cards
+u0671	Delicate Glass Flower
+u0675	Draw 1 card.
+u0677	Dreamweaver Cookie
+u0680	Each player draws 6 cards and may shuffle them back and redraw once. This hand is a keeper: Blueberry Pie Cookie and Lunar Compendium make a nasty little combo.
+u0681	Each point of damage turns over the top HP card of a Cookie and puts it in the trash. A Cookie with no HP cards left faints.
+u0682	Essence of Conflagration
+u0685	Ever-Burning Flames: once per turn, pay 1 red energy and deal 1 damage to any opposing Cookie. It is a skill, not an attack, so it works on turn 1 and no Blocker can stop it.
+u0686	Every turn goes Active, Draw, Support, Main, End. The player who goes first skips the first draw and cannot attack on turn 1. Cards and effects still work, though!
+u0687	Every turn goes Active, Draw, Support, Main, End. The player who goes first skips the first draw and cannot attack on turn 1. Skills still work, though!
+u0688	Finish it!
+u0692	Fire Spirit Cookie
+u0695	Fire Spirit Cookie's Staff
+u0697	Fire Spirit's secret weapon
+u0698	Flames of Immortality
+u0699	Flames of Immortality vs Glorious Moonlight
+u0702	Glorious Moonlight
+u0703	Glorious Moonlight vs Flames of Immortality
+u0704	Great start. Tap End turn.
+u0705	Habanero Cookie
+u0707	Handled
+u0709	Hide handled reports
+u0711	Hit Moonlight Cookie.
+u0712	Hit Prophet Cookie.
+u0714	Hot Jellyco Missile
+u0716	In the Main Phase you can play a Cookie from your hand into an empty spot in your battle area. It costs no energy at all. Its HP cards come from the top of your deck.
+u0717	Inside the Clock Tower
+u0719	Items
+u0720	Items are played from your hand by paying their cost, then go to the trash. Lunar Compendium costs 1 purple and one of your LV.1 purple Cookies, placed from the battle area into the trash. In return it deals 1 damage.
+u0724	Last lines of the game log
+u0725	Learn to play
+u0726	Light up Fire Spirit Cookie: 1 energy, 1 damage, every turn.
+u0727	Little Star
+u0729	Lunar Compendium
+u0730	Lunar Compendium: hit Habanero Cookie. 1 damage takes 1 HP card off its pile.
+u0731	Mala Sauce Cookie
+u0732	Mala Sauce Cookie is attacking Prophet Cookie, which has only 1 HP. Block with Wizard Cookie!
+u0733	Mark as handled
+u0734	Mark as new again
+u0737	Moonlight Cookie
+u0739	new
+u0740	New to the game? Play a tutorial battle
+u0742	No new reports.
+u0745	Only the very first turn of the game is attack-free. To attack, rest an active Cookie and pay the energy shown before the attack's name. Prophet Cookie's Sparkling Prophecy costs 1 energy of any color for 1 damage. Cheap and cheerful!
+u0747	Open this match
+u0751	Pay with Blueberry Pie Cookie.
+u0753	Peperoncino Cookie
+u0754	Picky Pyro-tiger
+u0756	Place Agar Agar Cookie in your support area: 1 red energy.
+u0757	Place Dreamweaver Cookie in your support area: 1 purple energy.
+u0764	Place Reunion of Star and Moon in your support area: 5 energy.
+u0766	Place Taurus Cookie in your support area. Now you have 2 energy.
+u0768	Play CookieRun: Braverse
+u0772	Playing Cookies is free
+u0773	Poison Mushroom Cookie
+u0776	Problem reports
+u0777	Prophet Cookie
+u0781	Random public deck
+u0782	Random starter deck
+u0783	Random, any deck
+u0784	Refresh: if your deck runs out, you put a Cookie from your trash into your break area (it counts toward LV.10!), then shuffle the rest of your trash into a new deck. The game goes on.
+u0785	Report
+u0787	Restored Power of Fire
+u0788	Reunion of Star and Moon
+u0789	Saved! Wizard Cookie took the hit and Prophet Cookie survived.
+u0790	Secret Grimoire goes off! Hit Habanero Cookie again: it has 1 HP left.
+u0793	Show handled reports ({1})
+u0794	show up here.
+u0795	Sleeping Moon
+u0796	Space Doughnut
+u0798	Stages
+u0799	Stardust Cookie
+u0800	Start tutorial
+u0801	Starter decks
+u0804	Tap Blueberry Pie Cookie and play it.
+u0805	Tap End turn.
+u0806	Tap Keep to keep this hand.
+u0807	Tap Lunar Compendium and use it.
+u0809	Tap Use FLIP.
+u0811	Taurus Cookie
+u0814	That's everything for turn 1. Tap End turn.
+u0816	The CPU follows the same rules you do. It never sees your hand, the HP cards or the order of either deck. On Hard and Expert it thinks ahead by playing each choice out, so it takes a moment longer.
+u0823	The game was asking:
+u0825	The Moonlight plan
+u0826	The simulator is new: a deck can be played when every card in it has been taught to the simulator.
+u0827	The support area is your energy
+u0829	This is a guided battle. You play Flames of Immortality, a red deck that burns the opponent down one hit at a time. The CPU plays Glorious Moonlight. Follow the glowing cards and buttons, and I'll explain each part of the game the first time it comes up.
+u0830	This is a guided battle. You play Glorious Moonlight, a purple deck that sends its own Cookies to the trash on purpose and gets something back every time. The CPU plays Flames of Immortality. Follow the glowing cards and buttons, and I'll explain each part of the game the first time it comes up.
+u0831	Time to attack!
+u0834	Trash and break area
+u0835	Try the other tutorial to see Flames of Immortality from the inside.
+u0836	Try the other tutorial to see Glorious Moonlight from the inside.
+u0837	Turn
+u0838	Turn 1: you go first
+u0845	Watch your last finished game again, step by step.
+u0846	Welcome to CookieRun: Braverse!
+u0848	Why throw away a Cookie?
+u0850	Wizard Archives
+u0851	Wizard Cookie
+u0853	Wizard Cookie has Blocker: when an opposing Cookie attacks one of your other Cookies, you may pay 1 purple to make Wizard Cookie take the attack instead. Energy left ready at the end of your turn can be used on your opponent's turn.
+u0854	You drew 2 cards in your Draw Phase, and your support card is ready again. Every turn you add one more support card, so you can do a little more each turn.
+u0858	Your battle area has an empty spot. Play Prophet Cookie into it.
+u0861	Your first Cookie
+u0862	Your saved decks appear here once you sign in.
+u0863	Your turn again
+u0864	Tutorial complete
+u0865	You did it!
+u0866	Try the other tutorial
+u0867	Play vs CPU
+u0868	Restart the tutorial
+u0869	Leave the tutorial
+u0870	Not that one right now. Follow the glowing card or button.
+u0871	The CPU is making its move. Watch what it does.
+u0872	{1}: no plain cards left to fill in
+u0873	A fainted Cookie goes to its owner's break area. The levels of the Cookies there add up, and a player whose break area reaches LV.10 loses. Habanero Cookie was LV.1, so you are at LV.1. A Cookie placed in the trash instead (like the CPU's Blueberry Pie) does not count.
+u0874	A Stage card goes in your stage area and stays there. Wizard Archives can be rested once per turn to place one of your LV.1 purple Cookies from the battle area into the trash, for free.
+u0875	Another Cherry Cookie! Use FLIP again.
+u0876	Another Sleeping Moon! Stardust Cookie survives with 2 HP.
+u0877	Another Trap: Power Unleashed. Mala Sauce Cookie survives with 1 HP.
+u0878	Any color
+u0879	Attack Blueberry Pie Cookie with Boiling Power.
+u0880	Attack Cream Unicorn Cookie with Flame Slash: 2 damage +1 from the Missile.
+u0881	Attack Mala Sauce Cookie with Ancient Magic.
+u0882	Attack Peperoncino Cookie with Fantastic Festival: 3 damage against its 3 HP. A Blocker cannot block an attack aimed at itself!
+u0883	Attack Picky Pyro-tiger with Cream Unicorn Cookie.
+u0884	Attack Stardust Cookie with Boiling Power: 4 damage for 4 red.
+u0885	Blueberry Pie Cookie can attack right away. Ancient Magic on Mala Sauce Cookie!
+u0886	Blueberry Pie Cookie fainted: the CPU is at LV.9. One more knockout wins the game!
+u0887	Bring out Stardust Cookie from your hand. Nebular Barrage for the win!
+u0888	Burn 1 HP card for the last 2 damage. Finish it!
+u0889	Capsaicin Cookie
+u0890	Capsaicin Cookie survived with its last HP card. Your turn!
+u0891	Cherry Cookie
+u0892	Choose Devil Cookie: it deals 2 less damage.
+u0893	Choose Moonlight Cookie.
+u0894	Choose Moonlight Cookie. Capsaicin has exactly 1 HP, so the Arrow loses 3 damage in all.
+u0895	Choose Moonlight Cookie...
+u0896	Choose Picky Pyro-tiger.
+u0897	Choose Space Doughnut.
+u0898	Cream Unicorn Cookie has 1 HP left. Ever-Burning Flames!
+u0899	Cream Unicorn Cookie held on with 1 HP.
+u0900	Cream Unicorn Cookie was LV.2, so the CPU's break area jumps to LV.4. Knocking out high-level Cookies wins games!
+u0901	Cream Unicorn knocked out Peperoncino Cookie (you are at LV.2). Play Picky Pyro-tiger into the empty spot.
+u0902	Devil Cookie
+u0903	Devil Cookie fainted: the CPU is at LV.6!
+u0904	Devil Cookie has 3 HP. Attack it with Lost Meteor! A Cookie can attack on the turn it is played.
+u0905	Discard Sugar Glass Cookie and keep Stardust.
+u0906	Dragon's Breath
+u0907	Dragon's Breath also costs a card from your hand. Discard Essence of Conflagration.
+u0908	Draw 1 card. Just 1: Stardust Cookie still needs its HP cards.
+u0909	Dreamcatcher
+u0910	Dreamcatcher fainted: the CPU is at LV.8.
+u0911	Dreamcatcher's On Play hit Fire Spirit for 1. Fire Spirit is down to 2 HP...
+u0912	Each player draws 6 cards and may shuffle them back and redraw once. This hand has Fire Spirit Cookie, the ace of your deck, so it is a keeper! Your deck holds a second Fire Spirit too. Remember that for later.
+u0913	Ever-Burning Flames on Moonlight Cookie first: 3 HP down to 2.
+u0914	Ever-Burning Flames on Moonlight Cookie.
+u0915	Fill the gap
+u0916	Fire Spirit burned its own HP to knock out Blueberry Pie Cookie (you are at LV.6). Don't play Moonlight Cookie now: it needs two free spots, and it should arrive on your turn. Tap Do not play a Cookie.
+u0917	Fire Spirit finished Cream Unicorn Cookie (you are at LV.3), and now Devil Cookie attacks Wizard Cookie for 3. Use Inside the Clock Tower!
+u0918	Fire Spirit hit your Wizard Cookie. The HP card it knocked off is Poison Mushroom Cookie, a FLIP card. When a FLIP card comes off your Cookie as damage, you may use its FLIP effect right away. This one draws you a card. Getting hit can pay you back!
+u0919	Fire Spirit knocked out Wizard Cookie (you are at LV.1). Play Space Doughnut into the empty spot.
+u0920	Frozen Flame
+u0921	Glorious Light! Bring Blueberry Pie Cookie back from your trash.
+u0922	Habanero Cookie fainted: it went to the CPU's break area. The levels of fainted Cookies add up there, and a player whose break area reaches LV.10 loses. Blueberry Pie went to your trash instead, which does not count against you. That's the whole idea of your deck!
+u0923	Hit Picky Pyro-tiger.
+u0924	HP cards, draws and effects like this one all come off your deck. If it runs out you must Refresh: a Cookie from your trash goes to your break area (it counts toward LV.10!) and the rest of your trash becomes your new deck.
+u0925	Inside the Clock Tower in your hand is another Trap. It costs 2 purple, and you have exactly 2 ready. Tap End turn.
+u0926	Items are played from your hand in your Main Phase: pay the cost, use the effect, and the card goes to the trash. Hot Jellyco Missile costs 1 red: draw a card, then a Cookie of yours with 2 or less HP hits 1 harder this turn.
+u0927	Keep your last energy ready and tap End turn.
+u0928	Look what you drew: your second Fire Spirit Cookie! First, place Cherry Cookie in your support area: 9 energy.
+u0929	Lost Meteor could deal 1 more by placing Wizard Cookie in the trash, but 3 is already enough. Tap Skip.
+u0930	Mala Sauce Cookie fainted (you are at LV.7) and Capsaicin Cookie is down to 1 HP. Careful now: Capsaicin is LV.3. Losing it would put you at LV.10.
+u0931	Mala Sauce Cookie fainted: LV.2 for the CPU. It sends in Peperoncino Cookie, a Blocker of its own.
+u0932	Mala Sauce Cookie fainted: LV.8. Only Fire Spirit Cookie is left, with 5 HP.
+u0933	Mala Sauce Cookie has 1 HP: power it up.
+u0934	Mala Sauce Cookie has 1 HP. Attack it with Wizard Cookie: Chain Lightning, 1 purple plus 1 of any color.
+u0935	Mala Sauce Cookie hits 2 this turn. Knock out Dreamcatcher!
+u0936	Mind your deck
+u0937	Moonlight Arrow did nothing at all. Fire Spirit lives!
+u0938	Moonlight Arrow knocked out Picky Pyro-tiger (you are at LV.3). Then the CPU placed Blueberry Pie in the trash again to draw cards, and Blueberry Pie hit your Fire Spirit on the way out.
+u0939	Moonlight Arrow on Capsaicin Cookie! Use Restored Power of Fire.
+u0940	Moonlight Arrow would knock out Fire Spirit! Use your own Trap: Restored Power of Fire.
+u0941	Moonlight Cookie fainted: LV.7 for the CPU! But it answered with Stardust Cookie. With 15 or more cards in the CPU's trash, its On Play hits all your Cookies for 1, and that was the end of your first Fire Spirit (you are at LV.6).
+u0942	Moonlight Cookie has 2 HP. Fire Spirit, Wings of Fire!
+u0943	Moonlight Cookie has 6 HP. Boiling Power first: 4 damage.
+u0944	Moonlight Cookie is down to 3 HP. Keep 2 energy ready and tap End turn. You'll see why.
+u0945	Moonlight Cookie, Moonlight Arrow on Fire Spirit Cookie: 3 damage!
+u0946	Moonlight Cookie's On Play, Glorious Light, plays a purple Cookie of LV.2 or lower from your trash, and your trash is full of them. It needs both spots in your battle area free: one for Moonlight, one for the friend it brings back. Hold it for now.
+u0947	Moonlight trick! The CPU paid for Lunar Compendium by placing its own Blueberry Pie Cookie in the trash, and Blueberry Pie hits back when that happens. Two hits for one energy: your Habanero Cookie fainted.
+u0948	Nebular Barrage
+u0949	Now attack Moonlight Cookie with Wings of Fire.
+u0950	Now attack with Peperoncino Cookie: Strong Heart deals the last 1 damage.
+u0951	Now pay the extra cost: place Blueberry Pie Cookie in your trash. That frees a spot for Stardust, and you know what Blueberry Pie does on the way out...
+u0952	Only the very first turn of the game is attack-free. To attack, rest an active Cookie and pay the energy shown before the attack's name. Wings of Fire costs 2 red: 1 damage, then you may burn 1 of Fire Spirit's own HP cards to deal 2 more.
+u0953	Peperoncino Cookie fainted bravely (you are at LV.8). Keep the Cherry Cookies for your support area. Tap Do not play a Cookie.
+u0954	Peperoncino Cookie fainted: the CPU is at LV.3. In comes Picky Pyro-tiger.
+u0955	Peperoncino Cookie has Blocker: when an opposing Cookie attacks one of your other Cookies, you may pay 1 red to make Peperoncino take the attack instead.
+u0956	Peperoncino's HP card is Cherry Cookie, a FLIP card: return it to your hand. Tap Use FLIP.
+u0957	Picky attacks Stardust Cookie for 2. Wizard Cookie has only 1 HP, so blocking would knock it out. Let Stardust take it: tap Do nothing.
+u0958	Picky Pyro-tiger attacks Cream Unicorn Cookie for 2. Use Sleeping Moon!
+u0959	Picky Pyro-tiger fainted: LV.4. Here comes Devil Cookie, LV.2.
+u0960	Picky Pyro-tiger fainted: the CPU is at LV.7. It sends in its last Mala Sauce Cookie.
+u0961	Picky Pyro-tiger has 1 HP. Attack it with Ancient Magic.
+u0962	Picky Pyro-tiger's skill gave Fire Spirit Cookie +1 HP: it is back to 6.
+u0963	Place Capsaicin Cookie in your support area: 4 energy.
+u0964	Place Delicate Glass Flower in your support area: 6 energy.
+u0965	Place Devil Cookie in your support area: 3 energy.
+u0966	Place Dreamcatcher in your support area: 4 energy.
+u0967	Place Fire Spirit Cookie's Staff in your support area: 8 energy.
+u0968	Place Mala Sauce Cookie in your support area. Now you have 2 energy.
+u0969	Place Peperoncino Cookie in your support area: 7 energy.
+u0970	Place Picky Pyro-tiger in your support area: 6 energy.
+u0971	Place Power Unleashed in your support area: 5 energy. Time to take on Moonlight Cookie.
+u0972	Place Wizard Archives in your stage area for 1 purple.
+u0973	Place your other Delicate Glass Flower in your support area: 7 energy.
+u0974	Place your other Prophet Cookie in your support area: 3 energy.
+u0975	Play Blueberry Pie Cookie into the empty spot.
+u0976	Play Cream Unicorn Cookie into the empty spot: LV.2, 4 HP, and a 3-damage attack.
+u0977	Play Fire Spirit Cookie. A Cookie can attack on the turn it is played.
+u0978	Play Mala Sauce Cookie into the empty spot.
+u0979	Play Peperoncino Cookie into the empty spot.
+u0980	Play Peperoncino Cookie. It is a Blocker: a bodyguard for Capsaicin.
+u0981	Play Space Doughnut into the empty spot.
+u0982	Play Stardust Cookie.
+u0983	Play Wizard Cookie into the empty spot.
+u0984	Power Unleashed
+u0985	Power up Picky Pyro-tiger. It has exactly 2 HP.
+u0986	Prophet Cookie fainted: LV.2 for the CPU. Here comes Cream Unicorn Cookie, LV.2, with a 3-damage attack.
+u0987	Prophet Cookie has 1 HP and Fire Spirit will finish it soon. Place it in your trash instead: the CPU gets no LV for it.
+u0988	Prophet Cookie has 2 HP. Start with Ever-Burning Flames.
+u0989	Prophet Cookie hit your Fire Spirit. The HP card it knocked off is Candy Apple Cookie, a FLIP card. When a FLIP card comes off your Cookie as damage, you may use its FLIP effect right away. This one draws you a card. Getting hit can pay you back!
+u0990	Protect Capsaicin Cookie.
+u0991	Rest Wizard Archives to place Space Doughnut in your trash.
+u0992	Reunion of Star and Moon, which you used as energy, is a Trap too: it weakens an attack and returns a LV.3 Cookie like Moonlight from your trash to your hand.
+u0993	Secret Grimoire! Fire Spirit Cookie is down to 1 HP.
+u0994	Stardust attacks Capsaicin Cookie. Block with Peperoncino Cookie!
+u0995	Stardust attacks Capsaicin Cookie. Use Frozen Flame: 1 red, and your Cookie takes 1 less damage.
+u0996	Stardust Cookie fainted (you are at LV.5). The Flames are fighting back!
+u0997	Stardust Cookie's On Play: if you have 15 or more cards in your trash, every opposing Cookie takes 1 damage. All those Cookies you sent to the trash are paying off!
+u0998	Step 1: clear your battle area. Step 2: Moonlight Cookie brings Blueberry Pie back. Step 3: Blueberry Pie and Moonlight attack. Step 4: Stardust Cookie for the win. Let's go!
+u0999	Strong Heart costs 1 red energy plus 1 energy of any color.
+u1000	Sugar Glass Cookie
+u1001	Tap Fire Spirit Cookie and use its skill, Ever-Burning Flames.
+u1002	Tap Fire Spirit Cookie, choose Wings of Fire, and attack Wizard Cookie.
+u1003	Tap Habanero Cookie and play it into your empty spot.
+u1004	Tap Prophet Cookie and attack Mala Sauce Cookie.
+u1005	Tap Skip.
+u1006	The 2 damage goes to Moonlight Cookie. Knock it out!
+u1007	The break area
+u1008	The CPU has Traps too! Restored Power of Fire took 3 damage off Ancient Magic. Picky Pyro-tiger is still standing...
+u1009	The CPU is at LV.7 with Fire Spirit Cookie (5 HP) and Mala Sauce Cookie (1 HP). Your turn: time for the Moonlight finale!
+u1010	The CPU placed Wizard Archives in its stage area. A Stage stays in play and gives its owner an extra effect to use. Watch what it does with it later.
+u1011	The CPU played Fire Spirit Cookie, the ace of its deck. Its skill Ever-Burning Flames deals 1 damage for 1 energy, every turn. It is a skill, not an attack, so nothing can block it. Watch out!
+u1012	The CPU played its second Moonlight Cookie. It wants your Capsaicin Cookie...
+u1013	The CPU's break area is at LV.1 already, on turn 1! It sends in Mala Sauce Cookie.
+u1014	The damage is dealt one Cookie at a time. Start with Devil Cookie.
+u1015	The finale
+u1016	The Trap may also send up to 3 cards from your deck to your trash. Your deck has to last the whole game, so tap Place none.
+u1017	The Trap only weakened the attack itself. The 2 damage from burning an HP card still lands. Pay it!
+u1018	Trap! When you attack, the defender may answer with one Trap card from their hand by paying its cost. Sleeping Moon makes Fire Spirit's attack 2 weaker (it gets stronger once its owner has 20 or more cards in the trash), so the first hit does nothing.
+u1019	Traps
+u1020	Traps work for you too. Restored Power of Fire costs 2 red: the attacker deals 2 less damage, and 1 less again if one of your Cookies has exactly 1 HP. Energy you leave ready at the end of your turn pays for it.
+u1021	Use Dragon's Breath: 2 damage to one Cookie and 1 to another.
+u1022	Use Hot Jellyco Missile again.
+u1023	Use Hot Jellyco Missile.
+u1024	Use Lunar Compendium. It is paid with Wizard Cookie, which would have fainted soon anyway.
+u1025	Use Wizard Archives again.
+u1026	Use Wizard Archives now.
+u1027	When Space Doughnut is placed from your battle area into your trash, you draw a card. A free card, and the CPU gets no LV. Glorious Moonlight is full of tricks like this.
+u1028	When your opponent attacks, you may answer with one Trap card from your hand by paying its cost. Sleeping Moon costs 1 purple: the attacker deals 1 less damage (2 less once you have 20 or more cards in your trash).
+u1029	Whenever one of your Cookies leaves the battle area, you may play a new one from your hand right away, even on your opponent's turn.
+u1030	Wizard Archives placed the CPU's own Space Doughnut in the trash, and Space Doughnut draws a card when that happens. The CPU emptied its battle area on purpose...
+u1031	Wizard Cookie fainted: the CPU's break area is at LV.1 too. It sends in Prophet Cookie.
+u1032	Wizard Cookie has 1 HP left after the first hit. Pay 1 of Fire Spirit's HP cards for 2 more damage!
+u1033	You drew Sleeping Moon, a Trap. Keep 1 energy ready for it and tap End turn.
+u1034	You drew Space Doughnut and Moonlight Cookie, and you need both. Tap Place nothing this time.
+u1035	You drew Stardust Cookie! Place Dreamweaver Cookie in your support area: 8 energy.
+u1036	You sent your own Cookies to the trash again and again, and every one of them paid you back. On the last turn Moonlight brought Blueberry Pie home, Blueberry Pie struck twice, and a full trash powered Stardust for the win.
+u1037	You still have 4 energy ready: enough for a Block and your Restored Power of Fire. Tap End turn and get ready to defend.
+u1038	Your battle area is empty. Play Moonlight Cookie from your hand!
+u1039	Your deck is down to its last few cards, and Moonlight and Stardust still need HP cards from it. Tap Draw 0.
+u1040	Your first Fire Spirit opened the game with a hit every turn, Traps and a Blocker kept your Cookies alive, and the second Fire Spirit arrived just in time to finish it. Cheap skills that hit every turn add up fast, and a skill is not an attack, so no Blocker can stop it.
+u1041	Your opener did its job. Play Capsaicin Cookie into the empty spot.
+u1042	Your Trap

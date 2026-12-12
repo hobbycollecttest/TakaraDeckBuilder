@@ -9,7 +9,9 @@ import { recordGame } from '../../cloud'
 import { store } from '../../game'
 import { sfx } from './sfx'
 import { LangMenu } from '../../LangPicker'
+import { allowed, beatAt, type Tutorial } from '../../sim/cr/tutorial'
 import './table.css'
+import './tutorial.css'
 
 export type Save = { v: number; setup: Setup; answers: number[]; level: Level }
 type Prefs = { anim: 'normal' | 'fast' | 'off'; sound: boolean; preview: 'standard' | 'large'; banners: boolean }
@@ -25,6 +27,8 @@ const BANNER: Record<string, string> = { item: 'Item played', effect: 'Effect tr
 type Item = { label: ReactNode; run?: () => void }
 type Menu = { x: number; y: number; title: string; cardId: string; items: Item[] }
 type Aim = { uid: number; picks: { target: number; i: number }[] }
+/** A guided tutorial battle: the script, and where its end screen leads. */
+export type Tut = { t: Tutorial; onOther: () => void; onCpu: () => void }
 type Marks = { float?: { x: number; y: number; text: string; good: boolean; k: number; kind?: string } }
 
 /** Card text with the energy letters drawn as colored dots. */
@@ -70,7 +74,8 @@ const fresh = (setup: Setup, answers: number[]) => {
   return m
 }
 
-export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, watch, onWatch }: { save: Save; onSave: (s: Save) => void; onAgain: () => void; onMenu: () => void; onLeave: () => void; /** Record the finished game for study (off when an old report is being replayed). */ record?: boolean; /** Watch a finished game back, step by step (replays, Jeff 2026-12-11). */ watch?: boolean; onWatch?: () => void }) {
+export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, watch, onWatch, tut }: { save: Save; onSave: (s: Save) => void; onAgain: () => void; onMenu: () => void; onLeave: () => void; /** Record the finished game for study (off when an old report is being replayed). */ record?: boolean; /** Watch a finished game back, step by step (replays, Jeff 2026-12-11). */ watch?: boolean; onWatch?: () => void; /** A guided tutorial: the CPU follows the script and only the step it teaches can be taken. */ tut?: Tut }) {
+  const T = tut?.t
   const [m, setM] = useState(() => fresh(save.setup, save.answers))
   // Replay: every step of the finished game, the one on screen, and whether it plays by itself.
   const evs = useMemo(() => (watch ? Match.watch(save.setup, save.answers).events : []), [watch]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -112,6 +117,12 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     } catch { setReport({ ...report, state: 'failed' }) }
   }
   const [logOpen, setLogOpen] = useState(() => window.innerWidth > 900)
+  // Tutorial: a note on the CPU's last move (the CPU waits until it is read), the lessons already read, and a nudge after a wrong click.
+  const [note, setNote] = useState<string | null>(null)
+  const noteNext = useRef<string | null>(null)
+  const [learned, setLearned] = useState(-1)
+  const [page, setPage] = useState(0)
+  const [nudge, setNudge] = useState(0)
   const logRef = useRef<HTMLOListElement>(null)
   const root = useRef<HTMLElement>(null)
   // Playback: the steps still to be shown, the one on screen now, and what is drawn over the mat for it.
@@ -177,7 +188,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
       queue.current.push(...evs)
       if (idle) pump()
     } else if (prefsRef.current.sound && evs.length) sfx(SOUND[evs[evs.length - 1].t] || '')
-    setMenu(null); setAim(null); setPaid([]); setPeek(false); setLook(null); setZoom(null)
+    setMenu(null); setAim(null); setPaid([]); setPeek(false); setLook(null); setZoom(null); setNudge(0)
     onSave({ ...save, answers: [...m.answers] })
     setTick((n) => n + 1)
   }
@@ -214,15 +225,25 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   useEffect(() => {
     if (!req || busy || watch) return
     if (req.p !== me) {
-      const t = setTimeout(() => { anchor.current = null; deed.current = null; act(cpuChoice(m, save.level)) }, req.kind === 'pay' ? 0 : req.opts.length <= 1 ? 200 : 600)
+      if (note || noteNext.current) return
+      const t = setTimeout(() => {
+        anchor.current = null; deed.current = null
+        if (!T) { act(cpuChoice(m, save.level)); return }
+        // The tutorial CPU plays the move written in the script, and its note is shown once the move has played out.
+        const b = beatAt(T, m)
+        if (b?.after) noteNext.current = b.after
+        act(allowed(m, req, b)[0] ?? 0)
+      }, req.kind === 'pay' ? 0 : req.opts.length <= 1 ? 200 : 600)
       return () => clearTimeout(t)
     }
     if (req.kind === 'pay' && autoPay) {
       const t = setTimeout(() => act(0), 0)
       return () => clearTimeout(t)
     }
-  })
+    // Only a new request, the end of a playback or a closed note restarts the wait: a card under the pointer redrawing the table must not.
+  }, [req, busy, watch, note, autoPay, m, m.answers.length]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }) })
+  useEffect(() => { if (!busy && noteNext.current) { setNote(noteNext.current); noteNext.current = null } })
   // Keyboard (CookieRift-style, Jeff 2026-12-11): 1 to 9 press the numbered button on screen, Esc closes a menu or the card reader.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -240,7 +261,11 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
 
   // The board is drawn from the step being played back, or from the match itself when nothing is playing.
   const v: Match = frame ? (Object.assign(Object.create(m), { s: frame.view }) as Match) : m
-  const mine: Req | null = !busy && req && req.p === me ? req : null
+  // Tutorial: the step the script is on. Its lessons come first, then only the move it teaches can be made.
+  const beat = T && req ? beatAt(T, m) : undefined
+  const lesson = !!T && !busy && !intro && !note && !!req && req.p === me && !!beat?.learn?.length && learned !== m.answers.length
+  const mine: Req | null = !busy && !note && !lesson && req && req.p === me ? req : null
+  const okIdx = useMemo(() => { if (!T || !mine) return null; const ok = allowed(m, mine, beat); return ok.length ? new Set(ok) : null }, [T, mine, m.answers.length]) // eslint-disable-line react-hooks/exhaustive-deps
   const id = (uid: number) => m.s.cards[uid]
   const name = (uid: number) => DEFS.get(id(uid))?.name || ''
   const P = m.P(me)
@@ -254,7 +279,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     const who = m.s.winner === me ? 'player' : 'cpu'
     recordGame('cookierun', `winner=${who} level=${save.level} turns=${m.s.turn} ${m.s.reason}`.slice(0, 300), { setup: save.setup, answers: m.answers, level: save.level, winner: m.s.winner, me, turn: m.s.turn }).catch(() => {})
   })
-  const all = mine ? mine.opts.map((o, i) => ({ o, i })) : []
+  const all = mine ? mine.opts.map((o, i) => ({ o, i })).filter(({ i }) => !okIdx || okIdx.has(i)) : []
 
   // Where a card that can be chosen sits: in my hand, on the mat as a Cookie, or as a Stage.
   const onMat = (uid: number) => P.hand.includes(uid) || !!m.find(uid) || m.P(0).stage?.uid === uid || m.P(1).stage?.uid === uid
@@ -343,6 +368,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     if (aim) { const k = aim.picks.find((x) => x.target === uid); if (k) start(k.i); return }
     const os = optsFor(uid)
     if (!os.length) {
+      // In a tutorial a card of mine that is not part of this step gets a gentle nudge back to the step.
+      if (T && mine && (P.hand.includes(uid) || m.find(uid)?.p === me || m.P(me).stage?.uid === uid)) { setNudge((n) => n + 1); return }
       // In my Main Phase one of my own cards that cannot act says why.
       if (isMain && (P.hand.includes(uid) || m.find(uid)?.p === me)) setMenu({ x: e.clientX, y: e.clientY, title: name(uid), cardId: id(uid), items: [{ label: <Rich text={why(uid)} /> }] })
       else setRead(id(uid))
@@ -407,7 +434,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
           <label>Support area</label>
           <div className="sups">{S.support.map((x) => face(x.uid, `small ${x.rested ? 'used' : ''}`))}</div>
           {count('Ready', `${S.support.filter((x) => !x.rested).length}/${S.support.length}`)}
-          {p === me ? <button className={`autopay ${autoPay ? 'on' : ''}`} onClick={(e) => { e.stopPropagation(); store.set('cookierun.autopay', !autoPay); setAutoPay(!autoPay) }} title="On: costs are paid with the support cards the game picks. Off: you choose which support cards to rest."><small>Auto-pay</small><b>{autoPay ? 'On' : 'Off'}</b></button> : null}
+          {p === me && !T ? <button className={`autopay ${autoPay ? 'on' : ''}`} onClick={(e) => { e.stopPropagation(); store.set('cookierun.autopay', !autoPay); setAutoPay(!autoPay) }} title="On: costs are paid with the support cards the game picks. Off: you choose which support cards to rest."><small>Auto-pay</small><b>{autoPay ? 'On' : 'Off'}</b></button> : null}
         </div>
         <div className="zn pilez" style={{ gridArea: 'deck' }} data-zone={`deck${p}`}>{S.deck.length ? <i className="cback" /> : null}{count('Deck', S.deck.length)}</div>
         {p === me && S.extra.length ? (
@@ -681,8 +708,25 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const sided = !!(banner || (!peek && !over && (isTrap || isPay || (inDialog && mine?.kind !== 'mulligan' && (cardOpts.length === 1 || (cardOpts.length === 0 && !mine?.show?.length))))))
   const turnCls = over || !v.s.turn ? '' : v.s.active === me ? 'turn-me' : 'turn-them'
   const reader = zoom || (sided ? null : lastZoom)
+  // The coach's line: a note on the CPU's move, the step to take now, or what is going on. The last line stays while moves play out.
+  const said = useRef('')
+  const live = note || (mine && beat?.say) || (!busy && req && req.p !== me ? "The CPU is making its move. Watch what it does." : '')
+  if (live) said.current = live
+  const learn = lesson && beat?.learn ? beat.learn : null
+  const lessonCard = learn ? learn[Math.min(page, learn.length - 1)] : null
+  const coach = T && !over && !learn && !intro ? (
+    <aside className={`coach ${note ? 'note' : mine ? 'go' : 'idle'}`} aria-live="polite">
+      <img className="coach-face" src={pic(T.coach)} alt="" />
+      <div className="coach-body">
+        <small>Coach · Turn {v.s.turn || 1}</small>
+        <p key={nudge ? `n${nudge}` : 'p'} className={nudge && mine ? 'nudged' : ''}><Rich text={said.current} /></p>
+        {nudge && mine ? <em>Not that one right now. Follow the glowing card or button.</em> : null}
+        {note ? <button className="dbtn" data-key="1" onClick={() => { setNote(null); setNudge(0) }}><kbd>1</kbd>OK</button> : null}
+      </div>
+    </aside>
+  ) : null
   return (
-    <main ref={root} className={`crt mt ${turnCls} ${sided ? 'sided' : ''} ${drag ? 'dragging' : ''} ${busy ? 'busy' : ''} ${prefs.preview === 'large' ? 'bigzoom' : ''} ${aim || (onBoard && !isMain && !isTrap && mine?.kind !== 'support') ? 'picking' : ''}`}>
+    <main ref={root} className={`crt mt ${T ? 'tut' : ''} ${turnCls} ${sided ? 'sided' : ''} ${drag ? 'dragging' : ''} ${busy ? 'busy' : ''} ${prefs.preview === 'large' ? 'bigzoom' : ''} ${aim || (onBoard && !isMain && !isTrap && mine?.kind !== 'support') ? 'picking' : ''}`}>
       <header className="crt-top mbar">
         <div className="mbar-l track" aria-live="polite">
           <span className="mbar-game">CookieRun: Braverse</span>
@@ -698,7 +742,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
             <button className={prefs.anim === 'fast' ? 'on' : ''} onClick={() => pref({ anim: 'fast' })}>2×</button>
           </div>
           <button className="tbtn ctl" aria-pressed={prefs.sound} onClick={() => { pref({ sound: !prefs.sound }); if (!prefs.sound) sfx('tick') }}>Sound {prefs.sound ? 'on' : 'off'}</button>
-          {watch ? null : <button className="tbtn ctl" disabled={!mine || m.answers.length === 0} onClick={undo} title="Go back to your previous decision">Undo</button>}
+          {watch || T ? null : <button className="tbtn ctl" disabled={!mine || m.answers.length === 0} onClick={undo} title="Go back to your previous decision">Undo</button>}
           <LangMenu />
           <button className="tbtn ctl mbar-menu" onClick={() => setPanel(!panel)}>Menu</button>
         </div>
@@ -724,7 +768,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
             <div className="say on">
               <span><Rich text={line} /></span>
               {about != null ? <button className="tbtn" onClick={() => setRead(id(about))}>Read {name(about)}</button> : null}
-              {aim ? <button className="tbtn" onClick={() => setAim(null)}>Cancel</button> : !isMain && !isTrap ? loose.map(({ o, i }) => <button key={i} className="tbtn" onClick={() => act(i)}>{o.label}</button>) : null}
+              {aim ? <button className="tbtn" onClick={() => setAim(null)}>Cancel</button> : !isMain && !isTrap ? loose.map(({ o, i }) => <button key={i} className="tbtn go" onClick={() => act(i)}>{o.label}</button>) : null}
             </div>
           ) : <div className="say" />}
           {isMain && !aim ? (
@@ -753,10 +797,11 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
         {planOpen ? <div className="crt-plan"><b>The CPU read its deck: {cpuPlan.name}</b><ul>{cpuPlan.lines.map((l, i) => <li key={i}>{l}</li>)}</ul></div> : null}
         <div className="crt-logbtns">
           <button className="tbtn" onClick={() => setLogOpen(!logOpen)}>{logOpen ? 'Hide game log' : 'Game log'}</button>
-          <button className="tbtn" onClick={() => setPlanOpen(!planOpen)} title="The game plan the CPU chose after reading its deck">{planOpen ? 'Hide CPU plan' : `CPU plan: ${cpuPlan.name}`}</button>
+          {T ? null : <button className="tbtn" onClick={() => setPlanOpen(!planOpen)} title="The game plan the CPU chose after reading its deck">{planOpen ? 'Hide CPU plan' : `CPU plan: ${cpuPlan.name}`}</button>}
         </div>
       </div>
       </aside>
+      {coach}
       {isTrap && !peek ? trapPanel() : null}
       {hpLook ? hpPanel(hpLook.uid, { left: Math.max(8, Math.min(hpLook.x - 190, window.innerWidth - 388)), ...(hpLook.up ? { bottom: window.innerHeight - hpLook.y + 10 } : { top: hpLook.y + 10 }) }) : null}
 
@@ -781,9 +826,14 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
             <label>Card preview {seg(prefs.preview, [['standard', 'Standard'], ['large', 'Large']], (x) => pref({ preview: x }))}</label>
             <button onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.() }}>Full screen on or off</button>
             <button onClick={() => { setPanel(false); setReport({ note: '', state: 'write' }) }}>Report a problem</button>
-            <button onClick={() => { setPanel(false); onAgain() }}>New game with the same decks</button>
-            <button onClick={onLeave}>Leave table (the match is kept)</button>
-            <button className="warn" onClick={onMenu}>Concede and leave</button>
+            {T ? <>
+              <button onClick={() => { setPanel(false); onAgain() }}>Restart the tutorial</button>
+              <button onClick={onMenu}>Leave the tutorial</button>
+            </> : <>
+              <button onClick={() => { setPanel(false); onAgain() }}>New game with the same decks</button>
+              <button onClick={onLeave}>Leave table (the match is kept)</button>
+              <button className="warn" onClick={onMenu}>Concede and leave</button>
+            </>}
           </div>
         </div>
       ) : null}
@@ -844,6 +894,22 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
           <small>Tap to skip</small>
         </div>
       ) : null}
+      {T && lessonCard && learn ? (
+        <div className="veil tutveil">
+          <div className="lesson" key={`${m.answers.length}.${page}`}>
+            <img className="coach-face" src={pic(T.coach)} alt="" />
+            <div>
+              <small>{T.you} · Tutorial</small>
+              <h2>{lessonCard.title}</h2>
+              <p><Rich text={lessonCard.text} /></p>
+              <div className="lesson-foot">
+                {learn.length > 1 ? <span className="dots">{learn.map((_, i) => <i key={i} className={i === page ? 'on' : ''} />)}</span> : <span />}
+                <button className="dbtn" data-key="1" autoFocus onClick={() => { if (page >= learn.length - 1) { setLearned(m.answers.length); setPage(0); setNudge(0) } else setPage(page + 1) }}><kbd>1</kbd>{page >= learn.length - 1 ? 'Got it' : 'Next'}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {drag ? <img className="ghost" src={pic(id(drag.uid))} alt="" style={{ left: drag.x, top: drag.y }} /> : null}
 
       {watch ? (
@@ -859,7 +925,28 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
           <button className="tbtn" onClick={onMenu}>Close replay</button>
         </div>
       ) : null}
-      {over && !peek ? (
+      {over && !peek && T && m.s.winner === me ? (
+        <div className="shade result-shade won">
+          <div className="result-pop tutdone">
+            <i className="rays" />
+            <span className="result-kicker">Tutorial complete</span>
+            <h2>You did it!</h2>
+            <p>{T.win}</p>
+            <dl>
+              <div><dt>Turns</dt><dd>{m.s.turn}</dd></div>
+              <div><dt>Your break area</dt><dd>{m.breakLv(me)}/10</dd></div>
+              <div><dt>CPU break area</dt><dd>{m.breakLv(1)}/10</dd></div>
+            </dl>
+            <ul className="tut-tips">{T.tips.map((t, i) => <li key={i}>{t}</li>)}</ul>
+            <div className="opening-actions">
+              <button className="btn" data-key="1" onClick={tut!.onOther}><kbd>1</kbd>Try the other tutorial</button>
+              <button className="ghost" data-key="2" onClick={tut!.onCpu}><kbd>2</kbd>Play vs CPU</button>
+              <button className="ghost" onClick={() => { window.location.href = '/cookierun' }}>Build a deck</button>
+              <button className="ghost" onClick={() => setPeek(true)}>View board</button>
+            </div>
+          </div>
+        </div>
+      ) : over && !peek ? (
         <div className={`shade result-shade ${watch || m.s.winner === me ? 'won' : 'lost'}`}>
           <div className="result-pop">
             <i className="rays" />
