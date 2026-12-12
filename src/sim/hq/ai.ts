@@ -1,7 +1,7 @@
 // The computer player for Haikyu. It plays by the same rules as a person and only uses
 // what a person in its seat could see: its own hand and the cards that are face up.
 import { HQ, type Opt, type Side } from './engine.js'
-import { EFFORT, LEVELS, dealLeaning, searchChoice, shuffleSlots, turnChoice, type Effort, type Level, type SearchGame, type TurnGame } from '../search.js'
+import { EFFORT, LEVELS, dealLeaning, searchChoice, shuffleSlots, planEffort, turnChoice, type Effort, type Level, type SearchGame, type TurnGame } from '../search.js'
 
 export { LEVELS, type Level }
 
@@ -202,8 +202,9 @@ export function cpuChoice(g: HQ, level: Level, rnd: () => number = Math.random, 
   if (level === 'easy' || level === 'normal') return habit(g, level, rnd)
   const e = effort ?? EFFORT[level]!
   // Whole-turn planning (Expert, Jeff 2026-12-11): its whole turn is weighed as one plan (search.ts turnChoice).
-  if (level === 'expert' && e.turnSims) {
-    const t = turnChoice(g, turnGame(g, !e.lean), e, rnd)
+  const pe = level === 'expert' ? planEffort(e, !!effort, WEIGHTS.turnPlan > 0) : null
+  if (pe) {
+    const t = turnChoice(g, turnGame(g, !e.lean), pe, rnd)
     if (t != null) return t
   }
   if ((g.req!.kind === 'start' || g.req!.kind === 'enter') && e.plan) {
@@ -299,10 +300,12 @@ export const WEIGHTS = {
   xRead: 1,
   // evLater: an Event also allowed in a later phase of this turn waits for it (see the free step in `habit`).
   evLater: 1,
+  // turnPlan: Expert plans whole turns on the site (search.ts turnChoice). Expert with it against Expert without, 500 sample games a turn: 53.0% and 55.5% of 200 games each (2026-12-12).
+  turnPlan: 1,
 }
 export type Weights = typeof WEIGHTS
 /** The first values, kept for the tutorials' suggested moves so the lessons never change. */
-const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3, manyRecv: 0, dearUse: 0, recvEvent: 0, trustRules: 0, shortRecv: 0, handAtk: 0, ruleStart: 0, xRead: 0, evLater: 0 }
+const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3, manyRecv: 0, dearUse: 0, recvEvent: 0, trustRules: 0, shortRecv: 0, handAtk: 0, ruleStart: 0, xRead: 0, evLater: 0, turnPlan: 0 }
 /** Lets the bot lab give each seat its own numbers when it tests one set against another. */
 export const seatWeights: [Weights | null, Weights | null] = [null, null]
 

@@ -2,7 +2,7 @@
 // person in its seat could see: its own hand and the cards that are face up.
 import { DEFS, Match, type Opt, type Side } from './engine'
 import { JUDGE_NET } from './judge-net'
-import { EFFORT, LEVELS, dealLeaning, searchChoice, shuffleSlots, turnChoice, type Effort, type Level, type SearchGame, type TurnGame } from './search'
+import { EFFORT, LEVELS, dealLeaning, searchChoice, shuffleSlots, planEffort, turnChoice, type Effort, type Level, type SearchGame, type TurnGame } from './search'
 
 export { EFFORT, LEVELS, type Level }
 
@@ -60,6 +60,8 @@ export const WEIGHTS = {
   wonFx: 0, wonThink: 1,
   // xRead: Expert reads the board in sample games instead of favouring the rules' move (see cpuChoice). 1: charges and picks only; 2: every choice.
   xRead: 1,
+  // turnPlan: Expert plans its whole Summon Phase on the site (search.ts turnChoice). Off: 52.0% of 200 and 49.3% of 300 games against Expert without it (2026-12-12).
+  turnPlan: 0,
   // Hard and Expert keep the habits' choice unless their sample games show another clearly ahead.
   trustRules: 1,
   // Reading the other side of the board, and what the card itself does (see `read` below).
@@ -498,8 +500,9 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   if (level === 'easy' || level === 'normal') return habit(m, level, rnd)
   const e = effort ?? EFFORT[level]!
   // Whole-turn planning (Expert, Jeff 2026-12-11): its whole Summon Phase (charging and every play) is weighed as one plan (search.ts turnChoice).
-  if (level === 'expert' && e.turnSims) {
-    const t = turnChoice(m, turnGame(m, !e.lean, e.judge ?? 0, e.judgeNet as typeof JUDGE_NET | undefined), e, rnd)
+  const pe = level === 'expert' ? planEffort(e, !!effort, WEIGHTS.turnPlan > 0) : null
+  if (pe) {
+    const t = turnChoice(m, turnGame(m, !e.lean, e.judge ?? 0, e.judgeNet as typeof JUDGE_NET | undefined), pe, rnd)
     if (t != null) return t
   }
   if (m.req!.kind === 'main' && e.plan) {

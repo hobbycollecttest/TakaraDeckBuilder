@@ -84,6 +84,13 @@ export function rng(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
+/** Whole-turn planning on the site (2026-12-12, Jeff: Expert may take up to 5 seconds a turn to plan it), for the games that switch it on (`turnPlan` in their ai.ts).
+ * The lab passes its own effort, and plans only when that effort asks for it (turnSims). */
+export const TURN_PLAN = { turnSims: 4000, turnMs: 5000 }
+export function planEffort(e: Effort, given: boolean, on: boolean): Effort | null {
+  if (given) return e.turnSims ? e : null
+  return on ? { ...e, ...TURN_PLAN } : null
+}
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
 
 /** Shuffle the cards in the given places among themselves. Each place is a getter and setter for one card. */
