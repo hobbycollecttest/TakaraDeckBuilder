@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { DEFS, isCookie } from '../../sim/cr/engine'
 import { LEVELS, type Level } from '../../sim/cr/ai'
 import Table, { type Save } from './Table'
-import { TUTORIALS, tutorial, type Tutorial } from '../../sim/cr/tutorial'
+import { tutorial, type Tutorial } from '../../sim/cr/tutorial'
 import { STARTERS, expandDeck } from '../../sim/cr/decks'
 import { authReady, currentAccount } from '../../auth'
 import { listDecks, listPublicDecks, listReports, markReport, type CloudDeck, type PublicDeck, type Report } from '../../cloud'
@@ -101,7 +101,7 @@ export default function CRPlay() {
       ) : inMatch ? (
         <Table key={matchId} save={save!} onSave={keep} record={!borrowed} onWatch={() => { setWatching({ ...save! }); }} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level, save!.setup.extras?.[0], save!.setup.extras?.[1])} onMenu={() => { if (borrowed) giveBack(); else { keep(null); setPlaying(false) } }} onLeave={giveBack} />
       ) : (
-        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatchLast={watchLast} onTutorial={(k) => goTutorial(k)} />
+        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatchLast={watchLast} />
       )}
     </div>
   )
@@ -114,7 +114,7 @@ function openTutorial(t: Tutorial): { t: Tutorial; save: Save } {
   return { t, save: { v: SAVE_VERSION, setup: t.setup, answers: [], level: 'normal' } }
 }
 
-function Lobby({ save, onResume, onStart, onReport, onWatchLast, onTutorial }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void; onReport: (r: Report) => void; onWatchLast: () => void; onTutorial: (key: string) => void }) {
+function Lobby({ save, onResume, onStart, onReport, onWatchLast }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void; onReport: (r: Report) => void; onWatchLast: () => void }) {
   const last = store.get<Save | null>('cookierun.last', null)
   const [account, setAccount] = useState<CloudDeck[]>([])
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
@@ -167,18 +167,6 @@ function Lobby({ save, onResume, onStart, onReport, onWatchLast, onTutorial }: {
           <button className="btn" onClick={onWatchLast}>Watch replay</button>
         </div>
       ) : null}
-      <section className="blk-tut">
-        <h2>New to the game? Play a tutorial battle</h2>
-        <p className="tut-lede">A guided match against the CPU with a starter deck. A coach shows you every step, from your first Cookie to the winning hit.</p>
-        <div className="tut-picks">
-          {TUTORIALS.map((t) => (
-            <button key={t.key} className="tut-pick" onClick={() => onTutorial(t.key)}>
-              <span className="tut-faces"><img src={pic(t.coach)} alt="" /><img src={pic(t.foe)} alt="" /></span>
-              <span><b>{t.you}</b><small>vs {t.cpu}</small><span>{t.blurb}</span><i className="tut-go">Start tutorial</i></span>
-            </button>
-          ))}
-        </div>
-      </section>
       <div className="lobby-cols">
         <section className="blk-decks">
           <h2>Your deck</h2>
