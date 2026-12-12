@@ -17,7 +17,7 @@ const sa = Number(arg('sa') ?? (level === 'expert' ? 48 : 24)), sb = Number(arg(
 const seed0 = Number(arg('seed') ?? 1)
 // --ta/--tb: whole-turn planning, sample games for one turn's plans (0: off), for side A and B.
 const ta = Number(arg('ta') ?? 0), tb = Number(arg('tb') ?? 0)
-const trust = process.argv.includes('--trust')
+const trust = process.argv.includes('--trust'), every = process.argv.includes('--every')
 const t0 = Date.now()
 let wins = 0, done = 0
 const time = [0, 0]
@@ -33,7 +33,7 @@ for (let g = 0; done < games; g++) {
       const isA = m.req.p === seatA
       Object.assign(W, isA ? wa : wb)
       const t = Date.now()
-      m.answer(cpuChoice(m, level, rnd, level === 'hard' || level === 'expert' ? { sims: isA ? sa : sb, ms: 1e9, maxSteps: 400, turns: 2, turnSims: isA ? ta : tb, turnMs: 1e9, planTrust: trust } : undefined))
+      m.answer(cpuChoice(m, level, rnd, level === 'hard' || level === 'expert' ? { sims: isA ? sa : sb, ms: 1e9, maxSteps: 400, turns: 2, turnSims: isA ? ta : tb, turnMs: 1e9, planTrust: trust, planEvery: every } : undefined))
       time[isA ? 0 : 1] += Date.now() - t
     }
     if (m.s.winner == null) continue
@@ -43,4 +43,4 @@ for (let g = 0; done < games; g++) {
 }
 Object.assign(W, base)
 if (ta || tb) console.log('planning:', JSON.stringify(planStats))
-console.log(`A ${arg('a') ?? '(as is)'} ${level}:${sa}${ta ? ` plan:${ta}${trust ? ' trust' : ''}` : ''} beat B ${arg('b') ?? '(as is)'} ${level}:${sb}${tb ? ` plan:${tb}` : ''} in ${wins} of ${done} games: ${((wins / done) * 100).toFixed(1)}% (margin about ${(196 * Math.sqrt(0.25 / done)).toFixed(0)} points). Thinking time A ${(time[0] / 1000).toFixed(0)}s, B ${(time[1] / 1000).toFixed(0)}s; ${((Date.now() - t0) / 1000).toFixed(0)}s in all`)
+console.log(`A ${arg('a') ?? '(as is)'} ${level}:${sa}${ta ? ` plan:${ta}${trust ? ' trust' : ''}${every ? ' every' : ''}` : ''} beat B ${arg('b') ?? '(as is)'} ${level}:${sb}${tb ? ` plan:${tb}` : ''} in ${wins} of ${done} games: ${((wins / done) * 100).toFixed(1)}% (margin about ${(196 * Math.sqrt(0.25 / done)).toFixed(0)} points). Thinking time A ${(time[0] / 1000).toFixed(0)}s, B ${(time[1] / 1000).toFixed(0)}s; ${((Date.now() - t0) / 1000).toFixed(0)}s in all`)

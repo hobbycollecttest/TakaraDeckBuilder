@@ -57,6 +57,8 @@ export type Effort = {
   planMax?: number; planAlt?: number; planDev?: number
   /** A plan other than the rules' own turn is chosen only when clearly ahead of it (like trustRules for one choice). */
   planTrust?: boolean
+  /** Plan the rest of the turn again at every choice (take only the first step of the best plan), instead of following one plan. */
+  planEvery?: boolean
 }
 
 export type Level = 'beginner' | 'easy' | 'normal' | 'hard' | 'expert'
@@ -353,16 +355,16 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   // A plan made in another match (the lab plays the same deal twice, seats swapped) or another line of this one is forgotten.
   if (p && (game.history.length < p.at || sigOf(game.history, p.at) !== p.sig)) { plans.delete(id); p = undefined }
   // The next step of the plan, if the game is where the plan expected.
-  if (p && p.ptr < p.keys.length) {
+  if (p && p.ptr < p.keys.length && !e.planEvery) {
     for (let i = 0; i < n; i++) if (game.key(real, i) === p.keys[p.ptr]) { p.ptr++; planStats.followed++; return i }
   }
   // Plan (again) with what is left of this turn's time: the first plan may use the whole budget, a new one after a surprise what remains.
   const budget = e.turnMs ?? 5000
   const spent = p?.spent ?? 0
-  if (p && (p.replans >= 3 || budget - spent < 250 || p.sims < 8)) { planStats.fallback++; return null }
+  if (p && !e.planEvery && (p.replans >= 3 || budget - spent < 250 || p.sims < 8)) { planStats.fallback++; return null }
   if (p) planStats.replans++; else planStats.turns++
   const t0 = now()
-  const sims = p ? Math.max(8, Math.floor(p.sims / 2)) : e.turnSims
+  const sims = p && !e.planEvery ? Math.max(8, Math.floor(p.sims / 2)) : e.turnSims
   const list = writePlans(game, e, rnd)
   if (!list.length) return null
   planStats.written += list.length
