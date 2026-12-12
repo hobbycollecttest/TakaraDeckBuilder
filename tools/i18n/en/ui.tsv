@@ -226,7 +226,6 @@ u0229	Learn by playing
 u0230	Leave and lose?
 u0231	Legal deck
 u0232	Let the computer serve first.
-u0233	Like this deck
 u0234	Line
 u0235	Line {1}
 u0236	Lines fight one at a time, starting with Line 1. The Horobeat with more Power wins.
@@ -276,7 +275,6 @@ u0279	Offense
 u0280	on the left does against the one on top. Shown once a pairing has 5 games.
 u0281	On your phone? Add this page to your home screen to play full screen like an app: on iPhone tap Share, then Add to Home Screen. On Android tap the menu, then Install app.
 u0282	Oops!
-u0283	Open
 u0284	Opened a copy of "{1}"
 u0285	Opponent
 u0286	Or create a room and send the code to a friend. They pick a deck, type the code and join. You play with the deck selected on the left. Each choice has a 90 second clock.
@@ -348,9 +346,7 @@ u0353	Red
 u0354	Red Start Deck: Leojin against Green Start Deck: Shinazui. The computer plays the other deck.
 u0355	Redraw
 u0356	Redraw your hand.
-u0357	Remove
 u0358	Remove {1}
-u0360	Remove your like
 u0361	Removed "{1}" from public decks
 u0362	Replay
 u0363	Replay paused.
@@ -589,7 +585,6 @@ u0596	Also good in this deck
 u0597	and {1} more
 u0598	CookieRun: Braverse
 u0599	Cover
-u0600	Cover: {1}
 u0601	Deck list
 u0602	Fewer filters
 u0603	Fill the rest
