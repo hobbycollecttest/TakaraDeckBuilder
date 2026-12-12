@@ -1,7 +1,7 @@
 // Plays both CookieRun tutorial scripts through the real engine: every beat must match the request the engine makes,
 // the option it names must be legal, and the game must end in a win for the player on the last beat.
 // Run with: npx tsx scripts/cr-tutorial-test.ts [fire|moon] [-v]
-import { Match, type Side } from '../src/sim/cr/engine'
+import { DEFS, Match, type Side } from '../src/sim/cr/engine'
 import { TUTORIALS, allowed } from '../src/sim/cr/tutorial'
 
 const verbose = process.argv.includes('-v')
@@ -21,7 +21,11 @@ for (const t of TUTORIALS) {
     }
   }
   let error = ''
+  let twoSpirits = false
+  let flipOut = ''
   for (let i = 0; i < 2000 && m.req; i++) {
+    if (m.P(0).battle.filter((c) => c && m.name(c.uid) === 'Fire Spirit Cookie').length > 1) twoSpirits = true
+    for (const p of [0, 1] as Side[]) for (const c of m.P(p).battle) if (c && DEFS.get(m.s.cards[c.uid])?.type === 'FLIP') flipOut ||= `${m.nm(p)} has ${m.name(c.uid)}, a FLIP card, in the battle area`
     flush()
     const r = m.req
     const b = t.beats[m.answers.length]
@@ -37,11 +41,17 @@ for (const t of TUTORIALS) {
   if (!error && m.req) error = 'too many steps'
   if (!error && m.s.winner !== 0) error = `the game did not end in a win for the player (${m.s.phase})`
   if (!error && m.answers.length !== t.beats.length) error = `the game ended at beat ${m.answers.length} of ${t.beats.length}`
+  // The owner's rules for the tutorials: no FLIP card is ever played as a Cookie (support and FLIP triggers from HP are fine),
+  // both players end with at least 8 support cards, and the player never has two Fire Spirit Cookies out at once.
+  if (!error && flipOut) error = flipOut
+  for (const p of [0, 1] as Side[]) if (!error && m.P(p).support.length < 8) error = `${m.nm(p)} ends with ${m.P(p).support.length} support cards`
+  if (!error && twoSpirits) error = 'two Fire Spirit Cookies were in your battle area at once'
   if (error) {
     failed++
     console.log(`FAIL ${t.key}: ${error}`)
     if (m.req) { console.log(`  asks ${m.req.p === 0 ? 'you' : 'cpu'} ${m.req.kind}: ${m.req.text}`); m.req.opts.forEach((o, i) => console.log(`    ${i}: [${o.t}] ${o.label}`)) }
     board()
-  } else console.log(`ok   ${t.key}: ${t.beats.length} beats, won on turn ${m.s.turn}. ${m.s.reason} (CPU break LV${m.breakLv(1)}, yours LV${m.breakLv(0)})`)
+  } else console.log(`ok   ${t.key}: ${t.beats.length} beats, won on turn ${m.s.turn}. ${m.s.reason} (CPU break LV${m.breakLv(1)}, yours LV${m.breakLv(0)}; support ${m.P(0).support.length} and ${m.P(1).support.length}; cards taken from the decks ${60 - m.P(0).deck.length} and ${60 - m.P(1).deck.length})`)
+  if (error && process.argv.includes('-b')) board()
 }
 if (failed) process.exit(1)

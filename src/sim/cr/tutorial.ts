@@ -31,7 +31,7 @@ const STARTER = starters as Record<string, { name: string; cards: Record<string,
 
 /**
  * A 60-card starter deck in a fixed order. `top` lists card numbers from the top of the deck down (the first one is drawn first);
- * the rest of the starter follows in card-number order. The engine keeps the top card last.
+ * the rest of the starter follows in card-number order, FLIP cards at the bottom. The engine keeps the top card last.
  */
 export function stack(starter: string, top: string[]): string[] {
   const left = { ...STARTER[starter].cards }
@@ -41,7 +41,9 @@ export function stack(starter: string, top: string[]): string[] {
     left[no]--
     order.push(no)
   }
-  for (const [no, n] of Object.entries(left)) for (let i = 0; i < n; i++) order.push(no)
+  // The rest follows in card-number order, FLIP cards last: the tutorials never reach them.
+  const flip = (no: string) => DEFS.get(byNo.get(no)!)?.type === 'FLIP'
+  for (const last of [false, true]) for (const [no, n] of Object.entries(left)) if (flip(no) === last) for (let i = 0; i < n; i++) order.push(no)
   if (order.length !== 60) throw new Error(`${starter}: ${order.length} cards`)
   return order.map((no) => byNo.get(no)!).reverse()
 }
@@ -70,126 +72,51 @@ const you = (kind: string, want?: Want, say?: string, more: Partial<Beat> = {}):
 const cpu = (kind: string, want?: Want, after?: string): Beat => ({ who: 'cpu', kind, want, after })
 
 const FIRE_YOU = [
-  // From the top of the deck down: the opening hand, then HP cards and draws in the order the script uses them.
-  'ST6-002', 'ST6-002', 'ST6-005', 'ST6-011', 'ST6-014', 'ST6-010',
-  'ST6-003', 'ST6-009', 'ST6-012', 'ST6-001', 'ST6-003', 'ST6-008',
-  'ST6-003', 'ST6-009', 'ST6-012', 'ST6-001', 'ST6-004', 'ST6-011',
-  'ST6-013',
-  'ST6-001', 'ST6-012', 'ST6-009', 'ST6-003', 'ST6-001', 'ST6-012',
-  'ST6-016', 'ST6-020',
-  'ST6-015', 'ST6-004',
+  'ST6-002', 'ST6-011', 'ST6-005', 'ST6-010', 'ST6-012', 'ST6-013',
+  'ST6-003', 'ST6-009', 'ST6-012', 'ST6-001', 'ST6-008', 'ST6-003',
 ]
 const FIRE_CPU = [
-  // From the top of the deck down: the opening hand, then HP cards and draws in the order the script uses them.
-  'ST10-004', 'ST10-010', 'ST10-003', 'ST10-020', 'ST10-019', 'ST10-011',
+  'ST10-004', 'ST10-006', 'ST10-014', 'ST10-010', 'ST10-001', 'ST10-009',
   'ST10-005', 'ST10-006', 'ST10-011',
-  'ST10-012', 'ST10-009', 'ST10-005', 'ST10-006',
-  'ST10-010', 'ST10-005', 'ST10-011',
-  'ST10-014', 'ST10-016',
-  'ST10-006', 'ST10-009', 'ST10-010', 'ST10-011',
-  'ST10-002', 'ST10-013',
-  'ST10-008', 'ST10-005',
-  'ST10-006', 'ST10-009', 'ST10-010', 'ST10-004', 'ST10-004', 'ST10-008',
+  'ST10-020', 'ST10-011',
+  'ST10-010', 'ST10-009',
+  'ST10-005', 'ST10-004',
+  'ST10-019', 'ST10-003',
 ]
 const fireBeats: Beat[] = [
-  you('mulligan', { t: 'keep' }, 'Tap Keep to keep this hand.', { learn: [
-    { title: 'Welcome to CookieRun: Braverse!', text: "This is a guided battle. You play Flames of Immortality, a red deck that burns the opponent down one hit at a time. The CPU plays Glorious Moonlight. Follow the glowing cards and buttons, and I'll explain each part of the game the first time it comes up." },
-    { title: 'Your opening hand', text: 'Each player draws 6 cards and may shuffle them back and redraw once. This hand has two Fire Spirit Cookies, so it is a keeper!' },
-  ] }),
+  you('mulligan', { t: 'keep' }),
   cpu('mulligan', { t: 'keep' }),
-  you('start', { card: 'Fire Spirit Cookie' }, 'Choose Fire Spirit Cookie as your first Cookie.', { learn: [
-    { title: 'Your first Cookie', text: 'Cookies fight in the battle area, which holds 2 Cookies. Each player starts with 1 Cookie from their hand. When the game begins it turns face up and gets its HP: cards from the top of your deck, placed under it face down. 1 HP card = 1 hit point.' },
-  ] }),
+  you('start', { card: 'Fire Spirit Cookie' }),
   cpu('start', { card: 'Wizard Cookie' }),
-  // Turn 1
-  you('support', { card: 'Agar Agar Cookie' }, 'Place Agar Agar Cookie in your support area: 1 red energy.', { learn: [
-    { title: 'Turn 1: you go first', text: 'Every turn goes Active, Draw, Support, Main, End. The player who goes first skips the first draw and cannot attack on turn 1. Skills still work, though!' },
-    { title: 'The support area is your energy', text: 'In the Support Phase you may put any 1 card from your hand into your support area. Each support card pays 1 energy of its color. Spending it rests the card; it is ready again on your next turn.' },
-  ] }),
-  you('main', { t: 'play', card: 'Fire Spirit Cookie' }, 'Tap your second Fire Spirit Cookie and play it.', { learn: [
-    { title: 'Playing Cookies is free', text: 'In the Main Phase you can play a Cookie from your hand into an empty spot in your battle area. It costs no energy at all. Its HP cards come from the top of your deck.' },
-  ] }),
-  you('main', { t: 'skill', card: 'Fire Spirit Cookie' }, 'Tap a Fire Spirit Cookie and use its skill, Ever-Burning Flames.', { learn: [
-    { title: "Fire Spirit's secret weapon", text: "Ever-Burning Flames: once per turn, pay 1 red energy and deal 1 damage to any opposing Cookie. It is a skill, not an attack, so it works on turn 1 and no Blocker can stop it." },
-  ] }),
-  you('target', { card: 'Wizard Cookie' }, 'Aim at Wizard Cookie. 1 energy for a free hit!', { learn: [
-    { title: 'Damage takes HP cards', text: 'Each point of damage turns over the top HP card of a Cookie and puts it in the trash. A Cookie with no HP cards left faints.' },
-  ] }),
-  you('main', { t: 'end' }, "That's everything for turn 1. Tap End turn."),
-  // Turn 2
-  cpu('support', { card: 'Cream Unicorn Cookie' }),
-  cpu('main', { t: 'play', card: 'Prophet Cookie' }),
-  cpu('main', { t: 'attack', card: 'Prophet Cookie' }),
-  you('flip', { t: 'yes' }, 'Tap Use FLIP.', { learn: [
-    { title: 'FLIP!', text: 'Prophet Cookie hit your Fire Spirit. The HP card it knocked off is Candy Apple Cookie, a FLIP card. When a FLIP card comes off your Cookie, you may use its FLIP effect right away. This one draws you a card.' },
-  ] }),
-  you('draw', { label: /Draw 1/ }, 'Draw 1 card.'),
+  // T1
+  you('support', { card: 'Agar Agar Cookie' }),
+  you('main', { t: 'play', card: 'Habanero Cookie' }),
+  you('main', { t: 'skill', card: 'Fire Spirit Cookie' }),
+  you('target', { card: 'Wizard Cookie' }),
+  you('main', { t: 'end' }),
+  // T2
+  cpu('support', { card: 'Dreamweaver Cookie' }),
+  cpu('main', { t: 'play', card: 'Blueberry Pie Cookie' }),
+  cpu('main', { t: 'item', card: 'Lunar Compendium' }),
+  cpu('discard', { card: 'Blueberry Pie Cookie' }),
+  cpu('target', { card: 'Habanero Cookie' }),
+  cpu('target', { card: 'Habanero Cookie' }),
+  cpu('replace', { t: 'none' }),
+  you('replace', { card: 'Peperoncino Cookie' }),
   cpu('main', { t: 'end' }),
-  // Turn 3
-  you('support', { card: 'Peperoncino Cookie' }, 'Place Peperoncino Cookie in your support area. Now you have 2 energy.', { learn: [
-    { title: 'Your turn again', text: 'You drew 2 cards in your Draw Phase, and your support card is ready again. Every turn you add one more support card, so you can do a little more each turn.' },
-  ] }),
-  you('main', { t: 'skill', card: 'Fire Spirit Cookie' }, 'Prophet Cookie has only 2 HP. Use Ever-Burning Flames on it.'),
-  you('target', { card: 'Prophet Cookie' }, 'Hit Prophet Cookie.'),
-  you('main', { t: 'skill', card: 'Fire Spirit Cookie' }, 'Each Fire Spirit has its own Ever-Burning Flames. Use the other one!'),
-  you('target', { card: 'Prophet Cookie' }, 'Finish off Prophet Cookie!'),
-  cpu('replace', { card: 'Poison Mushroom Cookie' }, "Prophet Cookie fainted and went to the CPU's break area. The levels of fainted Cookies add up there, and a player whose break area reaches LV.10 loses. The CPU is at LV.1. A player whose Cookie leaves may play a new one right away: here comes Poison Mushroom Cookie."),
-  you('main', { t: 'end' }, 'Two Fire Spirits, two hits, one knockout. Tap End turn.'),
-  // Turn 4
+  // T3
+  you('support', { card: 'Hot Jellyco Missile' }),
+  you('main', { t: 'attack', card: 'Fire Spirit Cookie', target: 'Wizard Cookie' }),
+  you('optional', { t: 'yes' }),
+  cpu('replace', { card: 'Prophet Cookie' }),
+  you('main', { t: 'end' }),
+  // T4
   cpu('support', { card: 'Space Doughnut' }),
-  cpu('main', { t: 'stage', card: 'Wizard Archives' }, 'The CPU placed Wizard Archives in its stage area. A Stage stays in play and gives its owner an extra effect to use. The CPU also left 1 support card ready... a ready support card on your turn can mean a Trap.'),
+  cpu('main', { t: 'attack', card: 'Prophet Cookie', target: 'Fire Spirit Cookie' }),
+  you('flip', { t: 'yes' }),
+  you('draw', { label: /Draw 1/ }),
+  cpu('main', { t: 'stage', card: 'Wizard Archives' }),
   cpu('main', { t: 'end' }),
-  // Turn 5
-  you('support', { card: 'Hot Jellyco Missile' }, 'Place Hot Jellyco Missile in your support area. Any card can be energy, even an Item.'),
-  you('main', { t: 'attack', card: 'Fire Spirit Cookie', target: 'Poison Mushroom Cookie' }, 'Tap a Fire Spirit Cookie, choose Wings of Fire, and attack Poison Mushroom Cookie.', { learn: [
-    { title: 'Time to attack!', text: "Only the very first turn of the game is attack-free. To attack, rest an active Cookie and pay the energy shown before the attack's name. Wings of Fire costs just 2 red: 1 damage, then you may burn 1 of Fire Spirit's own HP cards to deal 2 more." },
-  ] }),
-  cpu('trap', { t: 'trap', card: 'Sleeping Moon' }),
-  cpu('target', { card: 'Fire Spirit Cookie' }, "Trap! When you attack, the defender may answer with one Trap card from their hand by paying its cost. Sleeping Moon makes Wings of Fire's hit 1 weaker, down to 0."),
-  you('optional', { t: 'yes' }, "The Trap only blunted the first hit. Pay 1 of Fire Spirit's HP cards to deal 2 more damage!"),
-  you('main', { t: 'skill', card: 'Fire Spirit Cookie' }, "Poison Mushroom Cookie is down to 1 HP. Ever-Burning Flames hasn't been used this turn!"),
-  you('target', { card: 'Poison Mushroom Cookie' }, 'Finish it!'),
-  cpu('replace', { card: 'Taurus Cookie' }, "Poison Mushroom Cookie was LV.2, so the CPU's break area jumps to LV.3. Knocking out high-level Cookies wins games! The CPU sends in Taurus Cookie, LV.3."),
-  you('main', { t: 'end' }, 'Tap End turn.'),
-  // Turn 6
-  cpu('support', { card: 'Lunar Compendium' }),
-  cpu('main', { t: 'attack', card: 'Wizard Cookie', target: 'Fire Spirit Cookie' }),
-  cpu('main', { t: 'end' }, 'Wizard Cookie attacked, and the CPU ended its turn with 1 energy still ready. Wizard Cookie is a Blocker: when you attack, it can pay 1 energy to jump in front of the attack and take the hit instead.'),
-  // Turn 7
-  you('support', { card: 'Mala Sauce Cookie' }, 'Place Mala Sauce Cookie in your support area: 4 energy.', { learn: [
-    { title: 'Beating a Blocker', text: 'If you attack Taurus Cookie now, Wizard Cookie will block. But Ever-Burning Flames is not an attack, so a Blocker cannot stop it. Burn the Blocker down first!' },
-  ] }),
-  you('main', { t: 'skill', card: 'Fire Spirit Cookie' }, 'Use Ever-Burning Flames on Wizard Cookie.'),
-  you('target', { card: 'Wizard Cookie' }, 'Hit Wizard Cookie.'),
-  you('main', { t: 'skill', card: 'Fire Spirit Cookie' }, 'And again with your other Fire Spirit!'),
-  you('target', { card: 'Wizard Cookie' }, 'Knock out the Blocker!'),
-  cpu('replace', { t: 'none' }, "No more Blocker! The CPU's break area is at LV.4."),
-  you('main', { t: 'attack', card: 'Fire Spirit Cookie', target: 'Taurus Cookie' }, 'Now attack Taurus Cookie with Wings of Fire. Nothing can block it!'),
-  you('optional', { t: 'yes' }, 'Pay 1 HP card for 2 more damage.'),
-  you('main', { t: 'end' }, 'Taurus Cookie is down to 1 HP. Tap End turn.'),
-  // Turn 8
-  cpu('support', { card: 'Delicate Glass Flower' }),
-  cpu('main', { t: 'play', card: 'Moonlight Cookie' }, "Here comes Moonlight Cookie, the star of the CPU's deck, with 6 HP. Its On Play brings a Cookie back from the trash, but the CPU's battle area is already full."),
-  cpu('main', { t: 'attack', card: 'Moonlight Cookie', target: 'Fire Spirit Cookie' }),
-  you('replace', { card: 'Habanero Cookie' }, 'Play Habanero Cookie into the empty spot.', { learn: [
-    { title: 'Your Fire Spirit fainted', text: "Moonlight Arrow knocked out your first Fire Spirit, so your break area is at LV.3. You are still way ahead! When your Cookie leaves the battle area, you may play a new one from your hand right away, even on your opponent's turn." },
-  ] }),
-  cpu('main', { t: 'end' }),
-  // Turn 9
-  you('support', { card: 'Picky Pyro-tiger' }, 'Place Picky Pyro-tiger in your support area: 5 energy for the big finish.', { learn: [
-    { title: 'The finishing combo', text: "The CPU's break area is at LV.4. Taurus Cookie (LV.3) has 1 HP and Moonlight Cookie (LV.3) has 6. Knock out both and the CPU reaches LV.10. You have exactly enough fire. Let's go!" },
-  ] }),
-  you('main', { t: 'item', card: 'Essence of Conflagration' }, 'Play Essence of Conflagration from your hand.', { learn: [
-    { title: 'Items', text: 'Items are played from your hand in your Main Phase: pay the cost, use the effect, and the card goes to the trash. Essence of Conflagration costs 2 red and 1 HP card from one of your Cookies. It deals 1 damage to every opposing Cookie and gives a Fire Spirit +1 attack damage this turn.' },
-  ] }),
-  you('discard', { card: 'Habanero Cookie' }, 'Pay the HP card from Habanero Cookie, so Fire Spirit keeps its HP.'),
-  you('order', { card: 'Taurus Cookie' }, 'Choose who takes the damage first: Taurus Cookie.'),
-  you('target', { card: 'Fire Spirit Cookie' }, 'Give Fire Spirit Cookie +1 attack damage.'),
-  cpu('replace', { t: 'none' }, "Taurus Cookie fainted: LV.7! Moonlight Cookie is down to 5 HP and it's the last Cookie standing."),
-  you('main', { t: 'skill', card: 'Fire Spirit Cookie' }, 'Ever-Burning Flames on Moonlight Cookie: 5 HP down to 4.'),
-  you('target', { card: 'Moonlight Cookie' }, 'Hit Moonlight Cookie.'),
-  you('main', { t: 'attack', card: 'Fire Spirit Cookie', target: 'Moonlight Cookie' }, 'Wings of Fire on Moonlight Cookie: 1 damage +1 from Essence of Conflagration...'),
-  you('optional', { t: 'yes' }, '...then burn 1 HP card for the last 2 damage. Finish it!'),
 ]
 
 // ---------------------------------------------------------------------------------------------
