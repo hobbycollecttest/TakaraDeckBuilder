@@ -3,6 +3,8 @@
 // Run with: npx tsx scripts/cr-tutorial-test.ts [fire|moon] [-v]
 import { DEFS, Match, type Side } from '../src/sim/cr/engine'
 import { TUTORIALS, allowed } from '../src/sim/cr/tutorial'
+import { cpuChoice, explainChoice, EFFORT } from '../src/sim/cr/ai'
+import { rng } from '../src/sim/search'
 
 const verbose = process.argv.includes('-v')
 const only = process.argv.slice(2).find((a) => !a.startsWith('-'))
@@ -49,7 +51,15 @@ for (const t of TUTORIALS) {
   if (error) {
     failed++
     console.log(`FAIL ${t.key}: ${error}`)
-    if (m.req) { console.log(`  asks ${m.req.p === 0 ? 'you' : 'cpu'} ${m.req.kind}: ${m.req.text}`); m.req.opts.forEach((o, i) => console.log(`    ${i}: [${o.t}] ${o.label}`)) }
+    if (m.req) {
+      console.log(`  asks ${m.req.p === 0 ? 'you' : 'cpu'} ${m.req.kind}: ${m.req.text}`)
+      m.req.opts.forEach((o, i) => console.log(`    ${i}: [${o.t}] ${o.label}`))
+      // -a: what the bot would do here (Expert, as scripts/cr-tutorial-bot.ts asks it), to write the next beat with.
+      if (process.argv.includes('-a') && m.req.opts.length > 1) {
+        const ranks = explainChoice(m).slice(0, 4).map((x) => `${x.i}(${Math.round(x.score)})`).join(' ')
+        console.log(`  bot: Expert picks ${cpuChoice(m, 'expert', rng(1000 + m.answers.length), { ...EFFORT.expert!, ms: 60000 })}; rules ${ranks}`)
+      }
+    }
     board()
   } else console.log(`ok   ${t.key}: ${t.beats.length} beats, won on turn ${m.s.turn}. ${m.s.reason} (CPU break LV${m.breakLv(1)}, yours LV${m.breakLv(0)}; support ${m.P(0).support.length} and ${m.P(1).support.length}; cards taken from the decks ${60 - m.P(0).deck.length} and ${60 - m.P(1).deck.length})`)
   if (error && process.argv.includes('-b')) board()
