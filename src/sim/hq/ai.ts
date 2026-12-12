@@ -178,6 +178,7 @@ export function turnGame(real: HQ, flat: boolean): TurnGame<HQ> {
   return {
     ...searchGame(real, flat),
     me,
+    history: real.answers,
     id: `hq|${real.setup.seed}`,
     turn: (g) => (g.req && g.s.turn === me && g.s.phase !== 'setup' ? `${g.s.setNo}.${g.s.turnNo}` : null),
     mine: (g) => !!g.req && g.req.p === me,
@@ -187,7 +188,7 @@ export function turnGame(real: HQ, flat: boolean): TurnGame<HQ> {
       const ok = g.req!.opts.map((_, j) => j).filter((j) => j !== fav && g.req!.opts[j].t !== 'lost' && !MISTAKES.some((k) => k.forbid && k.is(g, g.req!.opts[j])))
       return [fav, ...ok]
     },
-    key: (g, i) => { const o = g.req!.opts[i]; return `${g.req!.kind}|${o.t}|${o.label}|${o.area ?? ''}|${o.side ?? ''}|${o.param ?? ''}|${o.n ?? ''}` },
+    key: (g, i) => { const o = g.req!.opts[i]; return `${g.req!.kind}|${o.t}|${o.label}|${o.uid != null ? g.s.cards[o.uid] : ''}|${o.area ?? ''}|${o.side ?? ''}|${o.param ?? ''}|${o.n ?? ''}` },
   }
 }
 export function cpuChoice(g: HQ, level: Level, rnd: () => number = Math.random, effort?: Effort): number {

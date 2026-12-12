@@ -1481,6 +1481,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = JUDGE_
   return {
     ...searchGame(real, free, turns, net),
     me,
+    history: real.answers,
     id: `cr|${real.setup.seed}`,
     turn: (m) => (m.req && m.s.winner == null && m.s.active === me && !['mulligan', 'start', 'toss'].includes(m.req.kind) ? String(m.s.turn) : null),
     mine: (m) => !!m.req && m.req.p === me,
@@ -1495,7 +1496,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = JUDGE_
         return [fav, ...order]
       } finally { playout = false }
     }),
-    key: (m, i) => { const o = m.req!.opts[i]; return `${m.req!.kind}|${o.t}|${o.label}|${o.a ?? ''}|${o.target ?? ''}` },
+    key: (m, i) => { const o = m.req!.opts[i]; return `${m.req!.kind}|${o.t}|${o.label}|${o.uid != null ? m.s.cards[o.uid] : ''}|${o.a ?? ''}|${o.target ?? ''}` },
   }
 }
 export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number { return withLines(m, () => cpuChoiceRaw(m, level, rnd, effort)) }

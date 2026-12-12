@@ -478,6 +478,7 @@ export function turnGame(real: Match, flat: boolean, rounds: number, net = JUDGE
   return {
     ...searchGame(real, flat, rounds, net ?? JUDGE_NET),
     me,
+    history: real.answers,
     id: `hb|${real.setup.seed}`,
     turn: (m) => (m.req && m.s.phase === 'summon' && m.s.active === me ? `r${m.s.round}` : null),
     mine: (m) => !!m.req && m.req.p === me,
@@ -486,7 +487,7 @@ export function turnGame(real: Match, flat: boolean, rounds: number, net = JUDGE
       const ok = m.req!.opts.map((_, j) => j).filter((j) => j !== fav && !MISTAKES.some((k) => k.forbid && k.is(m, m.req!.opts[j])))
       return [fav, ...ok]
     },
-    key: (m, i) => { const o = m.req!.opts[i]; return `${m.req!.kind}|${o.t}|${o.label}|${o.line ?? ''}|${o.side ?? ''}|${o.via ?? ''}` },
+    key: (m, i) => { const o = m.req!.opts[i]; return `${m.req!.kind}|${o.t}|${o.label}|${o.uid != null ? m.s.cards[o.uid] : ''}|${o.line ?? ''}|${o.side ?? ''}|${o.via ?? ''}` },
   }
 }
 export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number {

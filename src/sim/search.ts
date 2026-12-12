@@ -273,10 +273,13 @@ export type TurnGame<M> = SearchGame<M> & {
   me: number
   /** Which match this is (the plan is remembered between choices). */
   id: string
+  /** The answers given so far in the real match: a plan is followed only in the match it was made in, from the position it was made at. */
+  history: number[]
 }
 /** Counts for the lab: turns planned, plans written, steps followed, plans made again after a surprise, choices left to one-at-a-time thinking, plans chosen that are not the rules' own turn. */
 export const planStats = { turns: 0, written: 0, followed: 0, replans: 0, fallback: 0, changed: 0 }
-type Plan = { keys: string[]; ptr: number; spent: number; sims: number; replans: number }
+type Plan = { keys: string[]; ptr: number; spent: number; sims: number; replans: number; at: number; sig: string }
+const sigOf = (h: number[], n: number) => h.slice(0, n).join(',')
 const plans = new Map<string, Plan>()
 /** Remember a few turns only. */
 function remember(k: string, p: Plan) { plans.set(k, p); if (plans.size > 64) plans.delete(plans.keys().next().value as string) }
@@ -347,6 +350,8 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   const id = `${game.id}|${game.me}|${T}`
   const n = game.options(real)
   let p = plans.get(id)
+  // A plan made in another match (the lab plays the same deal twice, seats swapped) or another line of this one is forgotten.
+  if (p && (game.history.length < p.at || sigOf(game.history, p.at) !== p.sig)) { plans.delete(id); p = undefined }
   // The next step of the plan, if the game is where the plan expected.
   if (p && p.ptr < p.keys.length) {
     for (let i = 0; i < n; i++) if (game.key(real, i) === p.keys[p.ptr]) { p.ptr++; planStats.followed++; return i }
@@ -377,7 +382,7 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   }
   const keys = list[pick]
   if (pick) planStats.changed++
-  const np: Plan = { keys, ptr: 0, spent: spent + (now() - t0), sims, replans: (p?.replans ?? -1) + 1 }
+  const np: Plan = { keys, ptr: 0, spent: spent + (now() - t0), sims, replans: (p?.replans ?? -1) + 1, at: game.history.length, sig: sigOf(game.history, game.history.length) }
   remember(id, np)
   for (let i = 0; i < n; i++) if (game.key(real, i) === keys[0]) { np.ptr = 1; return i }
   return null
