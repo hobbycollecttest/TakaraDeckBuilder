@@ -1,0 +1,89 @@
+/* CookieRun: Braverse tutorial battles: the coach, the lessons, the glow on the one move to make, the end screen and the lobby picks. */
+
+/* ---------- the coach: at the bottom of the side panel on wide screens ---------- */
+.crt.mt .coach { position: fixed; z-index: 21; right: 12px; bottom: 12px; top: auto; height: max-content; align-self: end; width: calc(var(--m-side-w) - 24px); box-sizing: border-box; display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; align-items: start;
+  margin: 0; padding: 14px 14px 14px 12px; border-radius: var(--g-r, 18px); border: 2px solid var(--m-acc);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--g-c, #ff8a1f) 30%, #1b0f2b), #170c24 70%); box-shadow: 0 0 26px -6px var(--m-glow), 0 14px 30px -12px rgba(0, 0, 0, 0.8); }
+.crt.mt .coach.idle { border-color: var(--m-hair); box-shadow: none; }
+.crt.mt .coach.idle .coach-body p { opacity: 0.72; }
+.crt .coach-face { width: 54px; aspect-ratio: 5 / 7; object-fit: cover; object-position: 50% 18%; border-radius: 10px; box-shadow: 0 0 0 2px var(--m-acc, #ffc457), 0 6px 14px rgba(0, 0, 0, 0.5); }
+.crt.mt .coach-body { display: grid; gap: 6px; min-width: 0; }
+.crt.mt .coach-body small { font: 600 10.5px/1 var(--t-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--m-acc); }
+.crt.mt .coach-body p { margin: 0; font-size: 14.5px; line-height: 1.42; font-weight: 500; color: var(--m-ink); }
+.crt.mt .coach-body p.nudged { animation: tut-nudge 0.45s ease; }
+.crt.mt .coach-body em { font-style: normal; font-size: 12.5px; font-weight: 600; color: #ffd27a; }
+.crt.mt .coach-body .dbtn { justify-self: end; padding: 7px 22px; }
+.crt.mt .coach.note .coach-body .dbtn { animation: tut-beckon 1.4s ease-in-out infinite; }
+/* In a tutorial the coach takes the bottom of the side panel, below the log. */
+.crt.mt.tut .crt-side { padding-bottom: 200px; }
+.crt.mt.tut .crt-side .crt-log ol { min-height: 0; }
+/* Pop ups at the top right stop above the coach, scrolling if they must. */
+@media (min-width: 901px) { .crt.mt.tut .veil.aside .dlg { max-height: calc(100dvh - var(--m-bar-h) - 236px); overflow-y: auto; box-sizing: border-box; } }
+@keyframes tut-nudge { 0%, 100% { translate: 0 0; } 20% { translate: -6px 0; } 40% { translate: 6px 0; } 60% { translate: -4px 0; } 80% { translate: 3px 0; } }
+
+/* ---------- the one move to make glows and breathes ---------- */
+@keyframes tut-beckon { 0%, 100% { box-shadow: 0 0 0 2px var(--m-acc, #ffc457), 0 0 10px 2px var(--m-glow, rgba(255, 196, 87, 0.5)); } 50% { box-shadow: 0 0 0 4px var(--m-acc, #ffc457), 0 0 28px 10px var(--m-glow, rgba(255, 196, 87, 0.7)); } }
+@keyframes tut-card { 0%, 100% { box-shadow: 0 0 0 3px #ffd257, 0 0 14px 4px rgba(255, 210, 87, 0.6); } 50% { box-shadow: 0 0 0 4px #fff2b8, 0 0 30px 12px rgba(255, 196, 70, 0.9); } }
+.crt.mt.tut .cd.hot { animation: tut-card 1.3s ease-in-out infinite; }
+.crt.mt.tut :is(.endturn, .say .tbtn.go, .dlg .dbtn[data-key], .trapbox .dbtn[data-key], .useit, .cmenu button[data-key]:not(.quiet), .ctile:not(.still)) { animation: tut-beckon 1.3s ease-in-out infinite; }
+.crt.mt.tut .cmenu button[data-key]:not(.quiet) { border-radius: 10px; }
+
+/* ---------- lessons: a card in the middle of the screen ---------- */
+.crt .veil.tutveil { z-index: 58; display: grid; place-items: center; padding: 16px; background: rgba(6, 3, 12, 0.58); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.crt .lesson { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 20px; align-items: start; width: min(560px, 100%); box-sizing: border-box; padding: 24px 26px 20px 22px;
+  border-radius: var(--g-r, 22px); border: 2px solid var(--m-acc, #ffc457); color: var(--m-ink, #fff);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--g-c, #ff8a1f) 34%, #1b0f2b), #160b24 72%); box-shadow: 0 0 40px -8px var(--m-glow, rgba(255, 196, 87, 0.6)), 0 30px 70px rgba(0, 0, 0, 0.7);
+  animation: tut-in 0.32s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+.crt .lesson .coach-face { width: 92px; border-radius: 12px; }
+.crt .lesson small { font: 600 11px/1 var(--t-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--m-acc, #ffc457); }
+.crt .lesson h2 { margin: 8px 0 8px; font-family: var(--g-disp); font-weight: var(--g-disp-w, 700); font-size: 26px; line-height: 1.1; color: var(--m-acc, #ffc457); }
+.crt .lesson p { margin: 0; font-size: 15.5px; line-height: 1.5; }
+.crt .lesson-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+.crt .lesson-foot .dbtn { padding: 10px 28px; font-size: 15px; animation: tut-beckon 1.4s ease-in-out infinite; }
+.crt .lesson .dots { display: flex; gap: 6px; }
+.crt .lesson .dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); }
+.crt .lesson .dots i.on { background: var(--m-acc, #ffc457); }
+@keyframes tut-in { from { opacity: 0; transform: translateY(16px) scale(0.94); } }
+
+/* ---------- the end screen ---------- */
+.mt .result-pop.tutdone { width: min(600px, 100%); max-height: calc(100dvh - 24px); overflow-y: auto; box-sizing: border-box; }
+.mt .result-pop.tutdone > p { position: relative; font-size: 15.5px; line-height: 1.5; }
+.mt .tut-tips { position: relative; display: grid; gap: 8px; margin: 16px 0 6px; padding: 0; list-style: none; text-align: left; }
+.mt .tut-tips li { padding: 10px 12px 10px 34px; border-radius: 12px; background: rgba(255, 255, 255, 0.07); font-size: 13.5px; line-height: 1.45; position: relative; }
+.mt .tut-tips li::before { content: '★'; position: absolute; left: 12px; top: 9px; color: var(--m-acc); }
+
+/* ---------- phones: the coach sits under the match bar, the dialogs stay at the bottom ---------- */
+@media (max-width: 900px) {
+  .crt.mt.tut .crt-side { padding-bottom: 0; }
+  /* in the open space between the mat and the hand, above the game log button; pop ups at the bottom cover it */
+  .crt.mt .coach { z-index: 18; left: 8px; right: 8px; width: auto; bottom: calc(min(21vw, 12vh) * 1.4 + 136px); grid-template-columns: 38px minmax(0, 1fr); gap: 10px; padding: 9px 10px; }
+  .crt .coach-face { width: 38px; border-radius: 7px; }
+  .crt.mt .coach-body { gap: 4px; }
+  .crt.mt .coach-body small { display: none; }
+  .crt.mt .coach-body p { font-size: 13px; line-height: 1.35; }
+  .crt.mt .coach-body em { font-size: 11.5px; }
+  .crt.mt .coach-body .dbtn { padding: 6px 18px; }
+  .crt.mt .coach.idle { opacity: 0.88; }
+  .crt .lesson { grid-template-columns: 1fr; gap: 10px; padding: 18px 18px 16px; }
+  .crt .lesson .coach-face { width: 64px; }
+  .crt .lesson h2 { font-size: 22px; margin-top: 6px; }
+  .crt .lesson p { font-size: 14.5px; }
+}
+
+/* ---------- the lobby: two tutorial picks above the rest ---------- */
+.lobby .blk-tut { margin: 18px 0; }
+.lobby[data-lob] section.blk-tut { margin: 18px 0; }
+.blk-tut .tut-lede { margin: -6px 0 14px; opacity: 0.8; }
+.tut-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.tut-pick { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; padding: 14px 16px 14px 14px; border: 3px solid transparent; border-radius: 18px; background: var(--line-2, #f1f1f1); color: inherit; text-align: left; cursor: pointer; transition: transform 0.15s, border-color 0.15s; }
+.tut-pick:hover, .tut-pick:focus-visible { transform: translateY(-3px); border-color: var(--hi, #ff8a1f); }
+.tut-faces { position: relative; width: 96px; height: 92px; }
+.tut-faces img { position: absolute; width: 56px; border-radius: 6px; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3); }
+.tut-faces img:first-child { left: 0; top: 0; z-index: 1; rotate: -6deg; }
+.tut-faces img:last-child { right: 0; bottom: 0; rotate: 7deg; filter: saturate(0.8); }
+.tut-pick b { display: block; font: 800 17px/1.15 var(--disp); }
+.tut-pick small { display: block; margin-top: 2px; font-size: 13px; opacity: 0.7; }
+.tut-pick > span:last-child span { display: block; margin-top: 8px; font-size: 13.5px; line-height: 1.4; }
+.tut-pick .tut-go { display: inline-block; font-style: normal; margin-top: 10px; padding: 6px 14px; border-radius: 999px; background: var(--hi, #ff8a1f); color: #fff; font-weight: 700; font-size: 13px; }
+:root[data-game] .tut-pick { border-radius: calc(var(--g-r, 22px) * 0.65); background: var(--g-panel-2, #f1f1f1); }
+@media (max-width: 760px) { .tut-picks { grid-template-columns: 1fr; } .tut-faces { width: 80px; height: 78px; } .tut-faces img { width: 46px; } }
