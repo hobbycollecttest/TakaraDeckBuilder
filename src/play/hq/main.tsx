@@ -6,7 +6,7 @@ import '../../styles.css'
 import '../play.css'
 import './hq.css'
 import '../../theme.css'
-import '../match.css'
+import './last.css'
 
 // Vercel Web Analytics: counts page views (no cookies).
 inject()

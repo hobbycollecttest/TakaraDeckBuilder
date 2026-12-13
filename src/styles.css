@@ -304,8 +304,8 @@ select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); backgroun
 
 /* ================= TCGsimu look: each game's color fills the header, with rounded, bold lettering ================= */
 :root { --c: #c8201a; --deep: #3a0e0b; --on: #fff; --soft: rgba(0, 0, 0, 0.22); --hi: #c8201a; --disp: 'Bricolage Grotesque', 'IBM Plex Sans', system-ui, sans-serif;
-  --ink: #16161a; --ink-2: #53535a; --ink-3: #8a8a92; --line: #e3e1dc; --line-2: #efede9; --page: #f3f2ef; --panel: #ffffff; --accent: var(--hi); --on-ink: #fff; --bar: var(--c); }
-:root[data-game='cookierun'] { --c: #f47b00; --deep: #4a1d00; --hi: #d96500; }
+  --ink: #16161a; --ink-2: #53535a; --ink-3: #66666e; --line: #e3e1dc; --line-2: #efede9; --page: #f3f2ef; --panel: #ffffff; --accent: var(--hi); --on-ink: #fff; --bar: var(--c); }
+:root[data-game='cookierun'] { --c: #f47b00; --deep: #4a1d00; --hi: #b35200; }
 :root[data-game='horobeat'] { --c: #c8201a; --deep: #3a0e0b; --hi: #c8201a; }
 :root[data-game='haikyu'] { --c: #ffffff; --deep: #141414; --on: #111; --soft: rgba(0, 0, 0, 0.08); --hi: #111; }
 .games { display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 14px 20px 6px; background: var(--c); border: 0; }
@@ -402,11 +402,14 @@ select, .toolbar input, .namebox input { border-radius: 12px; padding: 9px 12px;
 :root[data-ui='3'] .tabs button, :root[data-ui='3'] .tabs a { padding: 10px 18px; border: 0; border-radius: 999px; background: var(--soft); color: var(--on); }
 :root[data-ui='3'] .tabs button.on { background: var(--on); color: var(--c); }
 :root[data-ui='3'][data-game='haikyu'] .tabs button.on { color: #fff; }
+:root[data-ui='3'][data-game='haikyu'] .tabs button:not(.on) { background: #ebebeb; }
+:root[data-ui='3'][data-game='cookierun'] .tabs button.on { color: var(--hi); }
 :root[data-ui='3'] .layout { gap: 16px; padding: 0 16px 16px; }
 :root[data-ui='3'] .filters, :root[data-ui='3'] .pool, :root[data-ui='3'] .deck { background: #fff; border: 0; border-radius: 26px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22); }
 :root[data-ui='3'] .filters, :root[data-ui='3'] .deck { top: 16px; max-height: calc(100vh - 32px); padding: 22px 20px 30px; }
 :root[data-ui='3'] .pool { padding: 22px 22px 50px; min-height: 0; }
 :root[data-ui='3'] .foot { border: 0; color: var(--on); opacity: 0.8; }
+:root[data-ui='3'][data-game='haikyu'] .foot { color: #7a7a7a; opacity: 1; }
 :root[data-ui='3'][data-game='haikyu'] .filters, :root[data-ui='3'][data-game='haikyu'] .pool, :root[data-ui='3'][data-game='haikyu'] .deck { box-shadow: 0 0 0 2px #111, 0 16px 40px rgba(0, 0, 0, 0.18); }
 :root[data-ui='3'] .btn { box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25); }
 @media (max-width: 1180px) { :root[data-ui='3'] .deck { top: 0; border-radius: 26px 0 0 26px; max-height: none; } }
