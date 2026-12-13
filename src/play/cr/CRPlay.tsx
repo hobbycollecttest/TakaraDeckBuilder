@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { DEFS, isCookie } from '../../sim/cr/engine'
 import { LEVELS, type Level } from '../../sim/cr/ai'
 import Table, { type Save } from './Table'
-import { tutorial, type Tutorial } from '../../sim/cr/tutorial'
+import { tutorial, TUTORIALS, type Tutorial } from '../../sim/cr/tutorial'
 import { STARTERS, expandDeck } from '../../sim/cr/decks'
 import { authReady, currentAccount } from '../../auth'
 import { listDecks, listPublicDecks, listReports, markReport, type CloudDeck, type PublicDeck, type Report } from '../../cloud'
@@ -101,7 +101,7 @@ export default function CRPlay() {
       ) : inMatch ? (
         <Table key={matchId} save={save!} onSave={keep} record={!borrowed} onWatch={() => { setWatching({ ...save! }); }} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level, save!.setup.extras?.[0], save!.setup.extras?.[1])} onMenu={() => { if (borrowed) giveBack(); else { keep(null); setPlaying(false) } }} onLeave={giveBack} />
       ) : (
-        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatchLast={watchLast} />
+        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatchLast={watchLast} onTutorial={(k) => goTutorial(k, true)} />
       )}
     </div>
   )
@@ -114,8 +114,10 @@ function openTutorial(t: Tutorial): { t: Tutorial; save: Save } {
   return { t, save: { v: SAVE_VERSION, setup: t.setup, answers: [], level: 'normal' } }
 }
 
-function Lobby({ save, onResume, onStart, onReport, onWatchLast }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void; onReport: (r: Report) => void; onWatchLast: () => void }) {
+function Lobby({ save, onResume, onStart, onReport, onWatchLast, onTutorial }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void; onReport: (r: Report) => void; onWatchLast: () => void; onTutorial: (key: string) => void }) {
   const last = store.get<Save | null>('cookierun.last', null)
+  // The same tabs as the other games' lobbies (Jeff 2026-12-13). CookieRun has no online play yet.
+  const [tab, setTab] = useState<'cpu' | 'learn' | 'recent'>('cpu')
   const [account, setAccount] = useState<CloudDeck[]>([])
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
   // Problem reports, for the site owner only. Null means this account is not an admin, so nothing is shown.
@@ -153,7 +155,7 @@ function Lobby({ save, onResume, onStart, onReport, onWatchLast }: { save: Save 
     onStart(picked.ids, cpu.ids, level, picked.extra, cpu.extra)
   }
   return (
-    <main className="lobby" data-lob="2" data-tab="cpu">
+    <main className="lobby" data-lob="2" data-tab={tab}>
       <h1>Play CookieRun: Braverse</h1>
       {save ? (
         <div className="resume">
@@ -161,12 +163,24 @@ function Lobby({ save, onResume, onStart, onReport, onWatchLast }: { save: Save 
           <button className="btn" onClick={onResume}>Resume match</button>
         </div>
       ) : null}
-      {last ? (
-        <div className="resume">
-          <span>Watch your last finished game again, step by step.</span>
-          <button className="btn" onClick={onWatchLast}>Watch replay</button>
+      <div className="modes" role="tablist" aria-label="How do you want to play?">
+        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['learn', 'Learn by playing', 'A guided match with a coach'], ['recent', 'Recent matches', 'Watch your last game again']] as const).map(([k, title, note]) => (
+          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><b>{title}</b><span>{note}</span></button>
+        ))}
+      </div>
+      <section className="learn blk-learn">
+        <div className="learn-decks" aria-hidden="true">
+          {TUTORIALS.map((t) => <img key={t.key} src={pic(t.coach)} alt="" />)}
         </div>
-      ) : null}
+        <div className="learn-text">
+          <h2>Learn by playing</h2>
+          <p>New to CookieRun: Braverse? Play a guided match with a starter deck. A coach walks you through every step, from your first Cookie to the winning hit.</p>
+          <div className="learn-actions">
+            {TUTORIALS.map((t) => <button key={t.key} className="btn" onClick={() => onTutorial(t.key)}>Play as {t.you}</button>)}
+          </div>
+          <p className="fine">Flames of Immortality against Glorious Moonlight. The computer plays the other deck. The full rules are on <a href="/cookierun/learn-to-play">Learn to play</a>.</p>
+        </div>
+      </section>
       <div className="lobby-cols">
         <section className="blk-decks">
           <h2>Your deck</h2>
@@ -213,6 +227,17 @@ function Lobby({ save, onResume, onStart, onReport, onWatchLast }: { save: Save 
           </section>
         </div>
       </div>
+      {last ? (
+        <section className="recent blk-recent">
+          <h2>Recent matches</h2>
+          <ul>
+            <li>
+              <span className="recent-vs">Your last finished game</span>
+              <button className="ghost" onClick={onWatchLast}>Watch</button>
+            </li>
+          </ul>
+        </section>
+      ) : <section className="recent blk-recent none"><h2>Recent matches</h2><p className="fine">Your last finished game shows up here so you can watch it again.</p></section>}
       {reports ? (
         <section className="reports">
           <h2>Problem reports <small>{reports.filter((r) => !r.done).length} new</small></h2>
