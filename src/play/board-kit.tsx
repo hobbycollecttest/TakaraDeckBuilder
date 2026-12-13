@@ -34,8 +34,9 @@ export function useNumberKeys(root: RefObject<HTMLElement>, onEsc: () => void) {
   }, [root])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement | null)?.closest('input, textarea, select')) return
+      if (e.ctrlKey || e.metaKey || e.altKey) return
       if (e.key === 'Escape') { onEsc(); return }
+      if ((e.target as HTMLElement | null)?.closest('input, textarea, select')) return
       if (!/^[1-9]$/.test(e.key)) return
       const hit = root.current?.querySelector<HTMLButtonElement>(`[data-key="${e.key}"]`)
       if (hit && !hit.disabled) { e.preventDefault(); hit.click() }
@@ -132,7 +133,7 @@ export function MatchMenu({ acts }: { acts: MenuActs }) {
             {report.state === 'sent' ? (
               <>
                 <p>Thank you! Your report{report.id ? ` (number ${report.id})` : ''} was sent with this match, so we can replay exactly what happened.</p>
-                <div className="opening-actions"><button className="btn" onClick={() => setReport(null)}>Back to the match</button></div>
+                <div className="opening-actions"><button className="btn" data-esc onClick={() => setReport(null)}>Back to the match</button></div>
               </>
             ) : (
               <>
@@ -141,7 +142,7 @@ export function MatchMenu({ acts }: { acts: MenuActs }) {
                 {report.state === 'failed' ? <p className="problem">The report could not be sent. Please check your connection and try again.</p> : null}
                 <div className="opening-actions">
                   <button className="btn" disabled={!report.note.trim() || report.state === 'sending'} onClick={send}>{report.state === 'sending' ? 'Sending' : 'Send report'}</button>
-                  <button className="ghost" onClick={() => setReport(null)}>Cancel</button>
+                  <button className="ghost" data-esc onClick={() => setReport(null)}>Cancel</button>
                 </div>
               </>
             )}

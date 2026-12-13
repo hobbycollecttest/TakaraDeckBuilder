@@ -760,7 +760,7 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
   }, [cursor, tick])
   // Number keys press the choices on screen, Esc closes what is open (as on the CookieRun board).
   useNumberKeys(tableRef, () => {
-    const esc = tableRef.current?.querySelector<HTMLElement>('[data-esc]')
+    const esc = [...(tableRef.current?.querySelectorAll<HTMLElement>('[data-esc]') ?? [])].pop() // the newest window on top
     if (esc) esc.click()
     else { setZoom(false); setPile(null); setLogOpen(false) }
   })

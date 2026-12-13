@@ -464,3 +464,4 @@
   .hq-table.mt.log-open .side-close { display: block; align-self: flex-end; margin: 8px 8px 0; }
   .mt .rdock .ctl { height: 30px; padding: 0 8px; font-size: 12px; }
 }
+.mt .report-pop .opening-actions { margin-top: 14px; }
