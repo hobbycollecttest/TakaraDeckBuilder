@@ -89,6 +89,9 @@ export function seat(spec: string): Seat {
     // bs=N: battle search, which lines to fight for and which to give up, weighed with N sample games (2026-12-13); bstrust: fighting everywhere unless clearly behind.
     else if (m.startsWith('bs=')) { effort.battleSearch = +m.slice(3); effort.turnSearchMs = 1e9 }
     else if (m === 'bstrust') effort.battleSearchTrust = true
+    // tsj=N: how far the turn search's sample games go (0.5: the start of the next round); peek: sample-game battles played to the end of the exchange (2026-12-13).
+    else if (m.startsWith('tsj=')) effort.turnSearchJudge = +m.slice(4)
+    else if (m === 'peek') effort.peek = true
     else if (m.startsWith('net=')) effort.judgeNet = JSON.parse(fs.readFileSync(m.slice(4), 'utf8'))
     else throw new Error(`Unknown setting "${m}" in "${spec}"`)
   }
