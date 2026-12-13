@@ -1,0 +1,4 @@
+/* Loaded last on this page so the shared in-match look (match.css) has the final say over the
+   game's own sheets. Imported through CSS (not as its own module) so the production build keeps
+   it at the end of this page's styles, the same order as in development. */
+@import '../match.css';

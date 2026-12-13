@@ -20,7 +20,7 @@ const PREFS: Prefs = { anim: 'normal', sound: true, preview: 'standard', banners
 const pic = (id: string) => `https://cookierunbraverse.com/data/en_storage/${DEFS.get(id)?.pic}.webp`
 const PHASES = ['Active', 'Draw', 'Support', 'Main', 'End']
 const COLOR: Record<string, string> = { R: 'Red', Y: 'Yellow', G: 'Green', B: 'Blue', P: 'Purple', K: 'Black', N: 'Any color' }
-const TITLE: Record<string, string> = { toss: 'Coin toss', hpPick: 'Turn HP cards face-up', mulligan: 'Keep this hand?', flip: 'FLIP revealed!', trap: 'Trap step', order: 'Choose the order', look: 'Look at these cards', take: 'Choose cards', discard: 'Choose cards', target: 'Choose a target', refresh: 'Refresh', draw: 'Draw cards' }
+const TITLE: Record<string, string> = { toss: 'Coin toss', hpPick: 'Turn HP cards face-up', mulligan: 'Your opening hand', flip: 'FLIP revealed!', trap: 'Trap step', order: 'Choose the order', look: 'Look at these cards', take: 'Choose cards', discard: 'Choose cards', target: 'Choose a target', refresh: 'Refresh', draw: 'Draw cards' }
 // How long each step of the playback stays on screen, and the sound it makes.
 const HOLD: Record<string, number> = { turn: 1100, draw: 160, draw1: 190, hpshow: 430, hp: 300, attack: 720, damage: 620, heal: 600, play: 650, support: 600, stage: 650, item: 1300, effect: 1300, trap: 1400, flip: 1300, block: 1200, faint: 800, victory: 500, note: 280 }
 const SOUND: Record<string, string> = { turn: 'turn', draw1: 'draw', attack: 'attack', damage: 'hit', hpshow: 'draw', hp: 'discard', heal: 'heal', play: 'place', support: 'place', stage: 'place', item: 'effect', effect: 'effect', trap: 'trap', flip: 'flip', block: 'block', faint: 'faint', discard: 'discard', trashed: 'discard', equip: 'place', reveal: 'flip', recover: 'draw' }
@@ -710,7 +710,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
 
   const sided = !!(banner || (!peek && !over && (isTrap || isPay || (inDialog && mine?.kind !== 'mulligan' && (cardOpts.length === 1 || (cardOpts.length === 0 && !mine?.show?.length))))))
   const turnCls = over || !v.s.turn ? '' : v.s.active === me ? 'turn-me' : 'turn-them'
-  const reader = zoom || (sided ? null : lastZoom)
+  const reader = zoom || lastZoom
   // The coach's line: a note on the CPU's move, the step to take now, or what is going on. The last line stays while moves play out.
   const said = useRef('')
   const live = note || (mine && beat?.say) || (!busy && req && req.p !== me ? "The CPU is making its move. Watch what it does." : '')
@@ -752,7 +752,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
       </header>
       <div className="crt-main">
         <div className="stagewrap" onClick={busy && !banner ? skip : undefined}>
-          <div className={`vs ${watch && openHand ? 'open' : ''}`}><span>CPU's hand</span><div className="backs">{watch && openHand ? v.P(1).hand.map((u) => <img key={u} className="cd" src={pic(id(u))} alt={name(u)} onMouseEnter={() => setZoom(id(u))} onMouseLeave={() => setZoom(null)} />) : v.P(1).hand.slice(0, 10).map((u) => <i key={u} className="cback" />)}</div><b>{v.P(1).hand.length}</b></div>
+          <div className={`vs ${watch && openHand ? 'open' : ''}`}><span className="who-name">CPU</span><span className="plate-stat">Hand <b>{v.P(1).hand.length}</b></span><div className="backs">{watch && openHand ? v.P(1).hand.map((u) => <img key={u} className="cd" src={pic(id(u))} alt={name(u)} onMouseEnter={() => setZoom(id(u))} onMouseLeave={() => setZoom(null)} />) : v.P(1).hand.slice(0, 10).map((u) => <i key={u} className="cback" />)}</div></div>
           <div className="pmat">
             {side(1)}
             <div className="pmid" />
@@ -763,6 +763,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
           </div>
         </div>
         <div className={`crt-act mact ${mine ? 'go' : ''}`}>
+          <div className="who mine"><span className="who-name">You</span><span className="plate-stat">Hand <b>{v.P(0).hand.length}</b></span></div>
           {peek ? (
             <div className="say on"><span>You are looking at the board.</span><button className="tbtn" onClick={() => setPeek(false)}>{over ? 'Back to the result' : 'Back to your decision'}</button></div>
           ) : busy ? (

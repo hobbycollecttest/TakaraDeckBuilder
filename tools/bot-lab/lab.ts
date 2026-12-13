@@ -72,7 +72,26 @@ export function seat(spec: string): Seat {
     // turn=N: whole-turn planning with N sample games for one turn's plans (2026-12-11); trust: a plan other than the rules' turn must be clearly ahead.
     else if (m.startsWith('turn=')) { effort.turnSims = +m.slice(5); effort.turnMs = 1e9 }
     else if (m === 'trust') effort.planTrust = true
+    // style=N: HORO-BEAT Expert chooses a game style for each phase with N sample games (2026-12-13); strust: a style other than the usual must be clearly ahead.
+    else if (m.startsWith('style=')) effort.styleSims = +m.slice(6)
+    else if (m === 'strust') effort.styleTrust = true
+    else if (m === 'sonly') effort.stylePhase = 'summon'
+    else if (m === 'bonly') effort.stylePhase = 'battle'
+    // ctrust: on charges the habit's card is favoured (not read); cdirect: the habit's card is charged without sample games (2026-12-13).
+    else if (m === 'ctrust') effort.chargeHabit = 1
+    else if (m === 'cdirect') effort.chargeHabit = 2
     else if (m === 'every') effort.planEvery = true
+    // ts=N: turn search, every different way to play the Summon Phase weighed whole with N sample games (2026-12-13); tstrust: the rules' own turn
+    // is kept unless another is clearly ahead; tscap=N: the most turns weighed.
+    else if (m.startsWith('ts=')) { effort.turnSearch = +m.slice(3); effort.turnSearchMs = 1e9 }
+    else if (m === 'tstrust') effort.turnSearchTrust = true
+    else if (m.startsWith('tscap=')) effort.turnSearchCap = +m.slice(6)
+    // bs=N: battle search, which lines to fight for and which to give up, weighed with N sample games (2026-12-13); bstrust: fighting everywhere unless clearly behind.
+    else if (m.startsWith('bs=')) { effort.battleSearch = +m.slice(3); effort.turnSearchMs = 1e9 }
+    else if (m === 'bstrust') effort.battleSearchTrust = true
+    // tsj=N: how far the turn search's sample games go (0.5: the start of the next round); peek: sample-game battles played to the end of the exchange (2026-12-13).
+    else if (m.startsWith('tsj=')) effort.turnSearchJudge = +m.slice(4)
+    else if (m === 'peek') effort.peek = true
     else if (m.startsWith('net=')) effort.judgeNet = JSON.parse(fs.readFileSync(m.slice(4), 'utf8'))
     else throw new Error(`Unknown setting "${m}" in "${spec}"`)
   }

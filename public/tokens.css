@@ -13,7 +13,7 @@
   /* game personality: CookieRun by default */
   --g-c: #f47b00;            /* brand color, fills the page */
   --g-deep: #4a1d00;         /* the slanted slab behind the work */
-  --g-hi: #c95c00;           /* accent on white: buttons, selected things */
+  --g-hi: #b35200;           /* accent on white: buttons, selected things */
   --g-on: #fff;              /* text on the brand color */
   --g-soft: rgba(0, 0, 0, 0.2);
   --g-gold: #ffd257;         /* second accent: highlights, wins */

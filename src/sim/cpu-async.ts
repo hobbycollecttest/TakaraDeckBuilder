@@ -1,5 +1,5 @@
 // Ask the computer for its choice without freezing the page. Expert thinks in a background worker (cpu-worker.ts), because it may plan a whole
-// turn for up to 5 seconds; the other levels answer at once on the page as before. If the worker cannot run, the page thinks itself.
+// turn for up to 7.5 seconds; the other levels answer at once on the page as before. If the worker cannot run, the page thinks itself.
 import type { Level } from './search'
 import type { Ask } from './cpu-worker'
 

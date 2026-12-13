@@ -305,7 +305,7 @@
 .hq-table .prompt .tip .linkish { margin-left: 4px; color: var(--hq); font-weight: 600; }
 .hq-table .bp-tip { color: var(--hq); font-weight: 600; }
 .hq .coach { background: #fff; color: var(--hq-ink); border-left-color: var(--hq); }
-.hq .coach-kicker { color: var(--hq); }
+.hq .coach-kicker { color: #b84600; }
 .hq .coach h3 { font: italic 800 21px/1.15 var(--disp-hq); text-transform: uppercase; color: var(--hq-ink); }
 .hq .coach .btn { background: var(--hq); border-color: var(--hq); color: #fff; }
 .hq .coach .ghost { color: var(--hq-ink); border-color: var(--hq-ink); }

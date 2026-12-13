@@ -2,7 +2,7 @@
 // person in its seat could see: its own hand and the cards that are face up.
 import { DEFS, Match, type Opt, type Side } from './engine'
 import { JUDGE_NET } from './judge-net'
-import { EFFORT, LEVELS, dealLeaning, searchChoice, shuffleSlots, planEffort, turnChoice, type Effort, type Level, type SearchGame, type TurnGame } from './search'
+import { EFFORT, LEVELS, dealLeaning, rng, searchChoice, shuffleSlots, planEffort, turnChoice, type Effort, type Level, type SearchGame, type TurnGame } from './search'
 
 export { EFFORT, LEVELS, type Level }
 
@@ -62,8 +62,31 @@ export const WEIGHTS = {
   xRead: 1,
   // turnPlan: Expert plans its whole Summon Phase on the site (search.ts turnChoice). Off: 52.0% of 200 and 49.3% of 300 games against Expert without it (2026-12-12).
   turnPlan: 0,
+  // turnSearch: Expert weighs every different way to play its Summon Phase as a whole turn (searchTurn below, Jeff 2026-12-13), with up to 7.5 seconds a turn
+  // (TURN_SEARCH). On, with `peek`: 51.9% of 800 games against Expert without them, every turn-search version 51.75% of 2,400. Jeff: "Publish" (2026-12-13).
+  turnSearch: 1,
+  // peek: Expert's sample games play each line's battle to the end of the exchange (see `peek` in habit). The lab turns it on with expert:peek.
+  peek: 1,
   // Hard and Expert keep the habits' choice unless their sample games show another clearly ahead.
   trustRules: 1,
+  // Game styles (Jeff, 2026-12-13: "play big or play wide or save for Ena", "use up the opponent's resources, save for the next battle, or just go for the
+  // end of battle draws", "do I go for ties or for wins"). These are 0 in the ordinary habits; a style switches them on for one phase (see STYLES).
+  // hold: Ena kept unused in the Summon Phase (for the Ena Draw and the battles). battleSave: pass every battle unless the Finishing Blow is near.
+  // battleKey: spend cards only on the lines that matter most (line 1 decides who goes first next round, Double Damage, a win effect).
+  hold: 0, battleSave: 0, battleKey: 0,
+  // battleGuard (the "guard" style): while a later line is being won, a losing line gets cards only if enough Ena stays unused to answer the opponent's
+  // Boosts there (Jeff's game 621: he let line 1 go and kept everything for lines 4 and 5).
+  battleGuard: 0,
+  // useCheap: when several cards do the same job in a battle (all Boosts give +2000 for 1 Ena), the one least worth keeping in hand goes first.
+  useCheap: 0,
+  // chargeNet: the charge habit learned from Jeff's recorded charges (learnedCharge). 0: the rules above. Off until Jeff decides on Normal and Hard (2026-12-13).
+  chargeNet: 0,
+  // mainNet: the Summon Phase habit learned from Jeff's recorded choices (learnedMain). 0: the rules below. Off until Jeff decides on Normal and Hard.
+  mainNet: 0,
+  // battleNet: the battle habit learned from Jeff's recorded choices (learnedBattle). 0: the rules below.
+  battleNet: 0,
+  // style: Expert picks a style for each phase by sample games on the site (0: off until it wins its tests).
+  style: 0,
   // Reading the other side of the board, and what the card itself does (see `read` below).
   openFirst: 0, openSure: 0, beats: 0, loses: 0, flips: 0, dd: 0, etbDraw: 0, winDraw: 0, engineSave: 0, engineGo: 0,
   // How the deck's own make-up bends the numbers above (see `planFor` below).
@@ -153,6 +176,137 @@ function keepValue(m: Match, p: Side, uid: number, W: Weights) {
   if (W.farGap > 0 && !(W.farOut && playout) && d.cost - overbeatDiscount(m, p) * W.farOver - ena >= W.farGap && (!W.farPlain || !d.effect)) return W.farKeep - twins * W.twin
   const soon = d.cost <= ena + 1 ? W.soonNow : d.cost <= ena + 3 ? W.soonNext : W.soonLate
   return soon + (d.power / 10000) * W.keepPower - twins * W.twin
+}
+
+/**
+ * What the learned charge habit reads about one charge option (Jeff, 2026-12-13: "train it on my recorded wins"). The last value marks Skip.
+ * Fitted on Jeff's own charges in his recorded games (tools/bot-lab/learn), see CHARGE_NET.
+ */
+export function chargeFeatures(m: Match, i: number): number[] {
+  const req = m.req!
+  const x = req.opts[i]
+  const p = req.p
+  const P = m.P(p)
+  const ena = P.ena.length
+  const hand = P.hand
+  const nW = hand.filter((u) => m.def(u).type === 'Waza').length
+  const nH = hand.length - nW
+  if (x.t !== 'charge' || x.uid == null) {
+    const big = hand.filter((u) => m.def(u).type === 'Horobeat' && m.def(u).cost > ena).length
+    return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, ena / 6, big / 3, hand.length / 6]
+  }
+  const d = m.def(x.uid)
+  const W = d.type === 'Waza' ? 1 : 0
+  const H = 1 - W
+  const twins = hand.filter((u) => m.name(u) === d.name).length - 1
+  const have = new Set(P.ena.map((e) => m.def(e.uid).color))
+  const sameColor = hand.filter((u) => u !== x.uid && m.def(u).color === d.color).length
+  const opens = !have.has(d.color) && sameColor > 0 ? 1 : 0
+  const gap = d.cost - overbeatDiscount(m, p) - ena
+  const r = read(m, x.uid)
+  return [
+    W, W * nW / 3, W * (twins > 0 ? 1 : 0), W * (d.effect ? 1 : 0), W * d.cost / 3,
+    H * Math.max(-3, Math.min(5, d.cost - ena)) / 3, H * (d.cost <= ena + 1 ? 1 : 0), H * (gap >= 3 ? 1 : 0), H * d.power / 10000, H * nH / 3,
+    H * (twins > 0 ? 1 : 0), H * (d.effect ? 1 : 0), H * (r.dd || r.winDraw || r.etbDraw ? 1 : 0),
+    opens, have.has(d.color) ? 1 : 0, sameColor / 3, d.trigger ? 1 : 0, Math.min(m.s.round, 8) / 8 * W, 0, 0, 0, 0,
+  ]
+}
+
+/**
+ * What the learned Summon Phase habit reads about one option (play a Horobeat on a line, or End Summon Phase). Fitted on Jeff's own choices, see MAIN_NET.
+ */
+export function mainFeatures(m: Match, i: number): number[] {
+  const req = m.req!
+  const x = req.opts[i]
+  const p = req.p
+  const o = (1 - p) as Side
+  const P = m.P(p)
+  const free = m.unused(p)
+  const mine = m.countH(p), theirs = m.countH(o)
+  const hd = (m.P(p).hearts.length - m.P(o).hearts.length) / 3
+  const nW = P.hand.filter((u) => m.def(u).type === 'Waza').length
+  const sure = m.s.first !== p ? 1 : 0
+  const z = new Array(24).fill(0)
+  if (x.t === 'end') {
+    const canPlay = req.opts.filter((y) => y.t === 'play').length
+    z.splice(0, 10, 1, free / 6, mine / 5, theirs / 5, nW / 3, Math.min(m.s.round, 8) / 8, hd, sure, canPlay / 6, mine >= 3 ? 1 : 0)
+    return z
+  }
+  if (x.t !== 'play' || x.uid == null || x.line == null) { z[23] = 1; return z }
+  const d = m.def(x.uid)
+  const was = m.top(p, x.line)
+  const wasP = was == null ? 0 : m.power(p, x.line)
+  const across = m.top(o, x.line)
+  const theirP = across == null ? 0 : m.power(o, x.line)
+  const after = d.power + (x.via === 'over' ? 0 : 0)
+  const cost = x.via === 'over' && was != null ? Math.max(0, d.cost - m.costInLine(was)) : d.cost
+  const r = read(m, x.uid)
+  z.splice(10, 13,
+    x.via === 'over' ? 1 : 0, cost / 5, (free - cost) / 6, d.power / 10000,
+    across == null ? 1 : 0, across != null && after > theirP ? 1 : 0, across != null && after > theirP && (was == null || wasP <= theirP) ? 1 : 0, across != null && after < theirP ? 1 : 0,
+    x.line === 0 ? 1 : 0, r.dd || r.winDraw || r.etbDraw ? 1 : 0, was != null && m.isDown(p, x.line) ? 1 : 0, mine / 5, sure)
+  return z
+}
+
+/**
+ * What the learned battle habit reads about one option (pass, a Boost or a Waza on the line being fought). Fitted on Jeff's own choices, see BATTLE_NET.
+ */
+export function battleFeatures(m: Match, i: number): number[] {
+  const req = m.req!
+  const x = req.opts[i]
+  const p = req.p
+  const o = (1 - p) as Side
+  const line = m.s.line
+  const mine = m.power(p, line), theirs = m.top(o, line) == null ? -1 : m.power(o, line)
+  const need = theirs < 0 ? -1 : theirs - mine
+  const free = m.unused(p)
+  const oh = m.P(o).hearts.length
+  const z = new Array(26).fill(0)
+  // Later lines I am winning or hold alone, and later lines I am losing.
+  let ahead = 0, behind = 0
+  for (let l = line + 1; l < 5; l++) { const a = m.top(p, l), b = m.top(o, l); if (a != null && (b == null || m.power(p, l) > m.power(o, l))) ahead++; else if (b != null && (a == null || m.power(p, l) < m.power(o, l))) behind++ }
+  const ctx = [free / 6, m.unused(o) / 6, line === 0 ? 1 : 0, oh <= 2 ? 1 : 0, m.P(p).hearts.length / 5, ahead / 4, behind / 4, m.P(o).hand.length / 6]
+  if (x.t === 'pass') {
+    z.splice(0, 12, 1, need > 0 ? 1 : 0, need === 0 ? 1 : 0, need < 0 ? 1 : 0, ...ctx)
+    return z
+  }
+  if ((x.t !== 'waza' && x.t !== 'boost') || x.uid == null) { z[25] = 1; return z }
+  const zone = m.P(p).waza[line]
+  zone.push({ uid: x.uid, boost: x.t === 'boost' })
+  const gain = m.power(p, line) - mine - ((theirs < 0 ? 0 : m.power(o, line)) - Math.max(0, theirs))
+  zone.pop()
+  const d = m.def(x.uid)
+  const cost = x.t === 'boost' ? 1 : d.cost
+  const sc = m.rawScript(x.uid)
+  const fx = sc.wazaOnUse || sc.wazaOnWin || sc.wazaExtraDamage || sc.wazaOnBattleEnd ? 1 : 0
+  const B = x.t === 'boost' ? 1 : 0
+  z.splice(12, 13, B, 1 - B, cost / 3, gain / 5000, need > 0 && gain > need ? 1 : 0, need >= 0 && gain === need && need > 0 ? 1 : 0, need < 0 ? 1 : 0, need > 0 && gain < need ? 1 : 0,
+    (1 - B) * fx, B * (d.type === 'Waza' ? 1 : 0), (free - cost) / 6, (free - cost < m.unused(o) ? 1 : 0) * ahead / 4, line === 0 ? 1 : 0)
+  return z
+}
+
+/** Weights for battleFeatures, fitted on 4,212 of Jeff's battle choices in 415 recorded games. Same choice as Jeff on held-out games: 75% (the rules: 69%). */
+export const BATTLE_NET = [0.662, -0.138, -0.595, 1.395, -0.145, 0.164, -0.327, -0.438, 1.189, 0.786, -0.036, 0.06, -0.746, 0.084, -0.393, 0.507, 1.153, 0.353, -1.395, -1.368, 0.398, 0.0, 0.341, -0.189, 0.327, 0.0]
+function learnedBattle(m: Match) {
+  let best = 0, bestV = -Infinity
+  for (let i = 0; i < m.req!.opts.length; i++) { const f = battleFeatures(m, i); let v = 0; for (let k = 0; k < f.length; k++) v += f[k] * BATTLE_NET[k]; if (v > bestV) { bestV = v; best = i } }
+  return best
+}
+
+/** Weights for mainFeatures, fitted on 3,770 of Jeff's Summon Phase choices in 415 recorded games. Same choice as Jeff on held-out games: 48% (the rules: 44%). */
+export const MAIN_NET = [-1.936, -1.143, 0.791, 0.791, 0.775, 1.824, 0.136, -0.133, 0.239, 0.178, -0.597, 0.202, 0.975, 0.173, -0.015, -0.567, 0.752, -0.071, 0.267, 0.078, 1.139, -0.791, 0.133, 0.0]
+function learnedMain(m: Match) {
+  let best = 0, bestV = -Infinity
+  for (let i = 0; i < m.req!.opts.length; i++) { const f = mainFeatures(m, i); let v = 0; for (let k = 0; k < f.length; k++) v += f[k] * MAIN_NET[k]; if (v > bestV) { bestV = v; best = i } }
+  return best
+}
+
+/** Weights for chargeFeatures, fitted on 2,489 of Jeff's charges in 415 recorded games (tools/bot-lab/learn/charge-fit.py). Same card as Jeff on held-out games: 39% (the rules: 30%). */
+export const CHARGE_NET = [0.235, 0.233, 0.07, -0.703, 1.014, -0.681, -0.294, 0.308, -0.055, 0.448, 0.705, -0.442, -0.284, 0.4, -0.109, 0.3, 0.426, -0.784, -0.426, 0.239, -0.936, -0.568]
+function learnedCharge(m: Match) {
+  let best = 0, bestV = -Infinity
+  for (let i = 0; i < m.req!.opts.length; i++) { const f = chargeFeatures(m, i); let v = 0; for (let k = 0; k < f.length; k++) v += f[k] * CHARGE_NET[k]; if (v > bestV) { bestV = v; best = i } }
+  return best
 }
 
 /**
@@ -366,6 +520,10 @@ const MAX_NODES = 40
 function imagined(real: Match, path: number[] = []) {
   const m = Match.replay(real.setup, real.answers)
   m.manualPay = [false, false]
+  const st = styleOf(real)
+  if (st) setStyle(m, st)
+  const g = giveOf(real)
+  if (g) setGive(m, g)
   for (const a of path) m.answer(a)
   return m
 }
@@ -492,6 +650,293 @@ export function turnGame(real: Match, flat: boolean, rounds: number, net = JUDGE
     key: (m, i) => { const o = m.req!.opts[i]; return `${m.req!.kind}|${o.t}|${o.label}|${o.uid != null ? m.s.cards[o.uid] : ''}|${o.line ?? ''}|${o.side ?? ''}|${o.via ?? ''}` },
   }
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Turn search (Jeff, 2026-12-13: "its whole turn planning for the best available play"). At the start of its Summon Phase, Expert lists every
+// different way to play the turn: each card it could charge as Ena (or no charge), then every set of Horobeats it could play and where, including
+// playing fewer or none to keep Ena for the Ena Draw and the battles. Turns that end with the same board, hand and Ena are one turn, whatever the
+// order. The list is made in an imagined deal (the hidden cards reshuffled), so it never uses what Expert cannot see. Each turn is then played out
+// in sample games with both real deck lists (the other player's hidden cards re-dealt from its own deck every time, the same deals for every turn),
+// through the battles to the next round, where the position judge reads the board. Expert plays the turn that does best, step by step; if the game
+// goes somewhere the plan did not foresee, it goes back to thinking one choice at a time.
+type Turn = { charge?: number | null; steps: Step[] }
+/** For the lab: turns searched, turns weighed in all, turns chosen that are not the rules' own, plans broken by a surprise. */
+export const turnSearchStats = { turns: 0, weighed: 0, changed: 0, broke: 0 }
+/** On the site (WEIGHTS.turnSearch): sample games for one turn's search and the longest it may take. */
+export const TURN_SEARCH = { sims: 6000, ms: 7500 }
+const searchedTurns = new Map<string, Turn & { at: number; sig: string; given: Map<number, number>; mains: number; broken?: boolean }>()
+function turnSign(m: Match, me: Side) {
+  const P = m.P(me)
+  return P.lines.map((st) => (st ? st.cards.map((u) => m.s.cards[u]).join('+') + (st.down ? 'd' : '') : '-')).sort().join('|') + '#' + [...P.hand].map((u) => m.s.cards[u]).sort().join(',') + '#' + m.unused(me) + '/' + P.ena.length + '#' + P.grave.length
+}
+/** Every different way to play this Summon Phase, the rules' own turn first. */
+function everyTurn(real: Match, cap: number, rnd: () => number): Turn[] {
+  const me = real.req!.p
+  const stamp = real.turnStamp()
+  const sg = searchGame(real)
+  const seed = Math.floor(rnd() * 2 ** 31)
+  const at = (path: number[]) => { const m = sg.copy(); sg.hide(m, rng(seed)); for (const a of path) m.answer(a); return m }
+  const here = (m: Match) => !!m.req && m.turnStamp() === stamp && m.s.phase === 'summon'
+  const atMain = (m: Match) => here(m) && m.req!.p === me && m.req!.kind === 'main'
+  // The small questions a play raises (targets, "use this effect?") are answered the way the habits would.
+  const settle = (m: Match, path: number[]) => {
+    const r = rng(seed + 31 + path.length)
+    for (let n = 0; n < 12 && here(m) && !(m.req!.p === me && (m.req!.kind === 'main' || m.req!.kind === 'charge')); n++) {
+      const c = m.req!.opts.length <= 1 ? 0 : habit(m, 'normal', r)
+      path.push(c)
+      m.answer(c)
+    }
+    return atMain(m)
+  }
+  const out: Turn[] = []
+  const seen = new Set<string>()
+  // The rules' own turn first.
+  {
+    const m = at([])
+    const r = rng(seed + 7)
+    let charge: number | null | undefined
+    const steps: Step[] = []
+    for (let n = 0; n < 40 && here(m) && m.req!.p === me; n++) {
+      const req = m.req!
+      const c = req.opts.length <= 1 ? 0 : habit(m, 'normal', r)
+      const o = req.opts[c]
+      if (req.kind === 'charge') charge = o.t === 'skip' ? null : o.uid!
+      else if (req.kind === 'main') { if (o.t !== 'play') break; steps.push({ uid: o.uid!, via: o.via, line: o.line }) }
+      m.answer(c)
+    }
+    seen.add(turnSign(m, me))
+    out.push({ charge, steps })
+  }
+  const start = at([])
+  const charges: (number | null | undefined)[] = []
+  if (start.req!.kind === 'charge') {
+    const ids = new Set<string>()
+    for (const o of start.req!.opts) {
+      if (o.t === 'skip') charges.push(null)
+      else if (o.uid != null && !ids.has(start.s.cards[o.uid])) { ids.add(start.s.cards[o.uid]); charges.push(o.uid) }
+    }
+  } else if (start.req!.kind === 'main') charges.push(undefined)
+  else return out
+  const perCharge = Math.max(8, Math.ceil((cap * 2) / charges.length))
+  for (const c of charges) {
+    const path0: number[] = []
+    if (c !== undefined) path0.push(start.req!.opts.findIndex((o) => (c === null ? o.t === 'skip' : o.uid === c)))
+    const m0 = at(path0)
+    if (!settle(m0, path0)) {
+      const k = turnSign(m0, me)
+      if (!seen.has(k)) { seen.add(k); out.push({ charge: c, steps: [] }) }
+      continue
+    }
+    // Breadth first, so every charge gets its share of the list.
+    let nodes = 0
+    const queue: { m: Match; path: number[]; steps: Step[] }[] = [{ m: m0, path: path0, steps: [] }]
+    while (queue.length && out.length < cap && nodes < perCharge) {
+      const { m, path, steps } = queue.shift()!
+      const end = m.req!.opts.find((o) => o.t === 'end')
+      const k = turnSign(m, me)
+      // Stopping here is a turn of its own (unless stopping is never right, like an empty board on turn 1).
+      if (!seen.has(k) && !(end && MISTAKES.some((x) => x.forbid && x.is(m, end)))) { seen.add(k); out.push({ charge: c, steps }) }
+      m.req!.opts.forEach((o, i) => {
+        if (o.t !== 'play' || o.uid == null || nodes >= perCharge) return
+        if (MISTAKES.some((x) => x.forbid && x.is(m, o))) return
+        nodes++
+        const next = [...path, i]
+        const step = { uid: o.uid, via: o.via, line: o.line }
+        let child: Match
+        try { child = at(next) } catch { return }
+        if (settle(child, next)) queue.push({ m: child, path: next, steps: [...steps, step] })
+        else {
+          const k2 = turnSign(child, me)
+          if (!seen.has(k2) && out.length < cap) { seen.add(k2); out.push({ charge: c, steps: [...steps, step] }) }
+        }
+      })
+    }
+  }
+  return out
+}
+/** Play one listed turn on a copy of the match (hidden cards possibly reshuffled), then end the phase. */
+function playTurn(m: Match, me: Side, stamp: number, t: Turn, rnd: () => number) {
+  if (t.charge !== undefined && m.req && m.req.p === me && m.turnStamp() === stamp && m.req.kind === 'charge') {
+    const i = m.req.opts.findIndex((o) => (t.charge === null ? o.t === 'skip' : o.uid === t.charge))
+    m.answer(i >= 0 ? i : habit(m, 'normal', rnd))
+  }
+  followPlan(m, me, stamp, t.steps, rnd)
+}
+/** Expert's choice by turn search, or null to think one choice at a time (not its Summon Phase, or the plan no longer fits). */
+function searchTurn(real: Match, e: Effort, rnd: () => number): number | null {
+  const req = real.req!
+  const me = req.p
+  if (real.s.phase !== 'summon' || real.s.active !== me) return null
+  const key = `${real.setup.seed}|${me}|${real.s.round}`
+  const n = real.answers.length
+  let t = searchedTurns.get(key)
+  if (t && (n < t.at || real.answers.slice(0, t.at).join(',') !== t.sig)) { searchedTurns.delete(key); t = undefined }
+  if (t?.given.has(n)) return t.given.get(n)!
+  if (!t) {
+    if (req.kind !== 'charge' && req.kind !== 'main') return null
+    const list = everyTurn(real, e.turnSearchCap ?? 40, rnd)
+    if (list.length < 2) return null
+    const stamp = real.turnStamp()
+    const base = searchGame(real, !e.lean, e.turnSearchJudge ?? e.judge ?? 0, e.judgeNet as typeof JUDGE_NET | undefined)
+    // turnSearchJudge 0.5: the sample games stop at the start of the next round and the judge reads the board.
+    if (e.turnSearchJudge === 0.5) { const r = real.s.round; base.stop = (m) => m.s.round > r && m.s.winner == null }
+    const fresh = new WeakSet<Match>()
+    const sg: SearchGame<Match> = {
+      ...base,
+      copy: () => { const m = base.copy(); fresh.add(m); return m },
+      // The first answer on a copy is "play this whole turn"; after that the match goes on by habit.
+      answer: (m, i) => { if (fresh.has(m)) { fresh.delete(m); playTurn(m, me, stamp, list[i], rnd) } else m.answer(i) },
+      options: (m) => (fresh.has(m) ? list.length : m.req!.opts.length),
+      skip: undefined,
+      doubt: e.turnSearchTrust ? (i) => i !== 0 : undefined,
+    }
+    const pick = searchChoice(sg, list.length, 0, { ...e, sims: e.turnSearch!, ms: e.turnSearchMs ?? 5000, stats: undefined }, rnd)
+    turnSearchStats.turns++
+    turnSearchStats.weighed += list.length
+    if (pick) turnSearchStats.changed++
+    t = { ...list[pick], at: n, sig: real.answers.join(','), given: new Map(), mains: 0 }
+    searchedTurns.set(key, t)
+    if (searchedTurns.size > 64) searchedTurns.delete(searchedTurns.keys().next().value as string)
+  }
+  if (t.broken) return null
+  let i = -1
+  if (req.kind === 'charge') {
+    if (t.charge === undefined) { t.broken = true; return null }
+    const id = t.charge === null ? null : real.s.cards[t.charge]
+    i = req.opts.findIndex((o) => (id === null ? o.t === 'skip' : o.t === 'charge' && real.s.cards[o.uid!] === id))
+  } else if (req.kind === 'main') {
+    const st = t.steps[t.mains]
+    i = st ? req.opts.findIndex((o) => o.t === 'play' && o.uid === st.uid && o.via === st.via && o.line === st.line) : req.opts.findIndex((o) => o.t === 'end')
+    if (i >= 0) t.mains++
+  } else return null
+  if (i < 0) { t.broken = true; turnSearchStats.broke++; return null }
+  t.given.set(n, i)
+  return i
+}
+
+// Battle search (Jeff, 2026-12-13: Boost and Waza, "use up all your opponent's resources, or save it for the next, or go for the Ena Draw").
+// At its first battle choice of a round, Expert weighs which of its lines to fight for and which to give up (spend nothing there, keeping the
+// cards and Ena for other lines, the Ena Draw and the next round): every set of its lines still to be fought is played out in sample games, the
+// same way as the turns above. On the lines it fights for it still thinks one choice at a time (which Boost or Waza, in what order, or pass).
+type Give = { p: Side; round: number; lines: number[] }
+const GIVE_KEY = '__give'
+function giveOf(m: Match): Give | undefined { return (m as unknown as Record<string, Give | undefined>)[GIVE_KEY] }
+function setGive(m: Match, g: Give | undefined) { (m as unknown as Record<string, Give | undefined>)[GIVE_KEY] = g }
+export const battleSearchStats = { rounds: 0, weighed: 0, gaveUp: 0 }
+const battlePlans = new Map<string, Give & { at: number; sig: string }>()
+function searchBattle(real: Match, e: Effort, rnd: () => number) {
+  const req = real.req!
+  const me = req.p
+  if (req.kind !== 'battle' || real.s.phase !== 'battle') return
+  const key = `${real.setup.seed}|${me}|${real.s.round}`
+  const n = real.answers.length
+  let g = battlePlans.get(key)
+  if (g && (n < g.at || real.answers.slice(0, g.at).join(',') !== g.sig)) { battlePlans.delete(key); g = undefined }
+  if (!g) {
+    const lines: number[] = []
+    for (let l = real.s.line; l < 5; l++) if (real.top(me, l) != null) lines.push(l)
+    const list: number[][] = []
+    for (let mask = 0; mask < 1 << lines.length; mask++) list.push(lines.filter((_, i) => mask & (1 << i)))
+    let pick = 0
+    if (list.length > 1) {
+      const base = searchGame(real, !e.lean, e.judge ?? 0, e.judgeNet as typeof JUDGE_NET | undefined)
+      const fresh = new WeakSet<Match>()
+      const round = real.s.round
+      const sg: SearchGame<Match> = {
+        ...base,
+        copy: () => { const m = base.copy(); setGive(m, undefined); fresh.add(m); return m },
+        // The first answer on a copy is "give up these lines"; the copy then goes on by habit, which spends nothing on them.
+        answer: (m, i) => { if (fresh.has(m)) { fresh.delete(m); setGive(m, { p: me, round, lines: list[i] }); m.answer(habit(m, 'normal', rnd)) } else m.answer(i) },
+        options: (m) => (fresh.has(m) ? list.length : m.req!.opts.length),
+        skip: undefined,
+        doubt: e.battleSearchTrust ? (i) => i !== 0 : undefined,
+      }
+      pick = searchChoice(sg, list.length, 0, { ...e, sims: e.battleSearch!, ms: e.turnSearchMs ?? 5000, stats: undefined }, rnd)
+      battleSearchStats.rounds++
+      battleSearchStats.weighed += list.length
+      battleSearchStats.gaveUp += list[pick].length
+    }
+    g = { p: me, round: real.s.round, lines: list[pick], at: n, sig: real.answers.join(',') }
+    battlePlans.set(key, g)
+    if (battlePlans.size > 64) battlePlans.delete(battlePlans.keys().next().value as string)
+  }
+  setGive(real, { p: g.p, round: g.round, lines: g.lines })
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Game styles (Jeff, 2026-12-13). At the start of each of its Summon Phases and of each Battle Phase, Expert chooses how to play the whole phase:
+// in the Summon Phase go on as usual, go wide (fill lines with cheap bodies), go big (the most power) or save Ena for the Ena Draw and the battles;
+// in the Battle Phase go on as usual, save everything for the Ena Draw and the next round, spend only on the lines that matter most, or break every tie.
+// Each style is played out in sample games with both real deck lists (the hidden cards re-dealt), so the choice comes from its own deck, the
+// opponent's deck and the board, not from a fixed plan per color. The chosen style then shapes every move of that phase; one-choice thinking
+// can still overrule a single move when its sample games show another clearly ahead.
+export const STYLES: Record<'summon' | 'battle', { id: string; label: string; w: Partial<Weights> }[]> = {
+  summon: [
+    { id: 'usual', label: 'as usual', w: {} },
+    { id: 'wide', label: 'go wide', w: { body: 4, power: 1, worthIt: 0.35, reserve: 0 } },
+    { id: 'big', label: 'go big', w: { body: 0.5, power: 3.5 } },
+    { id: 'save', label: 'save Ena', w: { hold: 3 } },
+  ],
+  battle: [
+    { id: 'usual', label: 'as usual', w: {} },
+    { id: 'save', label: 'save cards and Ena', w: { battleSave: 1 } },
+    { id: 'key', label: 'only the key lines', w: { battleKey: 1 } },
+    { id: 'all', label: 'break every tie', w: { tiePass: 0 } },
+    { id: 'guard', label: 'guard the won lines', w: { battleGuard: 1 } },
+  ],
+}
+type StyleNow = { p: Side; stamp: number; id: string; w: Partial<Weights> }
+/** Which phase a style is for: a player's own Summon Phase, or the round's Battle Phase. -1 outside them. */
+function phaseStamp(m: Match, p: Side) {
+  if (m.s.phase === 'summon') return m.s.active === p ? m.s.round * 10 + p : -1
+  if (m.s.phase === 'battle') return m.s.round * 10 + 5
+  return -1
+}
+const STYLE_KEY = '__style'
+function styleOf(m: Match): StyleNow | undefined { return (m as unknown as Record<string, StyleNow | undefined>)[STYLE_KEY] }
+function setStyle(m: Match, st: StyleNow | undefined) { (m as unknown as Record<string, StyleNow | undefined>)[STYLE_KEY] = st }
+/** The style chosen in a real match, remembered between choices (the site rebuilds the match for every choice). Keyed by deal and player, checked against the answers. */
+const chosen = new Map<string, StyleNow & { at: number; sig: string }>()
+export const styleStats = { summon: {} as Record<string, number>, battle: {} as Record<string, number> }
+const styled = new WeakMap<object, Map<string, Weights>>()
+function withStyle(W: Weights, st: StyleNow) {
+  let byStyle = styled.get(W)
+  if (!byStyle) styled.set(W, (byStyle = new Map()))
+  let out = byStyle.get(st.id + st.stamp % 10)
+  if (!out) { out = { ...W, ...st.w } as Weights; byStyle.set(st.id + st.stamp % 10, out) }
+  return out
+}
+/** Expert: the style for the phase being played, chosen now by sample games if not chosen yet. */
+function pickStyle(real: Match, e: Effort, rnd: () => number) {
+  const me = real.req!.p
+  const stamp = phaseStamp(real, me)
+  if (stamp < 0 || (e.stylePhase && e.stylePhase !== real.s.phase)) return
+  const key = `${real.setup.seed}|${me}|${stamp}`
+  const was = chosen.get(key)
+  if (was && real.answers.length >= was.at && real.answers.slice(0, was.at).join(',') === was.sig) { setStyle(real, was); return }
+  const list = real.s.phase === 'summon' ? STYLES.summon : STYLES.battle
+  const base = searchGame(real, !e.lean, e.judge ?? 0, e.judgeNet as typeof JUDGE_NET | undefined)
+  const fresh = new WeakSet<Match>()
+  const sg: SearchGame<Match> = {
+    ...base,
+    copy: () => { const m = base.copy(); setStyle(m, undefined); fresh.add(m); return m },
+    // The first answer on a copy is "play this phase in style i"; the copy then goes on by habit, in that style until the phase ends.
+    answer: (m, i) => { if (fresh.has(m)) { fresh.delete(m); setStyle(m, { p: me, stamp, id: list[i].id, w: list[i].w }) } else m.answer(i) },
+    options: (m) => (fresh.has(m) ? list.length : m.req!.opts.length),
+    skip: undefined,
+    doubt: e.styleTrust ? (i) => i !== 0 : undefined,
+  }
+  const i = searchChoice(sg, list.length, 0, { ...e, sims: e.styleSims ?? 800, stats: undefined }, rnd)
+  const st = { p: me, stamp, id: list[i].id, w: list[i].w }
+  const bucket = real.s.phase === 'summon' ? styleStats.summon : styleStats.battle
+  bucket[st.id] = (bucket[st.id] ?? 0) + 1
+  chosen.set(key, { ...st, at: real.answers.length, sig: real.answers.join(',') })
+  if (chosen.size > 64) chosen.delete(chosen.keys().next().value as string)
+  setStyle(real, st)
+}
+/** The style Expert is playing this phase in a real match, for the review page and tests. */
+export function currentStyle(m: Match): string | undefined { const st = styleOf(m); return st && st.stamp === phaseStamp(m, st.p) ? st.id : undefined }
+
 export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
   const count = m.req!.opts.length
   if (count <= 1) return 0
@@ -499,12 +944,35 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   if (level === 'beginner') return rnd() < 0.35 ? Math.floor(rnd() * count) : habit(m, 'easy', rnd)
   if (level === 'easy' || level === 'normal') return habit(m, level, rnd)
   const e = effort ?? EFFORT[level]!
+  // Expert keeps the habits it was measured with: the ones learned from Jeff's choices made Normal and Hard stronger, but not Expert (2026-12-13).
+  if (level !== 'expert') return expertChoice(m, level, rnd, e, count, !!effort)
+  expertThinking = true
+  peek = effort ? !!effort.peek : WEIGHTS.peek > 0
+  try { return expertChoice(m, level, rnd, e, count, !!effort) } finally { expertThinking = false; peek = false }
+}
+/** True while Expert thinks: the habits learned from Jeff (chargeNet, mainNet) are left out of its sample games. */
+let expertThinking = false
+/** True while an Expert that plays its sample games' battles to the end of the exchange is thinking (Effort.peek). */
+let peek = false
+function expertChoice(m: Match, level: Level, rnd: () => number, e: Effort, count: number, given: boolean): number {
+  // Turn search (Jeff, 2026-12-13): every different way to play the Summon Phase is weighed whole, and the best is played.
+  if (level === 'expert' && (given ? !!e.turnSearch : WEIGHTS.turnSearch > 0)) {
+    const t = searchTurn(m, given ? e : { ...e, turnSearch: TURN_SEARCH.sims, turnSearchMs: TURN_SEARCH.ms }, rnd)
+    if (t != null) return t
+  }
+  if (level === 'expert' && given && e.battleSearch && m.req!.kind === 'battle') {
+    searchBattle(m, e, rnd)
+    const g = giveOf(m)
+    if (g && g.p === m.req!.p && g.round === m.s.round && g.lines.includes(m.s.line)) { const i = m.req!.opts.findIndex((o) => o.t === 'pass'); if (i >= 0) return i }
+  }
   // Whole-turn planning (Expert, Jeff 2026-12-11): its whole Summon Phase (charging and every play) is weighed as one plan (search.ts turnChoice).
-  const pe = level === 'expert' ? planEffort(e, !!effort, WEIGHTS.turnPlan > 0) : null
+  const pe = level === 'expert' ? planEffort(e, given, WEIGHTS.turnPlan > 0) : null
   if (pe) {
     const t = turnChoice(m, turnGame(m, !e.lean, e.judge ?? 0, e.judgeNet as typeof JUDGE_NET | undefined), pe, rnd)
     if (t != null) return t
   }
+  // Game styles (Jeff, 2026-12-13): the whole phase is played in one style, chosen by sample games at its first choice.
+  if (level === 'expert' && (given ? !!e.styleSims : WEIGHTS.style > 0)) pickStyle(m, e, rnd)
   if (m.req!.kind === 'main' && e.plan) {
     const planned = planTurn(m, e, rnd)
     if (planned != null) return planned
@@ -516,7 +984,9 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   // xRead 1: only on the choices where that found more winning plays in the 125 scored games (which card to charge as Ena: 700 to 717 of 1,113; which card to pick: 147 to 153 of 189).
   // On every choice (xRead 2) it found fewer in battles, summons and checks, where the rules are already strong. Hard keeps "thinks plus the rules".
   // Moves the bot was taught are never right stay barred for both.
-  const reads = level === 'expert' && WEIGHTS.xRead > 0 && (WEIGHTS.xRead >= 2 || m.req!.kind === 'charge' || m.req!.kind === 'pick')
+  // chargeHabit (lab, 2026-12-13): 1 = on charges the habit's card is favoured like elsewhere, 2 = the habit's card is charged without sample games.
+  if (e.chargeHabit === 2 && m.req!.kind === 'charge') return fav
+  const reads = level === 'expert' && WEIGHTS.xRead > 0 && (WEIGHTS.xRead >= 2 || (m.req!.kind === 'charge' && !e.chargeHabit) || m.req!.kind === 'pick')
   if (WEIGHTS.trustRules && !reads) { const was = sg.doubt; sg.doubt = (c) => c !== fav || !!was?.(c) }
   return searchChoice(sg, count, fav, e, rnd)
 }
@@ -661,7 +1131,14 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
   const opts = req.opts
   const find = (t: string) => opts.findIndex((x) => x.t === t)
   // Easy (and Beginner, which plays like Easy) keeps the first numbers: it is meant to be beatable, and the tutorials' opponent must never change.
-  const W = classic || level === 'easy' ? CLASSIC : planFor(m, p, seatWeights[p] ?? WEIGHTS)
+  const st = classic || level === 'easy' ? undefined : styleOf(m)
+  const W0 = classic || level === 'easy' ? CLASSIC : planFor(m, p, seatWeights[p] ?? WEIGHTS)
+  const W = st && st.p === p && st.stamp === phaseStamp(m, p) ? withStyle(W0, st) : W0
+  // Battle search (Expert): a line its battle plan gives up gets nothing spent on it.
+  if (req.kind === 'battle' && !classic && level !== 'easy') {
+    const g = giveOf(m)
+    if (g && g.p === p && g.round === m.s.round && g.lines.includes(m.s.line)) { const i = find('pass'); if (i >= 0) return say(i, 'Battle plan: this line is given up, so nothing is spent on it.') }
+  }
 
   if (req.kind === 'mulligan') {
     if (level === 'easy') return say(find('keep'), 'Easy keeps every hand.')
@@ -670,6 +1147,8 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
   }
 
   if (req.kind === 'charge') {
+    // chargeNet (Jeff, 2026-12-13: train on my recorded games): charge the card Jeff would, by the habit fitted on his charges.
+    if (W.chargeNet > 0 && !expertThinking) { whyNow = 'Charge the card Jeff would charge here.'; return learnedCharge(m) }
     const ena = P.ena.length
     const wantsMore = ena < W.chargeTo || (ena < W.chargeMax && P.hand.length >= W.chargeHand && P.hand.some((u) => m.def(u).cost > ena))
     if (!wantsMore) return say(find('skip'), 'Enough Ena for the hand: skip the charge.')
@@ -685,6 +1164,8 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
   }
 
   if (req.kind === 'main') {
+    // mainNet: the Summon Phase habit learned from Jeff's recorded choices (learnedMain).
+    if (W.mainNet > 0 && !classic && !expertThinking) { whyNow = 'Play what Jeff would play here.'; return learnedMain(m) }
     const free = m.unused(p)
     const hasTrick = P.hand.some((u) => m.def(u).type === 'Waza' || m.def(u).boost > 0)
     const behind = m.countH(p) < m.countH(o)
@@ -751,6 +1232,8 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
       // With a draw engine standing, cards are coming anyway: fill an empty line rather than save Ena for the Ena Draw.
       const go = W.engineGo > 0 && engine >= W.engineGo && x.via === 'new'
       if (free - paid < reserve && !go) return
+      // hold (the "save Ena" style): Ena is kept unused for the Ena Draw and the battles, once a Horobeat is on the board.
+      if (careful && W.hold && free - paid < W.hold && m.countH(p) > 0) return
       const v = value / (paid + 1 + extra) + (level === 'easy' ? rnd() * 0.8 : 0) + (go ? 1 : 0)
       if (v > top) { top = v; pick = i }
     })
@@ -781,6 +1264,8 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
   }
 
   if (req.kind === 'battle') {
+    // battleNet: the battle habit learned from Jeff's recorded choices (learnedBattle).
+    if (W.battleNet > 0 && !classic && !expertThinking) { whyNow = 'Play this battle the way Jeff would.'; return learnedBattle(m) }
     const line = m.s.line
     const pass = find('pass')
     if (m.top(o, line) == null) return say(pass, 'Nobody across from my Horobeat: it wins without help.')
@@ -794,19 +1279,40 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
       if (fx.length) return say(fx.sort((a, b) => m.def(a.x.uid!).cost - m.def(b.x.uid!).cost)[0].i, 'On a line already won, a Waza whose effect does something besides power is used: the opponent discards or I draw, more damage to the player, back to hand, or Ena readied.')
     }
     if (mine > theirs) return say(pass, 'This line is already won: no card is spent on it.')
+    // Styles (Expert, 2026-12-13): save everything for the Ena Draw and the next round, or spend only on the lines that matter most.
+    // Not when the opponent is down to 2 Hearts or fewer: then a won line brings the Finishing Blow near.
+    const near = m.P(o).hearts.length <= 2
+    if (W.battleSave && !near) return say(pass, 'Saving style: cards and Ena are kept for the Ena Draw and the next round.')
+    if (W.battleKey && !near) {
+      const t = m.top(p, line)
+      const key = line === 0 || (t != null && /Double Damage|wins a battle/i.test(m.def(t).effect || ''))
+      if (!key) return say(pass, 'Key-lines style: cards are spent only on line 1 (who goes first next round) and lines with Double Damage or a win effect.')
+    }
     // tieRich (Jeff, review of game 503, 2026-12-11: "I dislike how the bot settles for a draw especially when the Horobeat they have is a Double Damage or
     // has effects when winning the battle"): a tie is broken when my Horobeat there deals Double Damage or does something when it wins (Horobeast Jumbo draws 3).
     const rich = W.tieRich > 0 && !(W.tieRichOut && playout) && /Double Damage|wins a battle/i.test(m.def(m.top(p, line) ?? m.top(o, line)!).effect || '')
     if (W.tiePass && !rich && mine === theirs && m.top(p, line) != null && !(m.P(o).hearts.length <= W.tieHearts && !(W.tieOut && playout))) return say(pass, 'Shadowing Jeff: a tied line is left as it is (both Horobeats are damaged, nobody takes damage); a card is not spent to break it. Not when the opponent has 2 Hearts or fewer: then winning the line brings the Finishing Blow near.')
     if (level === 'easy' && rnd() < 0.4) return say(pass, 'Easy sometimes lets a line go.')
-    const plays = powerPlays(m, p, line, opts)
+    // guard: keep enough Ena unused to answer the opponent on the lines still to come that I am winning.
+    let keep = 0
+    if (W.battleGuard) for (let l = line + 1; l < 5; l++) { const a = m.top(p, l); if (a != null && (m.top(o, l) == null || m.power(p, l) > m.power(o, l))) keep = Math.min(m.unused(o), m.unused(p)) }
+    const plays = powerPlays(m, p, line, opts).filter((x) => x.cost <= m.unused(p) - keep)
     const need = theirs - mine
-    const winners = plays.filter((x) => x.gain > need).sort((a, b) => a.cost - b.cost || a.gain - b.gain)
+    // peek (sample games inside Expert's thinking only, where both hands are imagined anyway, 2026-12-13): the battle is played to the end of the
+    // exchange. A card is spent on a line only if everything I can afford there beats everything the other player can afford to answer with.
+    if (peek && playout) {
+      const greedy = (xs: { gain: number; cost: number }[], ena: number) => { let b = ena, t = 0; for (const x of [...xs].sort((a, c) => c.gain / c.cost - a.gain / a.cost)) if (x.cost <= b) { b -= x.cost; t += x.gain } return t }
+      const answer = (m as unknown as { battleOpts: (q: Side, l: number) => Opt[] }).battleOpts(o, line)
+      const theirMax = greedy(powerPlays(m, o, line, answer), m.unused(o))
+      if (greedy(plays, m.unused(p) - keep) <= need + theirMax) return say(pass, 'The other player can answer anything I add here: nothing is spent on this line.')
+    }
+    const kv = (x: { i: number }) => (W.useCheap ? keepValue(m, p, opts[x.i].uid!, W) : 0)
+    const winners = plays.filter((x) => x.gain > need).sort((a, b) => a.cost - b.cost || a.gain - b.gain || kv(a) - kv(b))
     if (winners.length) return say(winners[0].i, 'The cheapest single card that wins this line.')
     // No single card wins it. Start a chain only if everything affordable would be enough.
-    let budget = m.unused(p)
+    let budget = m.unused(p) - keep
     let total = 0
-    const chain = [...plays].sort((a, b) => b.gain / b.cost - a.gain / a.cost)
+    const chain = [...plays].sort((a, b) => b.gain / b.cost - a.gain / a.cost || kv(a) - kv(b))
     for (const x of chain) if (x.cost <= budget) { budget -= x.cost; total += x.gain }
     return say(total > need && chain.length ? chain[0].i : pass, 'No single card wins it. Start a chain only if everything affordable would be enough.')
   }

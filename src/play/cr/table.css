@@ -53,7 +53,7 @@
 .crt .pside.opp { grid-template-columns: auto auto 1fr auto; grid-template-areas: 'extra deck sup brk' 'trash stage battle brk'; }
 .crt .zn { position: relative; display: grid; place-items: center; min-width: calc(var(--cw) + 10px); min-height: calc(var(--ch) + 10px); margin: 0; padding: 0; border-radius: calc(var(--u) * 0.14); border: 1.5px solid rgba(255, 255, 255, 0.16); background: rgba(10, 4, 20, 0.28); }
 .crt button.zn:hover { border-color: var(--gold); }
-.crt .zn > label, .crt .battle > label { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font: 800 calc(var(--u) * 0.13)/1 var(--disp, inherit); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.4; pointer-events: none; }
+.crt .zn > label, .crt .battle > label { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font: 800 calc(var(--u) * 0.13)/1 var(--disp, inherit); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.62; pointer-events: none; }
 .crt .zn.lit, .crt .battle.lit { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255, 210, 87, 0.5), inset 0 0 26px rgba(255, 210, 87, 0.22); }
 .crt .cnt { position: absolute; z-index: 4; display: grid; justify-items: center; padding: calc(var(--u) * 0.05) calc(var(--u) * 0.11); border-radius: calc(var(--u) * 0.13); border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(12, 6, 22, 0.86); line-height: 1.1; pointer-events: none; }
 .crt .cnt span { font-size: max(7px, calc(var(--u) * 0.123)); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.65; }
@@ -285,7 +285,7 @@
 .crt .tmenu > button { padding: 10px 12px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.06); text-align: left; font-weight: 700; }
 .crt .tmenu > button:hover { background: rgba(255, 210, 87, 0.25); }
 .crt .tmenu > button.warn { color: #ff9a8a; }
-.crt .trapbox { position: absolute; z-index: 9; right: 14px; top: 76px; display: grid; gap: 10px; width: min(300px, 24vw); padding: 16px; border-radius: 18px; border: 1px solid rgba(255, 210, 87, 0.45); background: rgba(22, 11, 36, 0.96); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7); }
+.crt .trapbox { position: absolute; z-index: 9; left: 14px; top: 76px; display: grid; gap: 10px; width: min(300px, 24vw); padding: 16px; border-radius: 18px; border: 1px solid rgba(255, 210, 87, 0.45); background: rgba(22, 11, 36, 0.96); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7); }
 .crt .trapbox h3 { margin: 0; color: var(--gold); font-size: 18px; }
 .crt .duel { display: grid; gap: 6px; }
 .crt .duel button { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; padding: 6px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.05); text-align: left; }
@@ -318,7 +318,7 @@
 .crt .atk { bottom: -10px; z-index: 5; }
 .crt .cd.lunge { animation: none; position: relative; z-index: 60; }
 .crt .pside:has(.lunge) { position: relative; z-index: 6; }
-.crt .veil.aside { background: none; pointer-events: none; place-items: start end; padding: 76px 14px 14px; z-index: 19; }
+.crt .veil.aside { background: none; pointer-events: none; place-items: start start; padding: 76px 14px 14px; z-index: 19; }
 .crt .veil.aside .dlg { pointer-events: auto; width: min(350px, 26vw); padding: 18px; animation: crt-slide 0.22s ease-out; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75); }
 .crt .veil.aside .dlg.pay { width: min(470px, 34vw); }
 .crt .veil.aside .dlg h2 { font-size: 19px; }
@@ -331,9 +331,9 @@
 .crt .veil.aside .payrow { grid-template-columns: auto 1fr auto; gap: 8px; padding: 6px 8px 6px 6px; }
 .crt .veil.aside .payrow .cd { width: 38px; }
 .crt .veil.aside .payrow b { font-size: 12.5px; }
-@keyframes crt-slide { from { opacity: 0; translate: 30px 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes crt-slide { from { opacity: 0; translate: -30px 0; } to { opacity: 1; translate: 0 0; } }
 /* with a pop up on the right, the card preview moves to the left so it is never covered */
-.crt.sided .crt-zoom { right: auto; left: 14px; top: 76px; z-index: 26; width: min(236px, 16vw); }
+.crt.sided .crt-zoom { z-index: 26; width: min(236px, 16vw); }
 .crt.sided .crt-zoom p { display: none; }
 @media (max-width: 900px) {
   .crt .veil.aside { place-items: end center; padding: 8px; }
@@ -367,7 +367,7 @@
 .crt .fxcard .dbtn { margin-top: 12px; }
 
 /* the effect pop up sits at the side like the other pop ups */
-.crt .fxcard { left: auto; right: 14px; top: 76px; transform: none; grid-template-columns: 1fr; justify-items: center; gap: 12px; width: min(350px, 26vw); padding: 18px; background: rgba(24, 12, 40, 0.72); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); animation: crt-slide 0.22s ease-out; z-index: 19; }
+.crt .fxcard { left: 14px; right: auto; top: 76px; transform: none; grid-template-columns: 1fr; justify-items: center; gap: 12px; width: min(350px, 26vw); padding: 18px; background: rgba(24, 12, 40, 0.72); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); animation: crt-slide 0.22s ease-out; z-index: 19; }
 .crt .fxcard img { width: 62%; }
 .crt .fxcard > div { width: 100%; }
 .crt .fxcard small, .crt .fxcard b { text-align: center; display: block; }
@@ -400,7 +400,7 @@
 
 /* ---- 2026-12-11: CookieRift-style HP view, HP picker, coin toss, auto-pay switch, log icons, more pop-ups, replays ---- */
 .crt .upcount { position: absolute; z-index: 3; right: -6px; bottom: -6px; padding: 1px 6px; border-radius: 999px; background: #f2b600; color: var(--ink); font-size: max(9px, calc(var(--u) * 0.14)); font-weight: 800; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
-.crt .autopay { position: absolute; left: 8px; bottom: 8px; display: grid; justify-items: center; padding: 3px 9px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(0, 0, 0, 0.5); color: #f4ecff; line-height: 1.15; }
+.crt .autopay { position: absolute; left: 10px; bottom: -8px; z-index: 4; display: grid; justify-items: center; padding: 3px 9px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(12, 6, 22, 0.86); color: #f4ecff; line-height: 1.15; }
 .crt .autopay small { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
 .crt .autopay b { font-size: 12px; }
 .crt .autopay.on { border-color: var(--gold); }

@@ -204,7 +204,9 @@
 .mt .opening-actions { gap: 12px; }
 :root[data-game] .mt .opening-actions :is(.btn, button.ghost) { min-height: 46px; padding: 11px 28px; font-size: 15px; }
 .mt .zoom h3, .mt .pile h3 { color: var(--m-ink); }
+.mt .peek-stats span { background: rgba(255, 255, 255, 0.06); }
 .mt .peek-stats i { color: var(--m-mute); }
+.mt .peek-stats b { color: var(--m-ink); }
 .mt .pile-cards img { border-radius: 5px; transition: transform 0.15s var(--m-ease); }
 .mt .pile-cards img:hover { transform: translateY(-4px); }
 
@@ -268,6 +270,7 @@
 .hq-table.mt .hand .empty { color: var(--m-mute); }
 .hq-table.mt .start-pop { color: var(--m-ink); }
 .hq-table.mt .start-pop :is(p, i) { color: var(--m-ink); }
+.hq-table.mt .start-pop h3 { color: var(--m-ink); }
 .hq-table.mt .sp-note { color: var(--m-mute); }
 
 /* ---------- CookieRun: the same frame around the fixed full screen table ---------- */
@@ -292,18 +295,23 @@
 .crt.mt .vs { position: relative; z-index: 4; margin: 10px 0 0; padding: 6px 12px; border-radius: var(--g-r-sm); background: var(--m-panel); border-color: var(--m-line); }
 .crt.mt .pmat { margin-top: calc(var(--u) * 0.12); }
 .crt.mt .myhand { bottom: 6px; }
-/* pop ups at the side sit over the side panel, the same width */
+/* pop ups at the side are as wide as the side panel */
 .crt.mt .veil.aside { padding: calc(var(--m-bar-h) + 12px) 12px 12px; }
 .crt.mt .veil.aside .dlg, .crt.mt .fxcard, .crt.mt .trapbox { width: calc(var(--m-side-w) - 24px); }
 .crt.mt .veil.aside .dlg.pay { width: min(500px, 36vw); }
-.crt.mt .fxcard, .crt.mt .trapbox { right: 12px; top: calc(var(--m-bar-h) + 12px); }
+.crt.mt .fxcard, .crt.mt .trapbox { left: 12px; right: auto; top: calc(var(--m-bar-h) + 12px); }
 .crt.mt .tmenu { top: calc(var(--m-bar-h) + 6px); border-radius: var(--g-r-sm); background: #160b24; }
-/* with a pop up over the side panel, the card under the pointer shows at the left of the board */
-.crt.mt.sided .crt-side .crt-zoom { position: fixed; left: 14px; top: calc(var(--m-bar-h) + 12px); z-index: 26; width: min(236px, 16vw); padding: 0; border: 0; pointer-events: none; }
-.crt.mt.sided .crt-side .crt-zoom img { width: 100%; }
-.crt.mt.sided .crt-side .crt-zoom .zinfo { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(8, 4, 16, 0.9); }
-.crt.mt.sided .crt-side .crt-zoom .ctext, .crt.mt.sided .crt-side .crt-zoom .peek-empty { display: none; }
-.crt.mt.sided .crt-side { overflow: visible; }
+/* Who is who, the same way in all three games (Jeff 2026-12-13): CPU and its hand at the top left of the board,
+   you and your hand at the left of the bar under it. CookieRun keeps its card backs. */
+.crt.mt .vs { align-self: flex-start; margin: 10px 0 0 18px; gap: 10px; }
+.crt.mt .vs .backs { padding-left: 14px; }
+.crt.mt :is(.vs, .crt-act) .who-name { font-size: 17px; line-height: 1; color: var(--m-ink); }
+.crt.mt :is(.vs, .crt-act) .plate-stat { font: 600 11px/1 var(--t-body, inherit); letter-spacing: 0.12em; text-transform: uppercase; color: var(--m-mute); }
+.crt.mt :is(.vs, .crt-act) .plate-stat b { color: var(--g-gold); font-size: 14px; letter-spacing: 0; }
+.crt.mt .crt-act .who { display: flex; align-items: center; gap: 10px; flex: none; padding-right: 16px; border-right: 1px solid var(--m-line); }
+.crt.mt.turn-me .crt-act .who .who-name, .crt.mt.turn-them .vs .who-name { color: var(--m-acc); text-shadow: 0 0 14px var(--m-glow); }
+/* CookieRun pop ups sit at the left of the board (Jeff 2026-12-13). The card reader stays in the side panel, and the mat and hand move right to make room. */
+.crt.mt.sided .pmat, .crt.mt.sided .myhand { translate: calc((100vw - var(--m-side-w)) * 0.14) 0; }
 
 /* ---------- phones and narrow screens ---------- */
 @media (max-width: 999px) {
@@ -340,7 +348,7 @@
   /* HORO-BEAT: the page scrolls, the bar stays on top */
   .table.mt:not(.hq-table) { display: block; height: auto; }
   /* the five lines size from the screen width (the desktop size left them with no room on a phone) */
-  .table[data-board='3'].mt:not(.hq-table) { --cw: min(calc((100vw - 60px) / 5 - 4px), 104px); }
+  .table[data-board='3'].mt:not(.hq-table) { --cw: min(calc((100vw - 112px) / 5), 104px); }
   .table.mt:not(.hq-table) .mbar { position: sticky; top: 0; }
   .table.mt:not(.hq-table) .prompt { margin: 0 -8px; }
   .mt .side { border-left: 0; border-top: 1px solid var(--m-hair); }
@@ -356,7 +364,7 @@
 }
 @media (max-width: 900px) {
   /* CookieRun: no side panel; the log floats over the mat as before */
-  .crt.mt { --u: min(7.2vh, 6.7vw); grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'bar' 'main'; }
+  .crt.mt { --u: min(7.2vh, calc((100vw - 20px) / 11.4)); grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'bar' 'main'; }
   .crt.mt .crt-side { display: contents; }
   .crt.mt .crt-zoom, .crt.mt .crt-log .log-title { display: none; }
   .crt.mt .crt-side .crt-log { position: absolute; z-index: 12; left: 8px; bottom: calc(min(21vw, 12vh) * 1.4 + 90px); width: min(320px, 80vw); display: grid; gap: 6px; justify-items: start; }
@@ -367,11 +375,15 @@
   .crt.mt .crt-logbtns .tbtn { background: rgba(8, 4, 16, 0.82); }
   .crt.mt .turnflag { left: 50%; width: 100vw; font-size: 30px; }
   .crt.mt .vs { margin-top: 6px; }
-  .crt.mt .vs span, .crt.mt .vs .backs { display: none; }
-  .crt.mt .vs b::before { content: "CPU's hand "; color: var(--m-ink); font-weight: 500; font-size: 11px; }
+  .crt.mt .vs { margin: 6px 0 0 10px; }
+  .crt.mt .vs .backs { display: none; }
+  .crt.mt .vs :is(.who-name, .plate-stat) { display: inline; }
+  .crt.mt .vs b::before { content: none; }
+  .crt.mt .crt-act .who { padding-right: 10px; }
   .crt.mt .veil.aside { padding: 8px; }
   .crt.mt .veil.aside .dlg, .crt.mt .veil.aside .dlg.pay, .crt.mt .fxcard, .crt.mt .trapbox { width: auto; }
   .crt.mt .fxcard, .crt.mt .trapbox { left: 8px; right: 8px; top: auto; bottom: 8px; }
+  .crt.mt.sided .pmat, .crt.mt.sided .myhand { translate: 0 0; }
 }
 
 /* ---------- calm motion ---------- */

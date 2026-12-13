@@ -1044,3 +1044,35 @@ All lab results are `tools/cookierun/ab.ts expert N`, A against B, every deck pa
 - Conclusion so far: at site strength the planner, written by Expert, plays as well as one-choice-at-a-time Expert but not better, even with more time. More time helps at lab strength (48 to 200 sample games: 56.5%) but not at the site's 600. What limits Expert now is how the sample games are played (Normal habits) and how the board is judged, not how the turn is searched. Planning stays off on the site (`turnPlan` 0).
 - Speed: a sample game from turn 7 to the judge takes about 2 ms (replaying the match to the choice about 20% of it); no single hot spot in the engine.
 - **Switched on for the site** (Jeff, 2026-12-13: "turn on turn planner already and publish"): CookieRun Expert plans its whole turn, Expert writing its own plans (`turnPlan` 1, `CR_PLAN` = up to 7.5 s a turn, each plan step by 150 sample games). Measured even with the one-choice-at-a-time Expert at site timing (49.4% of 160). Site-path check: one game's Expert turns took 1.6 to 6.4 s. Haikyu keeps 5 s.
+
+### 2026-12-13: Haikyu study of Jeff's newest games (Jeff: "study the winning plays of the player or what the expert bot could have done better")
+
+- **Records**: 67 Haikyu games saved since the last study (ids 530 to 731), in tools/bot-lab/records/haikyu-2026-12-13.json. All 67 replay to the end with the recorded winner. Expert: Jeff 36, CPU 15 (71%). Normal 6 to 6, Hard 2 to 1, Easy 1 to 0.
+- **Scored positions**: 6,951 in tools/bot-lab/swing/haikyu_2026-12-13.jsonl (Normal-habit playouts, 30 a choice, 100 to confirm).
+- **Expert chooses about as well as Jeff**: at Jeff's own 1,923 positions Expert (one choice, 60 sample games, no plans) picks a winning play 1,606 times, Jeff 1,520. Over all 3,492 bot positions Expert 2,947 (84.4%, 2.0 given away a choice), Normal 2,772 (79.4%, 3.8).
+- **Jeff's decks explain most of his wins.** He picks the CPU's deck on the play page. Same pilot (Normal), 400 games a pairing, margin about 2.5: his 21248982 against 3cae5ab4 79.5% (he won 8 of 8), 4e5fc47e against 31445cee 79.8%, 9f02d809 against 31445cee 80.5%, b02629f4 against 68a7c937 87.0%. With equal pilots he would have won about 31.7 of the 51 Expert games; he won 36 (about +8 points, margin about 7: not clearly better play).
+- **Jeff's winning habit the bot lacks: Declare Lost.** He declares Lost often (171 of his choices that offered it) and wins with it, for example keeping cards so the CPU decks out (game 682). By the judge it beats the bot's play in about 1% of positions (Normal 97 of 9,899, mostly when the opponent has no Score card left).
+  - `hopeLost` (Normal: declare Lost when the receive or block cannot reach the Offense Point and nothing in hand helps), judged over 9,128 positions: off 78.9% winning plays, on 78.5%, on but not with an enter skill 78.8%. No gain. Not kept.
+  - `lostPlan` (Expert's whole-turn plans may give up the set now, needing a clear win): Expert with it against Expert without, 60 sample games a choice and 500 a turn, 4 seeds of 60: 30, 26, 30, 22 of 60 (108 of 240, 45.0%, margin about 3). Worse. Not kept.
+- Smaller Expert leaks seen (60 sample games, no plans): starting with a block where a receive wins (13 positions, 20 points given away), Event cards in the Free Step (BUNCH READ BLOCK not played 5 times; MONOPOLY, FIRST TEMPO played where Continue was better). Not fixed: too few positions to tune on, and the site's Expert thinks longer and plans whole turns.
+- No bot change this time.
+
+### 2026-12-13, later: the Haikyu practice decks rebuilt (Jeff: "rebuild the decks to its best form")
+
+The computer plays the practice decks (src/sim/hq/decks.ts `HQ_PRACTICE`), which were built by a formula. Rules allow any number of copies; 40 cards, at most 8 Events.
+- Field: Jeff's strongest decks from his games (4e5fc47e Nekoma, 9f02d809 Inarizaki/Nohebi, 21248982 Youth, b02629f4 Aoba Johsai, a55d3940 Karasuno, 300fa3e8 Karasuno/Nohebi).
+- Start: the strongest known deck of each school against that field (51 decks, hard:sims=12, 120 games each): Karasuno player-5, Fukurodani Jeff's 0b2b77e0, the others the ecoeco standards.
+- Improved by one- and two-card swaps with the Normal pilot (60 candidates a round on shared seeds, the top 4 re-checked on fresh seeds, kept only when 0.6 points better), cards of the school only (Date Tech keeps one other card from its start).
+- Check, hard:sims=12, 300 games each, fresh seeds (margin about 5.5):
+
+| School | Old, Jeff's decks | Start, Jeff's decks | New, Jeff's decks | Old, test decks | New, test decks |
+|---|---|---|---|---|---|
+| Karasuno | 27.3% | 68.7% | 77.7% | 27.3% | 78.0% |
+| Nekoma | 51.0% | 52.7% | 77.3% | 51.7% | 73.3% |
+| Aoba Johsai | 48.3% | 69.3% | 73.3% | 48.0% | 68.3% |
+| Inarizaki | 41.7% | 56.0% | 75.0% | 42.3% | 72.3% |
+| Shiratorizawa | 38.3% | 53.3% | 67.3% | 41.7% | 73.7% |
+| Fukurodani | 17.0% | 53.7% | 71.0% | 23.0% | 73.0% |
+| Date Tech | 44.7% | 55.0% | 71.0% | 51.0% | 80.7% |
+
+- Lesson: decks improved with the Normal pilot held up with Hard this time because each change had to win again on fresh seeds; the climb script is not in the repository (one-off).

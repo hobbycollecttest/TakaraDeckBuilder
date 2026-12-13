@@ -2,7 +2,7 @@
    The game's personality comes from /tokens.css, switched by <html data-game="cookierun|horobeat|haikyu">:
    brand color, display font, corners and texture. Long reading text stays IBM Plex Sans on a light sheet. */
 :root {
-  --ink: var(--t-ink, #16161a); --ink-2: #4f5057; --ink-3: #85868d; --line: #e3e1dc; --line-2: #efede9;
+  --ink: var(--t-ink, #16161a); --ink-2: #4f5057; --ink-3: #6e6f76; --line: #e3e1dc; --line-2: #efede9;
   --sans: var(--t-body, 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif);
   --cond: 'IBM Plex Sans Condensed', 'IBM Plex Sans', system-ui, sans-serif;
   --disp: var(--g-disp); --c: var(--g-c); --on: var(--g-on); --soft: var(--g-soft); --hi: var(--g-hi); --accent: var(--g-hi);
@@ -40,6 +40,8 @@ body::before { content: ''; position: fixed; z-index: 0; right: -8vw; top: -30vh
 .signin { background: #fff; color: #111; box-shadow: 0 0 0 2px var(--t-slab, #17171a); }
 .who { display: inline-flex; align-items: center; gap: 8px; padding-left: 12px; border-radius: 999px; background: var(--t-slab, #17171a); color: #fff; font: 500 13px var(--t-mark); }
 .who button { background: #fff; color: #111; }
+.si-short { display: none; }
+@media (max-width: 860px) { .si-long { display: none; } .si-short { display: inline; } }
 .who-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (min-width: 1181px) {
   .top { position: absolute; z-index: 3; top: 14px; right: 20px; height: 50px; padding: 0; }
@@ -52,6 +54,7 @@ body::before { content: ''; position: fixed; z-index: 0; right: -8vw; top: -30vh
 .tabs a:hover { transform: translateY(-1px); }
 .tabs a.on { background: var(--g-on); color: var(--g-c); font-weight: 700; }
 :root[data-game='horobeat'] .tabs a { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; }
+:root[data-game='cookierun'] .tabs a.on { color: var(--g-hi); }
 :root[data-game='horobeat'] .tabs a.on { color: var(--g-hi); box-shadow: inset 0 -3px 0 var(--g-gold); }
 :root[data-game='haikyu'] .tabs a { padding: 9px 24px; background: var(--g-panel-2); font-size: 17px; font-weight: 800; }
 :root[data-game='haikyu'] .tabs a.on { background: #111; color: #fff; }

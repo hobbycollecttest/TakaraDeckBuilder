@@ -59,11 +59,29 @@ export type Effort = {
   planTrust?: boolean
   /** Plan the rest of the turn again at every choice (take only the first step of the best plan), instead of following one plan. */
   planEvery?: boolean
+<<<<<<< HEAD
   /** The plan guides one-choice-at-a-time thinking instead of replacing it (turnGuide): the sample games play the rest of the turn by the plan. */
   planGuide?: boolean
   /** Expert writes its own plans (Jeff, 2026-12-13: "the expert should come up with its own turn plans", not the Normal habits): each step of a plan is the
    *  move that wins most in this many sample games (over the rules' `planWide` best moves, default 4), and the other plans branch on its second and third best. 0: the rules' order. */
   planThink?: number; planWide?: number
+=======
+  /** Game styles (HORO-BEAT Expert, 2026-12-13): sample games for choosing how to play one phase (0 or left out: off). `styleTrust`: a style other than the usual one must be clearly ahead. */
+  styleSims?: number; styleTrust?: boolean; stylePhase?: 'summon' | 'battle'; chargeHabit?: number
+  /**
+   * Turn search (HORO-BEAT Expert, Jeff 2026-12-13: "whole turn planning for the best available play"): at the start of its Summon Phase the
+   * player lists every different way to play the turn (which card to charge as Ena or none, which Horobeats to play where, or keep Ena for the
+   * Ena Draw), plays each out in `turnSearch` sample games in all, and follows the best. `turnSearchMs`: the longest it may take.
+   * `turnSearchTrust`: a turn other than the rules' own must be clearly ahead. `turnSearchCap`: the most turns weighed.
+   */
+  turnSearch?: number; turnSearchMs?: number; turnSearchTrust?: boolean; turnSearchCap?: number
+  /** Battle search (HORO-BEAT Expert, 2026-12-13): which of its lines to fight for and which to give up, weighed with `battleSearch` sample games at its first battle choice of a round. */
+  battleSearch?: number; battleSearchTrust?: boolean
+  /** Turn search: how far its sample games go before the judge reads the board (rounds past this one; 0.5: the start of the next round). */
+  turnSearchJudge?: number
+  /** Expert's sample games play each line's battle to the end of the exchange (HORO-BEAT, 2026-12-13). */
+  peek?: boolean
+>>>>>>> origin/main
 }
 
 export type Level = 'beginner' | 'easy' | 'normal' | 'hard' | 'expert'
