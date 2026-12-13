@@ -316,6 +316,11 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch }: {
           </ul>
         </section>
       ) : <section className="recent blk-recent none"><h2>Recent matches</h2><p className="fine">Finished matches show up here so you can watch them again.</p></section>}
+      {/* Phones only: keeps Start match in reach without scrolling to the bottom (Jeff 2026-12-13). */}
+      <div className="startbar">
+        <span><small>Your deck</small><b>{picked.label}</b></span>
+        <button className="btn start" onClick={go} disabled={!!picked.error}>Start match</button>
+      </div>
     </main>
   )
 }

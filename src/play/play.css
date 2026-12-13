@@ -662,3 +662,29 @@ button.under:hover, button.under:focus-visible { background: var(--cream); color
 .lobby[data-lob='2'] .deck-pick img { aspect-ratio: 300 / 419; object-fit: cover; }
 .lobby[data-lob='2'] .modes:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 900px) { .lobby[data-lob='2'] .modes:has(> :nth-child(3):last-child) { grid-template-columns: repeat(2, 1fr); } .lobby[data-lob='2'] .modes:has(> :nth-child(3):last-child) > :last-child { grid-column: 1 / -1; } }
+
+/* Phones (Jeff 2026-12-13): the decks swipe sideways in one row, the tabs are smaller, and a bar at the
+   bottom of the screen keeps Start match in reach without scrolling all the way down. */
+.lobby .startbar { display: none; }
+@media (max-width: 900px) {
+  .lobby[data-lob='2'] .modes { gap: 8px; margin: 14px 0 12px; }
+  .lobby[data-lob='2'] .modes button { padding: 11px 14px; gap: 2px; }
+  .lobby[data-lob='2'] .modes button b { font-size: 16px; }
+  :root[data-game='haikyu'] .lobby[data-lob='2'] .modes button b { font-size: 19px; }
+  :root[data-game='horobeat'] .lobby[data-lob='2'] .modes button b { font-size: 14px; }
+  .lobby[data-lob='2'] .modes button span { font-size: 12px; }
+  .app.play:not(.in-match):has(.lobby[data-lob]) { overflow: clip; }
+  .lobby[data-lob='2'] .lobby-cols { grid-template-columns: minmax(0, 1fr); }
+  .lobby[data-lob='2'] .lobby-cols > * { min-width: 0; }
+  .lobby[data-lob='2'] .deck-list { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; margin: 0 -4px; padding-inline: 4px; scrollbar-width: thin; }
+  .lobby[data-lob='2'] .deck-list > li { flex: 0 0 122px; scroll-snap-align: start; }
+  .lobby[data-lob='2'] .deck-pick { padding: 7px; gap: 4px; }
+  .lobby[data-lob='2'] .deck-pick-name { font-size: 13px; }
+  .lobby[data-lob='2'] .deck-pick-note { font-size: 11.5px; }
+  .lobby[data-lob='2'] .blk-cpu .btn.start { display: none; }
+  .lobby[data-lob='2'][data-tab='cpu'] .startbar { position: sticky; bottom: 10px; z-index: 5; display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 10px 10px 16px; border-radius: 18px; background: #17171a; color: #fff; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); }
+  .lobby .startbar > span { display: grid; flex: 1; min-width: 0; line-height: 1.2; }
+  .lobby .startbar small { font-size: 11px; opacity: 0.7; }
+  .lobby .startbar b { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+  .lobby .startbar .btn.start { flex: none; margin: 0; padding: 12px 22px; }
+}

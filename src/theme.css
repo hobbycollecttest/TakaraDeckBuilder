@@ -227,3 +227,12 @@
 :root[data-game='haikyu'] .app.play .lobby[data-lob] h2 { font-size: 26px; }
 :root[data-game='horobeat'] .app.play .lobby[data-lob] h2 { font-size: 19px; }
 :root[data-game='cookierun'] .app.play .lobby[data-lob] h1 { letter-spacing: -0.02em; }
+
+/* Phones: the section menu gets its own row and wraps, so Play and every other page show without scrolling sideways (Jeff 2026-12-13). */
+@media (max-width: 760px) {
+  :root[data-game] .app:not(.in-match) > .top { grid-column: 1 / -1; grid-row: 2; justify-content: flex-end; padding: 0 12px; }
+  :root[data-game] .app:not(.in-match) > .tabs { grid-column: 1 / -1; grid-row: 3; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; overflow: visible; padding: 6px 12px 10px; mask-image: none; -webkit-mask-image: none; }
+  :root[data-game] .app:not(.in-match) > .tabs :is(a, button) { flex: 0 1 auto; padding: 7px 12px; font-size: 13px; white-space: nowrap; }
+  :root[data-game='haikyu'] .app:not(.in-match) > .tabs :is(a, button) { padding: 7px 14px; font-size: 14px; }
+  :root[data-game='horobeat'] .app:not(.in-match) > .tabs :is(a, button) { font-size: 11px; }
+}

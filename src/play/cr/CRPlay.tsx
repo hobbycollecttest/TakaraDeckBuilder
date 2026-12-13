@@ -254,6 +254,11 @@ function Lobby({ save, onResume, onStart, onReport, onWatchLast, onTutorial }: {
           {reports.some((r) => r.done) ? <button className="ghost" onClick={() => setOlder(!older)}>{older ? 'Hide handled reports' : `Show handled reports (${reports.filter((r) => r.done).length})`}</button> : null}
         </section>
       ) : null}
+      {/* Phones only: keeps Start match in reach without scrolling to the bottom (Jeff 2026-12-13). */}
+      <div className="startbar">
+        <span><small>Your deck</small><b>{picked.label}</b></span>
+        <button className="btn start" onClick={go}>Start match</button>
+      </div>
     </main>
   )
 }
