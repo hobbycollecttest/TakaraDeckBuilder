@@ -64,6 +64,18 @@ export const WEIGHTS = {
   turnPlan: 0,
   // Hard and Expert keep the habits' choice unless their sample games show another clearly ahead.
   trustRules: 1,
+  // Game styles (Jeff, 2026-12-13: "play big or play wide or save for Ena", "use up the opponent's resources, save for the next battle, or just go for the
+  // end of battle draws", "do I go for ties or for wins"). These are 0 in the ordinary habits; a style switches them on for one phase (see STYLES).
+  // hold: Ena kept unused in the Summon Phase (for the Ena Draw and the battles). battleSave: pass every battle unless the Finishing Blow is near.
+  // battleKey: spend cards only on the lines that matter most (line 1 decides who goes first next round, Double Damage, a win effect).
+  hold: 0, battleSave: 0, battleKey: 0,
+  // battleGuard (the "guard" style): while a later line is being won, a losing line gets cards only if enough Ena stays unused to answer the opponent's
+  // Boosts there (Jeff's game 621: he let line 1 go and kept everything for lines 4 and 5).
+  battleGuard: 0,
+  // useCheap: when several cards do the same job in a battle (all Boosts give +2000 for 1 Ena), the one least worth keeping in hand goes first.
+  useCheap: 0,
+  // style: Expert picks a style for each phase by sample games on the site (0: off until it wins its tests).
+  style: 0,
   // Reading the other side of the board, and what the card itself does (see `read` below).
   openFirst: 0, openSure: 0, beats: 0, loses: 0, flips: 0, dd: 0, etbDraw: 0, winDraw: 0, engineSave: 0, engineGo: 0,
   // How the deck's own make-up bends the numbers above (see `planFor` below).
@@ -366,6 +378,8 @@ const MAX_NODES = 40
 function imagined(real: Match, path: number[] = []) {
   const m = Match.replay(real.setup, real.answers)
   m.manualPay = [false, false]
+  const st = styleOf(real)
+  if (st) setStyle(m, st)
   for (const a of path) m.answer(a)
   return m
 }
@@ -492,6 +506,81 @@ export function turnGame(real: Match, flat: boolean, rounds: number, net = JUDGE
     key: (m, i) => { const o = m.req!.opts[i]; return `${m.req!.kind}|${o.t}|${o.label}|${o.uid != null ? m.s.cards[o.uid] : ''}|${o.line ?? ''}|${o.side ?? ''}|${o.via ?? ''}` },
   }
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Game styles (Jeff, 2026-12-13). At the start of each of its Summon Phases and of each Battle Phase, Expert chooses how to play the whole phase:
+// in the Summon Phase go on as usual, go wide (fill lines with cheap bodies), go big (the most power) or save Ena for the Ena Draw and the battles;
+// in the Battle Phase go on as usual, save everything for the Ena Draw and the next round, spend only on the lines that matter most, or break every tie.
+// Each style is played out in sample games with both real deck lists (the hidden cards re-dealt), so the choice comes from its own deck, the
+// opponent's deck and the board, not from a fixed plan per color. The chosen style then shapes every move of that phase; one-choice thinking
+// can still overrule a single move when its sample games show another clearly ahead.
+export const STYLES: Record<'summon' | 'battle', { id: string; label: string; w: Partial<Weights> }[]> = {
+  summon: [
+    { id: 'usual', label: 'as usual', w: {} },
+    { id: 'wide', label: 'go wide', w: { body: 4, power: 1, worthIt: 0.35, reserve: 0 } },
+    { id: 'big', label: 'go big', w: { body: 0.5, power: 3.5 } },
+    { id: 'save', label: 'save Ena', w: { hold: 3 } },
+  ],
+  battle: [
+    { id: 'usual', label: 'as usual', w: {} },
+    { id: 'save', label: 'save cards and Ena', w: { battleSave: 1 } },
+    { id: 'key', label: 'only the key lines', w: { battleKey: 1 } },
+    { id: 'all', label: 'break every tie', w: { tiePass: 0 } },
+    { id: 'guard', label: 'guard the won lines', w: { battleGuard: 1 } },
+  ],
+}
+type StyleNow = { p: Side; stamp: number; id: string; w: Partial<Weights> }
+/** Which phase a style is for: a player's own Summon Phase, or the round's Battle Phase. -1 outside them. */
+function phaseStamp(m: Match, p: Side) {
+  if (m.s.phase === 'summon') return m.s.active === p ? m.s.round * 10 + p : -1
+  if (m.s.phase === 'battle') return m.s.round * 10 + 5
+  return -1
+}
+const STYLE_KEY = '__style'
+function styleOf(m: Match): StyleNow | undefined { return (m as unknown as Record<string, StyleNow | undefined>)[STYLE_KEY] }
+function setStyle(m: Match, st: StyleNow | undefined) { (m as unknown as Record<string, StyleNow | undefined>)[STYLE_KEY] = st }
+/** The style chosen in a real match, remembered between choices (the site rebuilds the match for every choice). Keyed by deal and player, checked against the answers. */
+const chosen = new Map<string, StyleNow & { at: number; sig: string }>()
+export const styleStats = { summon: {} as Record<string, number>, battle: {} as Record<string, number> }
+const styled = new WeakMap<object, Map<string, Weights>>()
+function withStyle(W: Weights, st: StyleNow) {
+  let byStyle = styled.get(W)
+  if (!byStyle) styled.set(W, (byStyle = new Map()))
+  let out = byStyle.get(st.id + st.stamp % 10)
+  if (!out) { out = { ...W, ...st.w } as Weights; byStyle.set(st.id + st.stamp % 10, out) }
+  return out
+}
+/** Expert: the style for the phase being played, chosen now by sample games if not chosen yet. */
+function pickStyle(real: Match, e: Effort, rnd: () => number) {
+  const me = real.req!.p
+  const stamp = phaseStamp(real, me)
+  if (stamp < 0 || (e.stylePhase && e.stylePhase !== real.s.phase)) return
+  const key = `${real.setup.seed}|${me}|${stamp}`
+  const was = chosen.get(key)
+  if (was && real.answers.length >= was.at && real.answers.slice(0, was.at).join(',') === was.sig) { setStyle(real, was); return }
+  const list = real.s.phase === 'summon' ? STYLES.summon : STYLES.battle
+  const base = searchGame(real, !e.lean, e.judge ?? 0, e.judgeNet as typeof JUDGE_NET | undefined)
+  const fresh = new WeakSet<Match>()
+  const sg: SearchGame<Match> = {
+    ...base,
+    copy: () => { const m = base.copy(); setStyle(m, undefined); fresh.add(m); return m },
+    // The first answer on a copy is "play this phase in style i"; the copy then goes on by habit, in that style until the phase ends.
+    answer: (m, i) => { if (fresh.has(m)) { fresh.delete(m); setStyle(m, { p: me, stamp, id: list[i].id, w: list[i].w }) } else m.answer(i) },
+    options: (m) => (fresh.has(m) ? list.length : m.req!.opts.length),
+    skip: undefined,
+    doubt: e.styleTrust ? (i) => i !== 0 : undefined,
+  }
+  const i = searchChoice(sg, list.length, 0, { ...e, sims: e.styleSims ?? 800, stats: undefined }, rnd)
+  const st = { p: me, stamp, id: list[i].id, w: list[i].w }
+  const bucket = real.s.phase === 'summon' ? styleStats.summon : styleStats.battle
+  bucket[st.id] = (bucket[st.id] ?? 0) + 1
+  chosen.set(key, { ...st, at: real.answers.length, sig: real.answers.join(',') })
+  if (chosen.size > 64) chosen.delete(chosen.keys().next().value as string)
+  setStyle(real, st)
+}
+/** The style Expert is playing this phase in a real match, for the review page and tests. */
+export function currentStyle(m: Match): string | undefined { const st = styleOf(m); return st && st.stamp === phaseStamp(m, st.p) ? st.id : undefined }
+
 export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
   const count = m.req!.opts.length
   if (count <= 1) return 0
@@ -505,6 +594,8 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
     const t = turnChoice(m, turnGame(m, !e.lean, e.judge ?? 0, e.judgeNet as typeof JUDGE_NET | undefined), pe, rnd)
     if (t != null) return t
   }
+  // Game styles (Jeff, 2026-12-13): the whole phase is played in one style, chosen by sample games at its first choice.
+  if (level === 'expert' && (effort ? !!e.styleSims : WEIGHTS.style > 0)) pickStyle(m, e, rnd)
   if (m.req!.kind === 'main' && e.plan) {
     const planned = planTurn(m, e, rnd)
     if (planned != null) return planned
@@ -661,7 +752,9 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
   const opts = req.opts
   const find = (t: string) => opts.findIndex((x) => x.t === t)
   // Easy (and Beginner, which plays like Easy) keeps the first numbers: it is meant to be beatable, and the tutorials' opponent must never change.
-  const W = classic || level === 'easy' ? CLASSIC : planFor(m, p, seatWeights[p] ?? WEIGHTS)
+  const st = classic || level === 'easy' ? undefined : styleOf(m)
+  const W0 = classic || level === 'easy' ? CLASSIC : planFor(m, p, seatWeights[p] ?? WEIGHTS)
+  const W = st && st.p === p && st.stamp === phaseStamp(m, p) ? withStyle(W0, st) : W0
 
   if (req.kind === 'mulligan') {
     if (level === 'easy') return say(find('keep'), 'Easy keeps every hand.')
@@ -751,6 +844,8 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
       // With a draw engine standing, cards are coming anyway: fill an empty line rather than save Ena for the Ena Draw.
       const go = W.engineGo > 0 && engine >= W.engineGo && x.via === 'new'
       if (free - paid < reserve && !go) return
+      // hold (the "save Ena" style): Ena is kept unused for the Ena Draw and the battles, once a Horobeat is on the board.
+      if (careful && W.hold && free - paid < W.hold && m.countH(p) > 0) return
       const v = value / (paid + 1 + extra) + (level === 'easy' ? rnd() * 0.8 : 0) + (go ? 1 : 0)
       if (v > top) { top = v; pick = i }
     })
@@ -794,19 +889,32 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
       if (fx.length) return say(fx.sort((a, b) => m.def(a.x.uid!).cost - m.def(b.x.uid!).cost)[0].i, 'On a line already won, a Waza whose effect does something besides power is used: the opponent discards or I draw, more damage to the player, back to hand, or Ena readied.')
     }
     if (mine > theirs) return say(pass, 'This line is already won: no card is spent on it.')
+    // Styles (Expert, 2026-12-13): save everything for the Ena Draw and the next round, or spend only on the lines that matter most.
+    // Not when the opponent is down to 2 Hearts or fewer: then a won line brings the Finishing Blow near.
+    const near = m.P(o).hearts.length <= 2
+    if (W.battleSave && !near) return say(pass, 'Saving style: cards and Ena are kept for the Ena Draw and the next round.')
+    if (W.battleKey && !near) {
+      const t = m.top(p, line)
+      const key = line === 0 || (t != null && /Double Damage|wins a battle/i.test(m.def(t).effect || ''))
+      if (!key) return say(pass, 'Key-lines style: cards are spent only on line 1 (who goes first next round) and lines with Double Damage or a win effect.')
+    }
     // tieRich (Jeff, review of game 503, 2026-12-11: "I dislike how the bot settles for a draw especially when the Horobeat they have is a Double Damage or
     // has effects when winning the battle"): a tie is broken when my Horobeat there deals Double Damage or does something when it wins (Horobeast Jumbo draws 3).
     const rich = W.tieRich > 0 && !(W.tieRichOut && playout) && /Double Damage|wins a battle/i.test(m.def(m.top(p, line) ?? m.top(o, line)!).effect || '')
     if (W.tiePass && !rich && mine === theirs && m.top(p, line) != null && !(m.P(o).hearts.length <= W.tieHearts && !(W.tieOut && playout))) return say(pass, 'Shadowing Jeff: a tied line is left as it is (both Horobeats are damaged, nobody takes damage); a card is not spent to break it. Not when the opponent has 2 Hearts or fewer: then winning the line brings the Finishing Blow near.')
     if (level === 'easy' && rnd() < 0.4) return say(pass, 'Easy sometimes lets a line go.')
-    const plays = powerPlays(m, p, line, opts)
+    // guard: keep enough Ena unused to answer the opponent on the lines still to come that I am winning.
+    let keep = 0
+    if (W.battleGuard) for (let l = line + 1; l < 5; l++) { const a = m.top(p, l); if (a != null && (m.top(o, l) == null || m.power(p, l) > m.power(o, l))) keep = Math.min(m.unused(o), m.unused(p)) }
+    const plays = powerPlays(m, p, line, opts).filter((x) => x.cost <= m.unused(p) - keep)
     const need = theirs - mine
-    const winners = plays.filter((x) => x.gain > need).sort((a, b) => a.cost - b.cost || a.gain - b.gain)
+    const kv = (x: { i: number }) => (W.useCheap ? keepValue(m, p, opts[x.i].uid!, W) : 0)
+    const winners = plays.filter((x) => x.gain > need).sort((a, b) => a.cost - b.cost || a.gain - b.gain || kv(a) - kv(b))
     if (winners.length) return say(winners[0].i, 'The cheapest single card that wins this line.')
     // No single card wins it. Start a chain only if everything affordable would be enough.
-    let budget = m.unused(p)
+    let budget = m.unused(p) - keep
     let total = 0
-    const chain = [...plays].sort((a, b) => b.gain / b.cost - a.gain / a.cost)
+    const chain = [...plays].sort((a, b) => b.gain / b.cost - a.gain / a.cost || kv(a) - kv(b))
     for (const x of chain) if (x.cost <= budget) { budget -= x.cost; total += x.gain }
     return say(total > need && chain.length ? chain[0].i : pass, 'No single card wins it. Start a chain only if everything affordable would be enough.')
   }
