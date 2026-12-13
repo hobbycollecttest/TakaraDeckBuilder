@@ -7,7 +7,7 @@ import path from 'node:path'
 
 const SIM = path.join(path.dirname(new URL(import.meta.url).pathname), '../../src/sim')
 const PLUMBING = new Set(['shared', 'cpu-serve', 'cpu-async'])
-// Which game a file under src/sim belongs to: hq/ is Haikyu, cr/ is CookieRun, the rest (but the plumbing) is HORO-BEAT.
+// Which game a file under src/sim belongs to: hq/ is Haikyu, cr/ is CookieRun, mhr/ is MARVEL HERO RUSH, the rest (but the plumbing) is HORO-BEAT.
 function owner(abs: string): string | null {
   const rel = path.relative(SIM, abs).replace(/\\/g, '/')
   if (rel.startsWith('..')) return 'data'
@@ -15,10 +15,11 @@ function owner(abs: string): string | null {
   if (PLUMBING.has(base)) return null
   if (base.startsWith('hq/')) return 'haikyu'
   if (base.startsWith('cr/')) return 'cookierun'
-  if (base.startsWith('cpu-worker-')) return { hb: 'horobeat', hq: 'haikyu', cr: 'cookierun' }[base.slice(11)] ?? 'unknown'
+  if (base.startsWith('mhr/')) return 'marvel'
+  if (base.startsWith('cpu-worker-')) return { hb: 'horobeat', hq: 'haikyu', cr: 'cookierun', mhr: 'marvel' }[base.slice(11)] ?? 'unknown'
   return 'horobeat'
 }
-const DATA: Record<string, string> = { horobeat: 'horobeat.json', haikyu: 'haikyu.json', cookierun: 'cookierun.json' }
+const DATA: Record<string, string> = { horobeat: 'horobeat.json', haikyu: 'haikyu.json', cookierun: 'cookierun.json', marvel: 'marvel.json' }
 const problems: string[] = []
 function walk(dir: string) {
   for (const f of fs.readdirSync(dir)) {
@@ -44,4 +45,4 @@ if (problems.length) {
   for (const x of problems) console.error('  ' + x)
   process.exit(1)
 }
-console.log('Each game keeps to its own brain: HORO-BEAT (src/sim), Haikyu (src/sim/hq), CookieRun (src/sim/cr).')
+console.log('Each game keeps to its own brain: HORO-BEAT (src/sim), Haikyu (src/sim/hq), CookieRun (src/sim/cr), MARVEL HERO RUSH (src/sim/mhr).')

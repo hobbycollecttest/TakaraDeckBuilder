@@ -25,6 +25,7 @@
 }
 :root[data-game='haikyu'] .mt { --m-pri: var(--g-gold); --m-pri-ink: #111; --m-acc-ink: #111; }
 :root[data-game='cookierun'] .mt { --m-pri: var(--g-gold); --m-pri-ink: #150a22; --m-acc-ink: #150a22; }
+:root[data-game='marvel'] .mt { --m-pri: var(--g-gold); --m-pri-ink: #1a0506; --m-acc-ink: #1a0506; }
 
 /* The site header steps aside during a match: the match bar takes its place. */
 .app.play.in-match > .top { display: none; }

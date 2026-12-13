@@ -554,9 +554,11 @@ export default function App({ game }: { game: Game }) {
   }
 
   const overType = Object.entries(game.typeLimits).find(([t, max]) => (byType.get(t) || 0) > max)
-  const legal = total === DECK_SIZE && !overType
+  const ruleBreak = game.deckRule ? game.deckRule(entries) : null
+  const legal = total === DECK_SIZE && !overType && !ruleBreak
   const status = overType
     ? `Too many ${overType[0]} cards: ${byType.get(overType[0])} of ${overType[1]} allowed`
+    : ruleBreak ? ruleBreak
     : total === DECK_SIZE ? 'Deck is legal' : total < DECK_SIZE ? `${DECK_SIZE - total} more to reach ${DECK_SIZE}` : `${total - DECK_SIZE} over the ${DECK_SIZE}-card limit`
   const maxCurve = Math.max(1, ...stats.curve)
 

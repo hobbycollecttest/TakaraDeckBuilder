@@ -30,6 +30,7 @@ export type Game = {
   outside?: string[] // card types kept beside the deck (an Extra Deck): they do not count toward the deck size
   oneLanguage?: boolean // cards come in one language, so there is no card language switch
   noSim?: boolean // no simulator yet: nothing to show for win rates
+  deckRule?: (entries: Entry[]) => string | null // a deck rule beyond size, copies and type limits (Marvel Hero Rush: at most 2 colors)
   deckPic?: (c: Card) => string // where the deck picture gets a card's picture, when it differs from img
   rulesLine: string
   types: string[]
@@ -74,6 +75,7 @@ export const GAMES = [
   { key: 'cookierun', title: 'CookieRun: Braverse', path: '/cookierun', logo: '/logos/cookierun.webp' },
   { key: 'horobeat', title: 'HORO-BEAT', path: '/horobeat', logo: '/logos/horobeat.svg' },
   { key: 'haikyu', title: 'Haikyu!! VOBACA!! BREAK', path: '/haikyu', logo: '/logos/haikyu.svg' },
+  { key: 'marvel', title: 'Marvel Hero Rush', path: '/marvel', logo: '/logos/marvel.svg' },
 ]
 
 /** The bar at the top of every page: the site name, then one tab per game. */
@@ -103,6 +105,10 @@ export const MENUS: Record<string, { label: string; href: string }[]> = {
   haikyu: [
     { label: 'Deck builder', href: '/haikyu' }, { label: 'Public decks', href: '/haikyu?show=decks' }, { label: 'This week', href: '/haikyu?show=week' },
     { label: 'Play', href: '/haikyu/play' }, { label: 'Rules', href: '/haikyu/rules' }, { label: 'FAQ', href: '/haikyu/faq' },
+  ],
+  marvel: [
+    { label: 'Deck builder', href: '/marvel' }, { label: 'Public decks', href: '/marvel?show=decks' }, { label: 'Play', href: '/marvel/play' },
+    { label: 'Learn to play', href: '/marvel/learn-to-play' }, { label: 'Rules', href: '/marvel/rules' },
   ],
 }
 export function SiteMenu({ game, current }: { game: string; current: string }) {

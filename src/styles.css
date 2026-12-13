@@ -249,7 +249,7 @@ select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); backgroun
 .games { display: flex; justify-content: center; gap: 0; background: #0b0b0d; border-bottom: 1px solid #2a2a2e; }
 .games a { position: relative; display: grid; place-items: center; flex: 0 1 300px; min-width: 0; height: 76px; padding: 10px 26px; opacity: 0.42; transition: opacity 0.15s, background 0.15s; }
 .games a img { display: block; height: 54px; width: auto; max-width: 100%; object-fit: contain; filter: invert(1); }
-.games a img[src$='.webp'] { filter: none; }
+.games a img[src$='.webp'], .games a img[src$='marvel.svg'] { filter: none; }
 .games a:hover { opacity: 0.85; background: #17171b; }
 .games a.on { opacity: 1; background: #1d1d22; }
 .games a.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 4px; background: var(--accent); }
@@ -307,17 +307,18 @@ select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); backgroun
   --ink: #16161a; --ink-2: #53535a; --ink-3: #66666e; --line: #e3e1dc; --line-2: #efede9; --page: #f3f2ef; --panel: #ffffff; --accent: var(--hi); --on-ink: #fff; --bar: var(--c); }
 :root[data-game='cookierun'] { --c: #f47b00; --deep: #4a1d00; --hi: #b35200; }
 :root[data-game='horobeat'] { --c: #c8201a; --deep: #3a0e0b; --hi: #c8201a; }
+:root[data-game='marvel'] { --c: #d8262d; --deep: #3d0608; --hi: #b51d23; }
 :root[data-game='haikyu'] { --c: #ffffff; --deep: #141414; --on: #111; --soft: rgba(0, 0, 0, 0.08); --hi: #111; }
 .games { display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 14px 20px 6px; background: var(--c); border: 0; }
 .games::after { content: none; }
 .games a { position: relative; display: grid; place-items: center; flex: 0 1 210px; min-width: 0; height: 54px; padding: 8px 18px; border-radius: 16px; background: #17171a; opacity: 1; transition: transform 0.15s; }
 .games a img { display: block; height: 36px; width: auto; max-width: 100%; object-fit: contain; filter: invert(1); opacity: 0.45; transition: opacity 0.15s; }
-.games a img[src$='.webp'] { filter: none; }
+.games a img[src$='.webp'], .games a img[src$='marvel.svg'] { filter: none; }
 .games a:hover { background: #17171a; opacity: 1; transform: translateY(-2px); }
 .games a:hover img, .games a.on img { opacity: 1; }
 .games a.on { background: #17171a; box-shadow: inset 0 -5px 0 var(--tab, #fff); }
 .games a.on::after { content: none; }
-.games a[href='/cookierun'] { --tab: #f47b00; } .games a[href='/horobeat'] { --tab: #e0271f; } .games a[href='/haikyu'] { --tab: #fff; }
+.games a[href='/cookierun'] { --tab: #f47b00; } .games a[href='/horobeat'] { --tab: #e0271f; } .games a[href='/haikyu'] { --tab: #fff; } .games a[href='/marvel'] { --tab: #d8262d; }
 .games a.home, .games a.home:hover { flex: 0 0 auto; width: auto; height: auto; margin: 0 14px 0 0; padding: 0; background: none; box-shadow: none; transform: none; color: var(--on); font: 800 25px/1 var(--disp); letter-spacing: -0.03em; text-decoration: none; }
 .top { background: var(--c); color: var(--on); border: 0; height: 56px; }
 .brand-game { font: 800 21px/1 var(--disp); letter-spacing: -0.02em; color: var(--on); text-transform: none; }
@@ -492,3 +493,6 @@ select, .toolbar input, .namebox input { border-radius: 12px; padding: 9px 12px;
 .cover-pick.on { opacity: 1; background: var(--hi); color: #fff; }
 .cover-tag { position: absolute; left: 24px; top: 0; padding: 2px 6px; background: var(--hi); color: #fff; font: 700 10px/1.2 var(--cond); border-radius: 6px; }
 .pub-thumbs .pub-cover { width: 52px; outline: 2px solid var(--hi); outline-offset: 1px; }
+
+/* Marvel Hero Rush: effect kinds in card text read bold like on the card. */
+.mh-kind { font-weight: 700; color: var(--hi); }

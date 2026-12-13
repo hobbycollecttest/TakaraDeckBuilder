@@ -3,6 +3,7 @@
 //   HORO-BEAT  src/sim/ai.ts, src/sim/search.ts, src/sim/judge-net.ts
 //   Haikyu     src/sim/hq/ai.ts, src/sim/hq/search.ts
 //   CookieRun  src/sim/cr/ai.ts, src/sim/cr/search.ts, src/sim/cr/plan.ts, src/sim/cr/judge-net.ts
+//   MARVEL HERO RUSH  src/sim/mhr/ai.ts, src/sim/mhr/search.ts
 // Never put anything here that changes how a bot chooses. tools/bot-lab/separate.ts checks that no game reaches into another's files.
 export type Level = 'beginner' | 'easy' | 'normal' | 'hard' | 'expert'
 export const LEVELS: { id: Level; label: string }[] = [

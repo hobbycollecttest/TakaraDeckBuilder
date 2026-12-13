@@ -10,6 +10,8 @@ import { cpuChoice as haikyuChoice, MISTAKES as haikyuMistakes, WEIGHTS as haiky
 // Each game has its own thinking engine and its own sample-game budgets (Jeff, 2026-12-13: "each game requires its own brain").
 import { EFFORT as horobeatEffort, planStats as horobeatPlans, type Effort } from '../../src/sim/search'
 import { EFFORT as haikyuEffort, planStats as haikyuPlans } from '../../src/sim/hq/search'
+import { MHR } from '../../src/sim/mhr/engine'
+import { cpuChoice as marvelChoice, MISTAKES as marvelMistakes, WEIGHTS as marvelWeights, seatWeights as marvelSeats, EFFORT as marvelEffort, planStats as marvelPlans } from '../../src/sim/mhr/ai'
 import { rng, type Level } from '../../src/sim/shared'
 
 export { rng }
@@ -39,13 +41,14 @@ export type Mistake = { id: string; taught: string; what: string; forbid?: boole
 export const GAMES: Record<string, GameDef> = {
   horobeat: { label: 'HORO-BEAT', create: (s) => new Match(s as never), choose: (m, l, r, e) => horobeatChoice(m, l, r, e), replay: (s, a) => Match.replay(s as never, a), mistakes: horobeatMistakes, first: (m) => m.s.first ?? null, weights: horobeatWeights, seatWeights: horobeatSeats as never, effort: horobeatEffort, planStats: horobeatPlans },
   haikyu: { label: 'Haikyu!! VOBACA!! BREAK', create: (s) => new HQ(s as never), choose: (m, l, r, e) => haikyuChoice(m, l, r, e), replay: (s, a) => HQ.replay(s as never, a), mistakes: haikyuMistakes, first: (m) => m.s.serveRight ?? null, weights: haikyuWeights, seatWeights: haikyuSeats as never, effort: haikyuEffort, planStats: haikyuPlans },
+  marvel: { label: 'MARVEL HERO RUSH', create: (s) => new MHR(s as never), choose: (m, l, r, e) => marvelChoice(m, l, r, e), replay: (s, a) => MHR.replay(s as never, a), mistakes: marvelMistakes, first: (m) => m.s.first ?? null, weights: marvelWeights, seatWeights: marvelSeats as never, effort: marvelEffort, planStats: marvelPlans },
 }
 export function game(name: string): GameDef {
-  const g = GAMES[name] || GAMES[{ hb: 'horobeat', hq: 'haikyu' }[name] || '']
+  const g = GAMES[name] || GAMES[{ hb: 'horobeat', hq: 'haikyu', mhr: 'marvel' }[name] || '']
   if (!g) throw new Error(`Unknown game "${name}". Known: ${Object.keys(GAMES).join(', ')}`)
   return g
 }
-export const gameKey = (name: string) => ({ hb: 'horobeat', hq: 'haikyu' }[name] || name)
+export const gameKey = (name: string) => ({ hb: 'horobeat', hq: 'haikyu', mhr: 'marvel' }[name] || name)
 
 export type Deck = { name: string; file: string; ids: string[] }
 export function loadDeck(file: string): Deck {

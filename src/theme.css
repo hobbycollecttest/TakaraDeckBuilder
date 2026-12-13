@@ -20,9 +20,11 @@
 :root[data-game='horobeat'] :is(.group legend, .deck h3) { font-size: 12.5px; letter-spacing: 0.1em; }
 :root[data-game='haikyu'] :is(.group legend, .deck h3) { font-size: 16px; font-weight: 800; }
 :root[data-game='cookierun'] :is(.group legend, .deck h3) { font-size: 15px; font-weight: 600; }
+:root[data-game='marvel'] :is(.group legend, .deck h3) { font-size: 15px; font-weight: 400; letter-spacing: 0.04em; }
 :root[data-game='horobeat'] :is(.tabs a, .tabs button) { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; }
 :root[data-game='haikyu'] :is(.tabs a, .tabs button) { font-size: 17px; font-weight: 800; }
 :root[data-game='cookierun'] :is(.tabs a, .tabs button) { font-size: 16px; font-weight: 600; }
+:root[data-game='marvel'] :is(.tabs a, .tabs button) { font-size: 16px; font-weight: 400; letter-spacing: 0.04em; }
 
 /* ---------- the page: brand color, the game's texture, the slanted slab ---------- */
 :root[data-ui='3'][data-game] body, .app.play:not(.in-match):has(.lobby[data-lob]) { background: var(--g-c); }

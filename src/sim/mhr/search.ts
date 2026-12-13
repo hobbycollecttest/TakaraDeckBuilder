@@ -1,0 +1,492 @@
+// MARVEL HERO RUSH's own thinking ahead, for its Hard and Expert computer players.
+// Each game has its own copy of this engine and its own EFFORT (Jeff, 2026-12-13: "each game requires its own brain"), so a change here
+// changes only MARVEL HERO RUSH. HORO-BEAT: src/sim/search.ts. Haikyu: src/sim/hq/search.ts. CookieRun: src/sim/cr/search.ts.
+import { LEVELS, rng, type Level } from '../shared'
+export { LEVELS, rng, type Level }
+//
+// The computer does not get to see hidden cards. Instead it imagines them: it takes
+// every card it cannot see (the other player's hand, both decks, face-down cards),
+// shuffles them into a guess, and plays the rest of the match out quickly from there
+// with the Normal player's habits on both sides. It does this many times for each
+// choice it could make, with a different guess each time, and picks the choice that
+// wins most often.
+export type SearchGame<M> = {
+  /** A fresh copy of the match at the point where the choice has to be made. */
+  copy: () => M
+  /** Reshuffle everything the deciding player cannot see, and the copy's future luck. */
+  hide: (m: M, rnd: () => number) => void
+  open: (m: M) => boolean
+  options: (m: M) => number
+  answer: (m: M, i: number) => void
+  /** The quick habit used to play out the rest of the match. */
+  habit: (m: M, rnd: () => number) => number
+  /** Where a sample game stops early to be judged (the position judge). */
+  stop?: (m: M) => boolean
+  /** How the finished (or cut off) match went for the deciding player, from 0 to 1. */
+  result: (m: M) => number
+  /** Is it the deciding player's turn to answer in this copy? Needed for `sharp`. */
+  mine?: (m: M) => boolean
+  /** Choices that are known mistakes and not worth thinking about. Never all of them. */
+  skip?: (choice: number) => boolean
+  /**
+   * Choices that are usually wrong but not always. They are thought about like any other, and chosen
+   * only when the sample games show them clearly ahead of the best ordinary choice. A near tie goes
+   * to the ordinary choice.
+   */
+  doubt?: (choice: number) => boolean
+}
+/** `sims` is how many sample games one choice may use in all, `ms` the longest it may take. `plain` keeps the first, simpler way of sharing them out (for comparisons). `lean` and `plan` switch on two experiments that have not yet beaten the standard player in testing: leaning the guess about the other player's hand, and weighing whole turns instead of one choice at a time. */
+export type Effort = {
+  sims: number; ms: number; maxSteps: number; plain?: boolean; lean?: boolean; plan?: boolean
+  /** The position judge (HORO-BEAT): a sample game is played only this many rounds past the choice, then the board is read by the judge. 0: to the end. */
+  judge?: number
+  /** Another set of judge weights (the bot lab compares two). */
+  judgeNet?: unknown
+  /** The position judge (CookieRun): a sample game is played this many turns past the choice, then the board is read. 0: to the end. */
+  turns?: number
+  /**
+   * An experiment: assume a sharp opponent. In each sample game the other player's next `sharpDepth`
+   * decisions (default 1) are not left to habit: every reply is tried in `sharp` sample games of its own,
+   * and the one that is worst for the deciding player is taken.
+   */
+  sharp?: number; sharpDepth?: number
+  /** For the review page: filled with each choice's total result and number of sample games once thinking ends. */
+  stats?: { total: number[]; runs: number[] }
+  /**
+   * Whole-turn planning (Jeff, 2026-12-11: "decide the whole turn/combo, not one move at a time"; Expert may take up to 5 seconds a turn for it).
+   * `turnSims`: sample games for weighing the plans of one turn (0: off). `turnMs`: the most time all the planning of one turn may take.
+   */
+  turnSims?: number; turnMs?: number
+  /** How many plans at most, how many alternatives at each choice, and how many choices may differ from the rules in one plan. */
+  planMax?: number; planAlt?: number; planDev?: number
+  /** A plan other than the rules' own turn is chosen only when clearly ahead of it (like trustRules for one choice). */
+  planTrust?: boolean
+  /** Plan the rest of the turn again at every choice (take only the first step of the best plan), instead of following one plan. */
+  planEvery?: boolean
+  /** The plan guides one-choice-at-a-time thinking instead of replacing it (turnGuide): the sample games play the rest of the turn by the plan. */
+  planGuide?: boolean
+  /** Expert writes its own plans (Jeff, 2026-12-13: "the expert should come up with its own turn plans", not the Normal habits): each step of a plan is the
+   *  move that wins most in this many sample games (over the rules' `planWide` best moves, default 4), and the other plans branch on its second and third best. 0: the rules' order. */
+  planThink?: number; planWide?: number
+  /** Game styles (HORO-BEAT Expert, 2026-12-13): sample games for choosing how to play one phase (0 or left out: off). `styleTrust`: a style other than the usual one must be clearly ahead. */
+  styleSims?: number; styleTrust?: boolean; stylePhase?: 'summon' | 'battle'; chargeHabit?: number
+  /**
+   * Turn search (HORO-BEAT Expert, Jeff 2026-12-13: "whole turn planning for the best available play"): at the start of its Summon Phase the
+   * player lists every different way to play the turn (which card to charge as Ena or none, which Horobeats to play where, or keep Ena for the
+   * Ena Draw), plays each out in `turnSearch` sample games in all, and follows the best. `turnSearchMs`: the longest it may take.
+   * `turnSearchTrust`: a turn other than the rules' own must be clearly ahead. `turnSearchCap`: the most turns weighed.
+   */
+  turnSearch?: number; turnSearchMs?: number; turnSearchTrust?: boolean; turnSearchCap?: number
+  /** Battle search (HORO-BEAT Expert, 2026-12-13): which of its lines to fight for and which to give up, weighed with `battleSearch` sample games at its first battle choice of a round. */
+  battleSearch?: number; battleSearchTrust?: boolean
+  /** Turn search: how far its sample games go before the judge reads the board (rounds past this one; 0.5: the start of the next round). */
+  turnSearchJudge?: number
+  /** Expert's sample games play each line's battle to the end of the exchange (HORO-BEAT, 2026-12-13). */
+  peek?: boolean
+}
+
+/** How long Hard and Expert may think about one choice. */
+export const EFFORT: Partial<Record<Level, Effort>> = {
+  // turns 2 (MARVEL HERO RUSH, 2026-12-13): the sample games stop two turns after the choice and the position judge in mhr/ai.ts reads the board.
+  hard: { sims: 240, ms: 400, maxSteps: 500, turns: 2 },
+  expert: { sims: 500, ms: 900, maxSteps: 500, turns: 2 },
+}
+
+/** Whole-turn planning on the site (2026-12-12, Jeff: Expert may take up to 5 seconds a turn to plan it), for the games that switch it on (`turnPlan` in their ai.ts).
+ * The lab passes its own effort, and plans only when that effort asks for it (turnSims). */
+export const TURN_PLAN = { turnSims: 4000, turnMs: 5000 }
+export function planEffort(e: Effort, given: boolean, on: boolean, site: Partial<Effort> = {}): Effort | null {
+  if (given) return e.turnSims ? e : null
+  return on ? { ...e, ...TURN_PLAN, ...site } : null
+}
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
+
+/** Shuffle the cards in the given places among themselves. Each place is a getter and setter for one card. */
+export function shuffleSlots(slots: { get: () => number; set: (u: number) => void }[], rnd: () => number) {
+  const cards = slots.map((s) => s.get())
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1))
+    ;[cards[i], cards[j]] = [cards[j], cards[i]]
+  }
+  slots.forEach((s, i) => s.set(cards[i]))
+}
+
+type Slot = { get: () => number; set: (u: number) => void }
+/**
+ * Deal the hidden cards of the other player with a lean: cards that players in this spot tend to be
+ * holding are more likely to land in the hand. `lean` is 1 for no opinion, above 1 for likelier in hand.
+ * The rest are shuffled evenly into the other hidden places.
+ */
+export function dealLeaning(hand: Slot[], rest: Slot[], lean: (uid: number) => number, rnd: () => number) {
+  const cards = [...hand, ...rest].map((s) => s.get())
+  // Each card draws a ticket; a bigger lean makes a high ticket likelier. The highest tickets are the hand.
+  const ticket = cards.map((u) => ({ u, t: Math.pow(rnd(), 1 / Math.max(0.05, lean(u))) })).sort((a, b) => b.t - a.t)
+  hand.forEach((s, i) => s.set(ticket[i].u))
+  const others = ticket.slice(hand.length).map((x) => x.u)
+  for (let i = others.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1))
+    ;[others[i], others[j]] = [others[j], others[i]]
+  }
+  rest.forEach((s, i) => s.set(others[i]))
+}
+
+export function searchChoice<M>(game: SearchGame<M>, count: number, favourite: number, effort: Effort, rnd: () => number): number {
+  if (count <= 1) return 0
+  const deadline = now() + effort.ms
+  const base = Math.floor(rnd() * 2 ** 31)
+  const total = new Array<number>(count).fill(0)
+  const runs = new Array<number>(count).fill(0)
+  if (effort.stats) { effort.stats.total = total; effort.stats.runs = runs }
+  const playOut = (choice: number, k: number) => {
+    try {
+      const m = game.copy()
+      // The same guess number gives every choice the same imagined cards, so they are compared fairly.
+      game.hide(m, rng(base + k * 7919))
+      const luck = rng(base + k * 104729 + 1)
+      game.answer(m, choice)
+      if (!effort.sharp || !game.mine) {
+        for (let steps = 0; game.open(m) && steps < effort.maxSteps && !game.stop?.(m); steps++) game.answer(m, game.habit(m, luck))
+      } else {
+        const path = [choice]
+        let left = effort.sharpDepth ?? 1
+        for (let steps = 0; game.open(m) && steps < effort.maxSteps; steps++) {
+          let a = game.habit(m, luck)
+          const n = game.options(m)
+          if (left > 0 && n > 1 && !game.mine(m)) {
+            left--
+            // The other player looks ahead too: try each reply in the same imagined game.
+            let worst = Infinity
+            for (let j = 0; j < n; j++) {
+              let sum = 0
+              let got = 0
+              for (let t = 0; t < effort.sharp; t++) {
+                try {
+                  const w = game.copy()
+                  game.hide(w, rng(base + k * 7919))
+                  for (const x of path) game.answer(w, x)
+                  game.answer(w, j)
+                  const l2 = rng(base + k * 31337 + steps * 613 + t * 977 + 5)
+                  for (let s2 = 0; game.open(w) && s2 < effort.maxSteps; s2++) game.answer(w, game.habit(w, l2))
+                  sum += game.result(w)
+                  got++
+                } catch { /* skip */ }
+              }
+              if (!got) continue
+              const v = sum / got - (j === a ? 0.02 : 0)
+              if (v < worst) { worst = v; a = j }
+            }
+          }
+          path.push(a)
+          game.answer(m, a)
+        }
+      }
+      total[choice] += game.result(m)
+      runs[choice]++
+    } catch {
+      // A guess that could not be played out (a card the engine expected elsewhere) is skipped.
+    }
+  }
+  let alive = Array.from({ length: count }, (_, i) => i)
+  if (game.skip) {
+    const kept = alive.filter((c) => !game.skip!(c))
+    if (kept.length === 1) return kept[0]
+    if (kept.length) alive = kept
+  }
+  let spent = 0
+  let k = 0
+  if (effort.plain) {
+    // Keep halving the field and spending more on the choices that look best.
+    let per = Math.max(2, Math.floor(effort.sims / (count * 3)))
+    while (alive.length > 1 && spent < effort.sims && now() < deadline) {
+      for (let r = 0; r < per && now() < deadline; r++, k++) for (const c of alive) { playOut(c, k); spent++ }
+      const score = (c: number) => (runs[c] ? total[c] / runs[c] : 0) + (c === favourite ? 0.02 : 0)
+      alive = [...alive].sort((a, b) => score(b) - score(a)).slice(0, Math.max(1, Math.ceil(alive.length / 2)))
+      per *= 2
+    }
+  } else {
+    // Every round, each choice still in the running plays the same imagined game. A choice is dropped
+    // as soon as it is clearly behind the leader on the games they both played; if nothing is clearly
+    // behind, the weakest are dropped at set points so the samples go to the close calls. Thinking
+    // stops early once one choice is clearly ahead of all the others.
+    const seen: number[][] = Array.from({ length: count }, () => [])
+    const mean = (c: number) => (runs[c] ? total[c] / runs[c] : 0) + (c === favourite ? 0.02 : 0)
+    const behind = (lead: number, c: number, strict = false) => {
+      const n = Math.min(seen[lead].length, seen[c].length)
+      if (n < (strict ? 12 : 6)) return false
+      let sum = 0
+      let sq = 0
+      for (let t = 0; t < n; t++) { const d = seen[lead][t] - seen[c][t]; sum += d; sq += d * d }
+      const avg = sum / n
+      const se = Math.sqrt(Math.max(1e-9, sq / n - avg * avg) / n)
+      return avg - (strict ? 2.6 : 2.2) * se > 0
+    }
+    const doubted = (c: number) => !!game.doubt && game.doubt(c)
+    const cuts = [0.3, 0.55, 0.75]
+    let cut = 0
+    while (alive.length > 1 && spent < effort.sims && now() < deadline) {
+      for (const c of alive) {
+        const before = total[c]
+        const ran = runs[c]
+        playOut(c, k)
+        seen[c].push(runs[c] > ran ? total[c] - before : 0.5)
+        spent++
+      }
+      k++
+      const lead = alive.reduce((a, b) => (mean(b) > mean(a) ? b : a))
+      alive = alive.filter((c) => c === lead || !behind(lead, c))
+      if (cut < cuts.length && spent >= effort.sims * cuts[cut]) {
+        cut++
+        const ranked = [...alive].sort((a, b) => mean(b) - mean(a))
+        const keep = ranked.slice(0, Math.max(2, Math.ceil(alive.length / 2)))
+        // While a doubtful choice is in the running, the best ordinary choice stays to be compared with it.
+        const ordinary = ranked.find((c) => !doubted(c))
+        if (ordinary != null && !keep.includes(ordinary) && keep.some(doubted)) keep.push(ordinary)
+        alive = keep
+      }
+    }
+    if (runs.some((n) => n > 0) && game.doubt) {
+      const tried = Array.from({ length: count }, (_, c) => c).filter((c) => runs[c] > 0)
+      const top = (alive.length ? alive : tried).reduce((a, b) => (mean(b) > mean(a) ? b : a))
+      const ordinary = tried.filter((c) => !doubted(c)).sort((a, b) => mean(b) - mean(a))[0]
+      if (doubted(top) && ordinary != null) {
+        // An unusual choice on top deserves a closer look before it is trusted or thrown out: play the
+        // two off against each other for a while longer. It has to win by a wide, well-sampled margin,
+        // because being on top is partly luck; anything less goes to the ordinary choice.
+        const one = (c: number) => { const before = total[c]; const ran = runs[c]; playOut(c, k); seen[c].push(runs[c] > ran ? total[c] - before : 0.5) }
+        // Only games both have played can be compared, so line the two records up first.
+        const shared = Math.min(seen[top].length, seen[ordinary].length)
+        seen[top].length = shared
+        seen[ordinary].length = shared
+        for (let extra = 0; extra < effort.sims && now() < deadline && !behind(top, ordinary, true) && !behind(ordinary, top); extra += 2, k++) { one(top); one(ordinary) }
+        return behind(top, ordinary, true) ? top : ordinary
+      }
+    }
+  }
+  if (!runs.some((n) => n > 0)) return favourite
+  const score = (c: number) => (runs[c] ? total[c] / runs[c] : -1) + (c === favourite ? 0.02 : 0)
+  return alive.reduce((a, b) => (score(b) > score(a) ? b : a))
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Whole-turn planning (Jeff, 2026-12-11: "I want it to decide the whole turn/combo, not one move at a time, for all games").
+//
+// At its first choice of a turn, the player writes down whole turns as plans: what the rules would do, then the same turn with one
+// choice done differently, then two. The plans are written in an imagined deal (the hidden cards reshuffled), so they never use what
+// the player cannot see. Each plan is then played out in many sample games (each with its own imagined deal, the same deals for every
+// plan) to the judge's horizon, and the plan that wins most is kept. The player follows it choice by choice; when the game goes
+// somewhere the plan did not expect (a card drawn, an opponent's Trap), it plans again with the time left, or thinks one choice at a time.
+// A plan is a list of choices described by what they do (`key`), not by their place in the list of options, so it can be followed in
+// any deal.
+
+/** What a game must add to its SearchGame for whole-turn planning. `me` is the planning player. */
+export type TurnGame<M> = SearchGame<M> & {
+  /** The turn the planning player is taking now (a label), or null when it is not that player's turn. */
+  turn: (m: M) => string | null
+  /** The options of the question waiting, best first by the rules (the first is what the habits would do). Options that must never be chosen are left out. */
+  rank: (m: M, rnd: () => number) => number[]
+  /** A description of option i that stays the same in any deal (what is played where, not its index or the card's slot number). */
+  key: (m: M, i: number) => string
+  /** The player planning. */
+  me: number
+  /** Which match this is (the plan is remembered between choices). */
+  id: string
+  /** The answers given so far in the real match: a plan is followed only in the match it was made in, from the position it was made at. */
+  history: number[]
+}
+/** Counts for the lab: turns planned, plans written, steps followed, plans made again after a surprise, choices left to one-at-a-time thinking, plans chosen that are not the rules' own turn. */
+export const planStats = { thought: 0, turns: 0, written: 0, followed: 0, replans: 0, fallback: 0, changed: 0 }
+type Plan = { keys: string[]; ptr: number; spent: number; sims: number; replans: number; at: number; sig: string }
+const sigOf = (h: number[], n: number) => h.slice(0, n).join(',')
+const plans = new Map<string, Plan>()
+/** Remember a few turns only. */
+function remember(k: string, p: Plan) { plans.set(k, p); if (plans.size > 64) plans.delete(plans.keys().next().value as string) }
+
+/** Write the whole-turn plans for the turn being played in `game`, best known first (the first is the rules' own turn). */
+function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs = (e.turnMs ?? 5000) * 0.45): string[][] {
+  const T = game.turn(game.copy())
+  const seed = Math.floor(rnd() * 2 ** 31)
+  const max = e.planMax ?? 16, alt = e.planAlt ?? 3, dev = e.planDev ?? 2
+  const out: string[][] = []
+  const seen = new Set<string>()
+  type Cand = { path: number[]; keys: string[]; devs: number }
+  const queue: Cand[] = [{ path: [], keys: [], devs: 0 }]
+  const luck = rng(seed + 1)
+  const thought = new Map<string, number[]>()
+  // Writing the plans may use at most half of the turn's time; after that the rules' order fills in.
+  const writeBy = now() + writeMs
+  let tries = 0
+  while (queue.length && out.length < max && tries++ < max * 4) {
+    const c = queue.shift()!
+    let m: M
+    try {
+      m = game.copy()
+      game.hide(m, rng(seed))
+      for (const a of c.path) game.answer(m, a)
+    } catch { continue }
+    const path = [...c.path], keys = [...c.keys]
+    try {
+      for (let st = 0; game.open(m) && game.turn(m) === T && st < 200; st++) {
+        const n = game.options(m)
+        if (!game.mine!(m) || n <= 1) { const a = n <= 1 ? 0 : game.habit(m, luck); game.answer(m, a); path.push(a); continue }
+        let ranked = game.rank(m, luck)
+        if (!ranked.length) break
+        if (e.planThink && ranked.length > 1 && (thought.has(path.join(',')) || now() < writeBy)) {
+          const pk = path.join(',')
+          let r = thought.get(pk)
+          if (!r) { r = thinkRank(game, seed, path, ranked.slice(0, e.planWide ?? 4), e, luck); thought.set(pk, r) }
+          ranked = r
+        }
+        if (c.devs < dev) for (const b of ranked.slice(1, alt)) queue.push({ path: [...path, b], keys: [...keys, game.key(m, b)], devs: c.devs + 1 })
+        keys.push(game.key(m, ranked[0]))
+        game.answer(m, ranked[0])
+        path.push(ranked[0])
+      }
+    } catch { continue }
+    const sig = keys.join('>')
+    if (seen.has(sig)) continue
+    seen.add(sig)
+    out.push(keys)
+  }
+  return out
+}
+
+/** Expert's own order of the candidate moves at one step of a plan being written: each is played out in sample games from that step of the imagined deal. */
+function thinkRank<M>(game: TurnGame<M>, seed: number, path: number[], cand: number[], e: Effort, rnd: () => number): number[] {
+  const sg: SearchGame<M> = {
+    ...game,
+    copy: () => { const m = game.copy(); game.hide(m, rng(seed)); for (const a of path) game.answer(m, a); return m },
+    skip: (c) => !cand.includes(c),
+    doubt: undefined,
+  }
+  let n = 0
+  try { const m = sg.copy(); n = game.options(m) } catch { return cand }
+  const stats = { total: [] as number[], runs: [] as number[] }
+  searchChoice(sg, n, cand[0], { ...e, sims: e.planThink!, ms: Math.max(30, (e.turnMs ?? 5000) * 0.05), stats }, rnd)
+  planStats.thought++
+  const mean = (c: number) => (stats.runs[c] ? stats.total[c] / stats.runs[c] : -1)
+  return [...cand].sort((a, b) => mean(b) - mean(a))
+}
+
+/** Follow a plan in a sample game until the turn ends: the planning player's choices by the plan, everything else (and anything the plan did not foresee) by habit. */
+function followPlan<M>(game: TurnGame<M>, m: M, T: string | null, keys: string[], rnd: () => number) {
+  let j = 0, off = false
+  for (let st = 0; game.open(m) && game.turn(m) === T && st < 200; st++) {
+    const n = game.options(m)
+    if (n <= 1) { game.answer(m, 0); continue }
+    if (!game.mine!(m) || off || j >= keys.length) { game.answer(m, game.habit(m, rnd)); continue }
+    let i = -1
+    for (let k = 0; k < n && i < 0; k++) if (game.key(m, k) === keys[j]) i = k
+    if (i < 0) { off = true; game.answer(m, game.habit(m, rnd)); continue }
+    j++
+    game.answer(m, i)
+  }
+}
+
+/**
+ * The planning player's choice now, by whole-turn planning, or null to think one choice at a time instead
+ * (not this player's turn, planning off, or the time for this turn used up).
+ */
+export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => number): number | null {
+  if (!e.turnSims || !game.mine!(real)) return null
+  const T = game.turn(real)
+  if (T == null) return null
+  const id = `${game.id}|${game.me}|${T}`
+  const n = game.options(real)
+  let p = plans.get(id)
+  // A plan made in another match (the lab plays the same deal twice, seats swapped) or another line of this one is forgotten.
+  if (p && (game.history.length < p.at || sigOf(game.history, p.at) !== p.sig)) { plans.delete(id); p = undefined }
+  // The next step of the plan, if the game is where the plan expected.
+  if (p && p.ptr < p.keys.length && !e.planEvery) {
+    for (let i = 0; i < n; i++) if (game.key(real, i) === p.keys[p.ptr]) { p.ptr++; planStats.followed++; return i }
+  }
+  // Plan (again) with what is left of this turn's time: the first plan may use the whole budget, a new one after a surprise what remains.
+  const budget = e.turnMs ?? 5000
+  const spent = p?.spent ?? 0
+  if (p && !e.planEvery && (p.replans >= 3 || budget - spent < 250 || p.sims < 8)) { planStats.fallback++; return null }
+  if (p) planStats.replans++; else planStats.turns++
+  const t0 = now()
+  const sims = p && !e.planEvery ? Math.max(8, Math.floor(p.sims / 2)) : e.turnSims
+  // The whole turn, writing the plans, weighing them and any thinking after, keeps within the turn's time: writing may take up to 45% of what is left, weighing up to 85% in all.
+  const left = p ? budget - spent : budget
+  const list = writePlans(game, e, rnd, left * 0.45)
+  if (!list.length) return null
+  planStats.written += list.length
+  let pick = 0
+  if (list.length > 1) {
+    const fresh = new WeakSet<object>()
+    const sg: SearchGame<M> = {
+      ...game,
+      copy: () => { const m = game.copy(); fresh.add(m as object); return m },
+      // The first answer on a copy is "play this whole turn"; after that the sample game goes on by habit.
+      answer: (m, i) => { if (fresh.has(m as object)) { fresh.delete(m as object); followPlan(game, m, T, list[i], rng(i * 7 + 3)) } else game.answer(m, i) },
+      options: (m) => (fresh.has(m as object) ? list.length : game.options(m)),
+      skip: undefined,
+      doubt: e.planTrust ? (i) => i !== 0 : undefined,
+    }
+    pick = searchChoice(sg, list.length, 0, { ...e, sims, ms: Math.max(50, left * (p ? 0.8 : 0.85) - (now() - t0)) }, rnd)
+  }
+  const keys = list[pick]
+  if (pick) planStats.changed++
+  const np: Plan = { keys, ptr: 0, spent: spent + (now() - t0), sims, replans: (p?.replans ?? -1) + 1, at: game.history.length, sig: sigOf(game.history, game.history.length) }
+  remember(id, np)
+  for (let i = 0; i < n; i++) if (game.key(real, i) === keys[0]) { np.ptr = 1; return i }
+  return null
+}
+/**
+ * The whole-turn plan as a guide (2026-12-13, CookieRun first): the player still thinks one choice at a time, but in its sample games the rest
+ * of its own turn follows this plan instead of the habits, so each move is judged by the turn it leads into (a set-up move is worth its payoff).
+ * Returns the plan's steps not yet taken, planning the turn at its first choice (and again when the game leaves the plan, at most twice).
+ */
+export function turnGuide<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => number): string[] | null {
+  if (!e.turnSims || !game.mine!(real)) return null
+  const T = game.turn(real)
+  if (T == null) return null
+  const id = `${game.id}|${game.me}|${T}`
+  let p = plans.get(id)
+  if (p && (game.history.length < p.at || sigOf(game.history, p.at) !== p.sig)) { plans.delete(id); p = undefined }
+  const n = game.options(real)
+  const left = (q: Plan) => q.keys.slice(q.ptr)
+  const onPlan = (q: Plan) => { const rest = new Set(left(q)); if (!rest.size) return true; for (let i = 0; i < n; i++) if (rest.has(game.key(real, i))) return true; return false }
+  if (p && (onPlan(p) || p.replans >= 2)) return left(p)
+  if (p) planStats.replans++; else planStats.turns++
+  const t0 = now()
+  const sims = p ? Math.max(8, Math.floor(p.sims / 2)) : e.turnSims
+  const list = writePlans(game, e, rnd)
+  if (!list.length) return null
+  planStats.written += list.length
+  let pick = 0
+  if (list.length > 1) {
+    const fresh = new WeakSet<object>()
+    const sg: SearchGame<M> = {
+      ...game,
+      copy: () => { const m = game.copy(); fresh.add(m as object); return m },
+      answer: (m, i) => { if (fresh.has(m as object)) { fresh.delete(m as object); followPlan(game, m, T, list[i], rng(i * 7 + 3)) } else game.answer(m, i) },
+      options: (m) => (fresh.has(m as object) ? list.length : game.options(m)),
+      skip: undefined,
+      doubt: e.planTrust ? (i) => i !== 0 : undefined,
+    }
+    pick = searchChoice(sg, list.length, 0, { ...e, sims, ms: Math.max(50, (e.turnMs ?? 5000) * (p ? 0.15 : 0.4)) }, rnd)
+  }
+  if (pick) planStats.changed++
+  const np: Plan = { keys: list[pick], ptr: 0, spent: (p?.spent ?? 0) + (now() - t0), sims, replans: (p?.replans ?? -1) + 1, at: game.history.length, sig: sigOf(game.history, game.history.length) }
+  remember(id, np)
+  return left(np)
+}
+/** Tell the guide which step was taken for real (by its description), so the plan's later steps are what is left. */
+export function guideTook(id: string, key: string) {
+  for (const [k, p] of plans) if (k.startsWith(id + '|')) { const j = p.keys.indexOf(key, p.ptr); if (j >= 0) { p.ptr = j + 1; planStats.followed++ } }
+}
+/** Planning time left in the player's turn (ms), or null when no plan was made this turn: thinking one choice at a time after the plan keeps within it. */
+export function turnLeft<M>(real: M, game: TurnGame<M>, e: Effort): number | null {
+  const T = game.turn(real)
+  const p = T == null ? undefined : plans.get(`${game.id}|${game.me}|${T}`)
+  return p ? (e.turnMs ?? 5000) - p.spent : null
+}
+/** Count thinking done outside the plan (one choice at a time) against the turn's time. */
+export function turnSpend<M>(real: M, game: TurnGame<M>, ms: number) {
+  const T = game.turn(real)
+  const p = T == null ? undefined : plans.get(`${game.id}|${game.me}|${T}`)
+  if (p) p.spent += ms
+}
+/** The plan the player is following this turn, for the review page and tests. */
+export function currentPlan(id: string): string[] | undefined { for (const [k, p] of plans) if (k.startsWith(id + '|')) return p.keys; return undefined }

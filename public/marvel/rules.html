@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en" data-game="marvel">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Marvel Hero Rush Rules | TCGsimu</title>
+    <meta name="description" content="Marvel Hero Rush rules on one page: deck building, winning, the field, the turn, battle and keywords." />
+    <link rel="canonical" href="https://tcgsimu.vercel.app/marvel/rules" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script src="/i18n/i18n.js"></script>
+    <meta name="theme-color" content="#d8262d" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="TCGsimu" />
+    <meta property="og:title" content="Marvel Hero Rush Rules" />
+    <meta property="og:description" content="Marvel Hero Rush rules on one page: deck building, winning, the field, the turn, battle and keywords." />
+    <meta property="og:url" content="https://tcgsimu.vercel.app/marvel/rules" />
+    <meta property="og:image" content="https://tcgsimu.vercel.app/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Bebas+Neue&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/tokens.css" />
+    <link rel="stylesheet" href="/guide.css" />
+    <script type="module" src="/account.js"></script>
+    <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments) }</script>
+    <script defer src="/_vercel/insights/script.js"></script>
+  </head>
+  <body>
+    <nav class="games" aria-label="Choose a game"><a class="home" href="/" data-noi18n>TCGsimu</a><a href="/cookierun"><img src="/logos/cookierun.webp" alt="CookieRun: Braverse" /></a><a href="/horobeat"><img src="/logos/horobeat.svg" alt="HORO-BEAT" /></a><a href="/haikyu"><img src="/logos/haikyu.svg" alt="Haikyu!! VOBACA!! BREAK" /></a><a href="/marvel" class="on"><img src="/logos/marvel.svg" alt="Marvel Hero Rush" /></a></nav>
+    <header class="top">
+      <a class="brand" href="/marvel"><span class="brand-game">Marvel Hero Rush</span><span class="brand-tool">Deck Builder</span></a>
+      <nav class="links"><span data-i18n-picker></span><span data-account></span></nav>
+    </header>
+    <nav class="tabs" aria-label="Sections"><a href="/marvel">Deck builder</a><a href="/marvel?show=decks">Public decks</a><a href="/marvel/play">Play</a><a href="/marvel/learn-to-play">Learn to play</a><a href="/marvel/rules" class="on" aria-current="page">Rules</a></nav>
+    <script>(function () { var t = document.querySelector('.tabs'), a = t && t.querySelector('.on'); if (a && t.scrollWidth > t.clientWidth) t.scrollLeft = a.offsetLeft - (t.clientWidth - a.offsetWidth) / 2 })()</script>
+    <div class="wrap">
+      <aside class="toc"><h2>On this page</h2><ol><li><a href="#deck-building">Deck building</a></li><li><a href="#winning">Winning</a></li><li><a href="#the-field">The field</a></li><li><a href="#setup">Setup</a></li><li><a href="#turn">Your turn</a></li><li><a href="#battle">Battle</a></li><li><a href="#keywords">Keywords</a></li></ol></aside>
+      <main class="doc" data-i18n-html>
+<h1>Marvel Hero Rush Rules</h1>
+<p>The rules of Marvel Hero Rush on one page, the same way the TCGsimu simulator plays them. New to the game? <a href="/marvel/learn-to-play">Learn to Play</a> walks through a turn step by step.</p>
+<p class="credit">Marvel Hero Rush card images and text © MARVEL. This page is a summary written for TCGsimu from the official quick start rules, the Hobby Collect how to play guide and the reminder text on the cards. If a card says something different, the card wins.</p>
+
+<h2 id="deck-building">Deck building</h2>
+<table><tbody>
+<tr><th scope="row">Deck</th><td>Exactly 50 character cards</td></tr>
+<tr><th scope="row">Colors</th><td>At most 2 colors</td></tr>
+<tr><th scope="row">Copies</th><td>Up to 3 cards with the same name</td></tr>
+<tr><th scope="row">Rush Deck</th><td>9 Rush Point cards, kept apart from your deck</td></tr>
+</tbody></table>
+<p>The <a href="/marvel">deck builder</a> checks these rules as you build.</p>
+
+<h2 id="winning">Winning</h2>
+<ul>
+<li>You win when <strong>9 Rush Points</strong> are on your Timeline.</li>
+<li>You also win when your opponent has to draw and their deck is empty.</li>
+</ul>
+
+<h2 id="the-field">The field</h2>
+<table><tbody>
+<tr><th scope="row">Battle Zones</th><td>Four zones for your characters: <strong>Front</strong>, a <strong>Left Wing</strong> and a <strong>Right Wing</strong>, and <strong>Back</strong>. One character per zone.</td></tr>
+<tr><th scope="row">BASE</th><td>Holds up to 6 cards. Characters waiting here are not fighting. Cards set face down here count as Lv1.</td></tr>
+<tr><th scope="row">Timeline</th><td>Where your Rush Points go when you score them.</td></tr>
+<tr><th scope="row">Retreat Area</th><td>Characters that lost a fight or were retreated go here.</td></tr>
+<tr><th scope="row">Void</th><td>Cards removed by effects.</td></tr>
+</tbody></table>
+
+<h2 id="setup">Setup</h2>
+<ol>
+<li>Shuffle your 50 cards. Put your 9 Rush Point cards to one side.</li>
+<li>Decide who goes first.</li>
+<li>Draw your opening hand. You may put back any cards once and draw that many again.</li>
+<li>The first player starts.</li>
+</ol>
+
+<h2 id="turn">Your turn</h2>
+<table>
+<thead><tr><th scope="col">Phase</th><th scope="col">What happens</th></tr></thead>
+<tbody>
+<tr><th scope="row">Start</th><td>Draw 2 cards.</td></tr>
+<tr><th scope="row">Action</th><td>In any order:
+<ul>
+<li><strong>Base Deployment</strong>, once a turn: set a card from your hand face down in your BASE, then draw 1.</li>
+<li><strong>Call</strong> up to 3 characters from your hand to a Battle Zone or your BASE. The first player calls only 1 on their first turn.</li>
+<li>A character of <strong>Lv4 or higher</strong> needs you to retreat your own cards on the field whose Levels add up to exactly its Level.</li>
+<li><strong>BATTLE-BASE Move</strong>: move each character between your BASE and your Battle Zones once.</li>
+<li>Use <strong>ACTI</strong> effects on your cards.</li>
+</ul></td></tr>
+<tr><th scope="row">Battle</th><td>Not on the first player's first turn. See <a href="#battle">Battle</a>.</td></tr>
+<tr><th scope="row">Counter</th><td>Effects that wait for this phase happen.</td></tr>
+<tr><th scope="row">End</th><td>If you have more than 9 cards in hand, discard down to 9. Then your opponent's turn begins.</td></tr>
+</tbody></table>
+
+<h2 id="battle">Battle</h2>
+<ol>
+<li>You may rearrange the characters in your Battle Zones once.</li>
+<li>Attack in order: <strong>Front</strong> first, then the <strong>Wings</strong>, then <strong>Back</strong>. Each character attacks once.</li>
+<li>Range (R) decides how far a character reaches: <strong>R1</strong> reaches your opponent's Front, <strong>R2</strong> also the Wings, <strong>R3</strong> also the Back.</li>
+<li>After each attack comes a <strong>Counter Step</strong>, where your opponent may use Counter cards and Blockers.</li>
+<li>The higher Power wins the fight and the loser goes to the Retreat Area. On a tie, both retreat.</li>
+<li>Attacking an <strong>empty zone</strong> hits a weakness: put your top Rush Point card on your Timeline.</li>
+</ol>
+
+<h2 id="keywords">Keywords</h2>
+<table><tbody>
+<tr><th scope="row">UNIQUE</th><td>While it is on your field you cannot call another character with the same name.</td></tr>
+<tr><th scope="row">COUNTER</th><td>Can be called from your hand during your opponent's Counter Step.</td></tr>
+<tr><th scope="row">BLOCK</th><td>In the Counter Step it can step in, and the attack targets it instead.</td></tr>
+<tr><th scope="row">Double Attack</th><td>Attacks twice in the Battle Phase.</td></tr>
+<tr><th scope="row">ASSAULT</th><td>When it wins a fight while in a Battle Zone, you also score a Rush Point.</td></tr>
+<tr><th scope="row">AIR ATTACK / AIR STRIKE</th><td>Can attack a zone that has a character as if it were empty, and score a Rush Point.</td></tr>
+<tr><th scope="row">QUICK ATTACK</th><td>On a tie, only the defender retreats.</td></tr>
+<tr><th scope="row">ONSLAUGHT</th><td>Scores 2 Rush Points instead of 1 when it hits a weakness.</td></tr>
+</tbody></table>
+<p>The exact wording on each card always wins over this short list.</p>
+
+      </main>
+    </div>
+  </body>
+</html>

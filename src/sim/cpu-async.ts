@@ -1,19 +1,20 @@
 // Ask the computer for its choice without freezing the page. Expert thinks in a background worker, because it may plan a whole
 // turn for up to 7.5 seconds; the other levels answer at once on the page as before. If the worker cannot run, the page thinks itself.
-// Each game has its own worker with only its own brain in it (cpu-worker-hb/hq/cr.ts; Jeff, 2026-12-13: "each game requires its own brain").
+// Each game has its own worker with only its own brain in it (cpu-worker-hb/hq/cr/mhr.ts; Jeff, 2026-12-13: "each game requires its own brain").
 import type { Level } from './shared'
 import type { Ask } from './cpu-serve'
 
-export type GameId = 'hb' | 'hq' | 'cr'
+export type GameId = 'hb' | 'hq' | 'cr' | 'mhr'
 
 const workers: Partial<Record<GameId, Worker>> = {}
 const broken: Partial<Record<GameId, boolean>> = {}
 let next = 1
 const waiting = new Map<number, { ok: (n: number) => void; fail: (e: unknown) => void }>()
-// Each URL is written out in full so the build makes three separate workers.
+// Each URL is written out in full so the build makes a separate worker for each game.
 function start(game: GameId): Worker {
   if (game === 'hb') return new Worker(new URL('./cpu-worker-hb.ts', import.meta.url), { type: 'module' })
   if (game === 'hq') return new Worker(new URL('./cpu-worker-hq.ts', import.meta.url), { type: 'module' })
+  if (game === 'mhr') return new Worker(new URL('./cpu-worker-mhr.ts', import.meta.url), { type: 'module' })
   return new Worker(new URL('./cpu-worker-cr.ts', import.meta.url), { type: 'module' })
 }
 function getWorker(game: GameId): Worker | null {

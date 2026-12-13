@@ -1,7 +1,7 @@
 /* TCGsimu design tokens.
    Every page follows the same format: one header, the same panels, buttons, tabs and tables.
    Each game brings its own personality through these values: colors, the display font, how round the corners are, a background texture.
-   Pages set <html data-game="cookierun|horobeat|haikyu">. The home page switches it with data-theme (cr, hb, hq). */
+   Pages set <html data-game="cookierun|horobeat|haikyu|marvel">. The home page switches it with data-theme (cr, hb, hq, mhr). */
 :root {
   /* shared */
   --t-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -95,4 +95,34 @@
   --g-panel-2: #f2f2f0;
   --g-slab-edge: -16px 0 0 #f07800;
   --g-tab: #f07800;
+}
+
+/* MARVEL HERO RUSH: comic-book red and yellow, tall condensed headlines, halftone dots. */
+:root[data-game='marvel'], :root[data-theme='mhr'] {
+  --g-c: #d8262d;
+  --g-deep: #2a0607;
+  --g-hi: #b51d23;
+  --g-on: #fff;
+  --g-soft: rgba(0, 0, 0, 0.22);
+  --g-gold: #ffcc1a;
+  --g-disp: 'Bebas Neue', 'Barlow Condensed', 'Bricolage Grotesque', system-ui, sans-serif;
+  --g-disp-w: 400;
+  --g-disp-style: normal;
+  --g-disp-case: uppercase;
+  --g-disp-track: 0.03em;
+  --g-r: 8px;
+  --g-r-sm: 5px;
+  --g-r-btn: 4px;
+  --g-btn-shape: none;
+  --g-ring: 0 0 0 2px #111;
+  --g-shadow: 0 0 0 2px #111, 6px 6px 0 #111;
+  --g-press: 0 0 0 0 transparent;
+  /* halftone dots */
+  --g-texture: radial-gradient(circle, rgba(0, 0, 0, 0.16) 1.4px, transparent 1.8px) 0 0 / 9px 9px;
+  --g-table: radial-gradient(110% 80% at 50% 35%, #3a0b10 0%, #1a0608 62%, #0b0304 100%);
+  --g-table-ink: #fbf1e6;
+  --g-panel: #ffffff;
+  --g-panel-2: #fff3e0;
+  --g-slab-edge: -10px 0 0 #ffcc1a;
+  --g-tab: #ffcc1a;
 }

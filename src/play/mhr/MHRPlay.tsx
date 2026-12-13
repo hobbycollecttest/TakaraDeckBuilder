@@ -1,0 +1,232 @@
+// MARVEL HERO RUSH simulator: lobby and table. The rules live in src/sim/mhr, the CPU's brain in src/sim/mhr/ai.ts.
+import { useEffect, useMemo, useState } from 'react'
+import { DEFS } from '../../sim/mhr/engine'
+import { LEVELS, type Level } from '../../sim/mhr/ai'
+import { PRACTICE, expandDeck } from '../../sim/mhr/decks'
+import { MatchTable, ReplayTable, pic, type Save } from './Table'
+import { authReady, currentAccount } from '../../auth'
+import { listDecks, listPublicDecks, listReports, markReport, type CloudDeck, type PublicDeck, type Report } from '../../cloud'
+import AccountChip from '../../AccountChip'
+import { LangMenu } from '../../LangPicker'
+import { GamesBar, SiteMenu, store } from '../../game'
+
+const SAVE_VERSION = 1
+const SAVE_KEY = 'marvel.play'
+type Deck = Record<string, number>
+type Choice = { key: string; label: string; note: string; ids: string[]; error: string }
+
+function deckChoices(account: CloudDeck[]): Choice[] {
+  const out: Choice[] = []
+  const add = (key: string, label: string, deck: Deck) => {
+    const { ids, error, manual } = expandDeck(deck)
+    if (!ids.length) return
+    out.push({ key, label, ids, error, note: error || (manual.length ? `${manual.length} card${manual.length === 1 ? '' : 's'} with effects not automated yet` : '') })
+  }
+  add('current', store.get('marvel.name', '') || 'Deck in the builder', store.get<Deck>('marvel.deck', {}))
+  for (const d of account) add(`account:${d.id}`, d.name || 'Untitled deck', d.cards)
+  for (const s of store.get<{ id: string; name: string; deck: Deck }[]>('marvel.saved', [])) add(`saved:${s.id}`, s.name || 'Untitled deck', s.deck)
+  for (const p of PRACTICE) out.push({ key: `practice:${p.key}`, label: p.name, note: '', ids: p.ids, error: '' })
+  return out
+}
+/** The card shown for a deck: its strongest character. */
+const face = (ids: string[]) => [...new Set(ids)].sort((a, b) => DEFS.get(b)!.lv - DEFS.get(a)!.lv || DEFS.get(b)!.power - DEFS.get(a)!.power)[0] || ids[0]
+
+export default function MHRPlay() {
+  const [save, setSave] = useState<Save | null>(() => {
+    const s = store.get<Save | null>(SAVE_KEY, null)
+    return s && s.v === SAVE_VERSION ? s : null
+  })
+  const [playing, setPlaying] = useState(false)
+  const [matchId, setMatchId] = useState(0)
+  // A match opened from a problem report is looked at without touching the player's own saved match.
+  const [borrowed, setBorrowed] = useState(false)
+  const keep = (s: Save | null) => { if (!borrowed) store.set(SAVE_KEY, s); setSave(s) }
+  const giveBack = () => {
+    if (borrowed) { const s = store.get<Save | null>(SAVE_KEY, null); setSave(s && s.v === SAVE_VERSION ? s : null); setBorrowed(false) }
+    setPlaying(false)
+  }
+  const openReport = (r: Report) => {
+    setBorrowed(true)
+    setSave({ v: SAVE_VERSION, setup: r.match.setup as Save['setup'], answers: r.match.answers, level: (LEVELS.find((l) => l.id === r.match.level)?.id || 'normal') as Level })
+    setMatchId((n) => n + 1)
+    setPlaying(true)
+  }
+  const start = (mine: string[], theirs: string[], level: Level) => {
+    keep({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [mine, theirs], names: ['You', 'CPU'] }, answers: [], level })
+    setMatchId((n) => n + 1)
+    setPlaying(true)
+  }
+  const [watching, setWatching] = useState<Save | null>(null)
+  const watchLast = () => { const s = store.get<Save | null>('marvel.last', null); if (s) setWatching(s) }
+  const inMatch = (playing && !!save) || !!watching
+  return (
+    <div className={`app play mhr ${inMatch ? 'in-match' : ''}`}>
+      {inMatch ? null : <GamesBar current="marvel" />}
+      <header className="top">
+        <a className="brand" href="/marvel">
+          <span className="brand-game">Marvel Hero Rush</span>
+          <span className="brand-tool">Play</span>
+        </a>
+        <LangMenu />
+        {inMatch ? <button className="signin" onClick={() => setPlaying(false)}>Menu</button> : <AccountChip />}
+      </header>
+      {inMatch ? null : <SiteMenu game="marvel" current="/marvel/play" />}
+      {watching ? (
+        <ReplayTable key={`w${matchId}`} save={watching} onExit={() => setWatching(null)} />
+      ) : inMatch ? (
+        <MatchTable key={matchId} save={save!} onSave={keep} record={!borrowed}
+          onWatch={() => { const s = store.get<Save | null>('marvel.last', null); setWatching(s ?? { ...save! }) }}
+          onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level)}
+          onMenu={() => { if (borrowed) giveBack(); else { keep(null); setPlaying(false) } }} onLeave={giveBack} />
+      ) : (
+        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatchLast={watchLast} />
+      )}
+    </div>
+  )
+}
+
+function Lobby({ save, onResume, onStart, onReport, onWatchLast }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level) => void; onReport: (r: Report) => void; onWatchLast: () => void }) {
+  const last = store.get<Save | null>('marvel.last', null)
+  // The same tabs as the other games' lobbies. Marvel Hero Rush has no guided match or online play yet.
+  const [tab, setTab] = useState<'cpu' | 'learn' | 'recent'>('cpu')
+  const [account, setAccount] = useState<CloudDeck[]>([])
+  const [signedIn, setSignedIn] = useState<boolean | null>(null)
+  const [reports, setReports] = useState<Report[] | null>(null)
+  const [older, setOlder] = useState(false)
+  const mark = (r: Report, done: boolean) => { setReports((list) => (list || []).map((x) => (x.id === r.id ? { ...x, done } : x))); markReport(r.id, done).catch(() => {}) }
+  useEffect(() => {
+    if (!authReady) return
+    let live = true
+    currentAccount().then((a) => {
+      if (!live) return
+      setSignedIn(!!a)
+      if (a) listDecks('marvel').then((r) => { if (live) setAccount(r.decks) }).catch(() => {})
+      if (a) listReports().then((r) => { if (live && r.admin) setReports(r.reports || []) }).catch(() => {})
+    }).catch(() => {})
+    return () => { live = false }
+  }, [])
+  const choices = useMemo(() => deckChoices(account), [account])
+  const [shared, setShared] = useState<PublicDeck[]>([])
+  useEffect(() => { let live = true; listPublicDecks('marvel').then((d) => { if (live) setShared(d) }).catch(() => {}); return () => { live = false } }, [])
+  const rivals = useMemo(() => shared.map((d) => ({ d, x: expandDeck(d.cards) })).filter(({ x }) => !x.error).map(({ d, x }) => ({ key: `public:${d.id}`, label: `${d.name || 'Untitled deck'}${d.author ? ` by ${d.author}` : ''}`, ids: x.ids })), [shared])
+  const [mine, setMine] = useState(() => store.get('marvel.play.deck', ''))
+  const [theirs, setTheirs] = useState('random')
+  const [level, setLevel] = useState<Level>(() => store.get<Level>('marvel.play.level', 'normal'))
+  const picked = choices.find((c) => c.key === mine && !c.error) || choices.find((c) => !c.error)!
+  const go = () => {
+    store.set('marvel.play.deck', picked.key)
+    store.set('marvel.play.level', level)
+    const own = choices.filter((c) => !c.error && !c.key.startsWith('practice:'))
+    const pool = theirs === 'random-public' && rivals.length ? rivals : theirs === 'random-any' ? [...PRACTICE, ...rivals, ...own] : PRACTICE
+    const cpu = rivals.find((r) => r.key === theirs) || own.find((c) => `mine:${c.key}` === theirs) || PRACTICE.find((p) => `practice:${p.key}` === theirs) || pool[Math.floor(Math.random() * pool.length)]
+    onStart(picked.ids, cpu.ids, level)
+  }
+  return (
+    <main className="lobby" data-lob="2" data-tab={tab}>
+      <h1>Play Marvel Hero Rush</h1>
+      {save ? (
+        <div className="resume">
+          <span>You have a match in progress.</span>
+          <button className="btn" onClick={onResume}>Resume match</button>
+        </div>
+      ) : null}
+      <div className="modes" role="tablist" aria-label="How do you want to play?">
+        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['learn', 'Learn the rules', 'How a turn works, step by step'], ['recent', 'Recent matches', 'Watch your last game again']] as const).map(([k, title, note]) => (
+          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><b>{title}</b><span>{note}</span></button>
+        ))}
+      </div>
+      <section className="learn blk-learn">
+        <div className="learn-decks" aria-hidden="true">
+          {PRACTICE.slice(0, 2).map((p) => <img key={p.key} src={pic(face(p.ids))} alt="" />)}
+        </div>
+        <div className="learn-text">
+          <h2>Learn the rules</h2>
+          <p>New to Marvel Hero Rush? The guide walks through a whole turn: calling characters into the Front, the Wings and the Back, Base Deployment, attacking and placing Rush Points. The first to 9 Rush Points wins.</p>
+          <div className="learn-actions">
+            <a className="btn" href="/marvel/learn-to-play">Learn to play</a>
+            <button className="ghost" onClick={() => setTab('cpu')}>Play a practice match</button>
+          </div>
+          <p className="fine">A guided match with a coach is not ready for this game yet. A practice match on Beginner is a gentle start.</p>
+        </div>
+      </section>
+      <div className="lobby-cols">
+        <section className="blk-decks">
+          <h2>Your deck</h2>
+          <ul className="deck-list">
+            {choices.map((c) => (
+              <li key={c.key}>
+                <button className={`deck-pick ${c.key === picked.key ? 'on' : ''}`} disabled={!!c.error} onClick={() => setMine(c.key)} title={c.error}>
+                  <img src={pic(face(c.ids))} alt="" loading="lazy" />
+                  <span className="deck-pick-name">{c.label}</span>
+                  <span className="deck-pick-note">{c.note}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="fine">
+            {signedIn === false && authReady
+              ? <>Your saved decks appear here once you sign in. </>
+              : <>Decks from your account and from the <a href="/marvel">deck builder</a> show up here. </>}
+            The simulator is new: some card effects are not automated yet. Those cards still play with their Power, Lv and keywords, and the card reader marks the lines it skips.
+          </p>
+        </section>
+        <div className="lobby-right">
+          <section className="blk-cpu">
+            <h2>Play the computer</h2>
+            <div className="field-row">
+              <span>CPU deck</span>
+              <select className="pick" aria-label="CPU deck" value={theirs} onChange={(e) => setTheirs(e.target.value)}>
+                <option value="random">Random practice deck</option>
+                {rivals.length ? <option value="random-public">Random public deck</option> : null}
+                <option value="random-any">Random, any deck</option>
+                <optgroup label="Practice decks">{PRACTICE.map((p) => <option key={p.key} value={`practice:${p.key}`}>{p.name}</option>)}</optgroup>
+                {rivals.length ? <optgroup label="Public decks">{rivals.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}</optgroup> : null}
+                {choices.some((c) => !c.error && !c.key.startsWith('practice:')) ? <optgroup label="Your decks">{choices.filter((c) => !c.error && !c.key.startsWith('practice:')).map((c) => <option key={c.key} value={`mine:${c.key}`}>{c.label}</option>)}</optgroup> : null}
+              </select>
+            </div>
+            <div className="field-row">
+              <span>Difficulty</span>
+              <div className="seg small levels">
+                {LEVELS.map((l) => <button key={l.id} className={level === l.id ? 'on' : ''} onClick={() => setLevel(l.id)}>{l.label}</button>)}
+              </div>
+            </div>
+            <button className="btn start" onClick={go}>Start match</button>
+            <p className="fine">The CPU has its own Marvel Hero Rush brain and follows the same rules you do. It never sees your hand, your face-down set cards or the order of either deck. On Hard and Expert it thinks ahead by playing each choice out, so it takes a moment longer.</p>
+          </section>
+        </div>
+      </div>
+      {last ? (
+        <section className="recent blk-recent">
+          <h2>Recent matches</h2>
+          <ul>
+            <li>
+              <span className="recent-vs">Your last finished game</span>
+              <button className="ghost" onClick={onWatchLast}>Watch</button>
+            </li>
+          </ul>
+        </section>
+      ) : <section className="recent blk-recent none"><h2>Recent matches</h2><p className="fine">Your last finished game shows up here so you can watch it again.</p></section>}
+      {reports ? (
+        <section className="reports">
+          <h2>Problem reports <small>{reports.filter((r) => !r.done && r.game === 'marvel').length} new</small></h2>
+          {reports.filter((r) => older || !r.done).filter((r) => r.game === 'marvel').map((r) => (
+            <article key={r.id} className={r.done ? 'done' : ''}>
+              <header><b>Report {r.id}</b><span>{new Date(r.createdAt).toLocaleString()}</span>{r.match.turn != null ? <span>Turn {r.match.turn}</span> : null}{r.done ? <span>Handled</span> : null}</header>
+              <p>{r.note}</p>
+              {r.match.waiting ? <p className="fine">The game was asking: {r.match.waiting.text}</p> : null}
+              {r.match.lastLog?.length ? <details><summary>Last lines of the game log</summary><ol>{r.match.lastLog.map((l, i) => <li key={i}>{l}</li>)}</ol></details> : null}
+              <div className="acts"><button className="btn" onClick={() => onReport(r)}>Open this match</button><button className="ghost" onClick={() => mark(r, !r.done)}>{r.done ? 'Mark as new again' : 'Mark as handled'}</button></div>
+            </article>
+          ))}
+          {!reports.some((r) => !r.done && r.game === 'marvel') ? <p className="fine">No new reports.</p> : null}
+          {reports.some((r) => r.done && r.game === 'marvel') ? <button className="ghost" onClick={() => setOlder(!older)}>{older ? 'Hide handled reports' : `Show handled reports (${reports.filter((r) => r.done && r.game === 'marvel').length})`}</button> : null}
+        </section>
+      ) : null}
+      {/* Phones only: keeps Start match in reach without scrolling to the bottom. */}
+      <div className="startbar">
+        <span><small>Your deck</small><b>{picked.label}</b></span>
+        <button className="btn start" onClick={go}>Start match</button>
+      </div>
+    </main>
+  )
+}

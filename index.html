@@ -40,6 +40,7 @@
       <button role="tab" data-g="cr" aria-label="CookieRun: Braverse"><img src="/logos/cookierun.webp" alt="CookieRun: Braverse" /></button>
       <button role="tab" data-g="hb" aria-label="HORO-BEAT"><img class="inv" src="/logos/horobeat.svg" alt="HORO-BEAT" /></button>
       <button role="tab" data-g="hq" aria-label="Haikyu!! VOBACA!! BREAK"><img class="inv" src="/logos/haikyu.svg" alt="Haikyu!! VOBACA!! BREAK" /></button>
+      <button role="tab" data-g="mhr" aria-label="Marvel Hero Rush"><img src="/logos/marvel.svg" alt="Marvel Hero Rush" /></button>
     </div>
     <main class="poster">
       <div class="copy">
@@ -59,7 +60,7 @@
     <footer class="foot">
       <p id="rights"></p>
       <nav aria-label="All pages">
-        <a href="/horobeat">HORO-BEAT decks</a><a href="/play">Play HORO-BEAT</a><a href="/haikyu">Haikyu!! decks</a><a href="/haikyu/play">Play Haikyu!!</a><a href="/cookierun">CookieRun decks</a><a href="/cookierun/play">Play CookieRun</a>
+        <a href="/horobeat">HORO-BEAT decks</a><a href="/play">Play HORO-BEAT</a><a href="/haikyu">Haikyu!! decks</a><a href="/haikyu/play">Play Haikyu!!</a><a href="/cookierun">CookieRun decks</a><a href="/cookierun/play">Play CookieRun</a><a href="/marvel">Marvel Hero Rush decks</a><a href="/marvel/play">Play Marvel Hero Rush</a>
       </nav>
     </footer>
     <script type="module" src="/src/account-mount.tsx"></script>
@@ -88,6 +89,9 @@
         hq: { name: 'Haikyu!! VOBACA!! BREAK', logo: '/logos/haikyu.svg', theme: 'hq', cards: ['hv-p01-017-secret', 'hv-p01-001-secret', 'hv-p01-005-secret'].map((x) => '/cards/haikyu/en/' + x + '.webp'),
           rights: 'Haikyu!! card images and text © H. Furudate / Shueisha, "Haikyu!!" Project, MBS © TOMY.', play: '/haikyu/play', build: '/haikyu', learn: '/haikyu/rules', head: 'Play it right now.', line: 'Volleyball as a card game. Serve, receive, set and attack to take the set.',
           feats: [CPU, ONLINE, LEARN, REPLAY] },
+        mhr: { name: 'Marvel Hero Rush', logo: '/logos/marvel.svg', theme: 'mhr', cards: ['a69f823bdf784f62e637553238783145ae994681', 'f67f8876775252878aba640e78ee7e6112bdc25b', '0ed243c55c2805d41f5d6fe709f5bd5dca29c2a2'].map((x) => 'https://fgwemz4ljwcf6j6h.public.blob.vercel-storage.com/images/' + x + '.webp'),
+          rights: 'MARVEL HERO RUSH card images and text © MARVEL.', play: '/marvel/play', build: '/marvel', learn: '/marvel/learn-to-play', head: 'Play it right now.', line: 'Heroes and villains fight across four Battle Zones. Hit the empty zones to score 9 Rush Points and win.',
+          feats: [CPU, ['build', 'Practice decks', 'A ready deck for every color, or bring a deck you built.'], ['learn', 'Learn to play', 'A short guide and a rules page that match how the simulator plays.'], ['replay', 'Watch it back', 'Replay your last game from the start.']] },
       }
       const $ = (id) => document.getElementById(id)
       let swapTimer = 0
