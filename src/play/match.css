@@ -457,11 +457,16 @@
 .mt .rdock-pos { color: var(--m-mute); font-size: 12px; white-space: nowrap; }
 
 /* Haikyu on a phone: the log opens over the court from the Log button */
-.hq-table.mt .log-btn, .hq-table.mt .side-close { display: none; }
+.hq-table.mt .log-btn, :root[data-game] .hq-table.mt button.side-close { display: none; }
 @media (max-width: 999px) {
   .hq-table.mt .log-btn { display: inline-flex; }
   .hq-table.mt.log-open .side { display: flex; position: fixed; z-index: 50; top: 96px; left: 8px; right: 8px; bottom: 8px; border: 1px solid var(--m-hair); border-radius: var(--g-r-sm); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7); overflow: auto; }
-  .hq-table.mt.log-open .side-close { display: block; align-self: flex-end; margin: 8px 8px 0; }
+  :root[data-game] .hq-table.mt.log-open button.side-close { display: block; align-self: flex-end; margin: 8px 8px 0; }
   .mt .rdock .ctl { height: 30px; padding: 0 8px; font-size: 12px; }
 }
 .mt .report-pop .opening-actions { margin-top: 14px; }
+/* Haikyu's big Block / Receive choices stack their words, so their key sits in the corner instead of above the word */
+@media (hover: hover) and (pointer: fine) {
+  [data-kb] .start-choices .btn[data-key] { position: relative; }
+  [data-kb] .start-choices .btn[data-key]::before { position: absolute; top: 9px; right: 26px; margin: 0; }
+}
