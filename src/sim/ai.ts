@@ -660,7 +660,7 @@ type Turn = { charge?: number | null; steps: Step[] }
 /** For the lab: turns searched, turns weighed in all, turns chosen that are not the rules' own, plans broken by a surprise. */
 export const turnSearchStats = { turns: 0, weighed: 0, changed: 0, broke: 0 }
 /** On the site (WEIGHTS.turnSearch): sample games for one turn's search and the longest it may take. */
-export const TURN_SEARCH = { sims: 4000, ms: 5000 }
+export const TURN_SEARCH = { sims: 6000, ms: 7500 }
 const searchedTurns = new Map<string, Turn & { at: number; sig: string; given: Map<number, number>; mains: number; broken?: boolean }>()
 function turnSign(m: Match, me: Side) {
   const P = m.P(me)
@@ -774,7 +774,9 @@ function searchTurn(real: Match, e: Effort, rnd: () => number): number | null {
     const list = everyTurn(real, e.turnSearchCap ?? 40, rnd)
     if (list.length < 2) return null
     const stamp = real.turnStamp()
-    const base = searchGame(real, !e.lean, e.judge ?? 0, e.judgeNet as typeof JUDGE_NET | undefined)
+    const base = searchGame(real, !e.lean, e.turnSearchJudge ?? e.judge ?? 0, e.judgeNet as typeof JUDGE_NET | undefined)
+    // turnSearchJudge 0.5: the sample games stop at the start of the next round and the judge reads the board.
+    if (e.turnSearchJudge === 0.5) { const r = real.s.round; base.stop = (m) => m.s.round > r && m.s.winner == null }
     const fresh = new WeakSet<Match>()
     const sg: SearchGame<Match> = {
       ...base,
@@ -942,10 +944,13 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   // Expert keeps the habits it was measured with: the ones learned from Jeff's choices made Normal and Hard stronger, but not Expert (2026-12-13).
   if (level !== 'expert') return expertChoice(m, level, rnd, e, count, !!effort)
   expertThinking = true
-  try { return expertChoice(m, level, rnd, e, count, !!effort) } finally { expertThinking = false }
+  peek = !!e.peek
+  try { return expertChoice(m, level, rnd, e, count, !!effort) } finally { expertThinking = false; peek = false }
 }
 /** True while Expert thinks: the habits learned from Jeff (chargeNet, mainNet) are left out of its sample games. */
 let expertThinking = false
+/** True while an Expert that plays its sample games' battles to the end of the exchange is thinking (Effort.peek). */
+let peek = false
 function expertChoice(m: Match, level: Level, rnd: () => number, e: Effort, count: number, given: boolean): number {
   // Turn search (Jeff, 2026-12-13): every different way to play the Summon Phase is weighed whole, and the best is played.
   if (level === 'expert' && (given ? !!e.turnSearch : WEIGHTS.turnSearch > 0)) {
@@ -1290,6 +1295,14 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
     if (W.battleGuard) for (let l = line + 1; l < 5; l++) { const a = m.top(p, l); if (a != null && (m.top(o, l) == null || m.power(p, l) > m.power(o, l))) keep = Math.min(m.unused(o), m.unused(p)) }
     const plays = powerPlays(m, p, line, opts).filter((x) => x.cost <= m.unused(p) - keep)
     const need = theirs - mine
+    // peek (sample games inside Expert's thinking only, where both hands are imagined anyway, 2026-12-13): the battle is played to the end of the
+    // exchange. A card is spent on a line only if everything I can afford there beats everything the other player can afford to answer with.
+    if (peek && playout) {
+      const greedy = (xs: { gain: number; cost: number }[], ena: number) => { let b = ena, t = 0; for (const x of [...xs].sort((a, c) => c.gain / c.cost - a.gain / a.cost)) if (x.cost <= b) { b -= x.cost; t += x.gain } return t }
+      const answer = (m as unknown as { battleOpts: (q: Side, l: number) => Opt[] }).battleOpts(o, line)
+      const theirMax = greedy(powerPlays(m, o, line, answer), m.unused(o))
+      if (greedy(plays, m.unused(p) - keep) <= need + theirMax) return say(pass, 'The other player can answer anything I add here: nothing is spent on this line.')
+    }
     const kv = (x: { i: number }) => (W.useCheap ? keepValue(m, p, opts[x.i].uid!, W) : 0)
     const winners = plays.filter((x) => x.gain > need).sort((a, b) => a.cost - b.cost || a.gain - b.gain || kv(a) - kv(b))
     if (winners.length) return say(winners[0].i, 'The cheapest single card that wins this line.')

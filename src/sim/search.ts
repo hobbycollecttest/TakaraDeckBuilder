@@ -70,6 +70,10 @@ export type Effort = {
   turnSearch?: number; turnSearchMs?: number; turnSearchTrust?: boolean; turnSearchCap?: number
   /** Battle search (HORO-BEAT Expert, 2026-12-13): which of its lines to fight for and which to give up, weighed with `battleSearch` sample games at its first battle choice of a round. */
   battleSearch?: number; battleSearchTrust?: boolean
+  /** Turn search: how far its sample games go before the judge reads the board (rounds past this one; 0.5: the start of the next round). */
+  turnSearchJudge?: number
+  /** Expert's sample games play each line's battle to the end of the exchange (HORO-BEAT, 2026-12-13). */
+  peek?: boolean
 }
 
 export type Level = 'beginner' | 'easy' | 'normal' | 'hard' | 'expert'
