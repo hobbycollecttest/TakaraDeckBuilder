@@ -293,7 +293,7 @@ eff('set your Cookie as active', 'Set up to 1 of your Cookies as active.', (m) =
   pick(m, (o) => o.t === 'none')
   pick(m, (o) => o.t === 'awaken')
   while (m.req!.kind !== 'main') pick(m, (o) => o.t === 'no' || o.t === 'none' || true)
-  check(c.uid !== old && m.name(c.uid) === 'Dark Cacao Cookie' && c.under?.[0] === old && c.hp.length === 2 && !c.rested && m.P(0).extra.length === 0, 'the Awakened Cookie is on top, kept the 2 HP cards and is active')
+  check(c.uid !== old && m.name(c.uid) === 'Dark Cacao Cookie' && c.under?.[0] === old && c.hp.length === 4 && !c.rested && m.P(0).extra.length === 0, 'the Awakened Cookie is on top, kept the 2 HP cards, added its HP+2 (2-4-2-2) and is active')
   check(!m.mainOpts(0).some((o) => o.t === 'awaken' || o.t === 'extra'), 'no second Extra Deck play this turn, and an Awakened Cookie cannot be awakened again')
 }
 eff('looks back: an Item was used this turn', "During this turn, if an Item card was activated, draw up to 1 card from your deck.", (m) => m.P(0).hand.length === 6, (m) => { m.s.seen.n[0].item = 1 })

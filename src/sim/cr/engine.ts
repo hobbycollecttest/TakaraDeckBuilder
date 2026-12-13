@@ -361,7 +361,7 @@ export class Match {
     const tgt = this.find(target)?.c
     const lowD = tgt?.equip?.grant.low
     if (lowD && tgt!.hp.length <= lowD.hp) n -= lowD.def
-    for (const k of this.cookies(f.p)) for (const st of this.rl(k.uid).statics) if (st.k === 'aura' && (!st.other || k.uid !== att) && this.fits(att, st.f, f.c.hp.length)) n += st.n
+    for (const k of this.cookies(f.p)) for (const st of this.rl(k.uid).statics) if (st.k === 'aura' && (!st.other || k.uid !== att) && this.fits(att, st.f, f.c.hp.length) && (!st.c || this.holds(st.c, { p: f.p, self: k.uid, sel: [] }))) n += st.n
     for (const m of this.s.mods) if (m.k === 'atk' && m.on === att) n += m.n
     for (const m of this.s.mods) if (m.k === 'def' && m.on === target) n -= m.n
     for (const st of this.rl(target).statics) if (st.k === 'defLv' && this.def(att).lv === st.lv && !(st.once && this.find(target)?.c.shielded === this.s.turn)) n -= st.n

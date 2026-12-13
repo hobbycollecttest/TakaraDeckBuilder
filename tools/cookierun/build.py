@@ -57,8 +57,17 @@ def main():
             c['type'] = 'FLIP'
     # Corrections read from the official card list and card pictures, then the icons older cards print.
     fixes = json.loads((ROOT / 'tools' / 'cookierun' / 'fixes.json').read_text())
+    # Printings listed under the wrong name, then level and HP the list has wrong (stats.json, checked against the card pictures).
+    stats = json.loads((ROOT / 'tools' / 'cookierun' / 'stats.json').read_text())
     for c in cards:
-        if c['no'] in fixes: c['text'] = fixes[c['no']]
+        if c['id'] in stats['names']: c['name'] = stats['names'][c['id']]
+    # A fix is keyed by card number, or by "number|name" where two cards share a number (P-104 Buttercup and Green Tea Mousse).
+    for c in cards:
+        k = f"{c['no']}|{c['name']}"
+        if k in fixes: c['text'] = fixes[k]
+        elif c['no'] in fixes: c['text'] = fixes[c['no']]
+    for c in cards:
+        for key, v in stats['stats'].get(c['no'], {}).items(): c[key] = v
     # Card types the official list has wrong (a FLIP card always has the FLIP bar at the bottom: ruling from Jeff).
     types = json.loads((ROOT / 'tools' / 'cookierun' / 'types.json').read_text())
     for c in cards:

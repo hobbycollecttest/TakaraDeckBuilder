@@ -251,7 +251,7 @@ export type Static =
   /** Damage of `min` or more is brought down to `to` (Hollyberry Cookie). */
   | { k: 'cap'; min: number; to: number; c?: Cond }
   /** While this Cookie is in the battle area, your Cookies that fit gain attack damage. */
-  | { k: 'aura'; f: Filt; n: number; other?: boolean }
+  | { k: 'aura'; f: Filt; n: number; other?: boolean; /** Only while this holds (Dark Spirit Helmet: 15 cards or more in your trash). */ c?: Cond }
   | { k: 'costAny'; c: Cond }
   | { k: 'costTaxBig'; min: number; n: number }
   | { k: 'freeRefresh' }
@@ -1386,6 +1386,8 @@ export function compile(type: string, text: string): Compiled {
       if ((m = /^If (.*?), any time this Cookie would receive (\d+) or more damage, the damage is reduced to (\d+)\.$/.exec(s))) { c.statics.push({ k: 'cap', min: N(m[2]), to: N(m[3]), c: cond(m[1]) }); continue }
       if ((m = /^If (.*?), this Cookie deals \+(\d+) attack damage\.$/.exec(s))) { c.statics.push({ k: 'atk', n: N(m[2]), c: cond(m[1]) }); continue }
       if ((m = /^Any damage of (\d+) or more received by this Cookie is reduced to (\d+)\.$/.exec(s))) { c.statics.push({ k: 'cap', min: N(m[1]), to: N(m[2]) }); continue }
+      // Dark Spirit Helmet (BS11-077): "If there are 15 cards or more in your trash, your [Dark Choco Cookie] gains +1 attack damage."
+      if ((m = /^If (.*?), your \[([^\]]+)\] gains \+(\d+) attack damage\.$/.exec(s)) && cookie && !tags.size) { c.statics.push({ k: 'aura', f: { name: m[2] }, n: N(m[3]), c: cond(m[1]) }); continue }
       if ((m = /^If this Cookie is in the battle area, your (.*?Cookies) gain \+(\d+) attack damage\.$/.exec(s))) { c.statics.push({ k: 'aura', f: target(m[1]).f, n: N(m[2]) }); continue }
       if ((m = /^This Cookie receives -(\d+) attack damage from LV\.(\d+) Cookies\.$/.exec(s))) { c.statics.push({ k: 'defLv', n: N(m[1]), lv: N(m[2]), once: tags.has('Once Per Turn') }); continue }
       miss(s)

@@ -126,7 +126,7 @@ const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) =
   check(t.has((o) => o.t === 'awaken'), "BS11-116 Dark Enchantress Cookie: Awaken is offered at break area LV.7 with Dark Enchantress's Castle in the stage area")
   t.pick((o) => o.t === 'awaken').till()
   const u = t.uid('BS11-116', 0)
-  check(u >= 0 && t.uid('BS11-115', 0) < 0 && t.hp('BS11-116') === 6, 'BS11-116 Dark Enchantress Cookie: it takes the place of the LV.3 Dark Enchantress Cookie and keeps its HP cards')
+  check(u >= 0 && t.uid('BS11-115', 0) < 0 && t.hp('BS11-116') === 8, 'BS11-116 Dark Enchantress Cookie: it takes the place of the LV.3 Dark Enchantress Cookie, keeps its HP cards and adds its HP+2 (2-4-2-2)')
   check(!t.m.canMove(u, 1) && t.m.canMove(u, 0), "BS11-116 Dark Enchantress Cookie: the opponent's effects cannot move it, its owner's can")
   check(t.has((o) => o.t === 'attack' && / for 7$/.test(o.label)), 'BS11-116 Dark Enchantress Cookie: attacks for 7')
   const n = new T({ a: ['BS11-115'], b: [PEP], brkA: [PEP, PEP, R1], extraA: ['BS11-116'], supA: 'KKKK' })
@@ -439,6 +439,13 @@ const yes = (r: { opts: { t: string }[] }) => { const i = r.opts.findIndex((o) =
   const t = new T({ a: [{ no: 'BS2-033', rested: true }], b: [PEP], handA: [R1] })
   t.pick((o) => o.t === 'skill').till()
   check(!t.ck('BS2-033')!.rested && !t.m.P(0).hand.length, 'BS2-033 Sorbet Shark Cookie: discard 1 to set it as active')
+}
+{
+  // BS11-077 Dark Spirit Helmet (checked against the printed card 2026-12-13): "If there are 15 cards or more in your trash, your [Dark Choco Cookie] gains +1 attack damage."
+  const t = new T({ a: ['BS8-007', 'BS11-077'], b: [PEP], trashA: Array(15).fill(PEP), supA: 'RRRRR' })
+  check(t.has((o) => o.t === 'attack' && / for 5$/.test(o.label)), 'BS11-077 Dark Spirit Helmet: Dark Choco Cookie gains +1 attack damage with 15 cards in the trash')
+  const u = new T({ a: ['BS8-007', 'BS11-077'], b: [PEP], trashA: Array(14).fill(PEP), supA: 'RRRRR' })
+  check(u.has((o) => o.t === 'attack' && / for 4$/.test(o.label)) && !u.has((o) => o.t === 'attack' && / for 5$/.test(o.label)), 'BS11-077 Dark Spirit Helmet: no extra damage with 14 cards in the trash')
 }
 {
   const t = new T({ a: [PEP], b: [PEP], handA: ['BS4-020'], brkA: [PEP, PEP], supA: 'RRRRR' })
