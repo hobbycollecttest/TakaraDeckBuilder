@@ -6,12 +6,12 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { JUDGE_NET } from './judge-net.js'
-import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, type TurnGame, type Effort, type Level, type SearchGame } from '../search.js'
+import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, type TurnGame, type Effort, type Level, type SearchGame } from '../search.js'
 export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 0, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3 }
+export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 0, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -1371,6 +1371,20 @@ function searchGameHide(real: Match, me: Side, shown: Set<number>) {
     }
   }
 }
+/** A plan step's description: what is done, with which card, at what (the same in any imagined deal). */
+export const planKey = (m: Match, i: number) => { const o = m.req!.opts[i]; return `${m.req!.kind}|${o.t}|${o.label}|${o.uid != null ? m.s.cards[o.uid] : ''}|${o.a ?? ''}|${o.target ?? ''}` }
+/** The whole-turn plan guiding this choice's sample games (planGuide), and how far each sample game has followed it. */
+let guideNow: { me: Side; turn: number; keys: string[] } | null = null
+const guidePtr = new WeakMap<Match, number>()
+function guided(m: Match): number {
+  const g = guideNow!
+  const ptr = guidePtr.get(m) ?? 0
+  if (ptr >= g.keys.length) return -1
+  const ks = m.req!.opts.map((_, i) => planKey(m, i))
+  // The plan's next step that can be done here (a step the deal made impossible is passed over).
+  for (let j = ptr; j < g.keys.length; j++) { const i = ks.indexOf(g.keys[j]); if (i >= 0) { guidePtr.set(m, j + 1); return i } }
+  return -1
+}
 export function searchGame(real: Match, free = false, turns = 0, net = JUDGE_NET): SearchGame<Match> {
   const me = real.req!.p
   const until = real.s.turn + turns
@@ -1460,6 +1474,8 @@ export function searchGame(real: Match, free = false, turns = 0, net = JUDGE_NET
         // oppThink (Jeff, 2026-12-11: "the imagined opponent should also play like Expert"): in a sample game, the other player's first oppThink choices
         // in its own turn are not left to habit. Each of its rules' oppTop best moves is played out in the same imagined game to the judge's horizon, and it takes the best for itself.
         if (W.oppThink && !deep && m.req!.p !== me && m.req!.kind === 'main' && m.s.active !== me && (thought.get(m) ?? 0) < W.oppThink) return oppLook(m, rnd)
+        // planGuide: the rest of the planning player's own turn follows the whole-turn plan; anything the plan did not foresee goes by habit.
+        if (guideNow && guideNow.me === me && m.req!.p === me && m.s.active === me && m.s.turn === guideNow.turn && !RULED.has(m.req!.kind)) { const i = guided(m); if (i >= 0) return i }
         return habit(m, 'normal', rnd)
       } finally { playout = false }
     },
@@ -1496,7 +1512,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = JUDGE_
         return [fav, ...order]
       } finally { playout = false }
     }),
-    key: (m, i) => { const o = m.req!.opts[i]; return `${m.req!.kind}|${o.t}|${o.label}|${o.uid != null ? m.s.cards[o.uid] : ''}|${o.a ?? ''}|${o.target ?? ''}` },
+    key: planKey,
   }
 }
 export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number { return withLines(m, () => cpuChoiceRaw(m, level, rnd, effort)) }
@@ -1508,10 +1524,28 @@ function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort
   if (!e) return fav
   // Whole-turn planning (Expert, Jeff 2026-12-11): at its own turn Expert weighs whole turns, not one choice at a time (search.ts turnChoice).
   const pe = level === 'expert' ? planEffort(e, !!effort, W.turnPlan > 0) : null
-  if (pe) {
+  if (pe && !pe.planGuide) {
     const t = turnChoice(m, turnGame(m, W.xRead > 0, e.turns ?? 0, (e.judgeNet as typeof JUDGE_NET | undefined) ?? JUDGE_NET), pe, rnd)
     if (t != null) return t
   }
+  // The plan as a guide (2026-12-13): thinking stays one choice at a time, but the sample games play the rest of the turn by the best whole-turn plan.
+  if (pe?.planGuide) {
+    const tg = turnGame(m, W.xRead > 0, e.turns ?? 0, (e.judgeNet as typeof JUDGE_NET | undefined) ?? JUDGE_NET)
+    const keys = turnGuide(m, tg, pe, rnd)
+    if (keys) {
+      const me = m.req!.p
+      guideNow = { me, turn: m.s.turn, keys }
+      let pick: number
+      try { pick = choose(m, level, rnd, e, fav, keys) } finally { guideNow = null }
+      guideTook(`${tg.id}|${me}`, planKey(m, pick))
+      return pick
+    }
+  }
+  return choose(m, level, rnd, e, fav, null)
+}
+/** One choice, thought about in sample games (Hard and Expert). With a whole-turn plan (`keys`), the plan's next step is the favourite. */
+function choose(m: Match, level: Level, rnd: () => number, e: Effort, fav: number, keys: string[] | null): number {
+  if (keys && W.guideFav) { const ks = m.req!.opts.map((_, i) => planKey(m, i)); for (const k of keys) { const i = ks.indexOf(k); if (i >= 0) { fav = i; break } } }
   // The hidden opening choices are not worth sample games. Which support cards to rest is settled by habit: sample games never showed a difference worth the time.
   if (m.req!.kind === 'mulligan' || m.req!.kind === 'start' || m.req!.kind === 'pay' || m.req!.kind === 'toss' || m.req!.kind === 'hpPick') return fav
   // Choices where Jeff's own play is matched better by the rules than by sample games (shadow test, 2026-12-07) are settled by the rules.
@@ -1528,7 +1562,9 @@ function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort
   const g = searchGame(m, free, e.turns ?? 0, (e.judgeNet as typeof JUDGE_NET | undefined) ?? JUDGE_NET)
   // Thinking plus the rules: the rules' own choice stands unless the sample games show another one clearly ahead of it.
   if (free ? W.xTrust : W.trustRules) { const was = g.doubt; g.doubt = (c) => c !== fav || !!was?.(c) }
-  const pick = searchChoice(g, n, fav, e, rnd)
+  // The plan's next step is always thought about, even when the rules rate it below their best few.
+  if (keys) { const was = g.skip; g.skip = (c) => c !== fav && !!was?.(c) }
+  const pick = searchChoice(g, m.req!.opts.length, fav, e, rnd)
   // A move that cannot do anything (the Stage used to bring a Cookie out with no free place in the battle area) is never taken, whatever the sample games say.
   return wasted(m, m.req!.opts[pick]) ? fav : pick
 }

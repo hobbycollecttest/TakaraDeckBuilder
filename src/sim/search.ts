@@ -59,6 +59,8 @@ export type Effort = {
   planTrust?: boolean
   /** Plan the rest of the turn again at every choice (take only the first step of the best plan), instead of following one plan. */
   planEvery?: boolean
+  /** The plan guides one-choice-at-a-time thinking instead of replacing it (turnGuide): the sample games play the rest of the turn by the plan. */
+  planGuide?: boolean
 }
 
 export type Level = 'beginner' | 'easy' | 'normal' | 'hard' | 'expert'
@@ -395,6 +397,50 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   remember(id, np)
   for (let i = 0; i < n; i++) if (game.key(real, i) === keys[0]) { np.ptr = 1; return i }
   return null
+}
+/**
+ * The whole-turn plan as a guide (2026-12-13, CookieRun first): the player still thinks one choice at a time, but in its sample games the rest
+ * of its own turn follows this plan instead of the habits, so each move is judged by the turn it leads into (a set-up move is worth its payoff).
+ * Returns the plan's steps not yet taken, planning the turn at its first choice (and again when the game leaves the plan, at most twice).
+ */
+export function turnGuide<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => number): string[] | null {
+  if (!e.turnSims || !game.mine!(real)) return null
+  const T = game.turn(real)
+  if (T == null) return null
+  const id = `${game.id}|${game.me}|${T}`
+  let p = plans.get(id)
+  if (p && (game.history.length < p.at || sigOf(game.history, p.at) !== p.sig)) { plans.delete(id); p = undefined }
+  const n = game.options(real)
+  const left = (q: Plan) => q.keys.slice(q.ptr)
+  const onPlan = (q: Plan) => { const rest = new Set(left(q)); if (!rest.size) return true; for (let i = 0; i < n; i++) if (rest.has(game.key(real, i))) return true; return false }
+  if (p && (onPlan(p) || p.replans >= 2)) return left(p)
+  if (p) planStats.replans++; else planStats.turns++
+  const t0 = now()
+  const sims = p ? Math.max(8, Math.floor(p.sims / 2)) : e.turnSims
+  const list = writePlans(game, e, rnd)
+  if (!list.length) return null
+  planStats.written += list.length
+  let pick = 0
+  if (list.length > 1) {
+    const fresh = new WeakSet<object>()
+    const sg: SearchGame<M> = {
+      ...game,
+      copy: () => { const m = game.copy(); fresh.add(m as object); return m },
+      answer: (m, i) => { if (fresh.has(m as object)) { fresh.delete(m as object); followPlan(game, m, T, list[i], rng(i * 7 + 3)) } else game.answer(m, i) },
+      options: (m) => (fresh.has(m as object) ? list.length : game.options(m)),
+      skip: undefined,
+      doubt: e.planTrust ? (i) => i !== 0 : undefined,
+    }
+    pick = searchChoice(sg, list.length, 0, { ...e, sims, ms: Math.max(50, (e.turnMs ?? 5000) * (p ? 0.15 : 0.4)) }, rnd)
+  }
+  if (pick) planStats.changed++
+  const np: Plan = { keys: list[pick], ptr: 0, spent: (p?.spent ?? 0) + (now() - t0), sims, replans: (p?.replans ?? -1) + 1, at: game.history.length, sig: sigOf(game.history, game.history.length) }
+  remember(id, np)
+  return left(np)
+}
+/** Tell the guide which step was taken for real (by its description), so the plan's later steps are what is left. */
+export function guideTook(id: string, key: string) {
+  for (const [k, p] of plans) if (k.startsWith(id + '|')) { const j = p.keys.indexOf(key, p.ptr); if (j >= 0) { p.ptr = j + 1; planStats.followed++ } }
 }
 /** The plan the player is following this turn, for the review page and tests. */
 export function currentPlan(id: string): string[] | undefined { for (const [k, p] of plans) if (k.startsWith(id + '|')) return p.keys; return undefined }
