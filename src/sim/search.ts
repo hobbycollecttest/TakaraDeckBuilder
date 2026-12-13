@@ -92,9 +92,9 @@ export function rng(seed: number) {
 /** Whole-turn planning on the site (2026-12-12, Jeff: Expert may take up to 5 seconds a turn to plan it), for the games that switch it on (`turnPlan` in their ai.ts).
  * The lab passes its own effort, and plans only when that effort asks for it (turnSims). */
 export const TURN_PLAN = { turnSims: 4000, turnMs: 5000 }
-export function planEffort(e: Effort, given: boolean, on: boolean): Effort | null {
+export function planEffort(e: Effort, given: boolean, on: boolean, site: Partial<Effort> = {}): Effort | null {
   if (given) return e.turnSims ? e : null
-  return on ? { ...e, ...TURN_PLAN } : null
+  return on ? { ...e, ...TURN_PLAN, ...site } : null
 }
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
 
