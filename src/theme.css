@@ -167,6 +167,9 @@
 :root[data-game='haikyu'] .modes button.on { background: #fff; color: #111; box-shadow: 0 0 0 2px #111, 6px 6px 0 var(--g-gold); }
 :root[data-game='haikyu'] .modes button b { font-size: 26px; }
 :root[data-game='cookierun'] .modes button.on { background: #fff; color: #111; box-shadow: 0 8px 0 rgba(0, 0, 0, 0.25); }
+:root[data-game='marvel'] .modes button { color: #fff; }
+:root[data-game='marvel'] .modes button.on { background: var(--g-gold); color: #1a0506; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3); }
+:root[data-game='marvel'] .modes button b { font-size: 24px; letter-spacing: 0.04em; }
 :root[data-game] .lobby[data-lob='2'] .deck-pick { border-radius: calc(var(--g-r) * 0.65); background: var(--g-panel-2); transition: transform 0.15s var(--t-ease); }
 :root[data-game] .lobby[data-lob='2'] .deck-pick:hover:not(:disabled) { transform: translateY(-3px); }
 :root[data-game] .lobby[data-lob='2'] .deck-pick.on { border-color: var(--g-hi); background: var(--g-panel); }

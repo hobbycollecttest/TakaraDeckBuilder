@@ -22,6 +22,12 @@ const BACK = '/logos/marvel.svg'
 const PACE: Record<string, number> = { turn: 1300, phase: 900, draw: 380, set: 520, call: 760, move: 520, retreat: 600, prune: 700, attack: 900, block: 1000, fight: 1150, point: 1250, effect: 900, victory: 2200, note: 420 }
 const SOUND: Record<string, string> = { turn: 'drum', phase: 'line', draw: 'draw', set: 'down', call: 'summon', move: 'click', retreat: 'destroy', prune: 'destroy', attack: 'clash', block: 'block', fight: 'damage', point: 'charge', effect: 'trigger' }
 const STEPS: [string, string][] = [['start', 'Start'], ['action', 'Action'], ['battle', 'Battle'], ['counter', 'Counter'], ['end', 'End']]
+// The engine writes every line about a player in the third person ("CPU draws 2 cards"). For you it reads better as
+// "You draw 2 cards" and "Your deck", so the table fixes the verb right after "You".
+const VERB: Record<string, string> = { has: 'have', goes: 'go', does: 'do', is: 'are', was: 'were' }
+export const youText = (t: string) =>
+  t.replace(/\bYou's\b/g, 'Your').replace(/\bYou ([a-z]+)\b/g, (_, v: string) => 'You ' + (VERB[v] ?? (/(ss|sh|ch|x)es$/.test(v) ? v.slice(0, -2) : /[^s]s$/.test(v) ? v.slice(0, -1) : v)))
+    .replace(/\bYou keep their hand/g, 'You keep your hand')
 const fresh = (setup: Setup, answers: number[]) => {
   const m = MHR.replay(setup, answers)
   m.record = true
@@ -264,7 +270,9 @@ function Table({ m, me, version = 0, onAct, cpu, waitText, after, spectate, auto
     const o = spotOpts.find((x) => x.slot === slot && (x.t === 'spot' ? side === me : side === foe))
     if (o) act(o.i)
   }
-  const logText = useLogNames(m.s.cards, (cid) => DEFS.get(cid)?.name, (cid, open) => { setLook(cid); if (open && window.innerWidth < 1000) setZoom(true) })
+  const logNames = useLogNames(m.s.cards, (cid) => DEFS.get(cid)?.name, (cid, open) => { setLook(cid); if (open && window.innerWidth < 1000) setZoom(true) })
+
+  const logText = (t: string) => logNames(youText(t))
 
   /** One character on the table: its card, Power and Lv, and a glow when it can be chosen. */
   const card = (uid: number, side: Side, cls = '') => {
@@ -423,7 +431,7 @@ function Table({ m, me, version = 0, onAct, cpu, waitText, after, spectate, auto
           ) : (
             <>
               <div className="act-text">
-                <p>{mine.text}{opts.some((o) => cardOf(o) != null && onTable(o.uid!) && !tray.includes(o.uid!)) ? <span className="hint"> Tap a glowing card.</span> : null}</p>
+                <p>{youText(mine.text)}{opts.some((o) => cardOf(o) != null && onTable(o.uid!) && !tray.includes(o.uid!)) ? <span className="hint"> Tap a glowing card.</span> : null}</p>
                 {tray.length ? (
                   <div className="tray mh-tray">
                     {tray.map((u) => (
