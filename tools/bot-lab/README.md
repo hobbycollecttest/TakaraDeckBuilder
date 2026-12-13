@@ -92,6 +92,7 @@ When someone reports "the bot does X and it is a waste":
 | 2026-12-08 | Haikyu | Judged by the win chance of every play: `shortRecv` and `manyRecv` off (receiving where blocking wins was the biggest loss) | block or receive 262 to 278 of 317 winning plays; 100 games new against old 54 |
 | 2026-12-08 | HORO-BEAT, Haikyu | Expert reads the board (`xRead` 1): its sample games decide, the rules' move is not favoured, on the choices where that finds more winning plays (HORO-BEAT charges and picks, Haikyu block or receive) | Expert 2,843 to 2,866 of 3,783 (HORO-BEAT), 3,571 to 3,587 of 4,346 (Haikyu); 100 games new against old 50 and 50 |
 | 2026-12-12 | Haikyu | Expert plans whole turns (all of a turn's choices weighed together, up to 5 s a turn, in a background worker on the site). Built for all three games; on for Haikyu only | Haikyu 54.3% of 400 games against Expert without it; HORO-BEAT 50.8% of 500 and CookieRun at best 52% of 100: off there (tools/cookierun/NOTES.md) |
+| 2026-12-13 | Haikyu | Studied 67 new games: Expert chooses as well as Jeff (1,606 to 1,520 winning plays at his positions); his wins come mostly from stronger decks. Declaring Lost on purpose (his habit) tried twice, not kept | `hopeLost` 78.9% to 78.5% winning plays; `lostPlan` 45.0% of 240 games against Expert without it |
 | 2026-11-22 | Haikyu | Block when the block is certain and the hand cannot finish a rally | +3.4 points |
 | 2026-11-22 | Haikyu | Block when one blocker is enough | +3.4 points; new beats old 58% over 1,600 Normal games |
 
