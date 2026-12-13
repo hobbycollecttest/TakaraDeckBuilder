@@ -303,7 +303,7 @@
 .crt.mt .tmenu { top: calc(var(--m-bar-h) + 6px); border-radius: var(--g-r-sm); background: #160b24; }
 /* Who is who, the same way in all three games (Jeff 2026-12-13): CPU and its hand at the top left of the board,
    you and your hand at the left of the bar under it. CookieRun keeps its card backs. */
-.crt.mt .vs { justify-self: start; margin: 10px 0 0 18px; gap: 10px; }
+.crt.mt .vs { align-self: flex-start; margin: 10px 0 0 18px; gap: 10px; }
 .crt.mt .vs .backs { padding-left: 14px; }
 .crt.mt :is(.vs, .crt-act) .who-name { font-size: 17px; line-height: 1; color: var(--m-ink); }
 .crt.mt :is(.vs, .crt-act) .plate-stat { font: 600 11px/1 var(--t-body, inherit); letter-spacing: 0.12em; text-transform: uppercase; color: var(--m-mute); }
