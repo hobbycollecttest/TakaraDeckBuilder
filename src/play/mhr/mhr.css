@@ -2,7 +2,7 @@
    action bar and buttons; this sheet lays out the Battle Zones, BASE, the piles and the Rush Points. */
 /* The board must fit the window: two halves of about 2.6 card heights each, plus the hand, bars and gaps. */
 .table.mhr-t, .table[data-board].mhr-t {
-  --cw: clamp(44px, min(calc((100vw - 330px - 360px) / 5.2), calc((100vh - 300px) / 8.8)), 112px);
+  --cw: clamp(44px, min(calc((100vw - 330px - 360px) / 5.2), calc((100vh - 300px) / 9.8)), 112px);
   --ch: calc(var(--cw) * 1.397);
   display: grid; overflow: hidden;
 }
@@ -101,6 +101,8 @@
 .mhr-t .mh-tray { display: flex; flex-wrap: wrap; gap: 6px; }
 .mhr-t .mh-tray .mh-hcard { width: calc(var(--cw) * 0.7); }
 .mhr-t .mact { flex: none; }
+.mhr-t .mact .chosen { display: none; }
+.mhr-t .mact :is(.btn, .ghost) { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* card text in the reader and the zoom */
 .mh-text { margin-top: 8px; font-size: 13px; line-height: 1.45; }
