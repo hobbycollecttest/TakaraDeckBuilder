@@ -1041,3 +1041,23 @@ Jeff: "Deck plan: we should be flexible, there will be much more in the future, 
   - `lostPlan` (Expert's whole-turn plans may give up the set now, needing a clear win): Expert with it against Expert without, 60 sample games a choice and 500 a turn, 4 seeds of 60: 30, 26, 30, 22 of 60 (108 of 240, 45.0%, margin about 3). Worse. Not kept.
 - Smaller Expert leaks seen (60 sample games, no plans): starting with a block where a receive wins (13 positions, 20 points given away), Event cards in the Free Step (BUNCH READ BLOCK not played 5 times; MONOPOLY, FIRST TEMPO played where Continue was better). Not fixed: too few positions to tune on, and the site's Expert thinks longer and plans whole turns.
 - No bot change this time.
+
+### 2026-12-13, later: the Haikyu practice decks rebuilt (Jeff: "rebuild the decks to its best form")
+
+The computer plays the practice decks (src/sim/hq/decks.ts `HQ_PRACTICE`), which were built by a formula. Rules allow any number of copies; 40 cards, at most 8 Events.
+- Field: Jeff's strongest decks from his games (4e5fc47e Nekoma, 9f02d809 Inarizaki/Nohebi, 21248982 Youth, b02629f4 Aoba Johsai, a55d3940 Karasuno, 300fa3e8 Karasuno/Nohebi).
+- Start: the strongest known deck of each school against that field (51 decks, hard:sims=12, 120 games each): Karasuno player-5, Fukurodani Jeff's 0b2b77e0, the others the ecoeco standards.
+- Improved by one- and two-card swaps with the Normal pilot (60 candidates a round on shared seeds, the top 4 re-checked on fresh seeds, kept only when 0.6 points better), cards of the school only (Date Tech keeps one other card from its start).
+- Check, hard:sims=12, 300 games each, fresh seeds (margin about 5.5):
+
+| School | Old, Jeff's decks | Start, Jeff's decks | New, Jeff's decks | Old, test decks | New, test decks |
+|---|---|---|---|---|---|
+| Karasuno | 27.3% | 68.7% | 77.7% | 27.3% | 78.0% |
+| Nekoma | 51.0% | 52.7% | 77.3% | 51.7% | 73.3% |
+| Aoba Johsai | 48.3% | 69.3% | 73.3% | 48.0% | 68.3% |
+| Inarizaki | 41.7% | 56.0% | 75.0% | 42.3% | 72.3% |
+| Shiratorizawa | 38.3% | 53.3% | 67.3% | 41.7% | 73.7% |
+| Fukurodani | 17.0% | 53.7% | 71.0% | 23.0% | 73.0% |
+| Date Tech | 44.7% | 55.0% | 71.0% | 51.0% | 80.7% |
+
+- Lesson: decks improved with the Normal pilot held up with Hard this time because each change had to win again on fresh seeds; the climb script is not in the repository (one-off).
