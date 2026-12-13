@@ -9,7 +9,7 @@ import { Match } from '../../src/sim/engine.js'
 import { HQ } from '../../src/sim/hq/engine.js'
 import { cpuChoice as hbChoice, searchGame as hbGame } from '../../src/sim/ai.js'
 import { cpuChoice as hqChoice, searchGame as hqGame } from '../../src/sim/hq/ai.js'
-import { rng } from '../../src/sim/search.js'
+import { rng } from '../../src/sim/shared.js'
 
 const game = process.argv[2]
 const rows = JSON.parse(readFileSync(process.argv[3], 'utf8'))

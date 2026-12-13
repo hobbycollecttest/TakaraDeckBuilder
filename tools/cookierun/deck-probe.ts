@@ -4,7 +4,7 @@ import { Match } from '../../src/sim/cr/engine.js'
 import { cpuChoice, W } from '../../src/sim/cr/ai.js'
 import { cpuChoice as pubChoice } from './ai-2026-12-06c.js'
 import { DECKS } from './lab.js'
-import { rng } from '../../src/sim/search.js'
+import { rng } from '../../src/sim/cr/search.js'
 for (const kv of process.argv.find((a) => a.startsWith('--w='))?.slice(4).split(',') ?? []) { const [k, v] = kv.split(':'); W[k] = Number(v) }
 const want = process.argv[2].toLowerCase(), N = Number(process.argv[3] || 64)
 const me = DECKS.findIndex((d) => d.name.toLowerCase().includes(want))

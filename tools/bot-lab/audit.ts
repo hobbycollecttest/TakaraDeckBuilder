@@ -10,7 +10,7 @@ const save = process.argv.includes('--save')
 const [gameName, who = 'hard', gamesS = '40'] = args
 const g = game(gameName)
 const decks = decksFor(gameName)
-const S = seat(who)
+const S = seat(who, gameName)
 const tally = Object.fromEntries(g.mistakes.map((k) => [k.id, { chances: 0, made: 0 }]))
 type Case = { mistake: string; seed: number; decks: [string, string]; answers: number[]; asked: string }
 const cases: Case[] = []

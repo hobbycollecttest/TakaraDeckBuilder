@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import { Match, DEFS } from '../../src/sim/engine'
 import { cpuChoice } from '../../src/sim/ai'
-import { rng } from '../../src/sim/search'
+import { rng } from '../../src/sim/shared'
 const [deckFile, out, gamesS, simsS, ...field] = process.argv.slice(2)
 const load = (f: string) => Object.entries(JSON.parse(fs.readFileSync(f, 'utf8')).deck as Record<string, number>).flatMap(([id, n]) => Array(n).fill(id) as string[])
 const me = load(deckFile), opps = field.map(load), eff = { sims: +simsS, ms: 1e9, maxSteps: 600 }

@@ -7,7 +7,7 @@ import { Match, isCookie, type Opt, type Side } from '../../src/sim/cr/engine.js
 import type { Cost, Filt, Step } from '../../src/sim/cr/text.js'
 import { readDeck, type DeckPlan } from './plan-pub.js'
 import { JUDGE_NET } from './judge-net-pub.js'
-import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, type TurnGame, type Effort, type Level, type SearchGame } from '../../src/sim/search.js'
+import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, type TurnGame, type Effort, type Level, type SearchGame } from '../../src/sim/cr/search.js'
 export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side

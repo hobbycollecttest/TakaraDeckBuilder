@@ -10,7 +10,7 @@ const flags = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWit
 const [gameName, who = 'hard', roundsS = '4', ...files] = process.argv.slice(2).filter((a) => !a.startsWith('--'))
 const g = game(gameName)
 const decks = decksFor(gameName, files)
-const S = seat(who)
+const S = seat(who, gameName)
 const [part, parts] = (flags.part || '1/1').split('/').map(Number)
 const out = flags.out || `league-${gameName}.json`
 type Row = { a: string; b: string; games: number; aWins: number; aFirstGames: number; aFirstWins: number; bFirstGames: number; bFirstWins: number }

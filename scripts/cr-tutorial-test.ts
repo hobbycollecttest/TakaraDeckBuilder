@@ -4,7 +4,7 @@
 import { DEFS, Match, type Side } from '../src/sim/cr/engine'
 import { TUTORIALS, allowed } from '../src/sim/cr/tutorial'
 import { cpuChoice, explainChoice, EFFORT } from '../src/sim/cr/ai'
-import { rng } from '../src/sim/search'
+import { rng } from '../src/sim/cr/search'
 
 const verbose = process.argv.includes('-v')
 const only = process.argv.slice(2).find((a) => !a.startsWith('-'))

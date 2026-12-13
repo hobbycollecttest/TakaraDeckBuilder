@@ -15,7 +15,7 @@ const seedBase = +(process.argv.find((a) => a.startsWith('--seed='))?.slice(7) ?
 const [who = 'hard', gamesS = '40'] = args
 const g = game('horobeat')
 const decks = decksFor('horobeat')
-const S = seat(who)
+const S = seat(who, 'horobeat')
 const NODES = 4000
 
 type End = { lines: string; hand: string[]; ena: number; path: number[] }

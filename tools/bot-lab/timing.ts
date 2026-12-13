@@ -2,7 +2,7 @@
 //   npx tsx tools/bot-lab/timing.ts horobeat hard:sims=200 6
 import { decksFor, game, playMatch, seat } from './lab'
 const [gameName, who = 'hard', gamesS = '6'] = process.argv.slice(2)
-const g = game(gameName); const decks = decksFor(gameName); const S = seat(who); const N = seat('normal')
+const g = game(gameName); const decks = decksFor(gameName); const S = seat(who, gameName); const N = seat('normal', gameName)
 const times: number[] = []
 for (let i = 0; i < +gamesS; i++) {
   const m0 = { seed: 4200 + i * 17, decks: [decks[i % decks.length].ids, decks[(i * 3 + 1) % decks.length].ids] as [string[], string[]], names: ['A', 'B'] as [string, string] }

@@ -5,14 +5,13 @@
 // player B keeps the current ones. This is how a tuned set is confirmed at Hard level.
 import fs from 'node:fs'
 import { decksFor, game, margin, pct, playMatch, seat } from './lab'
-import { planStats } from '../../src/sim/search'
 import { styleStats, turnSearchStats, battleSearchStats } from '../../src/sim/ai'
 const flags = Object.fromEntries(process.argv.slice(2).filter((x) => x.startsWith('--')).map((x) => x.slice(2).split('=')))
 const [gameName, a, b, gamesS = '100', ...files] = process.argv.slice(2).filter((x) => !x.startsWith('--'))
 const g = game(gameName)
 const decks = decksFor(gameName, files)
-const A = seat(a)
-const B = seat(b)
+const A = seat(a, gameName)
+const B = seat(b, gameName)
 const tuned = flags.weights ? { ...g.weights, ...JSON.parse(fs.readFileSync(flags.weights, 'utf8')).weights } : null
 const seedBase = 7000 + +(flags.seed || 0) * 100000
 let w = 0
@@ -30,7 +29,7 @@ for (let i = 0; i < +gamesS; i++) {
   if (winner === (flip ? 1 : 0)) w++
 }
 console.log(`${g.label}: ${A.label}${tuned ? ' with tuned numbers' : ''} beats ${B.label} ${pct(w, n)} of the time over ${n} games (margin of error about ${margin(n)} points, ${((Date.now() - t0) / n / 1000).toFixed(2)}s a game)`)
-if (planStats.turns) console.log('planning:', JSON.stringify(planStats))
+if (g.planStats.turns) console.log('planning:', JSON.stringify(g.planStats))
 if (turnSearchStats.turns) console.log('turn search:', JSON.stringify(turnSearchStats))
 if (battleSearchStats.rounds) console.log('battle search:', JSON.stringify(battleSearchStats))
 if (Object.keys(styleStats.summon).length || Object.keys(styleStats.battle).length) console.log('styles:', JSON.stringify(styleStats))

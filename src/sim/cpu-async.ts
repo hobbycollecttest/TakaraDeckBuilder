@@ -1,17 +1,27 @@
-// Ask the computer for its choice without freezing the page. Expert thinks in a background worker (cpu-worker.ts), because it may plan a whole
+// Ask the computer for its choice without freezing the page. Expert thinks in a background worker, because it may plan a whole
 // turn for up to 7.5 seconds; the other levels answer at once on the page as before. If the worker cannot run, the page thinks itself.
-import type { Level } from './search'
-import type { Ask } from './cpu-worker'
+// Each game has its own worker with only its own brain in it (cpu-worker-hb/hq/cr.ts; Jeff, 2026-12-13: "each game requires its own brain").
+import type { Level } from './shared'
+import type { Ask } from './cpu-serve'
 
-let worker: Worker | null = null
-let broken = false
+export type GameId = 'hb' | 'hq' | 'cr'
+
+const workers: Partial<Record<GameId, Worker>> = {}
+const broken: Partial<Record<GameId, boolean>> = {}
 let next = 1
 const waiting = new Map<number, { ok: (n: number) => void; fail: (e: unknown) => void }>()
-function getWorker(): Worker | null {
-  if (broken || typeof Worker === 'undefined') return null
+// Each URL is written out in full so the build makes three separate workers.
+function start(game: GameId): Worker {
+  if (game === 'hb') return new Worker(new URL('./cpu-worker-hb.ts', import.meta.url), { type: 'module' })
+  if (game === 'hq') return new Worker(new URL('./cpu-worker-hq.ts', import.meta.url), { type: 'module' })
+  return new Worker(new URL('./cpu-worker-cr.ts', import.meta.url), { type: 'module' })
+}
+function getWorker(game: GameId): Worker | null {
+  if (broken[game] || typeof Worker === 'undefined') return null
+  let worker = workers[game]
   if (!worker) {
     try {
-      worker = new Worker(new URL('./cpu-worker.ts', import.meta.url), { type: 'module' })
+      worker = workers[game] = start(game)
       worker.onmessage = (ev: MessageEvent<{ id: number; choice?: number; error?: string }>) => {
         const w = waiting.get(ev.data.id)
         if (!w) return
@@ -19,20 +29,20 @@ function getWorker(): Worker | null {
         if (ev.data.error != null || ev.data.choice == null) w.fail(new Error(ev.data.error))
         else w.ok(ev.data.choice)
       }
-      worker.onerror = () => { broken = true; for (const w of waiting.values()) w.fail(new Error('worker failed')); waiting.clear(); worker = null }
-    } catch { broken = true; return null }
+      worker.onerror = () => { broken[game] = true; for (const w of waiting.values()) w.fail(new Error('worker failed')); waiting.clear(); delete workers[game] }
+    } catch { broken[game] = true; return null }
   }
   return worker
 }
 
 type Game = { setup: unknown; answers: number[] }
 /** The computer's choice. `here` answers on the page (the level's own cpuChoice), used for every level but Expert and whenever the worker fails. */
-export function cpuAsync(game: Ask['game'], m: Game, level: Level, here: () => number): Promise<number> {
-  const w = level === 'expert' ? getWorker() : null
+export function cpuAsync(game: GameId, m: Game, level: Level, here: () => number): Promise<number> {
+  const w = level === 'expert' ? getWorker(game) : null
   if (!w) return Promise.resolve().then(here)
   const id = next++
   return new Promise<number>((ok, fail) => {
     waiting.set(id, { ok, fail })
-    w.postMessage({ id, game, setup: m.setup, answers: [...m.answers], level } satisfies Ask)
+    w.postMessage({ id, setup: m.setup, answers: [...m.answers], level } satisfies Ask)
   }).catch(() => here())
 }

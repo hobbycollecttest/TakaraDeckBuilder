@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { Match } from '../../src/sim/cr/engine.js'
 import { habit, explainChoice, W } from '../../src/sim/cr/ai.js'
-import { rng } from '../../src/sim/search.js'
+import { rng } from '../../src/sim/cr/search.js'
 for (const kv of process.argv.find((a) => a.startsWith('--w='))?.slice(4).split(',') ?? []) { const [k, v] = kv.split(':'); W[k] = Number(v) }
 const rows = JSON.parse(readFileSync(process.argv[2], 'utf8'))
 const r = rows.find((x: any) => x.id === Number(process.argv[3]))

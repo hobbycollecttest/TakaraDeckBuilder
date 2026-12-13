@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { Match, type Setup, type Side } from '../../src/sim/cr/engine.js'
 import { searchGame } from '../../src/sim/cr/ai.js'
-import { rng } from '../../src/sim/search.js'
+import { rng } from '../../src/sim/cr/search.js'
 const rows = JSON.parse(readFileSync(process.argv[2], 'utf8')) as { id: number; match: { setup: Setup; answers: number[] } }[]
 const r = rows.find((x) => x.id === Number(process.argv[3]))!
 const K = Number(process.argv[4] || 60)

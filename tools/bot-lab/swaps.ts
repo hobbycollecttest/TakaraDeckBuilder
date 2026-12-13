@@ -8,7 +8,7 @@ import { decksFor, game, loadDeck, margin, pct, playMatch, seat } from './lab'
 const flags = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')))
 const [gameName, who = 'hard:sims=12', gamesS = '400', ...files] = process.argv.slice(2).filter((a) => !a.startsWith('--'))
 const g = game(gameName)
-const S = seat(who)
+const S = seat(who, gameName)
 const field = decksFor(gameName, flags.field ? flags.field.split(',') : [])
 const seed0 = 500000 + +(flags.seed || 1) * 400000
 const results: { name: string; w: number; n: number; fw: number; fn: number }[] = []

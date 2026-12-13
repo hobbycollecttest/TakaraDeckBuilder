@@ -5,7 +5,7 @@
 // and pick the choice that wins most (src/sim/search.ts, shared by all games).
 import { Match, isCookie, type Opt, type Side } from '../../src/sim/cr/engine.js'
 import type { Cost, Step } from '../../src/sim/cr/text.js'
-import { EFFORT, LEVELS, searchChoice, shuffleSlots, type Effort, type Level, type SearchGame } from '../../src/sim/search.js'
+import { EFFORT, LEVELS, searchChoice, shuffleSlots, type Effort, type Level, type SearchGame } from '../../src/sim/cr/search.js'
 export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
