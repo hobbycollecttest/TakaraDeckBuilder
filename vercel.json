@@ -1,5 +1,6 @@
 {
   "framework": "vite",
+  "ignoreCommand": "bash scripts/vercel-ignore-build.sh",
   "headers": [
     {
       "source": "/sim/(.*)",
