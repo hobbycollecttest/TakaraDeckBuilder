@@ -75,7 +75,7 @@ export const GAMES = [
   { key: 'cookierun', title: 'CookieRun: Braverse', path: '/cookierun', logo: '/logos/cookierun.webp' },
   { key: 'horobeat', title: 'HORO-BEAT', path: '/horobeat', logo: '/logos/horobeat.svg' },
   { key: 'haikyu', title: 'Haikyu!! VOBACA!! BREAK', path: '/haikyu', logo: '/logos/haikyu.svg' },
-  { key: 'marvel', title: 'Marvel Hero Rush', path: '/marvel', logo: '/logos/marvel.svg' },
+  { key: 'marvel', title: 'Marvel Hero Rush', path: '/marvel', logo: '/logos/marvel.webp' },
 ]
 
 /** The bar at the top of every page: the site name, then one tab per game. */

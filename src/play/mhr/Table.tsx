@@ -16,7 +16,7 @@ import { MatchMenu, ReplayDock, takeUndoMark, turnStarts, undoMark, useLogNames,
 
 export type Save = { v: number; setup: Setup; answers: number[]; level: Level }
 export const pic = (id: string) => `${PIC_HOST}${DEFS.get(id)?.pic}.webp`
-const BACK = '/logos/marvel.svg'
+const BACK = '/logos/marvel.webp'
 
 // How long each kind of event stays on screen at normal speed, in milliseconds.
 const PACE: Record<string, number> = { turn: 1300, phase: 900, draw: 380, set: 520, call: 760, move: 520, retreat: 600, prune: 700, attack: 900, block: 1000, fight: 1150, point: 1250, effect: 900, victory: 2200, note: 420 }
