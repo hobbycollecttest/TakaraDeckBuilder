@@ -18,6 +18,7 @@ import { recordGame } from '../../cloud'
 import { HQRemote, type Payload } from './online'
 import { steadyRandom } from '../tutor'
 import { HQ_TUTORIAL_SEED, hqLessonFor, hqTipFor, hqTutorialDecks, type HQTutor, type Team } from './tutor'
+import { MatchMenu, ReplayDock, turnStarts, useLogNames, useNumberKeys, type MenuActs } from '../board-kit'
 
 /** "CPU wins", but "You win" when the replay is of your own match. */
 const winsText = (name: string) => (name === 'You' ? 'You win' : `${name} wins`)
@@ -114,14 +115,15 @@ export default function HQPlay() {
         {watch ? <button className="signin" onClick={closeReplay}>Close replay</button> : playing ? <button className="signin" onClick={() => setPlaying(false)}>Menu</button> : room ? null : <a className="signin" href="/haikyu">Deck builder</a>}
       </header>
       {(playing && save) || watch || room ? null : <SiteMenu game="haikyu" current="/haikyu/play" />}
-      <BarEnd.Provider value={<><LangMenu view={view} setView={setView} />{watch ? <button className="ctl mbar-menu" onClick={closeReplay}>Close replay</button> : room ? null : <button className="ctl mbar-menu" onClick={() => setPlaying(false)}>Menu</button>}</>}>
+      <BarEnd.Provider value={<><LangMenu view={view} setView={setView} />{watch ? <button className="ctl mbar-menu" onClick={closeReplay}>Close replay</button> : null}</>}>
       {watch ? (
         <ReplayTable key={watchId} replay={watch} view={view} onExit={closeReplay} />
       ) : room ? (
         <Room key={room.code} first={room} view={view} onWatch={openReplay} onExit={() => { store.set('haikyu.room', ''); setRoom(null) }} />
       ) : playing && save ? (
         <LocalTable key={matchId} save={save} view={view} onAgain={() => start(save.setup.decks[0], save.setup.decks[1], save.level)}
-          onSwap={save.tutorial ? () => tutorial(save.tutorial!.team === 'Karasuno' ? 'Nekoma' : 'Karasuno') : undefined} onMenu={drop} onWatch={openReplay} />
+          onSwap={save.tutorial ? () => tutorial(save.tutorial!.team === 'Karasuno' ? 'Nekoma' : 'Karasuno') : undefined} onMenu={drop} onWatch={openReplay}
+          onRestart={save.tutorial ? () => tutorial(save.tutorial!.team) : undefined} onLeave={() => setPlaying(false)} onUndo={(answers) => begin({ ...save, answers })} />
       ) : (
         <Lobby save={save} view={view} onResume={() => setPlaying(true)} onStart={start} onTutorial={tutorial} onWatch={openReplay} onRoom={(p) => { store.set('haikyu.room', p.code); setRoom(p) }} />
       )}
@@ -414,7 +416,7 @@ function Room({ first, view, onExit, onWatch }: { first: Payload; view: View; on
 }
 
 /** A match against the computer. It lives entirely in this browser. */
-function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch }: { save: Save; view: View; onAgain: () => void; onSwap?: () => void; onMenu: () => void; onWatch: (r: Replay) => void }) {
+function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch, onRestart, onLeave, onUndo }: { save: Save; view: View; onAgain: () => void; onSwap?: () => void; onMenu: () => void; onWatch: (r: Replay) => void; onRestart?: () => void; onLeave: () => void; onUndo: (answers: number[]) => void }) {
   const ref = useRef<HQ | null>(null)
   if (!ref.current) {
     ref.current = HQ.replay(save.setup, save.answers)
@@ -447,8 +449,23 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch }: { save: Sa
     suggest: () => (m.req && m.req.p === 0 ? (m.req.kind === 'mulligan' ? m.req.opts.findIndex((o) => o.t === 'keep') : tutorChoice(m)) : null),
     cpuPick: () => cpuChoice(m, 'easy', steadyRandom(save.setup.seed, m.answers.length)),
   }
+  // Undo, as on the CookieRun board: back to your previous decision. The match is played again from the start up to that point.
+  const undo = () => {
+    const probe = new HQ(save.setup)
+    let back = -1
+    m.answers.forEach((a, k) => {
+      if (probe.req && probe.req.p === 0) back = k
+      probe.answer(a)
+    })
+    if (back >= 0) onUndo(m.answers.slice(0, back))
+  }
+  const menu: MenuActs = {
+    tutorial: !!save.tutorial, onAgain: onRestart || onAgain, onLeave, onQuit: onMenu,
+    report: () => ({ game: 'haikyu', match: { setup: save.setup, answers: [...m.answers], level: save.level, set: m.s.setNo, waiting: m.req ? { kind: m.req.kind, text: m.req.text } : null, lastLog: m.log.slice(-12).map((l) => l.text) } }),
+  }
   return (
     <Table m={m} me={0} view={view} onAct={send} cpu={save.level} waitText="The computer is thinking…" tutor={tutor}
+      menu={menu} onUndo={save.tutorial ? undefined : undo}
       replay={save.tutorial ? undefined : { setup: save.setup, answers: m.answers }} onWatch={onWatch}
       after={onSwap
         ? <><button className="btn" onClick={onSwap}>Try {save.tutorial!.team === 'Karasuno' ? 'Nekoma' : 'Karasuno'}</button><button className="ghost" onClick={onMenu}>Back to menu</button></>
@@ -456,18 +473,38 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch }: { save: Sa
   )
 }
 
-/** Watching a finished match back. The match is played again from its setup, one recorded choice at a time. */
+/** Watching a finished match back. The match is played again from its setup, one recorded choice at a time.
+ *  The controls work like the CookieRun replay (Jeff 2026-12-13): jump to any point, a turn or a step back or on. */
 function ReplayTable({ replay, view, onExit }: { replay: Pick<Replay, 'setup' | 'answers'>; view: View; onExit: () => void }) {
-  const ref = useRef<HQ | null>(null)
-  if (!ref.current) {
-    ref.current = new HQ(replay.setup)
-    ref.current.record = true
-  }
-  const m = ref.current
+  const total = replay.answers.length
+  // The turn each recorded choice was made in, for the turn buttons.
+  const starts = useMemo(() => {
+    const probe = new HQ(replay.setup)
+    const at: number[] = []
+    for (const a of replay.answers) { at.push(probe.s.turnNo); probe.answer(a) }
+    return turnStarts(at)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // A jump rebuilds the match at that point straight away; play then goes on from there.
+  const [jump, setJump] = useState({ at: 0, n: 0 })
+  const ref = useRef<{ m: HQ; n: number } | null>(null)
   const next = useRef(0)
+  if (!ref.current || ref.current.n !== jump.n) {
+    const m = HQ.replay(replay.setup, replay.answers.slice(0, jump.at))
+    m.record = true
+    ref.current = { m, n: jump.n }
+    next.current = jump.at
+  }
+  const m = ref.current.m
   const [paused, setPaused] = useState(false)
   const [nudge, setNudge] = useState(0)
-  const pick = () => (paused || next.current >= replay.answers.length ? null : replay.answers[next.current++])
+  const [pos, setPos] = useState(0)
+  const once = useRef(false)
+  const pick = () => {
+    if ((paused && !once.current) || next.current >= total) return null
+    once.current = false
+    return replay.answers[next.current++]
+  }
+  const go = (k: number) => { setPaused(true); setPos(k); setJump((j) => ({ at: Math.max(0, Math.min(total, k)), n: j.n + 1 })) }
   const [copied, setCopied] = useState('')
   const share = async () => {
     try {
@@ -478,13 +515,13 @@ function ReplayTable({ replay, view, onExit }: { replay: Pick<Replay, 'setup' | 
     }
   }
   return (
-    <Table m={m} me={0} view={view} version={nudge} spectate autoPick={pick}
-      onAct={(i) => { m.answer(i) }}
-      waitText={paused ? 'Replay paused.' : next.current >= replay.answers.length ? 'End of the recording.' : 'Replay'}
-      extra={<>
-        <button className="ctl" onClick={() => { setPaused(!paused); setNudge((n) => n + 1) }}>{paused ? 'Play' : 'Pause'}</button>
-        <button className="ctl" onClick={share}>{copied || 'Share replay'}</button>
-      </>}
+    <Table key={jump.n} m={m} me={0} view={view} version={nudge} spectate autoPick={pick}
+      onAct={(i) => { m.answer(i); setPos(next.current) }}
+      waitText={paused ? 'Replay paused.' : next.current >= total ? 'End of the recording.' : 'Replay'}
+      extra={<button className="ctl" onClick={share}>{copied || 'Share replay'}</button>}
+      dock={<ReplayDock pos={pos} total={total} starts={starts} unit="turn" playing={!paused && pos < total}
+        onPlay={() => { if (pos >= total) { go(0); setPaused(false) } else { setPaused(!paused); setNudge((n) => n + 1) } }}
+        onGo={go} onStep={() => { once.current = true; setNudge((n) => n + 1) }} />}
       after={<><button className="btn" onClick={onExit}>Close replay</button><button className="ghost" onClick={share}>{copied || 'Copy replay link'}</button></>} />
   )
 }
@@ -555,7 +592,7 @@ type TableMatch = {
   snapshot(): HView
 }
 
-function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, tutor, spectate, autoPick, clock, emotes, replay, onWatch }: {
+function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, tutor, spectate, autoPick, clock, emotes, replay, onWatch, menu, onUndo, dock }: {
   m: TableMatch; me: Side; view: View; version?: number; onAct: (i: number) => void | Promise<void>; cpu?: Level; waitText: string; after: React.ReactNode; extra?: React.ReactNode; tutor?: HQTutor
   /** Watching only: no choices are offered, and `autoPick` supplies every move. */
   spectate?: boolean; autoPick?: () => number | null
@@ -565,9 +602,15 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
   emotes?: { send: (text: string) => void; bubble: { side: Side; text: string; key: number } | null }
   /** A finished match that can be watched back or shared. */
   replay?: Pick<Replay, 'setup' | 'answers'>; onWatch?: (r: Replay) => void
+  /** A match against the computer: the match menu, and going back to your previous decision. */
+  menu?: MenuActs; onUndo?: () => void
+  /** Replays: the controls shown in the bar at the bottom. */
+  dock?: React.ReactNode
 }) {
   const foe = (1 - me) as Side
   const barEnd = useContext(BarEnd)
+  // Phones: the card reader and match log open over the court from the Log button.
+  const [logOpen, setLogOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const [tick, setTick] = useState(0)
@@ -713,11 +756,12 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
     const el = logRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [cursor, tick])
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setZoom(false); setPile(null) } }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  // Number keys press the choices on screen, Esc closes what is open (as on the CookieRun board).
+  useNumberKeys(tableRef, () => {
+    const esc = tableRef.current?.querySelector<HTMLElement>('[data-esc]')
+    if (esc) esc.click()
+    else { setZoom(false); setPile(null); setLogOpen(false) }
+  })
 
   const opts = mine ? mine.opts.map((o, i) => ({ ...o, i })) : []
   const cardOpts = (uid: number) => opts.filter((o) => o.uid === uid)
@@ -803,6 +847,8 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
   }
   const nm = (side: Side) => m.nm(side)
   const lookDef = look ? DEFS.get(look)! : null
+  // Card names in the match log open the card, as on the CookieRun board.
+  const logText = useLogNames(m.s.cards, (id) => DEFS.get(id)?.name, (id, open) => { setLook(id); if (open && window.innerWidth < 1000) setZoom(true) })
   const nameOf = (u: number) => v.alias[u] || m.def(u).name
   // The area the current choice is about, so it can light up.
   const askArea = mine && mine.kind === 'enter' ? opts.find((o) => o.area)?.area : undefined
@@ -930,7 +976,7 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
   const lostSure = () => { if (!lostOpt) return; if (sure) void act(lostOpt.i); else setSure(true) }
 
   return (
-    <main ref={tableRef} className={`table hq-table mt ${over || v.phase === 'setup' ? '' : turnMine ? 'turn-me' : 'turn-them'}`} data-board="3" onPointerDown={unlockSound} style={{ '--spd': spd } as React.CSSProperties}>
+    <main ref={tableRef} className={`table hq-table mt ${over || v.phase === 'setup' ? '' : turnMine ? 'turn-me' : 'turn-them'} ${logOpen ? 'log-open' : ''}`} data-board="3" onPointerDown={unlockSound} style={{ '--spd': spd } as React.CSSProperties}>
       <header className="mbar">
         <div className="mbar-l" aria-live="polite">
           <span className="mbar-game">Haikyu!! VOBACA!! BREAK</span>
@@ -959,7 +1005,10 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
           </div>
           <button className="ctl" onClick={() => { unlockSound(); setSoundOn(!sound) }} aria-pressed={sound}>Sound {sound ? 'on' : 'off'}</button>
           {canFull ? <button className="ctl" onClick={toggleFull}>{isFull ? 'Exit full screen' : 'Full screen'}</button> : null}
+          {onUndo ? <button className="ctl" disabled={!mine || busy} onClick={onUndo} title="Go back to your previous decision">Undo</button> : null}
+          <button className="ctl log-btn" aria-pressed={logOpen} onClick={() => setLogOpen(!logOpen)}>Log</button>
           {barEnd}
+          {menu ? <MatchMenu acts={menu} /> : null}
         </div>
       </header>
       <div className="hq-info">
@@ -1027,7 +1076,7 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
             const blockO = opts.find((o) => o.t === 'block')
             const recvO = opts.find((o) => o.t === 'receive')!
             return (
-              <div className="start-pop" role="dialog" aria-label="Block or receive">
+              <div className="start-pop" role="dialog" aria-label="Block or receive" data-keys>
                 <h3>Your turn</h3>
                 <p className="sp-off">{nm(foe)}'s offense <b>{off}</b> <i>{v.offKind[foe]}</i></p>
                 <div className="start-choices">
@@ -1070,12 +1119,12 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
         {over ? (
           <>
             <div className="act-text"><p className="result">{spectate ? `${winsText(m.s.winner != null ? nm(m.s.winner as Side) : 'Nobody')}.` : m.s.winner === me ? 'You win.' : 'You lose.'} <span>{m.s.reason}</span></p></div>
-            <div className="act-btns choices">{after}</div>
+            <div className="act-btns choices" data-keys>{after}</div>
           </>
         ) : playing ? (
           <>
             <div className="act-text"><p className="caption" key={cursor}>{ev!.text}</p></div>
-            <div className="act-btns choices"><button className="ghost" onClick={skip}>Skip animation</button></div>
+            <div className="act-btns choices" data-keys><button className="ghost" onClick={skip}>Skip animation</button></div>
           </>
         ) : !mine ? (
           <div className="act-text"><p className="wait">{waitText}</p></div>
@@ -1097,7 +1146,7 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
                 </div>
               ) : null}
             </div>
-            <div className="act-btns">
+            <div className="act-btns" data-keys>
               {gutsMany ? (
                 <div className="choices">
                   <button className="btn" disabled={marked.length !== gutsNeed} onClick={payMarked}>{marked.length === gutsNeed ? `Pay these ${gutsNeed} Guts` : `Choose ${gutsNeed - marked.length} more`}</button>
@@ -1119,9 +1168,11 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
             </div>
           </>
         )}
+        {dock}
       </div>
 
       <aside className="side">
+        <button className="ghost side-close" onClick={() => setLogOpen(false)}>Close</button>
         <div className="peek">
           {lookDef ? (
             <>
@@ -1144,7 +1195,7 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
           {sets.map((r) => (
             <li key={r.round}>
               {r.round ? <b>Set {r.round}</b> : <b>Setup</b>}
-              {r.lines.filter((t) => !/^Set \d+\./.test(t)).map((t, i) => <span key={i} className={/Phase\.$/.test(t) ? 'log-phase' : ''}>{t}</span>)}
+              {r.lines.filter((t) => !/^Set \d+\./.test(t)).map((t, i) => <span key={i} className={/Phase\.$/.test(t) ? 'log-phase' : ''}>{logText(t)}</span>)}
             </li>
           ))}
         </ol>
@@ -1171,7 +1222,7 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
       ) : null}
       {!intro && mine && mine.kind === 'mulligan' ? (
         <div className="shade opening-shade">
-          <div className="opening">
+          <div className="opening" data-keys>
             <h2>{lesson?.key === 'welcome' ? lesson.title : 'Your opening hand'}</h2>
             {lesson?.key === 'welcome'
               ? lesson.body.map((t, i) => <p key={i}>{t}</p>)
@@ -1201,7 +1252,7 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
       ) : null}
       {over && resultOpen ? (
         <div className={`shade result-shade ${spectate || m.s.winner === me ? 'won' : 'lost'}`} onClick={() => setResultOpen(false)}>
-          <div className="result-pop" onClick={(e) => e.stopPropagation()}>
+          <div className="result-pop" data-keys onClick={(e) => e.stopPropagation()}>
             <i className="rays" />
             <span className="result-kicker">{spectate ? 'Replay' : 'Match over'}</span>
             <h2>{spectate ? (m.s.winner != null ? winsText(nm(m.s.winner as Side)) : 'Match over') : m.s.winner === me ? 'Victory' : 'Defeat'}</h2>
@@ -1217,28 +1268,28 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
               {after}
               {replay && onWatch && !spectate ? <button className="ghost" onClick={() => onWatch({ ...replay, answers: [...replay.answers], when: Date.now(), winner: null, vs: '' })}>Watch replay</button> : null}
               {replay && !spectate ? <button className="ghost" onClick={shareReplay}>{copied || 'Copy replay link'}</button> : null}
-              <button className="ghost" onClick={() => setResultOpen(false)}>View the court</button>
+              <button className="ghost" data-esc onClick={() => setResultOpen(false)}>View the court</button>
             </div>
           </div>
         </div>
       ) : null}
       {zoom && lookDef ? (
         <div className="shade" onClick={() => setZoom(false)}>
-          <div className="zoom" onClick={(e) => e.stopPropagation()}>
+          <div className="zoom" data-keys onClick={(e) => e.stopPropagation()}>
             <img src={img(lookDef.id, view, true)} alt={lookDef.name} />
             <div>
               <h3>{lookDef.name}</h3>
               {lookDef.type === 'Character' ? <p className="peek-stats">{(['sv', 'bl', 'rc', 'st', 'at'] as Param[]).map((k) => <span key={k}><i>{PNAME[k]}</i><b>{lookDef[k] ?? '–'}</b></span>)}</p> : null}
               {lookDef.text ? <p className="peek-text">{lookDef.text}</p> : null}
-              <button className="ghost" onClick={() => setZoom(false)}>Close</button>
+              <button className="ghost" data-esc onClick={() => setZoom(false)}>Close</button>
             </div>
           </div>
         </div>
       ) : null}
       {pile ? (
         <div className="shade" onClick={() => setPile(null)}>
-          <div className="pile" onClick={(e) => e.stopPropagation()}>
-            <h3>{pile.title} <button className="ghost" onClick={() => setPile(null)}>Close</button></h3>
+          <div className="pile" data-keys onClick={(e) => e.stopPropagation()}>
+            <h3>{pile.title} <button className="ghost" data-esc onClick={() => setPile(null)}>Close</button></h3>
             <div className="pile-cards">
               {pile.uids.map((u) => <img key={u} src={img(m.s.cards[u], view)} alt={m.name(u)} title={m.name(u)} onClick={() => { show(u); setPile(null); setZoom(true) }} />)}
             </div>

@@ -15,6 +15,7 @@ import { PRACTICE, expandDeck } from '../sim/decks'
 import AccountChip from '../AccountChip'
 import { GamesBar, SiteMenu, store, type Deck, type View } from '../game'
 import { TUTORIAL_SEED, lessonFor, steadyRandom, tipFor, tutorialDecks, type Tutor } from './tutor'
+import { MatchMenu, ReplayDock, turnStarts, useLogNames, useNumberKeys, type MenuActs } from './board-kit'
 
 /** The end of the match bar: the language menu and the way back to the menu, supplied by the page. */
 const BarEnd = createContext<React.ReactNode>(null)
@@ -120,14 +121,15 @@ export default function Play() {
         {watch ? <button className="signin" onClick={closeReplay}>Close replay</button> : room ? null : playing ? <button className="signin" onClick={leave}>Menu</button> : <a className="signin" href="/">Deck builder</a>}
       </header>
       {(playing && save) || watch || room ? null : <SiteMenu game="horobeat" current="/play" />}
-      <BarEnd.Provider value={<><LangMenu view={view} setView={setView} />{watch ? <button className="ctl mbar-menu" onClick={closeReplay}>Close replay</button> : room ? null : <button className="ctl mbar-menu" onClick={leave}>Menu</button>}</>}>
+      <BarEnd.Provider value={<><LangMenu view={view} setView={setView} />{watch ? <button className="ctl mbar-menu" onClick={closeReplay}>Close replay</button> : null}</>}>
       {watch ? (
         <ReplayTable key={watchId} replay={watch} view={view} onExit={closeReplay} />
       ) : room ? (
         <Room key={room.code} first={room} view={view} onWatch={openReplay} onExit={() => { store.set('hb.room', ''); setRoom(null) }} />
       ) : playing && save ? (
         <LocalTable key={matchId} save={save} view={view} onAgain={() => (save.tutorial ? tutorial(save.tutorial.color) : start(save.setup.decks[0], save.setup.decks[1], save.level))}
-          onSwap={save.tutorial ? () => tutorial(save.tutorial!.color === 'Red' ? 'Green' : 'Red') : undefined} onMenu={drop} onWatch={openReplay} />
+          onSwap={save.tutorial ? () => tutorial(save.tutorial!.color === 'Red' ? 'Green' : 'Red') : undefined} onMenu={drop} onWatch={openReplay}
+          onLeave={leave} onUndo={(answers) => begin({ ...save, answers })} />
       ) : (
         <Lobby save={save} view={view} onResume={() => setPlaying(true)} onStart={start} onTutorial={tutorial} onWatch={openReplay} onRoom={(p) => { store.set('hb.room', p.code); setRoom(p) }} />
       )}
@@ -462,7 +464,7 @@ const PHASES: [View2['phase'], string][] = [['summon', 'Summon'], ['battle', 'Ba
 type View2 = ReturnType<Match['snapshot']>
 
 /** A match against the computer. It lives entirely in this browser. */
-function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch }: { save: Save; view: View; onAgain: () => void; onSwap?: () => void; onMenu: () => void; onWatch: (r: Replay) => void }) {
+function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch, onLeave, onUndo }: { save: Save; view: View; onAgain: () => void; onSwap?: () => void; onMenu: () => void; onWatch: (r: Replay) => void; onLeave: () => void; onUndo: (answers: number[]) => void }) {
   const ref = useRef<Match | null>(null)
   if (!ref.current) {
     ref.current = Match.replay(save.setup, save.answers)
@@ -503,8 +505,23 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch }: { save: Sa
     suggest: () => (m.req && m.req.p === 0 ? tutorChoice(m) : null),
     cpuPick: () => cpuChoice(m, 'easy', steadyRandom(save.setup.seed, m.answers.length)),
   }
+  // Undo, as on the CookieRun board: back to your previous decision. The match is played again from the start up to that point.
+  const undo = () => {
+    const probe = new Match(save.setup)
+    let back = -1
+    m.answers.forEach((a, k) => {
+      if (a >= 0 && probe.req && probe.req.p === 0 && probe.req.kind !== 'pay') back = k
+      probe.answer(a)
+    })
+    if (back >= 0) onUndo(m.answers.slice(0, back))
+  }
+  const menu: MenuActs = {
+    tutorial: !!save.tutorial, onAgain, onLeave, onQuit: onMenu,
+    report: () => ({ game: 'horobeat', match: { setup: save.setup, answers: [...m.answers], level: save.level, round: m.s.round, waiting: m.req ? { kind: m.req.kind, text: m.req.text } : null, lastLog: m.log.slice(-12).map((l) => l.text) } }),
+  }
   return (
     <Table m={m} me={0} view={view} version={0} onAct={send} manualPay={manual} onPay={save.tutorial ? undefined : pay} cpu={save.level} waitText="The computer is thinking…" tutor={tutor}
+      menu={menu} onUndo={save.tutorial ? undefined : undo}
       replay={save.tutorial ? undefined : { setup: save.setup, answers: m.answers }} onWatch={onWatch}
       after={onSwap
         ? <><button className="btn" onClick={onSwap}>Try the {save.tutorial!.color === 'Red' ? 'Green' : 'Red'} deck</button><button className="ghost" onClick={onMenu}>Back to menu</button></>
@@ -512,18 +529,38 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch }: { save: Sa
   )
 }
 
-/** Watching a finished match back. The match is played again from its setup, one recorded choice at a time. */
+/** Watching a finished match back. The match is played again from its setup, one recorded choice at a time.
+ *  The controls work like the CookieRun replay (Jeff 2026-12-13): jump to any point, a round or a step back or on. */
 function ReplayTable({ replay, view, onExit }: { replay: Pick<Replay, 'setup' | 'answers'>; view: View; onExit: () => void }) {
-  const ref = useRef<Match | null>(null)
-  if (!ref.current) {
-    ref.current = new Match(replay.setup)
-    ref.current.record = true
-  }
-  const m = ref.current
+  const total = replay.answers.length
+  // The round each recorded choice was made in, for the round buttons.
+  const starts = useMemo(() => {
+    const probe = new Match(replay.setup)
+    const at: number[] = []
+    for (const a of replay.answers) { at.push(probe.s.round); probe.answer(a) }
+    return turnStarts(at)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // A jump rebuilds the match at that point straight away; play then goes on from there.
+  const [jump, setJump] = useState({ at: 0, n: 0 })
+  const ref = useRef<{ m: Match; n: number } | null>(null)
   const next = useRef(0)
+  if (!ref.current || ref.current.n !== jump.n) {
+    const m = Match.replay(replay.setup, replay.answers.slice(0, jump.at))
+    m.record = true
+    ref.current = { m, n: jump.n }
+    next.current = jump.at
+  }
+  const m = ref.current.m
   const [paused, setPaused] = useState(false)
   const [nudge, setNudge] = useState(0)
-  const pick = () => (paused || next.current >= replay.answers.length ? null : replay.answers[next.current++])
+  const [pos, setPos] = useState(0)
+  const once = useRef(false)
+  const pick = () => {
+    if ((paused && !once.current) || next.current >= total) return null
+    once.current = false
+    return replay.answers[next.current++]
+  }
+  const go = (k: number) => { setPaused(true); setPos(k); setJump((j) => ({ at: Math.max(0, Math.min(total, k)), n: j.n + 1 })) }
   const [copied, setCopied] = useState('')
   const share = async () => {
     try {
@@ -534,13 +571,13 @@ function ReplayTable({ replay, view, onExit }: { replay: Pick<Replay, 'setup' | 
     }
   }
   return (
-    <Table m={m} me={0} view={view} version={nudge} spectate autoPick={pick}
-      onAct={(i) => { m.answer(i) }}
-      waitText={paused ? 'Replay paused.' : next.current >= replay.answers.length ? 'End of the recording.' : 'Replay'}
-      extra={<>
-        <button className="ctl" onClick={() => { setPaused(!paused); setNudge((n) => n + 1) }}>{paused ? 'Play' : 'Pause'}</button>
-        <button className="ctl" onClick={share}>{copied || 'Share replay'}</button>
-      </>}
+    <Table key={jump.n} m={m} me={0} view={view} version={nudge} spectate autoPick={pick}
+      onAct={(i) => { m.answer(i); setPos(next.current) }}
+      waitText={paused ? 'Replay paused.' : next.current >= total ? 'End of the recording.' : 'Replay'}
+      extra={<button className="ctl" onClick={share}>{copied || 'Share replay'}</button>}
+      dock={<ReplayDock pos={pos} total={total} starts={starts} unit="round" playing={!paused && pos < total}
+        onPlay={() => { if (pos >= total) { go(0); setPaused(false) } else { setPaused(!paused); setNudge((n) => n + 1) } }}
+        onGo={go} onStep={() => { once.current = true; setNudge((n) => n + 1) }} />}
       after={<><button className="btn" onClick={onExit}>Close replay</button><button className="ghost" onClick={share}>{copied || 'Copy replay link'}</button></>} />
   )
 }
@@ -557,7 +594,7 @@ export type TableMatch = {
   snapshot(): View2
 }
 
-export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, waitText, after, extra, tutor, spectate, autoPick, clock, emotes, replay, onWatch }: {
+export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, waitText, after, extra, tutor, spectate, autoPick, clock, emotes, replay, onWatch, menu, onUndo, dock }: {
   m: TableMatch; me: Side; view: View; version: number; onAct: (i: number) => void | Promise<void>
   /** Watching only: no choices are offered, and `autoPick` supplies every move. */
   spectate?: boolean; autoPick?: () => number | null
@@ -570,6 +607,10 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
   /** Paying Ena by hand or automatically, and the switch for it. No switch is shown without `onPay`. */
   manualPay?: boolean; onPay?: (manual: boolean) => void | Promise<void>
   cpu?: Level; waitText: string; after: React.ReactNode; extra?: React.ReactNode; tutor?: Tutor
+  /** A match against the computer: the match menu, and going back to your previous decision. */
+  menu?: MenuActs; onUndo?: () => void
+  /** Replays: the controls shown in the bar at the bottom. */
+  dock?: React.ReactNode
 }) {
   const foe = (1 - me) as Side
   const barEnd = useContext(BarEnd)
@@ -712,15 +753,12 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
     const el = logRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [cursor, tick, version])
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      setZoom(false)
-      setPile(null)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  // Number keys press the choices on screen, Esc closes what is open (as on the CookieRun board).
+  useNumberKeys(tableRef, () => {
+    const esc = tableRef.current?.querySelector<HTMLElement>('[data-esc]')
+    if (esc) esc.click()
+    else { setZoom(false); setPile(null) }
+  })
 
   const opts = mine ? mine.opts.map((o, i) => ({ ...o, i })) : []
   const cardOpts = (uid: number) => opts.filter((o) => o.uid === uid)
@@ -803,6 +841,8 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
     setSel(cardOpts(uid).length ? uid : null)
   }
   const lookDef = look ? DEFS.get(look)! : null
+  // Card names in the match log open the card, as on the CookieRun board.
+  const logText = useLogNames(m.s.cards, (id) => DEFS.get(id)?.name, (id, open) => { setLook(id); if (open && window.innerWidth < 1000) setZoom(true) })
   const fightLine = v.line
   const nm = (side: Side) => m.nm(side)
 
@@ -1000,7 +1040,9 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
           {onPay ? <button className="ctl" disabled={busy} onClick={togglePay} aria-pressed={!!manualPay} title="Auto pays Ena for you. Manual lets you tap the Ena you want to use.">Ena pay: {manualPay ? 'Manual' : 'Auto'}</button> : null}
           <button className="ctl" onClick={() => { unlockSound(); setSoundOn(!sound) }} aria-pressed={sound}>Sound {sound ? 'on' : 'off'}</button>
           {canFull ? <button className="ctl" onClick={toggleFull}>{isFull ? 'Exit full screen' : 'Full screen'}</button> : null}
+          {onUndo ? <button className="ctl" disabled={!mine || busy} onClick={onUndo} title="Go back to your previous decision">Undo</button> : null}
           {barEnd}
+          {menu ? <MatchMenu acts={menu} /> : null}
         </div>
       </header>
       <div className="board">
@@ -1055,7 +1097,7 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
             const them = v.ps[foe].lines[line] ? v.pw[foe][line] : 0
             const gap = them - you
             return (
-              <div className={`battle-pop ${line <= 1 ? 'right' : 'left'}`} role="dialog" aria-label="Your battle action">
+              <div className={`battle-pop ${line <= 1 ? 'right' : 'left'}`} role="dialog" aria-label="Your battle action" data-keys>
                 <h3>Line {line + 1} battle</h3>
                 <p className="bp-score"><span>You <b>{you}</b></span><i>vs</i><span>{nm(foe)} <b>{them}</b></span></p>
                 <p className={`bp-state ${gap > 0 ? 'behind' : gap < 0 ? 'ahead' : ''}`}>
@@ -1112,14 +1154,14 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
           {over ? (
             <>
               <div className="act-text"><p className="result">{spectate ? `${winsText(m.s.winner != null ? nm(m.s.winner as Side) : 'Nobody')}.` : m.s.winner === me ? 'You win.' : 'You lose.'} <span>{m.s.reason}</span></p></div>
-              <div className="act-btns choices">
+              <div className="act-btns choices" data-keys>
                 {after}
               </div>
             </>
           ) : playing ? (
             <>
               <div className="act-text"><p className="caption" key={cursor}>{ev!.text}</p></div>
-              <div className="act-btns choices"><button className="ghost" onClick={skip}>Skip animation</button></div>
+              <div className="act-btns choices" data-keys><button className="ghost" onClick={skip}>Skip animation</button></div>
             </>
           ) : !mine ? (
             <div className="act-text"><p className="wait">{waitText}</p></div>
@@ -1140,7 +1182,7 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
                   </div>
                 ) : null}
               </div>
-              <div className="act-btns">
+              <div className="act-btns" data-keys>
                 <div className="choices" hidden={mine.kind === 'battle' || mine.kind === 'mulligan'}>
                   {chosen != null ? <span className="chosen">{m.name(chosen)}</span> : null}
                   {chosenOpts.map((o) => <button key={o.i} className="btn" onClick={() => act(o.i)}>{shortLabel(o, chosen != null ? m.name(chosen) : '')}</button>)}
@@ -1152,6 +1194,7 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
               </div>
             </>
           )}
+          {dock}
         </div>
       </div>
 
@@ -1176,7 +1219,7 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
           {rounds.map((r) => (
             <li key={r.round}>
               {r.round ? <b>Round {r.round}</b> : <b>Setup</b>}
-              {r.lines.filter((t) => !t.startsWith('Round ')).map((t, i) => <span key={i} className={/Phase\.$|^Line \d battle\.$/.test(t) ? 'log-phase' : ''}>{t}</span>)}
+              {r.lines.filter((t) => !t.startsWith('Round ')).map((t, i) => <span key={i} className={/Phase\.$|^Line \d battle\.$/.test(t) ? 'log-phase' : ''}>{logText(t)}</span>)}
             </li>
           ))}
         </ol>
@@ -1203,7 +1246,7 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
       ) : null}
       {!intro && mine && mine.kind === 'mulligan' ? (
         <div className="shade opening-shade">
-          <div className="opening">
+          <div className="opening" data-keys>
             <h2>{lesson?.key === 'welcome' ? lesson.title : 'Your opening hand'}</h2>
             {lesson?.key === 'welcome'
               ? lesson.body.map((t, i) => <p key={i}>{t}</p>)
@@ -1224,7 +1267,7 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
       ) : null}
       {over && resultOpen ? (
         <div className={`shade result-shade ${spectate || m.s.winner === me ? 'won' : 'lost'}`} onClick={() => setResultOpen(false)}>
-          <div className="result-pop" onClick={(e) => e.stopPropagation()}>
+          <div className="result-pop" data-keys onClick={(e) => e.stopPropagation()}>
             <i className="rays" />
             <span className="result-kicker">{spectate ? 'Replay' : 'Match over'}</span>
             <h2>{spectate ? (m.s.winner != null ? winsText(nm(m.s.winner as Side)) : 'Match over') : m.s.winner === me ? 'Victory' : 'Defeat'}</h2>
@@ -1240,28 +1283,28 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
               {after}
               {replay && onWatch && !spectate ? <button className="ghost" onClick={() => onWatch({ ...replay, answers: [...replay.answers], when: Date.now(), winner: null, vs: '' })}>Watch replay</button> : null}
               {replay && !spectate ? <button className="ghost" onClick={shareReplay}>{copied || 'Copy replay link'}</button> : null}
-              <button className="ghost" onClick={() => setResultOpen(false)}>View the table</button>
+              <button className="ghost" data-esc onClick={() => setResultOpen(false)}>View the table</button>
             </div>
           </div>
         </div>
       ) : null}
       {zoom && lookDef ? (
         <div className="shade" onClick={() => setZoom(false)}>
-          <div className="zoom" onClick={(e) => e.stopPropagation()}>
+          <div className="zoom" data-keys onClick={(e) => e.stopPropagation()}>
             <img src={img(lookDef.id, view, true)} alt={lookDef.name} />
             <div>
               <h3>{lookDef.name}</h3>
               {lookDef.effect ? <p className="peek-text">{lookDef.effect}</p> : null}
               {lookDef.triggerText ? <p className="peek-text"><b>{lookDef.trigger}:</b> {lookDef.triggerText}</p> : null}
-              <button className="ghost" onClick={() => setZoom(false)}>Close</button>
+              <button className="ghost" data-esc onClick={() => setZoom(false)}>Close</button>
             </div>
           </div>
         </div>
       ) : null}
       {pile ? (
         <div className="shade" onClick={() => setPile(null)}>
-          <div className="pile" onClick={(e) => e.stopPropagation()}>
-            <h3>{pile.title} <button className="ghost" onClick={() => setPile(null)}>Close</button></h3>
+          <div className="pile" data-keys onClick={(e) => e.stopPropagation()}>
+            <h3>{pile.title} <button className="ghost" data-esc onClick={() => setPile(null)}>Close</button></h3>
             <div className="pile-cards">
               {pile.uids.map((u) => <img key={u} src={img(m.s.cards[u], view)} alt={m.name(u)} title={m.name(u)} onClick={() => { show(u); setPile(null); setZoom(true) }} />)}
             </div>
