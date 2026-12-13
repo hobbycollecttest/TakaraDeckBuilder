@@ -60,7 +60,7 @@ export type Effort = {
   /** Plan the rest of the turn again at every choice (take only the first step of the best plan), instead of following one plan. */
   planEvery?: boolean
   /** Game styles (HORO-BEAT Expert, 2026-12-13): sample games for choosing how to play one phase (0 or left out: off). `styleTrust`: a style other than the usual one must be clearly ahead. */
-  styleSims?: number; styleTrust?: boolean; stylePhase?: 'summon' | 'battle'
+  styleSims?: number; styleTrust?: boolean; stylePhase?: 'summon' | 'battle'; chargeHabit?: number
 }
 
 export type Level = 'beginner' | 'easy' | 'normal' | 'hard' | 'expert'
