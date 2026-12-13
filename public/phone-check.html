@@ -12,12 +12,14 @@
 </head>
 <body>
 <!-- Preview only: shows a page at phone size so it can be checked before going live. Removed before merging. -->
-<iframe id="f"></iframe>
 <script>
   const p = new URLSearchParams(location.search)
-  const f = document.getElementById('f')
-  if (p.get('w') === '360') f.className = 'w360'
-  f.src = p.get('u') || '/'
+  for (const u of p.getAll('u').length ? p.getAll('u') : ['/']) {
+    const f = document.createElement('iframe')
+    if (p.get('w') === '360') f.className = 'w360'
+    f.src = u
+    document.body.appendChild(f)
+  }
 </script>
 </body>
 </html>
