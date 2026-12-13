@@ -673,6 +673,9 @@ button.under:hover, button.under:focus-visible { background: var(--cream); color
   :root[data-game='haikyu'] .lobby[data-lob='2'] .modes button b { font-size: 19px; }
   :root[data-game='horobeat'] .lobby[data-lob='2'] .modes button b { font-size: 14px; }
   .lobby[data-lob='2'] .modes button span { font-size: 12px; }
+  .app.play:not(.in-match):has(.lobby[data-lob]) { overflow: clip; }
+  .lobby[data-lob='2'] .lobby-cols { grid-template-columns: minmax(0, 1fr); }
+  .lobby[data-lob='2'] .lobby-cols > * { min-width: 0; }
   .lobby[data-lob='2'] .deck-list { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; margin: 0 -4px; padding-inline: 4px; scrollbar-width: thin; }
   .lobby[data-lob='2'] .deck-list > li { flex: 0 0 122px; scroll-snap-align: start; }
   .lobby[data-lob='2'] .deck-pick { padding: 7px; gap: 4px; }
