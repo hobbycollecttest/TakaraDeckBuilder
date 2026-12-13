@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { Match, type Setup } from '../../src/sim/cr/engine.js'
 import { cpuChoice, habit } from '../../src/sim/cr/ai.js'
-import { rng } from '../../src/sim/search.js'
+import { rng } from '../../src/sim/cr/search.js'
 import { W } from '../../src/sim/cr/ai.js'
 for (const kv of process.argv.find((a) => a.startsWith('--w='))?.slice(4).split(',') ?? []) { const [k, v] = kv.split(':'); W[k] = Number(v) }
 const rows = JSON.parse(readFileSync(new URL('./records/2026-12-06.json', import.meta.url), 'utf8')) as { id: number; match: { setup: Setup; answers: number[] } }[]

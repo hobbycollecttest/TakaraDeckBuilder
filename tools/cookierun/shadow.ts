@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { Match } from '../../src/sim/cr/engine.js'
 import { cpuChoice, habit, W } from '../../src/sim/cr/ai.js'
-import { EFFORT, rng, type Level } from '../../src/sim/search.js'
+import { EFFORT, rng, type Level } from '../../src/sim/cr/search.js'
 // --level=hard or --level=expert asks that level (with its live thinking time) instead of the Normal habits.
 // --noclock gives it its full number of sample games with no time limit: the run then repeats and does not depend on how busy the machine is.
 const level = (process.argv.find((a) => a.startsWith('--level='))?.slice(8) ?? 'normal') as Level

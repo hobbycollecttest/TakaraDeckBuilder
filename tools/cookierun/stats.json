@@ -1,0 +1,27 @@
+{
+ "stats": {
+  "P-142": {
+   "lv": 1,
+   "hp": 2
+  },
+  "BS8-027": {
+   "hp": 2
+  },
+  "BS8-104": {
+   "hp": 2
+  },
+  "BS10-024": {
+   "hp": 1
+  },
+  "BS10-073": {
+   "hp": 1
+  },
+  "BS11-116": {
+   "hp": 2
+  }
+ },
+ "names": {
+  "bs12-021-1": "Mango Cookie"
+ },
+ "_why": "Checked against the printed cards on 2026-12-13. stats: level and HP (an Awaken card prints HP+N). names: a printing listed under the wrong name."
+}

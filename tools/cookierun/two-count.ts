@@ -3,7 +3,7 @@
 import { Match } from '../../src/sim/cr/engine.js'
 import { cpuChoice, W } from '../../src/sim/cr/ai.js'
 import { DECKS } from './lab.js'
-import { rng } from '../../src/sim/search.js'
+import { rng } from '../../src/sim/cr/search.js'
 for (const kv of process.argv.find((a) => a.startsWith('--w='))?.slice(4).split(',') ?? []) { const [k, v] = kv.split(':'); W[k] = Number(v) }
 const d = DECKS.find((x) => x.name === 'Arena Green')!
 let two = 0, turns = 0

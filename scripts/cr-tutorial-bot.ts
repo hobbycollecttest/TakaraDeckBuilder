@@ -7,7 +7,7 @@
 // The time limit is lifted so the Expert search always runs its full number of sample games: with a fixed seed the answers repeat.
 import { Match } from '../src/sim/cr/engine'
 import { cpuChoice, explainChoice, EFFORT } from '../src/sim/cr/ai'
-import { rng } from '../src/sim/search'
+import { rng } from '../src/sim/cr/search'
 import { TUTORIALS, allowed } from '../src/sim/cr/tutorial'
 
 const only = process.argv.slice(2).find((a) => !a.startsWith('-'))

@@ -1,7 +1,7 @@
 // The computer player for Haikyu. It plays by the same rules as a person and only uses
 // what a person in its seat could see: its own hand and the cards that are face up.
 import { HQ, type Opt, type Side } from './engine.js'
-import { EFFORT, LEVELS, dealLeaning, searchChoice, shuffleSlots, planEffort, turnChoice, type Effort, type Level, type SearchGame, type TurnGame } from '../search.js'
+import { EFFORT, LEVELS, dealLeaning, searchChoice, shuffleSlots, planEffort, turnChoice, type Effort, type Level, type SearchGame, type TurnGame } from './search.js'
 
 export { LEVELS, type Level }
 

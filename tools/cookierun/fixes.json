@@ -39,12 +39,19 @@
  "P-068": "<[B][B]> O Stars 2 Then, if there are 5 cards or less in your hand, draw up to 2 cards from your deck.",
  "P-069": "Ending Pose\nWhen this Cookie is played from the trash, select up to 1 of your opponent's LV.1 Cookies. Rest that Cookie.\n<[P]> I love you, my sweet fans! 1",
  "P-024": "<[R][R]> Help has arrived! 2\nFLIP: <Discard 1 card.> The Cookie with this card attached for HP gains +1 HP.",
- "BS5-074": "[On Play] <[B]> Draw up to 2 cards from your deck.\n<[B][B][B]> 0Ooo0ooOo! 3\nFLIP: Draw up to 1 card from your deck.",
+ "BS5-074": "[On Play] <[B]> Draw up to 2 cards from your deck.\n<[B][B][B]> 0Ooo0ooOo! 3",
  "BS2-028": "[Activate] [Once Per Turn] <Discard 1 card.> During this turn, your opponent cannot activate [Blocker].\n<[B][B][B]> Deals 3 damage.",
  "BS6-021": "<[R]> Place in your stage area.\n[Activate] <[R]> <Rest this card.> Select up to 1 of your Cookies that is LV.2 or higher with 3 or less HP remaining. During this turn, that Cookie gains +1 attack damage. Then, if that Cookie's remaining HP is 1, draw up to 1 card from your deck.",
  "P-051": "Magichanical Engineering\n[Activate] [Once Per Turn] <[R]> If your break area is LV.2 or higher, select up to 1 of your opponent's LV.1 Cookies. That Cookie receives 2 damage.\n<[R][R][R][R]> I'll smash you all! 4",
  "BS10-024": "Passion Kingdom Protector\n[EXTRA] <Discard 1 card.> You can [Awaken] your [Hollyberry Cookie] with 3 or less HP remaining.\n[On Play] Until the end of your opponent's next turn, this Cookie receives -1 from all damage.\n<[R][R]> Shield of Conviction 2\nThen, <[R][R]> Select up to 1 of your opponent's Cookies. That Cookie receives 2 damage.",
  "BS10-073": "Victorious Freedom\n[EXTRA] If there are 8 cards or more in your support area, you can [Awaken] your [White Lily Cookie].\n<[G][G][G][G]> Dawn Lily Protection 4\nThen, <return 1 Cookie from your support area to your hand.> Place up to 1 card from the top of your deck in your support area as rested.",
  "BS2-042": "<[B]> Deals 1 damage.\nFLIP: <Discard 1 card.> The Cookie with this card attached for HP gains +1 HP.",
- "P-047": "<[R][R][R]> Brave Emperor 3\nFLIP: Draw up to 1 card from your deck."
+ "P-047": "<[R][R][R]> Brave Emperor 3\nFLIP: Draw up to 1 card from your deck.",
+ "BS5-073": "<[B][B]> High Voltage 2\nFLIP: Draw up to 1 card from your deck.",
+ "BS7-077": "Opportunity Strikes\n[Activate] [Once Per Turn] <Discard 1 card.> If there are 5 cards or less in your hand, select up to 1 of your opponent's rested Cookies. That Cookie receives 1 damage.\n<[B][N]> 1% Spicy 1",
+ "BS11-077": "Some Warrior's Soul\nIf there are 15 cards or more in your trash, your [Dark Choco Cookie] gains +1 attack damage.\n<[P][P]> Helmet's Curse 2",
+ "BS6-091": "Time Researcher\nWhen this Cookie is played from the trash, <can be used as [P].> Select up to 1 [P] LV.1 Cookie other than [Schneeball Cookie] from your break area. Place that Cookie in the trash.\n<[P][P]> Relic Analysis 2",
+ "BS2-011": "[Activate] <[Y][Y]> <Place this Cookie in your break area.> Select [Y] Cookies from your break area until their total LV. sum reaches LV.3. Return those Cookies to your hand.\n<[Y][Y][N]> Deals 2 damage.",
+ "P-173": "Swift Talisman\n[On Play] <Discard 1 Cookie that has Special Play from your hand.> Draw up to 2 cards from your deck.\n<[K][K][N]> Explosive Talisman 3",
+ "P-104|Buttercup Cookie": "When this Cookie is played from the support area, place up to 1 LV.2 or lower Cookie other than [P-104] from your battle area in your support area as rested.\n<[G][G][G]> Hot Strike! 3\nThen, <return 1 card from your support area to your hand.> Deals 1 damage."
 }

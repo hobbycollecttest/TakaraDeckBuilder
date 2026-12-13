@@ -4,11 +4,11 @@
 // then: python3 tools/bot-lab/judge-fit.py data.csv
 import { Match } from '../../src/sim/engine.js'
 import { cpuChoice, judgeFeatures } from '../../src/sim/ai.js'
-import { rng } from '../../src/sim/search.js'
+import { rng } from '../../src/sim/shared.js'
 import { decksFor, seat } from './lab.js'
 const N = Number(process.argv[2] || 1000)
 const flag = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3)
-const who = seat(flag('level') ?? 'normal')
+const who = seat(flag('level') ?? 'normal', 'horobeat')
 const seed0 = Number(flag('seed') ?? 0) * 1000003
 const decks = decksFor('horobeat', process.argv.slice(3).filter((a) => !a.startsWith('--')))
 for (let g = 0; g < N; g++) {

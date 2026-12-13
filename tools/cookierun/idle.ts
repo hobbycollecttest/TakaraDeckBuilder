@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { Match } from '../../src/sim/cr/engine.js'
 import { habit } from '../../src/sim/cr/ai.js'
-import { rng } from '../../src/sim/search.js'
+import { rng } from '../../src/sim/cr/search.js'
 const rows = JSON.parse(readFileSync(process.argv[2], 'utf8'))
 const ids = process.argv[3].split(',').map(Number)
 for (const r of rows) {

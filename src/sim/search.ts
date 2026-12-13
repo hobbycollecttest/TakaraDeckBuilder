@@ -1,4 +1,8 @@
-// Thinking ahead, for the Hard and Expert computer players in both games.
+// HORO-BEAT's own thinking ahead, for its Hard and Expert computer players.
+// Each game has its own copy of this engine and its own EFFORT (Jeff, 2026-12-13: "each game requires its own brain"), so a change here
+// changes only HORO-BEAT. Haikyu: src/sim/hq/search.ts. CookieRun: src/sim/cr/search.ts.
+import { LEVELS, rng, type Level } from './shared'
+export { LEVELS, rng, type Level }
 //
 // The computer does not get to see hidden cards. Instead it imagines them: it takes
 // every card it cannot see (the other player's hand, both decks, face-down cards),
@@ -81,11 +85,6 @@ export type Effort = {
   peek?: boolean
 }
 
-export type Level = 'beginner' | 'easy' | 'normal' | 'hard' | 'expert'
-export const LEVELS: { id: Level; label: string }[] = [
-  { id: 'beginner', label: 'Beginner' }, { id: 'easy', label: 'Easy' }, { id: 'normal', label: 'Normal' },
-  { id: 'hard', label: 'Hard' }, { id: 'expert', label: 'Expert' },
-]
 /** How long Hard and Expert may think about one choice. */
 export const EFFORT: Partial<Record<Level, Effort>> = {
   // judge 1 (2026-12-11): the sample games stop one round after the choice and the position judge reads the board (see judge() in ai.ts).
@@ -94,16 +93,6 @@ export const EFFORT: Partial<Record<Level, Effort>> = {
   expert: { sims: 600, ms: 900, maxSteps: 600, judge: 1, turns: 2 },
 }
 
-export function rng(seed: number) {
-  let a = seed >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
 /** Whole-turn planning on the site (2026-12-12, Jeff: Expert may take up to 5 seconds a turn to plan it), for the games that switch it on (`turnPlan` in their ai.ts).
  * The lab passes its own effort, and plans only when that effort asks for it (turnSims). */
 export const TURN_PLAN = { turnSims: 4000, turnMs: 5000 }

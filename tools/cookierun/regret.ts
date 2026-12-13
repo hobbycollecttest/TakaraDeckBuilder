@@ -5,7 +5,7 @@
 import { writeFileSync } from 'node:fs'
 import { Match } from '../../src/sim/cr/engine.js'
 import { habit, searchGame } from '../../src/sim/cr/ai.js'
-import { rng } from '../../src/sim/search.js'
+import { rng } from '../../src/sim/cr/search.js'
 import { DECKS } from './lab.js'
 const [N, SEED, OUT] = [Number(process.argv[2] || 20), Number(process.argv[3] || 1), process.argv[4] || 'regret.json']
 const P = Number(process.argv[5] || 0.12), K = Number(process.argv[6] || 40)

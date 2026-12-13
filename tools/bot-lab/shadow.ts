@@ -7,12 +7,16 @@ import { Match } from '../../src/sim/engine.js'
 import { HQ } from '../../src/sim/hq/engine.js'
 import { cpuChoice as hbChoice, WEIGHTS as HBW } from '../../src/sim/ai.js'
 import { cpuChoice as hqChoice, WEIGHTS as HQW } from '../../src/sim/hq/ai.js'
-import { EFFORT, rng, type Level } from '../../src/sim/search.js'
+import { EFFORT as HBE } from '../../src/sim/search.js'
+import { EFFORT as HQE } from '../../src/sim/hq/search.js'
+import { rng, type Level } from '../../src/sim/shared.js'
 // --level=hard or --level=expert asks that level (with its live thinking time) instead of the Normal habits.
 // --noclock gives it its full number of sample games with no time limit: the run then repeats and does not depend on how busy the machine is.
 const level = (process.argv.find((a) => a.startsWith('--level='))?.slice(8) ?? 'normal') as Level
-const effort = EFFORT[level] && process.argv.includes('--noclock') ? { ...EFFORT[level]!, ms: 1e9 } : EFFORT[level]
 const game = process.argv[2]
+// Each game's own budgets (its own search.ts).
+const EFFORT = game === 'haikyu' ? HQE : HBE
+const effort = EFFORT[level] && process.argv.includes('--noclock') ? { ...EFFORT[level]!, ms: 1e9 } : EFFORT[level]
 const W: Record<string, number> = game === 'haikyu' ? HQW : HBW
 for (const kv of process.argv.find((a) => a.startsWith('--w='))?.slice(4).split(',') ?? []) { const [k, v] = kv.split(':'); W[k] = Number(v) }
 const rows = JSON.parse(readFileSync(process.argv[3], 'utf8'))

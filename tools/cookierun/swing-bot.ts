@@ -12,11 +12,16 @@ import { HQ } from '../../src/sim/hq/engine.js'
 import { habit as crHabit, W as CRW } from '../../src/sim/cr/ai.js'
 import { cpuChoice as hbChoice, WEIGHTS as HBW } from '../../src/sim/ai.js'
 import { cpuChoice as hqChoice, WEIGHTS as HQW } from '../../src/sim/hq/ai.js'
-import { rng, EFFORT, type Level } from '../../src/sim/search.js'
+import { EFFORT as CRE } from '../../src/sim/cr/search.js'
+import { EFFORT as HBE } from '../../src/sim/search.js'
+import { EFFORT as HQE } from '../../src/sim/hq/search.js'
+import { rng, type Level } from '../../src/sim/shared.js'
 import { cpuChoice as crChoice } from '../../src/sim/cr/ai.js'
 const level = (process.argv.find((a) => a.startsWith('--level='))?.slice(8) ?? 'normal') as Level
 const sims = Number(process.argv.find((a) => a.startsWith('--sims='))?.slice(7) ?? 0)
 const turns = Number(process.argv.find((a) => a.startsWith('--turns='))?.slice(8) ?? -1)
+// Each game's own budgets (its own search.ts).
+const EFFORT = { cookierun: CRE, haikyu: HQE }[process.argv[2]] ?? HBE
 const effort = level === 'normal' ? undefined : { ...EFFORT[level]!, ms: 1e9, ...(sims ? { sims } : {}), ...(turns >= 0 ? { turns } : {}) }
 
 const [game, out, ...rest] = process.argv.slice(2)

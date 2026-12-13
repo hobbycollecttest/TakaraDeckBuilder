@@ -7,7 +7,7 @@
 import { Match } from '../../src/sim/cr/engine.js'
 import { cpuChoice, W } from '../../src/sim/cr/ai.js'
 import { DECKS } from './lab.js'
-import { rng, planStats, type Level } from '../../src/sim/search.js'
+import { rng, planStats, type Level } from '../../src/sim/cr/search.js'
 
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3)
 const parse = (s?: string) => Object.fromEntries((s ?? '').split(',').filter(Boolean).map((kv) => { const [k, v] = kv.split(':'); if (!(k in W)) throw new Error(`no weight ${k}`); return [k, Number(v)] }))

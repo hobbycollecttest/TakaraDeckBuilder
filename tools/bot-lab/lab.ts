@@ -7,7 +7,10 @@ import { Match } from '../../src/sim/engine'
 import { cpuChoice as horobeatChoice, MISTAKES as horobeatMistakes, WEIGHTS as horobeatWeights, seatWeights as horobeatSeats } from '../../src/sim/ai'
 import { HQ } from '../../src/sim/hq/engine'
 import { cpuChoice as haikyuChoice, MISTAKES as haikyuMistakes, WEIGHTS as haikyuWeights, seatWeights as haikyuSeats } from '../../src/sim/hq/ai'
-import { EFFORT, rng, type Effort, type Level } from '../../src/sim/search'
+// Each game has its own thinking engine and its own sample-game budgets (Jeff, 2026-12-13: "each game requires its own brain").
+import { EFFORT as horobeatEffort, planStats as horobeatPlans, type Effort } from '../../src/sim/search'
+import { EFFORT as haikyuEffort, planStats as haikyuPlans } from '../../src/sim/hq/search'
+import { rng, type Level } from '../../src/sim/shared'
 
 export { rng }
 export const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -28,11 +31,14 @@ export type GameDef = {
   /** The numbers behind the Normal habits, and a way to give each seat its own set for a test. */
   weights: Record<string, number>
   seatWeights: [Record<string, number> | null, Record<string, number> | null]
+  /** The game's own Hard and Expert budgets (its search.ts), and its own planning counts. */
+  effort: Partial<Record<Level, Effort>>
+  planStats: Record<string, number>
 }
 export type Mistake = { id: string; taught: string; what: string; forbid?: boolean; is: (m: AnyMatch, opt: AnyMatch) => boolean }
 export const GAMES: Record<string, GameDef> = {
-  horobeat: { label: 'HORO-BEAT', create: (s) => new Match(s as never), choose: (m, l, r, e) => horobeatChoice(m, l, r, e), replay: (s, a) => Match.replay(s as never, a), mistakes: horobeatMistakes, first: (m) => m.s.first ?? null, weights: horobeatWeights, seatWeights: horobeatSeats as never },
-  haikyu: { label: 'Haikyu!! VOBACA!! BREAK', create: (s) => new HQ(s as never), choose: (m, l, r, e) => haikyuChoice(m, l, r, e), replay: (s, a) => HQ.replay(s as never, a), mistakes: haikyuMistakes, first: (m) => m.s.serveRight ?? null, weights: haikyuWeights, seatWeights: haikyuSeats as never },
+  horobeat: { label: 'HORO-BEAT', create: (s) => new Match(s as never), choose: (m, l, r, e) => horobeatChoice(m, l, r, e), replay: (s, a) => Match.replay(s as never, a), mistakes: horobeatMistakes, first: (m) => m.s.first ?? null, weights: horobeatWeights, seatWeights: horobeatSeats as never, effort: horobeatEffort, planStats: horobeatPlans },
+  haikyu: { label: 'Haikyu!! VOBACA!! BREAK', create: (s) => new HQ(s as never), choose: (m, l, r, e) => haikyuChoice(m, l, r, e), replay: (s, a) => HQ.replay(s as never, a), mistakes: haikyuMistakes, first: (m) => m.s.serveRight ?? null, weights: haikyuWeights, seatWeights: haikyuSeats as never, effort: haikyuEffort, planStats: haikyuPlans },
 }
 export function game(name: string): GameDef {
   const g = GAMES[name] || GAMES[{ hb: 'horobeat', hq: 'haikyu' }[name] || '']
@@ -54,11 +60,11 @@ export function decksFor(gameName: string, files: string[] = []): Deck[] {
   return fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => loadDeck(path.join(dir, f)))
 }
 
-/** A computer player: "hard", "expert:sims=600", "hard:plain", "normal". Thinking is never cut off by the clock here, so runs repeat exactly. */
+/** A computer player of a game: "hard", "expert:sims=600", "hard:plain", "normal", starting from that game's own budgets. Thinking is never cut off by the clock here, so runs repeat exactly. */
 export type Seat = { level: Level; effort?: Effort; label: string }
-export function seat(spec: string): Seat {
+export function seat(spec: string, gameName: string): Seat {
   const [level, ...mods] = spec.split(':') as [Level, ...string[]]
-  const base = EFFORT[level]
+  const base = game(gameName).effort[level]
   if (!base) return { level, label: spec }
   const effort: Effort = { ...base, ms: 1e9 }
   for (const m of mods) {

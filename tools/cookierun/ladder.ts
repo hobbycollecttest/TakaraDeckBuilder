@@ -2,7 +2,7 @@
 import { Match } from '../../src/sim/cr/engine.js'
 import { cpuChoice, type Level } from '../../src/sim/cr/ai.js'
 import { PRACTICE } from '../../src/sim/cr/decks.js'
-import { rng } from '../../src/sim/search.js'
+import { rng } from '../../src/sim/cr/search.js'
 const [A, B, N] = [process.argv[2] as Level, process.argv[3] as Level, Number(process.argv[4] || 40)]
 let wins = 0, done = 0, turns = 0
 const t0 = Date.now()

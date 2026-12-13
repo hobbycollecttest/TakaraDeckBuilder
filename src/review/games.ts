@@ -6,7 +6,10 @@ import { Match as HBMatch } from '../sim/engine'
 import { cpuChoice as hbChoice, explainHabit as hbExplain } from '../sim/ai'
 import { HQ } from '../sim/hq/engine'
 import { cpuChoice as hqChoice, explainHabit as hqExplain } from '../sim/hq/ai'
-import { EFFORT, rng, type Level } from '../sim/search'
+import { EFFORT as HBE, type Effort } from '../sim/search'
+import { EFFORT as HQE } from '../sim/hq/search'
+import { EFFORT as CRE } from '../sim/cr/search'
+import { rng, type Level } from '../sim/shared'
 
 export type GameId = 'cookierun' | 'haikyu' | 'horobeat'
 export const GAME_NAMES: Record<GameId, string> = { cookierun: 'CookieRun: Braverse', haikyu: 'Haikyu!! VOBACA!! BREAK', horobeat: 'HORO-BEAT' }
@@ -39,7 +42,8 @@ const label = (m: Any, i: number) => {
 }
 export const optionLabel = label
 
-function thinkWith(choose: Any, m: Any, level: Level): Thinking {
+/** Each game thinks with its own budgets (its own search.ts). */
+function thinkWith(choose: Any, m: Any, level: Level, EFFORT: Partial<Record<Level, Effort>>): Thinking {
   const stats = { total: [] as number[], runs: [] as number[] }
   const pick = choose(m, level, rng(1), { ...EFFORT[level]!, ms: Math.max(EFFORT[level]!.ms, 1500), stats })
   const out = stats.runs.map((n, i) => ({ i, win: n ? stats.total[i] / n : 0, games: n })).filter((x) => x.games > 0).sort((a, b) => b.win - a.win)
@@ -75,7 +79,7 @@ export const ADAPTERS: Record<GameId, Adapter> = {
       }
     }),
     rules: (m) => { const s = crExplain(m); const pick = crHabit(m, 'normal', rng(1)); return { pick, why: s.find((x) => x.i === pick)?.why ?? s[0].why, scores: s } },
-    think: (m, level) => thinkWith(crChoice, m, level),
+    think: (m, level) => thinkWith(crChoice, m, level, CRE),
   },
   horobeat: {
     make: (setup) => new HBMatch(setup),
@@ -94,7 +98,7 @@ export const ADAPTERS: Record<GameId, Adapter> = {
       }
     }),
     rules: (m) => hbExplain(m),
-    think: (m, level) => thinkWith(hbChoice, m, level),
+    think: (m, level) => thinkWith(hbChoice, m, level, HBE),
   },
   haikyu: {
     make: (setup) => new HQ(setup),
@@ -114,7 +118,7 @@ export const ADAPTERS: Record<GameId, Adapter> = {
       }
     }),
     rules: (m) => hqExplain(m),
-    think: (m, level) => thinkWith(hqChoice, m, level),
+    think: (m, level) => thinkWith(hqChoice, m, level, HQE),
   },
 }
 

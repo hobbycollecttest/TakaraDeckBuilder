@@ -10,13 +10,15 @@ import { GAMES, HERE, loadDeck, rng, seat } from './lab'
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'))
 // --seats=easy,beginner tests other players (they are allowed these mistakes, so expect failures: a way to see the test bite).
 const asked = process.argv.find((x) => x.startsWith('--seats='))
-const seats = (asked ? asked.slice(8).split(',') : ['normal', 'hard', ...(process.argv.includes('--expert') ? ['expert'] : [])]).map(seat)
+const specs = asked ? asked.slice(8).split(',') : ['normal', 'hard', ...(process.argv.includes('--expert') ? ['expert'] : [])]
 let failed = 0
 for (const [key, g] of Object.entries(GAMES)) {
   if (only.length && !only.includes(key)) continue
   const file = path.join(HERE, 'mistakes', `${key}.json`)
   if (!fs.existsSync(file)) { console.log(`${g.label}: no saved positions yet`); continue }
   const cases = JSON.parse(fs.readFileSync(file, 'utf8')) as { mistake: string; seed: number; decks: [string, string]; answers: number[] }[]
+  // Each game's players start from that game's own budgets.
+  const seats = specs.map((x) => seat(x, key))
   const rows: Record<string, { ok: number; bad: number; stale: number; habit: number }> = {}
   for (const c of cases) {
     const k = g.mistakes.find((x) => x.id === c.mistake)

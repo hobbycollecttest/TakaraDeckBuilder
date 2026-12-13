@@ -1,12 +1,12 @@
 // The CookieRun computer players. Built like the HORO-BEAT ones:
 // Beginner, Easy and Normal play by habits (rules of thumb, below). Hard and Expert think ahead:
 // they imagine the cards they cannot see, play sample games with the Normal habits for each choice,
-// and pick the choice that wins most (src/sim/search.ts, shared by all games).
+// and pick the choice that wins most (src/sim/cr/search.ts, CookieRun's own).
 import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { JUDGE_NET } from './judge-net.js'
-import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from '../search.js'
+import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
 export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side

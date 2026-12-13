@@ -10,7 +10,7 @@ const [gameName, who = 'hard:sims=24', gamesS = '200'] = process.argv.slice(2)
 const g = game(gameName)
 const key = gameKey(gameName)
 const decks = decksFor(gameName)
-const S = seat(who)
+const S = seat(who, gameName)
 type Tally = Record<string, { hand: number; pool: number }>
 const rows: Tally[] = key === 'horobeat' ? [{}, {}, {}] : [{}]
 const totals = rows.map(() => ({ hand: 0, pool: 0 }))

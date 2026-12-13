@@ -4,7 +4,7 @@
 // then: python3 tools/bot-lab/judge-fit.py data.csv 32 --out=src/sim/cr/judge-net.ts
 import { Match } from '../../src/sim/cr/engine.js'
 import { cpuChoice, judgeFeatures } from '../../src/sim/cr/ai.js'
-import { rng, EFFORT, type Level } from '../../src/sim/search.js'
+import { rng, EFFORT, type Level } from '../../src/sim/cr/search.js'
 import { DECKS as TEST } from './lab.js'
 import { STARTERS } from '../../src/sim/cr/decks.js'
 const DECKS = [...TEST, ...STARTERS.filter((s) => !s.error).map((s) => ({ name: s.name, ids: s.ids, extra: s.extra }))]

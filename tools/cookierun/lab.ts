@@ -10,7 +10,7 @@ import { cpuChoice as oldChoice } from './ai-2026-12-06.js'
 import { cpuChoice as prevChoice } from './ai-2026-12-06b.js'
 import { cpuChoice as pubChoice } from './ai-2026-12-06c.js'
 import { expandDeck } from '../../src/sim/cr/decks.js'
-import { rng, type Level } from '../../src/sim/search.js'
+import { rng, type Level } from '../../src/sim/cr/search.js'
 const DIR = new URL('../bot-lab/decks/cookierun/', import.meta.url)
 const pickDecks = process.argv.find((a) => a.startsWith('--decks='))?.slice(8).split(',')
 export const DECKS = readdirSync(DIR).filter((f) => f.endsWith('.json')).map((f) => { const j = JSON.parse(readFileSync(new URL(f, DIR), 'utf8')); const e = expandDeck(j.cards); if (e.error) throw new Error(`${j.name}: ${e.error}`); return { name: j.name as string, ids: e.ids, extra: e.extra } }).filter((d) => !pickDecks || pickDecks.some((p) => d.name.toLowerCase().includes(p.toLowerCase())))
