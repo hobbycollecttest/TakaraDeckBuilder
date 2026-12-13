@@ -710,7 +710,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
 
   const sided = !!(banner || (!peek && !over && (isTrap || isPay || (inDialog && mine?.kind !== 'mulligan' && (cardOpts.length === 1 || (cardOpts.length === 0 && !mine?.show?.length))))))
   const turnCls = over || !v.s.turn ? '' : v.s.active === me ? 'turn-me' : 'turn-them'
-  const reader = zoom || (sided ? null : lastZoom)
+  const reader = zoom || lastZoom
   // The coach's line: a note on the CPU's move, the step to take now, or what is going on. The last line stays while moves play out.
   const said = useRef('')
   const live = note || (mine && beat?.say) || (!busy && req && req.p !== me ? "The CPU is making its move. Watch what it does." : '')

@@ -295,18 +295,14 @@
 .crt.mt .vs { position: relative; z-index: 4; margin: 10px 0 0; padding: 6px 12px; border-radius: var(--g-r-sm); background: var(--m-panel); border-color: var(--m-line); }
 .crt.mt .pmat { margin-top: calc(var(--u) * 0.12); }
 .crt.mt .myhand { bottom: 6px; }
-/* pop ups at the side sit over the side panel, the same width */
+/* pop ups at the side are as wide as the side panel */
 .crt.mt .veil.aside { padding: calc(var(--m-bar-h) + 12px) 12px 12px; }
 .crt.mt .veil.aside .dlg, .crt.mt .fxcard, .crt.mt .trapbox { width: calc(var(--m-side-w) - 24px); }
 .crt.mt .veil.aside .dlg.pay { width: min(500px, 36vw); }
-.crt.mt .fxcard, .crt.mt .trapbox { right: 12px; top: calc(var(--m-bar-h) + 12px); }
+.crt.mt .fxcard, .crt.mt .trapbox { left: 12px; right: auto; top: calc(var(--m-bar-h) + 12px); }
 .crt.mt .tmenu { top: calc(var(--m-bar-h) + 6px); border-radius: var(--g-r-sm); background: #160b24; }
-/* with a pop up over the side panel, the card under the pointer shows at the left of the board */
-.crt.mt.sided .crt-side .crt-zoom { position: fixed; left: 14px; top: calc(var(--m-bar-h) + 12px); z-index: 26; width: min(236px, 16vw); padding: 0; border: 0; pointer-events: none; }
-.crt.mt.sided .crt-side .crt-zoom img { width: 100%; }
-.crt.mt.sided .crt-side .crt-zoom .zinfo { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(8, 4, 16, 0.9); }
-.crt.mt.sided .crt-side .crt-zoom .ctext, .crt.mt.sided .crt-side .crt-zoom .peek-empty { display: none; }
-.crt.mt.sided .crt-side { overflow: visible; }
+/* CookieRun pop ups sit at the left of the board (Jeff 2026-12-13). The card reader stays in the side panel, and the mat and hand move right to make room. */
+.crt.mt.sided .pmat, .crt.mt.sided .myhand { translate: calc((100vw - var(--m-side-w)) * 0.14) 0; }
 
 /* ---------- phones and narrow screens ---------- */
 @media (max-width: 999px) {
@@ -375,6 +371,7 @@
   .crt.mt .veil.aside { padding: 8px; }
   .crt.mt .veil.aside .dlg, .crt.mt .veil.aside .dlg.pay, .crt.mt .fxcard, .crt.mt .trapbox { width: auto; }
   .crt.mt .fxcard, .crt.mt .trapbox { left: 8px; right: 8px; top: auto; bottom: 8px; }
+  .crt.mt.sided .pmat, .crt.mt.sided .myhand { translate: 0 0; }
 }
 
 /* ---------- calm motion ---------- */
