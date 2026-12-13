@@ -62,8 +62,11 @@ export const WEIGHTS = {
   xRead: 1,
   // turnPlan: Expert plans its whole Summon Phase on the site (search.ts turnChoice). Off: 52.0% of 200 and 49.3% of 300 games against Expert without it (2026-12-12).
   turnPlan: 0,
-  // turnSearch: Expert weighs every different way to play its Summon Phase as a whole turn (searchTurn below, Jeff 2026-12-13). Off until tested.
-  turnSearch: 0,
+  // turnSearch: Expert weighs every different way to play its Summon Phase as a whole turn (searchTurn below, Jeff 2026-12-13), with up to 7.5 seconds a turn
+  // (TURN_SEARCH). On, with `peek`: 51.9% of 800 games against Expert without them, every turn-search version 51.75% of 2,400. Jeff: "Publish" (2026-12-13).
+  turnSearch: 1,
+  // peek: Expert's sample games play each line's battle to the end of the exchange (see `peek` in habit). The lab turns it on with expert:peek.
+  peek: 1,
   // Hard and Expert keep the habits' choice unless their sample games show another clearly ahead.
   trustRules: 1,
   // Game styles (Jeff, 2026-12-13: "play big or play wide or save for Ena", "use up the opponent's resources, save for the next battle, or just go for the
@@ -76,10 +79,10 @@ export const WEIGHTS = {
   battleGuard: 0,
   // useCheap: when several cards do the same job in a battle (all Boosts give +2000 for 1 Ena), the one least worth keeping in hand goes first.
   useCheap: 0,
-  // chargeNet: the charge habit learned from Jeff's recorded charges (learnedCharge). 0: the rules above.
-  chargeNet: 1,
-  // mainNet: the Summon Phase habit learned from Jeff's recorded choices (learnedMain). 0: the rules below.
-  mainNet: 1,
+  // chargeNet: the charge habit learned from Jeff's recorded charges (learnedCharge). 0: the rules above. Off until Jeff decides on Normal and Hard (2026-12-13).
+  chargeNet: 0,
+  // mainNet: the Summon Phase habit learned from Jeff's recorded choices (learnedMain). 0: the rules below. Off until Jeff decides on Normal and Hard.
+  mainNet: 0,
   // battleNet: the battle habit learned from Jeff's recorded choices (learnedBattle). 0: the rules below.
   battleNet: 0,
   // style: Expert picks a style for each phase by sample games on the site (0: off until it wins its tests).
@@ -944,7 +947,7 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   // Expert keeps the habits it was measured with: the ones learned from Jeff's choices made Normal and Hard stronger, but not Expert (2026-12-13).
   if (level !== 'expert') return expertChoice(m, level, rnd, e, count, !!effort)
   expertThinking = true
-  peek = !!e.peek
+  peek = effort ? !!effort.peek : WEIGHTS.peek > 0
   try { return expertChoice(m, level, rnd, e, count, !!effort) } finally { expertThinking = false; peek = false }
 }
 /** True while Expert thinks: the habits learned from Jeff (chargeNet, mainNet) are left out of its sample games. */
