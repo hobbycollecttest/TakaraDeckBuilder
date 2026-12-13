@@ -61,6 +61,9 @@ export type Effort = {
   planEvery?: boolean
   /** The plan guides one-choice-at-a-time thinking instead of replacing it (turnGuide): the sample games play the rest of the turn by the plan. */
   planGuide?: boolean
+  /** Expert writes its own plans (Jeff, 2026-12-13: "the expert should come up with its own turn plans", not the Normal habits): each step of a plan is the
+   *  move that wins most in this many sample games (over the rules' `planWide` best moves, default 4), and the other plans branch on its second and third best. 0: the rules' order. */
+  planThink?: number; planWide?: number
 }
 
 export type Level = 'beginner' | 'easy' | 'normal' | 'hard' | 'expert'
@@ -288,7 +291,7 @@ export type TurnGame<M> = SearchGame<M> & {
   history: number[]
 }
 /** Counts for the lab: turns planned, plans written, steps followed, plans made again after a surprise, choices left to one-at-a-time thinking, plans chosen that are not the rules' own turn. */
-export const planStats = { turns: 0, written: 0, followed: 0, replans: 0, fallback: 0, changed: 0 }
+export const planStats = { thought: 0, turns: 0, written: 0, followed: 0, replans: 0, fallback: 0, changed: 0 }
 type Plan = { keys: string[]; ptr: number; spent: number; sims: number; replans: number; at: number; sig: string }
 const sigOf = (h: number[], n: number) => h.slice(0, n).join(',')
 const plans = new Map<string, Plan>()
@@ -305,6 +308,9 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number): string[
   type Cand = { path: number[]; keys: string[]; devs: number }
   const queue: Cand[] = [{ path: [], keys: [], devs: 0 }]
   const luck = rng(seed + 1)
+  const thought = new Map<string, number[]>()
+  // Writing the plans may use at most half of the turn's time; after that the rules' order fills in.
+  const writeBy = now() + (e.turnMs ?? 5000) * 0.5
   let tries = 0
   while (queue.length && out.length < max && tries++ < max * 4) {
     const c = queue.shift()!
@@ -319,8 +325,14 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number): string[
       for (let st = 0; game.open(m) && game.turn(m) === T && st < 200; st++) {
         const n = game.options(m)
         if (!game.mine!(m) || n <= 1) { const a = n <= 1 ? 0 : game.habit(m, luck); game.answer(m, a); path.push(a); continue }
-        const ranked = game.rank(m, luck)
+        let ranked = game.rank(m, luck)
         if (!ranked.length) break
+        if (e.planThink && ranked.length > 1 && (thought.has(path.join(',')) || now() < writeBy)) {
+          const pk = path.join(',')
+          let r = thought.get(pk)
+          if (!r) { r = thinkRank(game, seed, path, ranked.slice(0, e.planWide ?? 4), e, luck); thought.set(pk, r) }
+          ranked = r
+        }
         if (c.devs < dev) for (const b of ranked.slice(1, alt)) queue.push({ path: [...path, b], keys: [...keys, game.key(m, b)], devs: c.devs + 1 })
         keys.push(game.key(m, ranked[0]))
         game.answer(m, ranked[0])
@@ -333,6 +345,23 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number): string[
     out.push(keys)
   }
   return out
+}
+
+/** Expert's own order of the candidate moves at one step of a plan being written: each is played out in sample games from that step of the imagined deal. */
+function thinkRank<M>(game: TurnGame<M>, seed: number, path: number[], cand: number[], e: Effort, rnd: () => number): number[] {
+  const sg: SearchGame<M> = {
+    ...game,
+    copy: () => { const m = game.copy(); game.hide(m, rng(seed)); for (const a of path) game.answer(m, a); return m },
+    skip: (c) => !cand.includes(c),
+    doubt: undefined,
+  }
+  let n = 0
+  try { const m = sg.copy(); n = game.options(m) } catch { return cand }
+  const stats = { total: [] as number[], runs: [] as number[] }
+  searchChoice(sg, n, cand[0], { ...e, sims: e.planThink!, ms: Math.max(30, (e.turnMs ?? 5000) * 0.05), stats }, rnd)
+  planStats.thought++
+  const mean = (c: number) => (stats.runs[c] ? stats.total[c] / stats.runs[c] : -1)
+  return [...cand].sort((a, b) => mean(b) - mean(a))
 }
 
 /** Follow a plan in a sample game until the turn ends: the planning player's choices by the plan, everything else (and anything the plan did not foresee) by habit. */
