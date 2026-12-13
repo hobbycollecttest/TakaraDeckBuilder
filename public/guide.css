@@ -151,6 +151,10 @@ body::before { content: ''; position: fixed; z-index: 0; right: -8vw; top: -30vh
   .games a img { height: 24px; }
   .games a.home, .games a.home:hover { flex: 0 0 auto; margin-right: 6px; font-size: 20px; }
   .top { padding: 0 12px; }
+  .tabs { gap: 6px; padding: 6px 12px 10px; }
+  :root[data-game] .tabs a { padding: 7px 12px; font-size: 13px; }
+  :root[data-game='haikyu'] .tabs a { padding: 7px 14px; font-size: 14px; }
+  :root[data-game='horobeat'] .tabs a { font-size: 11px; }
   .doc figure.cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .doc tbody th { white-space: normal; width: 34%; }
   .doc dl { grid-template-columns: 1fr; }
