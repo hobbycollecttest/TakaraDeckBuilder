@@ -339,7 +339,7 @@
   /* HORO-BEAT: the page scrolls, the bar stays on top */
   .table.mt:not(.hq-table) { display: block; height: auto; }
   /* the five lines size from the screen width (the desktop size left them with no room on a phone) */
-  .table[data-board='3'].mt:not(.hq-table) { --cw: min(calc((100vw - 60px) / 5 - 4px), 104px); }
+  .table[data-board='3'].mt:not(.hq-table) { --cw: min(calc((100vw - 112px) / 5), 104px); }
   .table.mt:not(.hq-table) .mbar { position: sticky; top: 0; }
   .table.mt:not(.hq-table) .prompt { margin: 0 -8px; }
   .mt .side { border-left: 0; border-top: 1px solid var(--m-hair); }
@@ -355,7 +355,7 @@
 }
 @media (max-width: 900px) {
   /* CookieRun: no side panel; the log floats over the mat as before */
-  .crt.mt { --u: min(7.2vh, 6.7vw); grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'bar' 'main'; }
+  .crt.mt { --u: min(7.2vh, calc((100vw - 20px) / 11.4)); grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'bar' 'main'; }
   .crt.mt .crt-side { display: contents; }
   .crt.mt .crt-zoom, .crt.mt .crt-log .log-title { display: none; }
   .crt.mt .crt-side .crt-log { position: absolute; z-index: 12; left: 8px; bottom: calc(min(21vw, 12vh) * 1.4 + 90px); width: min(320px, 80vw); display: grid; gap: 6px; justify-items: start; }
