@@ -6,9 +6,17 @@ const isExtra = (d: Def) => d.type === 'Extra'
 import type { Compiled } from './text.js'
 
 export type DeckPlan = {
-  /** The plan's short name, and the plan in plain words (shown in the game to the player, on the review page, and by tools/cookierun/plan.ts). */
+  /** The plan's short name (its main style), and the plan in plain words (shown in the game to the player, on the review page, and by tools/cookierun/plan.ts). */
   name: string
+  /** Every style the deck's cards fit, the main one first (Jeff, 2026-12-11: "be flexible, there will be much more in the future"). A deck can be a break-area
+   * engine and a Blocker wall at once. New styles are one more entry in STYLES below; a deck that fits none is a "Fair fight". */
+  styles: string[]
   lines: string[]
+  /** Good Cookies to start the game with, best first (LV.1 or LV.2, not FLIP cards; the plan decides between them). */
+  openers: string[]
+  /** The same as card ids (one name can be several cards of different levels): openers best first, and finishers. */
+  openerIds: string[]
+  finisherIds: string[]
   /** Break-area engine: the number of Cookies of `brkTag` my own break area should hold to switch my cards on (0: no such engine). */
   brkGoal: number
   brkTag: string
@@ -72,7 +80,9 @@ export function readDeck(ids: string[]): DeckPlan {
   const fillers = names((c) => /"k":"handToBreak"|"k":"ownCookie"[^}]*"to":"brk"/.test(js(c)))
   const rewards = names((c) => isCookie(c.def) && !!c.rl.onBroken?.length)
   const trims = names((c) => /"k":"brkToTrash"/.test(js(c)))
-  const finishers = names((c) => (isCookie(c.def) || isExtra(c.def)) && c.def.lv >= 3 && c.def.type !== 'FLIP' && Math.max(0, ...c.rl.attacks.map((a) => a.dmg)) >= 3)
+  const isFinisher = (c: Card) => (isCookie(c.def) || isExtra(c.def)) && c.def.lv >= 3 && c.def.type !== 'FLIP' && Math.max(0, ...c.rl.attacks.map((a) => a.dmg)) >= 3
+  const finishers = names(isFinisher)
+  const finisherIds = cards.filter(isFinisher).map((c) => c.def.id)
   const sustain = names((c) => /"k":"heal"/.test(js(c)))
   const fromSupport = names((c) => /"k":"playShown"|"from":"support"/.test(js(c)))
   const bodies = names((c) => !!c.rl.special?.some((x) => x.k === 'ownCookie'))
@@ -91,46 +101,70 @@ export function readDeck(ids: string[]): DeckPlan {
   const color = [...colors].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''
   const lv1 = cards.filter((c) => isCookie(c.def) && c.def.type !== 'FLIP' && c.def.lv === 1 && (!brkTag || tagOf(c.def) === brkTag)).reduce((a, c) => a + c.n, 0)
 
+  const t: Traits = { cards, engine, brkGoal, brkTag, brkCards, fillers, rewards, trims, fromSupport, bodies, sacrifice, afterlife, tuck, reveals, tuckers, revealers, blockers, color, lv1 }
+  const byCards = STYLES.filter((st) => !st.fallback && st.fits(t))
+  const fit = byCards.length ? byCards : STYLES.filter((st) => st.fallback && st.fits(t)).slice(0, 1)
+  const styles = fit.length ? fit.map((st) => st.name) : ['Fair fight']
+  const name = styles[0]
   const lines: string[] = []
-  let name = 'Fair fight'
-  if (engine) {
-    name = 'Break-area engine'
-    lines.push(`${brkCards} cards in the deck get stronger with ${brkGoal} ${brkTag ? `[${brkTag}] ` : ''}Cookies or more in its own break area. So the break area is filled on purpose, early, with LV.1 Cookies: ${brkGoal} of them is only LV.${brkGoal}, far from LV.10.`)
-    if (fillers.length) lines.push(`Cards that put its own Cookie there as a cost: ${fillers.join(', ')}. Paid while short of ${brkGoal}, always with a LV.1 (${lv1} LV.1 ${brkTag ? `${brkTag} ` : ''}Cookies in the deck), never a LV.2 or LV.3.`)
-    if (rewards.length) lines.push(`The first ones to place there are the ones that do something when they land: ${rewards.join(', ')}.`)
-    if (trims.length) lines.push(`${trims.join(', ')} take a LV.1 back out of the break area: that is the deck's sustain, one more faint it can take, so it is used whenever it is offered.`)
-    lines.push(`Once the engine is on, the low-level Cookies hit hard; Traps and FLIP cards keep them alive.`)
-  } else if (fromSupport.length) {
-    name = 'Support-area loop'
-    lines.push(`Cookies come out of the support area (${fromSupport.join(', ')}). The support area is a second hand; each turn ends with one Cookie on the table.`)
-  } else if (bodies.length && cards.some((c) => c.def.lv >= 3 && !!c.rl.special?.some((x) => x.k === 'ownCookie'))) {
-    // A LV.3 boss paid for with my own Cookies (Dark Enchantress Cookie): the bodies are the way to it.
-    name = 'Special Play boss'
-    const boss = names((c) => c.def.lv >= 3 && !!c.rl.special?.some((x) => x.k === 'ownCookie'))
-    lines.push(`Its boss, ${boss.join(', ')}, is paid for with its own Cookies on the table; the smaller Special Play Cookies (${bodies.filter((b) => !boss.includes(b)).join(', ')}) are the bodies that pay for it.`)
-  } else if (bodies.length) {
-    name = 'Special Play bodies'
-    lines.push(`The big Cookies are paid for with its own Cookies on the table (${bodies.join(', ')}), so it wants bodies out, not one Cookie.`)
-  } else if (sacrifice >= 8) {
-    name = 'Sacrifice engine'
-    lines.push(`${sacrifice} cards use up its own small Cookies from the table for their effect${afterlife.length ? `, and ${afterlife.join(', ')} do something when they go` : ''}. So a Cookie on the table is fuel: a fainted one is replaced right away.`)
-  } else if (tuck >= 6 && reveals >= 6) {
-    name = 'Tuck and reveal'
-    lines.push(`${tuck} cards put its own Cookie from the table on the bottom of its deck (${tuckers.join(', ')}), and ${reveals} reveal the bottom card and take it back if it is the right Cookie (${revealers.join(', ')}).`)
-    lines.push('Early: a LV.2 with high HP takes the hits, with a Trap to make it last; it is tucked by a fresh Cookie when it is about to faint, and a bottom reveal brings it back.')
-    lines.push('Middle: attack and keep energy for a Trap. Mid-late: attack, attack again with a Cookie that tucks the first, keep a Trap. Late: several attacks a turn, and a big body only to finish.')
-    lines.push('Only LV.2s should go to the break area; a LV.1 FLIP card on a Refresh.')
-  } else if (blockers >= 4) {
-    name = 'Blocker wall'
-    lines.push(`${blockers} Blockers: two Cookies on the table, one guarding the other.`)
-  } else if (color === 'Red') {
-    name = 'All-out damage'
-    lines.push(`As much damage as possible in one turn, with two Cookies on the table.`)
-  } else {
-    lines.push(`No engine in the cards: one Cookie on the table, trade well, hold Traps for the big hits.`)
-  }
+  if (fit.length) fit.forEach((st, i) => { if (i) lines.push(`Also a ${st.name.toLowerCase()} deck:`); lines.push(...st.lines(t)) })
+  else lines.push(`No engine in the cards: one Cookie on the table, trade well, hold Traps for the big hits.`)
+  // Openers: the Cookies to start the game with. The rulebook's start (a LV.1 or LV.2 with high HP, not a FLIP card) and an attack it can pay for early,
+  // bent by each style the deck fits (a break-area engine and an all-out damage deck start with a LV.1, a tuck deck with a LV.2 that takes the hits).
+  const open = cards.filter((c) => isCookie(c.def) && c.def.type !== 'FLIP' && c.def.lv >= 1 && c.def.lv <= 2).map((c) => {
+    const cheap = Math.max(0, ...c.rl.attacks.map((a) => (a.costs.length <= 1 ? a.dmg : 0)))
+    let v = c.def.hp * 2 - c.def.lv * 3 + cheap
+    for (const st of fit) v += st.opener?.(c, t) ?? 0
+    return { name: c.def.name, id: c.def.id, v }
+  }).sort((a, b) => b.v - a.v).slice(0, 3)
+  const openers = [...new Set(open.map((o) => o.name))]
+  const openerIds = open.map((o) => o.id)
   if (sustain.length) lines.push(`Healing: ${sustain.join(', ')}.`)
-  if (finishers.length) lines.push(`Finishers for the end of the game: ${finishers.join(', ')}.`)
+  if (openers.length) lines.push(`Openers, good Cookies to start with: ${openers.join(', ')}.`)
+  if (finishers.length) lines.push(`Finishers, played when the game can end this turn or the next and they will not faint first: ${finishers.join(', ')}.`)
   if (traps) lines.push(`${traps} Traps: keep energy for them in the opponent's turn when a big attack is coming.`)
-  return { name, lines, brkGoal, brkTag, brkCards, rewards, fillers, trims, finishers, sustain, fromSupport, bodies, blockers, sacrifice, tuck, reveals, traps, color }
+  return { name, styles, lines, openers, openerIds, finisherIds, brkGoal, brkTag, brkCards, rewards, fillers, trims, finishers, sustain, fromSupport, bodies, blockers, sacrifice, tuck, reveals, traps, color }
 }
+
+type Traits = {
+  cards: Card[]; engine: boolean; brkGoal: number; brkTag: string; brkCards: number; fillers: string[]; rewards: string[]; trims: string[]; fromSupport: string[]
+  bodies: string[]; sacrifice: number; afterlife: string[]; tuck: number; reveals: number; tuckers: string[]; revealers: string[]; blockers: number; color: string; lv1: number
+}
+/** A style a deck can fit: when it fits (read from the cards), the plan in plain words, and how it bends the choice of opener. */
+export type Style = { name: string; fits: (t: Traits) => boolean; /** Read from the deck's color, not its cards: only when no other style fits. */ fallback?: boolean; lines: (t: Traits) => string[]; opener?: (c: Card, t: Traits) => number }
+const bossOf = (t: Traits) => [...new Set(t.cards.filter((c) => c.def.lv >= 3 && !!c.rl.special?.some((x) => x.k === 'ownCookie')).map((c) => c.def.name))]
+/** The styles, in order of priority: the first one a deck fits is its main style. To teach the bot a new kind of deck, add one here
+ * (and, if it plays differently, its lines in PLAN_LINES in ai.ts). The habits ask "does my deck fit this style", never "is this my only style". */
+export const STYLES: Style[] = [
+  { name: 'Break-area engine', fits: (t) => t.engine,
+    lines: (t) => [
+      `${t.brkCards} cards in the deck get stronger with ${t.brkGoal} ${t.brkTag ? `[${t.brkTag}] ` : ''}Cookies or more in its own break area. So the break area is filled on purpose, early, with LV.1 Cookies: ${t.brkGoal} of them is only LV.${t.brkGoal}, far from LV.10.`,
+      ...(t.fillers.length ? [`Cards that put its own Cookie there as a cost: ${t.fillers.join(', ')}. Paid while short of ${t.brkGoal}, always with a LV.1 (${t.lv1} LV.1 ${t.brkTag ? `${t.brkTag} ` : ''}Cookies in the deck), never a LV.2 or LV.3.`] : []),
+      ...(t.rewards.length ? [`The first ones to place there are the ones that do something when they land: ${t.rewards.join(', ')}.`] : []),
+      ...(t.trims.length ? [`${t.trims.join(', ')} take a LV.1 back out of the break area: that is the deck's sustain, one more faint it can take, so it is used whenever it is offered.`] : []),
+      `Once the engine is on, the low-level Cookies hit hard; Traps and FLIP cards keep them alive.`],
+    opener: (c) => (c.def.lv === 1 ? 8 : 0) },
+  { name: 'Support-area loop', fits: (t) => t.fromSupport.length > 0,
+    lines: (t) => [`Cookies come out of the support area (${t.fromSupport.join(', ')}). The support area is a second hand; each turn ends with one Cookie on the table.`] },
+  // A LV.3 boss paid for with my own Cookies (Dark Enchantress Cookie): the bodies are the way to it.
+  { name: 'Special Play boss', fits: (t) => t.bodies.length > 0 && bossOf(t).length > 0,
+    lines: (t) => [`Its boss, ${bossOf(t).join(', ')}, is paid for with its own Cookies on the table; the smaller Special Play Cookies (${t.bodies.filter((b) => !bossOf(t).includes(b)).join(', ')}) are the bodies that pay for it.`] },
+  { name: 'Special Play bodies', fits: (t) => t.bodies.length > 0 && !bossOf(t).length,
+    lines: (t) => [`The big Cookies are paid for with its own Cookies on the table (${t.bodies.join(', ')}), so it wants bodies out, not one Cookie.`] },
+  { name: 'Sacrifice engine', fits: (t) => t.sacrifice >= 8,
+    lines: (t) => [`${t.sacrifice} cards use up its own small Cookies from the table for their effect${t.afterlife.length ? `, and ${t.afterlife.join(', ')} do something when they go` : ''}. So a Cookie on the table is fuel: a fainted one is replaced right away.`] },
+  { name: 'Tuck and reveal', fits: (t) => t.tuck >= 6 && t.reveals >= 6,
+    lines: (t) => [
+      `${t.tuck} cards put its own Cookie from the table on the bottom of its deck (${t.tuckers.join(', ')}), and ${t.reveals} reveal the bottom card and take it back if it is the right Cookie (${t.revealers.join(', ')}).`,
+      'Early: a LV.2 with high HP takes the hits, with a Trap to make it last; it is tucked by a fresh Cookie when it is about to faint, and a bottom reveal brings it back.',
+      'Middle: attack and keep energy for a Trap. Mid-late: attack, attack again with a Cookie that tucks the first, keep a Trap. Late: several attacks a turn, and a big body only to finish.',
+      'Only LV.2s should go to the break area; a LV.1 FLIP card on a Refresh.'],
+    opener: (c) => (c.def.lv === 2 ? 4 : 0) },
+  { name: 'Blocker wall', fits: (t) => t.blockers >= 4,
+    lines: (t) => [`${t.blockers} Blockers: two Cookies on the table, one guarding the other.`],
+    opener: (c) => (c.rl.blocker ? 2 : 0) },
+  // 2026-12-11: as a second style of Flames of Immortality (ST6, a Blocker wall) it lost the mirror 40.2% of 4,000.
+  { name: 'All-out damage', fallback: true, fits: (t) => t.color === 'Red',
+    lines: () => [`As much damage as possible in one turn, with two Cookies on the table.`],
+    opener: (c) => (c.def.lv === 1 ? 8 : 0) },
+]

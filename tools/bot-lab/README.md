@@ -34,7 +34,7 @@ Run everything from the repo root.
 | `npx tsx tools/cookierun/differ.ts tools/cookierun/records/2026-12-08.json 231 [kind] [--all] [--cpu]` | One recorded CookieRun game next to the bot: at every choice where the rules pick differently from what was played, the board with every card open, each option's score and rule, Jeff's move and the bot's. |
 | `npx tsx tools/bot-lab/cpu-moves.ts horobeat tools/bot-lab/records/horobeat-2026-12-06.json tools/bot-lab/records/horobeat-2026-12-07.json` | How the CPU itself played in the recorded games: the mistakes it was taught, counted per level, and its win rate against the player. (CookieRun: `bash tools/cookierun/shadow-all.sh idle`.) |
 
-A player is written as a level with optional settings: `normal`, `hard`, `expert`, `hard:sims=150`,
+A player is written as a level with optional settings: `normal`, `hard`, `expert`, `hard:sims=150`, `expert:turn=500` (whole-turn planning, 500 sample games a turn; add `:trust` or `:every`),
 `hard:plain` (the first, simpler thinking method, kept for comparisons), `hard:plan` and `hard:lean`
 (two experiments that are switched off, see below). In the lab, thinking is never
 cut off by the clock, so a run gives the same result every time.
@@ -91,6 +91,7 @@ When someone reports "the bot does X and it is a waste":
 | 2026-12-08 | HORO-BEAT | Judged by the win chance of every play: `fullAt` back off (fewer winning Summon Phase plays), Hard and Expert may think about an effect Waza on a won line (`wonThink`) | Normal 2,506 to 2,516 of 3,783 winning plays; 100 games new against old 49 |
 | 2026-12-08 | Haikyu | Judged by the win chance of every play: `shortRecv` and `manyRecv` off (receiving where blocking wins was the biggest loss) | block or receive 262 to 278 of 317 winning plays; 100 games new against old 54 |
 | 2026-12-08 | HORO-BEAT, Haikyu | Expert reads the board (`xRead` 1): its sample games decide, the rules' move is not favoured, on the choices where that finds more winning plays (HORO-BEAT charges and picks, Haikyu block or receive) | Expert 2,843 to 2,866 of 3,783 (HORO-BEAT), 3,571 to 3,587 of 4,346 (Haikyu); 100 games new against old 50 and 50 |
+| 2026-12-12 | Haikyu | Expert plans whole turns (all of a turn's choices weighed together, up to 5 s a turn, in a background worker on the site). Built for all three games; on for Haikyu only | Haikyu 54.3% of 400 games against Expert without it; HORO-BEAT 50.8% of 500 and CookieRun at best 52% of 100: off there (tools/cookierun/NOTES.md) |
 | 2026-11-22 | Haikyu | Block when the block is certain and the hand cannot finish a rally | +3.4 points |
 | 2026-11-22 | Haikyu | Block when one blocker is enough | +3.4 points; new beats old 58% over 1,600 Normal games |
 

@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { DEFS, Match, isCookie, type Cookie, type Ev, type Opt, type Req, type Setup, type Side } from '../../sim/cr/engine'
 import { cpuChoice, deckPlan, type Level } from '../../sim/cr/ai'
+import { cpuAsync } from '../../sim/cpu-async'
 import { recordGame } from '../../cloud'
 import { store } from '../../game'
 import { sfx } from './sfx'
@@ -226,15 +227,17 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     if (!req || busy || watch) return
     if (req.p !== me) {
       if (note || noteNext.current) return
+      // Expert thinks in a background worker (it may plan a whole turn for up to 5 seconds); the page stays responsive meanwhile.
+      let gone = false
       const t = setTimeout(() => {
+        if (!T) { void cpuAsync('cr', m, save.level, () => cpuChoice(m, save.level)).then((c) => { if (gone) return; anchor.current = null; deed.current = null; act(c) }); return }
         anchor.current = null; deed.current = null
-        if (!T) { act(cpuChoice(m, save.level)); return }
         // The tutorial CPU plays the move written in the script, and its note is shown once the move has played out.
         const b = beatAt(T, m)
         if (b?.after) noteNext.current = b.after
         act(allowed(m, req, b)[0] ?? 0)
       }, req.kind === 'pay' ? 0 : req.opts.length <= 1 ? 200 : 600)
-      return () => clearTimeout(t)
+      return () => { gone = true; clearTimeout(t) }
     }
     if (req.kind === 'pay' && autoPay) {
       const t = setTimeout(() => act(0), 0)
@@ -794,10 +797,10 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
       <div className={`crt-log ${logOpen ? '' : 'shut'}`}>
         <h3 className="log-title">Match log</h3>
         {logOpen ? <ol ref={logRef}>{m.log.slice(Math.max(0, logTo - 80), logTo).map((l, i) => { const ic = logIcon(l.text); return <li key={i} className={`${/^Turn \d+/.test(l.text) ? 'turn' : / attacks | damage/.test(l.text) ? 'hit' : / plays | places | awakens /.test(l.text) ? 'put' : ''} ${/^(You|Your)\b/.test(l.text) ? 'me' : /^CPU\b/.test(l.text) ? 'them' : ''}`}><i className={`lic lic-${ic}`} aria-hidden="true" />{logLine(l.text)}</li> })}</ol> : null}
-        {planOpen ? <div className="crt-plan"><b>The CPU read its deck: {cpuPlan.name}</b><ul>{cpuPlan.lines.map((l, i) => <li key={i}>{l}</li>)}</ul></div> : null}
+        {planOpen ? <div className="crt-plan"><b>The CPU read its deck: {cpuPlan.styles.join(" + ")}</b><ul>{cpuPlan.lines.map((l, i) => <li key={i}>{l}</li>)}</ul></div> : null}
         <div className="crt-logbtns">
           <button className="tbtn" onClick={() => setLogOpen(!logOpen)}>{logOpen ? 'Hide game log' : 'Game log'}</button>
-          {T ? null : <button className="tbtn" onClick={() => setPlanOpen(!planOpen)} title="The game plan the CPU chose after reading its deck">{planOpen ? 'Hide CPU plan' : `CPU plan: ${cpuPlan.name}`}</button>}
+          {T ? null : <button className="tbtn" onClick={() => setPlanOpen(!planOpen)} title="The game plan the CPU chose after reading its deck">{planOpen ? 'Hide CPU plan' : `CPU plan: ${cpuPlan.styles.join(' + ')}`}</button>}
         </div>
       </div>
       </aside>
