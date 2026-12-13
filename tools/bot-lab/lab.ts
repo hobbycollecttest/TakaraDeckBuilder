@@ -72,6 +72,11 @@ export function seat(spec: string): Seat {
     // turn=N: whole-turn planning with N sample games for one turn's plans (2026-12-11); trust: a plan other than the rules' turn must be clearly ahead.
     else if (m.startsWith('turn=')) { effort.turnSims = +m.slice(5); effort.turnMs = 1e9 }
     else if (m === 'trust') effort.planTrust = true
+    // style=N: HORO-BEAT Expert chooses a game style for each phase with N sample games (2026-12-13); strust: a style other than the usual must be clearly ahead.
+    else if (m.startsWith('style=')) effort.styleSims = +m.slice(6)
+    else if (m === 'strust') effort.styleTrust = true
+    else if (m === 'sonly') effort.stylePhase = 'summon'
+    else if (m === 'bonly') effort.stylePhase = 'battle'
     else if (m === 'every') effort.planEvery = true
     else if (m.startsWith('net=')) effort.judgeNet = JSON.parse(fs.readFileSync(m.slice(4), 'utf8'))
     else throw new Error(`Unknown setting "${m}" in "${spec}"`)

@@ -6,6 +6,7 @@
 import fs from 'node:fs'
 import { decksFor, game, margin, pct, playMatch, seat } from './lab'
 import { planStats } from '../../src/sim/search'
+import { styleStats } from '../../src/sim/ai'
 const flags = Object.fromEntries(process.argv.slice(2).filter((x) => x.startsWith('--')).map((x) => x.slice(2).split('=')))
 const [gameName, a, b, gamesS = '100', ...files] = process.argv.slice(2).filter((x) => !x.startsWith('--'))
 const g = game(gameName)
@@ -30,3 +31,4 @@ for (let i = 0; i < +gamesS; i++) {
 }
 console.log(`${g.label}: ${A.label}${tuned ? ' with tuned numbers' : ''} beats ${B.label} ${pct(w, n)} of the time over ${n} games (margin of error about ${margin(n)} points, ${((Date.now() - t0) / n / 1000).toFixed(2)}s a game)`)
 if (planStats.turns) console.log('planning:', JSON.stringify(planStats))
+if (Object.keys(styleStats.summon).length || Object.keys(styleStats.battle).length) console.log('styles:', JSON.stringify(styleStats))
