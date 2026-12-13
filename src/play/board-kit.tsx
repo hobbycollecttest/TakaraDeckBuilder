@@ -59,7 +59,7 @@ export function useLogNames(cards: Record<number, string> | string[], nameOf: (i
   return (text: string): ReactNode => (names.re
     ? text.split(names.re).map((part, i) => {
       const id = names.map.get(part)
-      return id ? <button key={i} className="cn" onMouseEnter={() => onLook(id, false)} onFocus={() => onLook(id, false)} onClick={() => onLook(id, true)}>{part}</button> : part
+      return id ? <span key={i} role="button" tabIndex={0} className="cn" onMouseEnter={() => onLook(id, false)} onFocus={() => onLook(id, false)} onClick={() => onLook(id, true)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onLook(id, true) } }}>{part}</span> : part
     })
     : text)
 }
