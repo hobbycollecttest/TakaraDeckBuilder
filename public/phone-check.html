@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="robots" content="noindex" />
+<title>Phone check</title>
+<style>
+  body { margin: 0; background: #222; display: flex; gap: 24px; padding: 16px; font: 13px system-ui; color: #ccc; }
+  iframe { width: 390px; height: 844px; border: 0; background: #fff; border-radius: 18px; flex: none; }
+  .w360 { width: 360px; height: 740px; }
+</style>
+</head>
+<body>
+<!-- Preview only: shows a page at phone size so it can be checked before going live. Removed before merging. -->
+<iframe id="f"></iframe>
+<script>
+  const p = new URLSearchParams(location.search)
+  const f = document.getElementById('f')
+  if (p.get('w') === '360') f.className = 'w360'
+  f.src = p.get('u') || '/'
+</script>
+</body>
+</html>
