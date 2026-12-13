@@ -77,6 +77,9 @@ export function seat(spec: string): Seat {
     else if (m === 'strust') effort.styleTrust = true
     else if (m === 'sonly') effort.stylePhase = 'summon'
     else if (m === 'bonly') effort.stylePhase = 'battle'
+    // ctrust: on charges the habit's card is favoured (not read); cdirect: the habit's card is charged without sample games (2026-12-13).
+    else if (m === 'ctrust') effort.chargeHabit = 1
+    else if (m === 'cdirect') effort.chargeHabit = 2
     else if (m === 'every') effort.planEvery = true
     else if (m.startsWith('net=')) effort.judgeNet = JSON.parse(fs.readFileSync(m.slice(4), 'utf8'))
     else throw new Error(`Unknown setting "${m}" in "${spec}"`)

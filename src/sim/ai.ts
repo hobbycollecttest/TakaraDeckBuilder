@@ -74,6 +74,12 @@ export const WEIGHTS = {
   battleGuard: 0,
   // useCheap: when several cards do the same job in a battle (all Boosts give +2000 for 1 Ena), the one least worth keeping in hand goes first.
   useCheap: 0,
+  // chargeNet: the charge habit learned from Jeff's recorded charges (learnedCharge). 0: the rules above.
+  chargeNet: 1,
+  // mainNet: the Summon Phase habit learned from Jeff's recorded choices (learnedMain). 0: the rules below.
+  mainNet: 1,
+  // battleNet: the battle habit learned from Jeff's recorded choices (learnedBattle). 0: the rules below.
+  battleNet: 0,
   // style: Expert picks a style for each phase by sample games on the site (0: off until it wins its tests).
   style: 0,
   // Reading the other side of the board, and what the card itself does (see `read` below).
@@ -165,6 +171,137 @@ function keepValue(m: Match, p: Side, uid: number, W: Weights) {
   if (W.farGap > 0 && !(W.farOut && playout) && d.cost - overbeatDiscount(m, p) * W.farOver - ena >= W.farGap && (!W.farPlain || !d.effect)) return W.farKeep - twins * W.twin
   const soon = d.cost <= ena + 1 ? W.soonNow : d.cost <= ena + 3 ? W.soonNext : W.soonLate
   return soon + (d.power / 10000) * W.keepPower - twins * W.twin
+}
+
+/**
+ * What the learned charge habit reads about one charge option (Jeff, 2026-12-13: "train it on my recorded wins"). The last value marks Skip.
+ * Fitted on Jeff's own charges in his recorded games (tools/bot-lab/learn), see CHARGE_NET.
+ */
+export function chargeFeatures(m: Match, i: number): number[] {
+  const req = m.req!
+  const x = req.opts[i]
+  const p = req.p
+  const P = m.P(p)
+  const ena = P.ena.length
+  const hand = P.hand
+  const nW = hand.filter((u) => m.def(u).type === 'Waza').length
+  const nH = hand.length - nW
+  if (x.t !== 'charge' || x.uid == null) {
+    const big = hand.filter((u) => m.def(u).type === 'Horobeat' && m.def(u).cost > ena).length
+    return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, ena / 6, big / 3, hand.length / 6]
+  }
+  const d = m.def(x.uid)
+  const W = d.type === 'Waza' ? 1 : 0
+  const H = 1 - W
+  const twins = hand.filter((u) => m.name(u) === d.name).length - 1
+  const have = new Set(P.ena.map((e) => m.def(e.uid).color))
+  const sameColor = hand.filter((u) => u !== x.uid && m.def(u).color === d.color).length
+  const opens = !have.has(d.color) && sameColor > 0 ? 1 : 0
+  const gap = d.cost - overbeatDiscount(m, p) - ena
+  const r = read(m, x.uid)
+  return [
+    W, W * nW / 3, W * (twins > 0 ? 1 : 0), W * (d.effect ? 1 : 0), W * d.cost / 3,
+    H * Math.max(-3, Math.min(5, d.cost - ena)) / 3, H * (d.cost <= ena + 1 ? 1 : 0), H * (gap >= 3 ? 1 : 0), H * d.power / 10000, H * nH / 3,
+    H * (twins > 0 ? 1 : 0), H * (d.effect ? 1 : 0), H * (r.dd || r.winDraw || r.etbDraw ? 1 : 0),
+    opens, have.has(d.color) ? 1 : 0, sameColor / 3, d.trigger ? 1 : 0, Math.min(m.s.round, 8) / 8 * W, 0, 0, 0, 0,
+  ]
+}
+
+/**
+ * What the learned Summon Phase habit reads about one option (play a Horobeat on a line, or End Summon Phase). Fitted on Jeff's own choices, see MAIN_NET.
+ */
+export function mainFeatures(m: Match, i: number): number[] {
+  const req = m.req!
+  const x = req.opts[i]
+  const p = req.p
+  const o = (1 - p) as Side
+  const P = m.P(p)
+  const free = m.unused(p)
+  const mine = m.countH(p), theirs = m.countH(o)
+  const hd = (m.P(p).hearts.length - m.P(o).hearts.length) / 3
+  const nW = P.hand.filter((u) => m.def(u).type === 'Waza').length
+  const sure = m.s.first !== p ? 1 : 0
+  const z = new Array(24).fill(0)
+  if (x.t === 'end') {
+    const canPlay = req.opts.filter((y) => y.t === 'play').length
+    z.splice(0, 10, 1, free / 6, mine / 5, theirs / 5, nW / 3, Math.min(m.s.round, 8) / 8, hd, sure, canPlay / 6, mine >= 3 ? 1 : 0)
+    return z
+  }
+  if (x.t !== 'play' || x.uid == null || x.line == null) { z[23] = 1; return z }
+  const d = m.def(x.uid)
+  const was = m.top(p, x.line)
+  const wasP = was == null ? 0 : m.power(p, x.line)
+  const across = m.top(o, x.line)
+  const theirP = across == null ? 0 : m.power(o, x.line)
+  const after = d.power + (x.via === 'over' ? 0 : 0)
+  const cost = x.via === 'over' && was != null ? Math.max(0, d.cost - m.costInLine(was)) : d.cost
+  const r = read(m, x.uid)
+  z.splice(10, 13,
+    x.via === 'over' ? 1 : 0, cost / 5, (free - cost) / 6, d.power / 10000,
+    across == null ? 1 : 0, across != null && after > theirP ? 1 : 0, across != null && after > theirP && (was == null || wasP <= theirP) ? 1 : 0, across != null && after < theirP ? 1 : 0,
+    x.line === 0 ? 1 : 0, r.dd || r.winDraw || r.etbDraw ? 1 : 0, was != null && m.isDown(p, x.line) ? 1 : 0, mine / 5, sure)
+  return z
+}
+
+/**
+ * What the learned battle habit reads about one option (pass, a Boost or a Waza on the line being fought). Fitted on Jeff's own choices, see BATTLE_NET.
+ */
+export function battleFeatures(m: Match, i: number): number[] {
+  const req = m.req!
+  const x = req.opts[i]
+  const p = req.p
+  const o = (1 - p) as Side
+  const line = m.s.line
+  const mine = m.power(p, line), theirs = m.top(o, line) == null ? -1 : m.power(o, line)
+  const need = theirs < 0 ? -1 : theirs - mine
+  const free = m.unused(p)
+  const oh = m.P(o).hearts.length
+  const z = new Array(26).fill(0)
+  // Later lines I am winning or hold alone, and later lines I am losing.
+  let ahead = 0, behind = 0
+  for (let l = line + 1; l < 5; l++) { const a = m.top(p, l), b = m.top(o, l); if (a != null && (b == null || m.power(p, l) > m.power(o, l))) ahead++; else if (b != null && (a == null || m.power(p, l) < m.power(o, l))) behind++ }
+  const ctx = [free / 6, m.unused(o) / 6, line === 0 ? 1 : 0, oh <= 2 ? 1 : 0, m.P(p).hearts.length / 5, ahead / 4, behind / 4, m.P(o).hand.length / 6]
+  if (x.t === 'pass') {
+    z.splice(0, 12, 1, need > 0 ? 1 : 0, need === 0 ? 1 : 0, need < 0 ? 1 : 0, ...ctx)
+    return z
+  }
+  if ((x.t !== 'waza' && x.t !== 'boost') || x.uid == null) { z[25] = 1; return z }
+  const zone = m.P(p).waza[line]
+  zone.push({ uid: x.uid, boost: x.t === 'boost' })
+  const gain = m.power(p, line) - mine - ((theirs < 0 ? 0 : m.power(o, line)) - Math.max(0, theirs))
+  zone.pop()
+  const d = m.def(x.uid)
+  const cost = x.t === 'boost' ? 1 : d.cost
+  const sc = m.rawScript(x.uid)
+  const fx = sc.wazaOnUse || sc.wazaOnWin || sc.wazaExtraDamage || sc.wazaOnBattleEnd ? 1 : 0
+  const B = x.t === 'boost' ? 1 : 0
+  z.splice(12, 13, B, 1 - B, cost / 3, gain / 5000, need > 0 && gain > need ? 1 : 0, need >= 0 && gain === need && need > 0 ? 1 : 0, need < 0 ? 1 : 0, need > 0 && gain < need ? 1 : 0,
+    (1 - B) * fx, B * (d.type === 'Waza' ? 1 : 0), (free - cost) / 6, (free - cost < m.unused(o) ? 1 : 0) * ahead / 4, line === 0 ? 1 : 0)
+  return z
+}
+
+/** Weights for battleFeatures, fitted on 4,212 of Jeff's battle choices in 415 recorded games. Same choice as Jeff on held-out games: 75% (the rules: 69%). */
+export const BATTLE_NET = [0.662, -0.138, -0.595, 1.395, -0.145, 0.164, -0.327, -0.438, 1.189, 0.786, -0.036, 0.06, -0.746, 0.084, -0.393, 0.507, 1.153, 0.353, -1.395, -1.368, 0.398, 0.0, 0.341, -0.189, 0.327, 0.0]
+function learnedBattle(m: Match) {
+  let best = 0, bestV = -Infinity
+  for (let i = 0; i < m.req!.opts.length; i++) { const f = battleFeatures(m, i); let v = 0; for (let k = 0; k < f.length; k++) v += f[k] * BATTLE_NET[k]; if (v > bestV) { bestV = v; best = i } }
+  return best
+}
+
+/** Weights for mainFeatures, fitted on 3,770 of Jeff's Summon Phase choices in 415 recorded games. Same choice as Jeff on held-out games: 48% (the rules: 44%). */
+export const MAIN_NET = [-1.936, -1.143, 0.791, 0.791, 0.775, 1.824, 0.136, -0.133, 0.239, 0.178, -0.597, 0.202, 0.975, 0.173, -0.015, -0.567, 0.752, -0.071, 0.267, 0.078, 1.139, -0.791, 0.133, 0.0]
+function learnedMain(m: Match) {
+  let best = 0, bestV = -Infinity
+  for (let i = 0; i < m.req!.opts.length; i++) { const f = mainFeatures(m, i); let v = 0; for (let k = 0; k < f.length; k++) v += f[k] * MAIN_NET[k]; if (v > bestV) { bestV = v; best = i } }
+  return best
+}
+
+/** Weights for chargeFeatures, fitted on 2,489 of Jeff's charges in 415 recorded games (tools/bot-lab/learn/charge-fit.py). Same card as Jeff on held-out games: 39% (the rules: 30%). */
+export const CHARGE_NET = [0.235, 0.233, 0.07, -0.703, 1.014, -0.681, -0.294, 0.308, -0.055, 0.448, 0.705, -0.442, -0.284, 0.4, -0.109, 0.3, 0.426, -0.784, -0.426, 0.239, -0.936, -0.568]
+function learnedCharge(m: Match) {
+  let best = 0, bestV = -Infinity
+  for (let i = 0; i < m.req!.opts.length; i++) { const f = chargeFeatures(m, i); let v = 0; for (let k = 0; k < f.length; k++) v += f[k] * CHARGE_NET[k]; if (v > bestV) { bestV = v; best = i } }
+  return best
 }
 
 /**
@@ -588,14 +725,22 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   if (level === 'beginner') return rnd() < 0.35 ? Math.floor(rnd() * count) : habit(m, 'easy', rnd)
   if (level === 'easy' || level === 'normal') return habit(m, level, rnd)
   const e = effort ?? EFFORT[level]!
+  // Expert keeps the habits it was measured with: the ones learned from Jeff's choices made Normal and Hard stronger, but not Expert (2026-12-13).
+  if (level !== 'expert') return expertChoice(m, level, rnd, e, count, !!effort)
+  expertThinking = true
+  try { return expertChoice(m, level, rnd, e, count, !!effort) } finally { expertThinking = false }
+}
+/** True while Expert thinks: the habits learned from Jeff (chargeNet, mainNet) are left out of its sample games. */
+let expertThinking = false
+function expertChoice(m: Match, level: Level, rnd: () => number, e: Effort, count: number, given: boolean): number {
   // Whole-turn planning (Expert, Jeff 2026-12-11): its whole Summon Phase (charging and every play) is weighed as one plan (search.ts turnChoice).
-  const pe = level === 'expert' ? planEffort(e, !!effort, WEIGHTS.turnPlan > 0) : null
+  const pe = level === 'expert' ? planEffort(e, given, WEIGHTS.turnPlan > 0) : null
   if (pe) {
     const t = turnChoice(m, turnGame(m, !e.lean, e.judge ?? 0, e.judgeNet as typeof JUDGE_NET | undefined), pe, rnd)
     if (t != null) return t
   }
   // Game styles (Jeff, 2026-12-13): the whole phase is played in one style, chosen by sample games at its first choice.
-  if (level === 'expert' && (effort ? !!e.styleSims : WEIGHTS.style > 0)) pickStyle(m, e, rnd)
+  if (level === 'expert' && (given ? !!e.styleSims : WEIGHTS.style > 0)) pickStyle(m, e, rnd)
   if (m.req!.kind === 'main' && e.plan) {
     const planned = planTurn(m, e, rnd)
     if (planned != null) return planned
@@ -607,7 +752,9 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   // xRead 1: only on the choices where that found more winning plays in the 125 scored games (which card to charge as Ena: 700 to 717 of 1,113; which card to pick: 147 to 153 of 189).
   // On every choice (xRead 2) it found fewer in battles, summons and checks, where the rules are already strong. Hard keeps "thinks plus the rules".
   // Moves the bot was taught are never right stay barred for both.
-  const reads = level === 'expert' && WEIGHTS.xRead > 0 && (WEIGHTS.xRead >= 2 || m.req!.kind === 'charge' || m.req!.kind === 'pick')
+  // chargeHabit (lab, 2026-12-13): 1 = on charges the habit's card is favoured like elsewhere, 2 = the habit's card is charged without sample games.
+  if (e.chargeHabit === 2 && m.req!.kind === 'charge') return fav
+  const reads = level === 'expert' && WEIGHTS.xRead > 0 && (WEIGHTS.xRead >= 2 || (m.req!.kind === 'charge' && !e.chargeHabit) || m.req!.kind === 'pick')
   if (WEIGHTS.trustRules && !reads) { const was = sg.doubt; sg.doubt = (c) => c !== fav || !!was?.(c) }
   return searchChoice(sg, count, fav, e, rnd)
 }
@@ -763,6 +910,8 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
   }
 
   if (req.kind === 'charge') {
+    // chargeNet (Jeff, 2026-12-13: train on my recorded games): charge the card Jeff would, by the habit fitted on his charges.
+    if (W.chargeNet > 0 && !expertThinking) { whyNow = 'Charge the card Jeff would charge here.'; return learnedCharge(m) }
     const ena = P.ena.length
     const wantsMore = ena < W.chargeTo || (ena < W.chargeMax && P.hand.length >= W.chargeHand && P.hand.some((u) => m.def(u).cost > ena))
     if (!wantsMore) return say(find('skip'), 'Enough Ena for the hand: skip the charge.')
@@ -778,6 +927,8 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
   }
 
   if (req.kind === 'main') {
+    // mainNet: the Summon Phase habit learned from Jeff's recorded choices (learnedMain).
+    if (W.mainNet > 0 && !classic && !expertThinking) { whyNow = 'Play what Jeff would play here.'; return learnedMain(m) }
     const free = m.unused(p)
     const hasTrick = P.hand.some((u) => m.def(u).type === 'Waza' || m.def(u).boost > 0)
     const behind = m.countH(p) < m.countH(o)
@@ -876,6 +1027,8 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
   }
 
   if (req.kind === 'battle') {
+    // battleNet: the battle habit learned from Jeff's recorded choices (learnedBattle).
+    if (W.battleNet > 0 && !classic && !expertThinking) { whyNow = 'Play this battle the way Jeff would.'; return learnedBattle(m) }
     const line = m.s.line
     const pass = find('pass')
     if (m.top(o, line) == null) return say(pass, 'Nobody across from my Horobeat: it wins without help.')
