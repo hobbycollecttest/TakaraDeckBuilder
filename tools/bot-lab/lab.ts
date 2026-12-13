@@ -81,6 +81,14 @@ export function seat(spec: string): Seat {
     else if (m === 'ctrust') effort.chargeHabit = 1
     else if (m === 'cdirect') effort.chargeHabit = 2
     else if (m === 'every') effort.planEvery = true
+    // ts=N: turn search, every different way to play the Summon Phase weighed whole with N sample games (2026-12-13); tstrust: the rules' own turn
+    // is kept unless another is clearly ahead; tscap=N: the most turns weighed.
+    else if (m.startsWith('ts=')) { effort.turnSearch = +m.slice(3); effort.turnSearchMs = 1e9 }
+    else if (m === 'tstrust') effort.turnSearchTrust = true
+    else if (m.startsWith('tscap=')) effort.turnSearchCap = +m.slice(6)
+    // bs=N: battle search, which lines to fight for and which to give up, weighed with N sample games (2026-12-13); bstrust: fighting everywhere unless clearly behind.
+    else if (m.startsWith('bs=')) { effort.battleSearch = +m.slice(3); effort.turnSearchMs = 1e9 }
+    else if (m === 'bstrust') effort.battleSearchTrust = true
     else if (m.startsWith('net=')) effort.judgeNet = JSON.parse(fs.readFileSync(m.slice(4), 'utf8'))
     else throw new Error(`Unknown setting "${m}" in "${spec}"`)
   }
