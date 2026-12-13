@@ -2,7 +2,8 @@
 // features to the other games (Jeff 2026-12-13): number keys, the match menu with a problem report,
 // card names in the log that open the card, and the replay controls. Each game keeps its own look:
 // everything here is styled from the shared match colours in match.css.
-import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 
 /**
  * Keyboard, as on the CookieRun board: 1 to 9 press the numbered button of whatever is asking right now,
@@ -14,15 +15,23 @@ export function useNumberKeys(root: RefObject<HTMLElement>, onEsc: () => void) {
     const box = root.current
     if (!box) return
     box.setAttribute('data-kb', '')
-    const zones = [...box.querySelectorAll<HTMLElement>('[data-keys]')].filter((z) => z.offsetParent !== null || getComputedStyle(z).position === 'fixed')
-    let pick: HTMLButtonElement[] = []
-    for (let i = zones.length - 1; i >= 0 && !pick.length; i--) {
-      pick = [...zones[i].querySelectorAll<HTMLButtonElement>('button:is(.btn, .ghost, .endbtn, .kb)')].filter((b) => !b.disabled && b.offsetParent !== null && !b.closest('[hidden]'))
+    const number = () => {
+      const zones = [...box.querySelectorAll<HTMLElement>('[data-keys]')].filter((z) => z.offsetParent !== null || getComputedStyle(z).position === 'fixed')
+      let pick: HTMLButtonElement[] = []
+      for (let i = zones.length - 1; i >= 0 && !pick.length; i--) {
+        pick = [...zones[i].querySelectorAll<HTMLButtonElement>('button:is(.btn, .ghost, .endbtn, .kb)')].filter((b) => !b.disabled && b.offsetParent !== null && !b.closest('[hidden]'))
+      }
+      const keep = new Set(pick.slice(0, 9))
+      box.querySelectorAll<HTMLElement>('[data-key]').forEach((b) => { if (!keep.has(b as HTMLButtonElement)) b.removeAttribute('data-key') })
+      pick.slice(0, 9).forEach((b, i) => { if (b.getAttribute('data-key') !== String(i + 1)) b.setAttribute('data-key', String(i + 1)) })
     }
-    const keep = new Set(pick.slice(0, 9))
-    box.querySelectorAll<HTMLElement>('[data-key]').forEach((b) => { if (!keep.has(b as HTMLButtonElement)) b.removeAttribute('data-key') })
-    pick.slice(0, 9).forEach((b, i) => b.setAttribute('data-key', String(i + 1)))
-  })
+    number()
+    // Parts of the table that change on their own (the Menu, a report window) are numbered as they open.
+    let frame = 0
+    const watch = new MutationObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(number) })
+    watch.observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'class', 'hidden'] })
+    return () => { watch.disconnect(); cancelAnimationFrame(frame) }
+  }, [root])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement | null)?.closest('input, textarea, select')) return
@@ -82,12 +91,21 @@ export function MatchMenu({ acts }: { acts: MenuActs }) {
     } catch { setReport({ ...report, state: 'failed' }) }
   }
   const close = () => setOpen(false)
+  // The windows open over the whole table, not inside the top bar (the bar's blur would trap them).
+  const btn = useRef<HTMLButtonElement>(null)
+  const host = btn.current?.closest<HTMLElement>('.mt') ?? null
+  const [top, setTop] = useState(58)
+  const toggle = () => {
+    if (btn.current) setTop(Math.round(btn.current.getBoundingClientRect().bottom + 6))
+    setOpen(!open)
+  }
+  const layer = (node: ReactNode) => (host ? createPortal(node, host) : node)
   return (
     <>
-      <button className="ctl mbar-menu" aria-expanded={open} onClick={() => setOpen(!open)}>Menu</button>
-      {open ? (
+      <button ref={btn} className="ctl mbar-menu" aria-expanded={open} onClick={toggle}>Menu</button>
+      {open ? layer(
         <div className="mmenu-veil" onClick={close}>
-          <div className="mmenu" role="menu" data-keys onClick={(e) => e.stopPropagation()}>
+          <div className="mmenu" role="menu" data-keys style={{ top }} onClick={(e) => e.stopPropagation()}>
             <h3>Menu</h3>
             <button className="kb" onClick={() => { close(); full() }}>Full screen on or off</button>
             {acts.report ? <button className="kb" onClick={() => { close(); setReport({ note: '', state: 'write' }) }}>Report a problem</button> : null}
@@ -107,7 +125,7 @@ export function MatchMenu({ acts }: { acts: MenuActs }) {
           </div>
         </div>
       ) : null}
-      {report ? (
+      {report ? layer(
         <div className="shade" onClick={() => report.state !== 'sending' && setReport(null)}>
           <div className="report-pop" role="dialog" aria-label="Report a problem" data-keys onClick={(e) => e.stopPropagation()}>
             <h3>Report a problem</h3>
