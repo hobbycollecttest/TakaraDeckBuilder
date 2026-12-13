@@ -271,7 +271,7 @@
 .hq-table.mt .start-pop { z-index: 41; color: var(--m-ink); } /* above the gold turn glow, which drew a line through the buttons */
 .hq-table.mt .start-pop :is(p, i) { color: var(--m-ink); }
 .hq-table.mt .start-pop h3 { color: var(--m-ink); }
-.hq-table.mt .start-choices .btn { min-width: 0; white-space: normal; } /* let the long Block and Receive lines wrap so both choices fit in the window */
+:root[data-game] .hq-table.mt .start-choices .btn { min-width: 0; white-space: normal; } /* let the long Block and Receive lines wrap so both choices fit in the window */
 .hq-table.mt .start-choices .btn > span { align-self: stretch; text-align: center; }
 .hq-table.mt .sp-note { color: var(--m-mute); }
 
