@@ -22,6 +22,8 @@ const ta = Number(arg('ta') ?? 0), tb = Number(arg('tb') ?? 0)
 const trust = process.argv.includes('--trust'), every = process.argv.includes('--every'), guide = process.argv.includes('--guide')
 // --site: both sides think as on the site (Expert: 600 sample games and 0.9 s a choice; with --ta, A plans with up to 5 s a turn).
 const site = process.argv.includes('--site')
+// --tms=N: the most milliseconds A's planning may use in one turn with --site (Jeff, 2026-12-13: Expert may take up to 7.5 s a turn).
+const tms = Number(arg('tms') ?? 5000)
 const think = arg('think') ? Number(arg('think')) : undefined
 const pmax = arg('pmax') ? Number(arg('pmax')) : undefined, pdev = arg('pdev') ? Number(arg('pdev')) : undefined
 const t0 = Date.now()
@@ -39,7 +41,7 @@ for (let g = 0; done < games; g++) {
       const isA = m.req.p === seatA
       Object.assign(W, isA ? wa : wb)
       const t = Date.now()
-      m.answer(cpuChoice(m, level, rnd, level === 'hard' || level === 'expert' ? { sims: site ? 600 : isA ? sa : sb, ms: site ? 900 : 1e9, maxSteps: 400, turns: 2, turnSims: isA ? ta : tb, turnMs: site ? 5000 : 1e9, planTrust: trust, planEvery: every, planGuide: isA && guide, planMax: pmax, planDev: pdev, planThink: isA ? think : undefined } : undefined))
+      m.answer(cpuChoice(m, level, rnd, level === 'hard' || level === 'expert' ? { sims: site ? 600 : isA ? sa : sb, ms: site ? 900 : 1e9, maxSteps: 400, turns: 2, turnSims: isA ? ta : tb, turnMs: site ? tms : 1e9, planTrust: trust, planEvery: every, planGuide: isA && guide, planMax: pmax, planDev: pdev, planThink: isA ? think : undefined } : undefined))
       time[isA ? 0 : 1] += Date.now() - t
     }
     if (m.s.winner == null) continue
