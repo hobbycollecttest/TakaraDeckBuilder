@@ -385,7 +385,7 @@
   .crt.mt .fxcard, .crt.mt .trapbox { left: 8px; right: 8px; top: auto; bottom: 8px; }
   .crt.mt.sided .pmat, .crt.mt.sided .myhand { translate: 0 0; }
   /* Choosing support cards to rest: two columns and smaller rows so the whole list fits (Jeff 2026-12-13). */
-  .crt.mt .veil.aside .dlg.pay { padding: 12px; }
+  .crt.mt .veil.aside .dlg.pay { padding: 12px; overflow-x: hidden; }
   .crt.mt .veil.aside .dlg.pay h2 { margin-bottom: 4px; font-size: 17px; }
   .crt.mt .dlg.pay .sub { margin: 0 0 4px; font-size: 12.5px; }
   .crt.mt .dlg.pay .strip { gap: 8px; margin: 2px 0 8px; }
@@ -393,8 +393,8 @@
   .crt.mt .dlg.pay .strip .shot { min-width: 40px; }
   .crt.mt .dlg.pay .strip .shot b { font-size: 19px; }
   .crt.mt .dlg.pay .payhead { flex-wrap: wrap; gap: 4px 10px; padding-bottom: 8px; margin-bottom: 8px; font-size: 12.5px; }
-  .crt.mt .veil.aside .dlg.pay .paylist { grid-template-columns: 1fr 1fr; gap: 6px; max-height: 42vh; margin-bottom: 6px; }
-  .crt.mt .veil.aside .dlg.pay .payrow { gap: 6px; padding: 5px 6px 5px 5px; border-radius: 10px; }
+  .crt.mt .veil.aside .dlg.pay .paylist { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-height: 42vh; margin-bottom: 6px; }
+  .crt.mt .veil.aside .dlg.pay .payrow { min-width: 0; gap: 6px; padding: 5px 6px 5px 5px; border-radius: 10px; }
   .crt.mt .veil.aside .dlg.pay .payrow .cd { width: 30px; }
   .crt.mt .veil.aside .dlg.pay .payrow span { min-width: 0; gap: 1px; }
   .crt.mt .veil.aside .dlg.pay .payrow b { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 12px; line-height: 1.15; }
