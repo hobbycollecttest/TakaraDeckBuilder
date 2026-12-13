@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { LangPicker } from './LangPicker'
+import { LangMenu } from './LangPicker'
 import { authReady, currentAccount, signInWithGoogle, signOut, type Account } from './auth'
 import { renderDeckImage } from './deckImage'
 import { ApiError, deleteDeck, likeDeck, listDecks, listLiked, listPublicDecks, saveDeck as saveCloudDeck, saveUsername, type CloudDeck, type PublicDeck } from './cloud'
 import { importList } from './importList'
+import { PubSide, PubTable } from './PublicDecks'
 import { GamesBar, store, type Card, type Deck, type Game, type View } from './game'
 import { deckKeyOf, deckStats, MIN_GAMES, weekStats, winRate, type DeckStats, type WeekStats } from './stats'
 
@@ -73,6 +74,8 @@ export default function App({ game }: { game: Game }) {
   const [open, setOpen] = useState<Card | null>(null)
   const [panel, setPanel] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  // Desktop shows the first two filters; the rest open on request.
+  const [moreFilters, setMoreFilters] = useState(false)
   const [note, setNote] = useState('')
   const [account, setAccount] = useState<Account | null>(null)
   const [cloud, setCloud] = useState<CloudDeck[]>([])
@@ -95,6 +98,9 @@ export default function App({ game }: { game: Game }) {
   const [publicDecks, setPublicDecks] = useState<PublicDeck[] | null>(null)
   const [publicError, setPublicError] = useState('')
   const [liked, setLiked] = useState<Record<string, number>>({})
+  // The public deck shown in the panel on the right.
+  const [pubPick, setPubPick] = useState<string | null>(null)
+  // Preview: three looks for the public decks, to pick one from.
   const [picture, setPicture] = useState<{ url: string; blob: Blob } | null>(null)
   const [drawing, setDrawing] = useState(false)
   // Automatic deck builder: what it added (marked Auto), the deck before it, and its suggestions.
@@ -477,6 +483,10 @@ export default function App({ game }: { game: Game }) {
     return rows
   }, [publicDecks, pq, pColors, pSort, liked, cloud, results])
 
+  // On a wide screen the panel always shows a deck: the one picked, or the first in the table.
+  const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 1181px)').matches
+  const pubRow = publicShown.find((r) => r.d.id === pubPick) ?? (wide ? publicShown[0] ?? null : null)
+
   async function toggleLike(d: PublicDeck) {
     if (!account) return setNote('Sign in to like decks')
     const on = !(d.id in liked)
@@ -558,14 +568,7 @@ export default function App({ game }: { game: Game }) {
           <span className="brand-game">{game.title}</span>
           <span className="brand-tool">Deck Builder</span>
         </a>
-        {game.oneLanguage ? null : (
-          <div className="seg" role="group" aria-label="Card language">
-            <span className="seg-label">Cards</span>
-            <button className={view === 'en' ? 'on' : ''} onClick={() => setView('en')}>English</button>
-            <button className={view === 'jp' ? 'on' : ''} onClick={() => setView('jp')}>日本語</button>
-          </div>
-        )}
-        <LangPicker />
+        <LangMenu {...(game.oneLanguage ? {} : { view, setView })} />
         {authReady ? (
           account ? (
             <div className="who">
@@ -574,7 +577,7 @@ export default function App({ game }: { game: Game }) {
             </div>
           ) : (
             <button className="signin" onClick={() => signInWithGoogle().catch((e: unknown) => setNote(signInProblem(e)))}>
-              Sign in with Google
+              <span className="si-long">Sign in with Google</span><span className="si-short">Sign in</span>
             </button>
           )
         ) : null}
@@ -591,7 +594,7 @@ export default function App({ game }: { game: Game }) {
       </nav>
 
       <div className={`layout ${mode !== 'build' ? 'browse' : ''}`}>
-        <aside className={`filters ${filtersOpen ? 'show' : ''}`}>
+        <aside className={`filters ${filtersOpen ? 'show' : ''} ${moreFilters ? 'more' : ''}`}>
           <div className="filters-head">
             <h2>Filters</h2>
             <button className="link" onClick={() => setFiltersOpen(false)}>Done</button>
@@ -622,6 +625,15 @@ export default function App({ game }: { game: Game }) {
               )}
             </Group>
           ))}
+          {game.filters.length > 2 ? (() => {
+            const hidden = game.filters.slice(2).reduce((a, f) => a + (picked[f.key]?.size || 0), 0)
+            return (
+              <button className="more-filters" onClick={() => setMoreFilters((v) => !v)} aria-expanded={moreFilters}>
+                {moreFilters ? 'Fewer filters' : 'More filters'}{!moreFilters && hidden ? <b>{hidden}</b> : null}
+                <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d={moreFilters ? 'M2 8l4-4 4 4' : 'M2 4l4 4 4-4'} /></svg>
+              </button>
+            )
+          })() : null}
         </aside>
 
         <main className="pool">
@@ -718,45 +730,18 @@ export default function App({ game }: { game: Game }) {
                 </div>
               ) : null}
               {publicShown.length === 0 ? <p className="empty">No public decks match. Try a different search or remove a filter.</p> : null}
-              <ul className="pubs">
-                {publicShown.map(({ d, cards, key: dk, colors: colorsIn }) => {
-                  const coverCard = d.cover ? BY_ID.get(d.cover) : undefined
-                  const top = [...cards].filter((e) => e.card.id !== d.cover).sort((a, b) => b.n - a.n || game.deckSort(b.card, a.card)).slice(0, coverCard ? 6 : 7)
-                  const own = cloud.find((c) => c.id === d.id)
-                  const on = d.id in liked
-                  return (
-                    <li key={d.id}>
-                      <button className="pub" onClick={() => openPublic(d)}>
-                        <span className="pub-main">
-                          <b>{d.name}</b>
-                          <small>
-                            by {d.author}, {new Date(d.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
-                          </small>
-                          <PubStat r={results[dk]} />
-                        </span>
-                        <span className="pub-colors">
-                          {colorsIn.map((c) => <i key={c} className="dot" style={hue(game.tagHex[c])} title={c} />)}
-                        </span>
-                        <span className="pub-thumbs">
-                          {coverCard ? <img className="pub-cover" src={img(coverCard, view)} alt={`Cover: ${coverCard.name}`} loading="lazy" width={300} height={419} /> : null}
-                          {top.map((e) => <img key={e.card.id} src={img(e.card, view)} alt="" loading="lazy" width={300} height={419} />)}
-                        </span>
-                        <span className="pub-open">Open</span>
-                      </button>
-                      <button className={`pub-like ${on ? 'on' : ''}`} aria-pressed={on} title={on ? 'Remove your like' : 'Like this deck'} onClick={() => toggleLike(d)}>
-                        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 7.9a4.2 4.2 0 0 1 7.5 2.5c0 5.5-7.5 10.1-7.5 10.1z" /></svg>
-                        {d.likes}
-                        <span className="sr">{d.likes === 1 ? 'like' : 'likes'}</span>
-                      </button>
-                      {own ? <button className="link pub-remove" onClick={() => unpublish(own)}>Remove</button> : null}
-                    </li>
-                  )
-                })}
-              </ul>
+              <PubTable game={game} rows={publicShown} view={view} selected={pubRow?.d.id ?? null} results={results} liked={liked} onSelect={setPubPick} onLike={toggleLike} />
             </>
           )}
         </main>
 
+        {mode === 'browse' ? (
+          <div className={`pside-wrap ${pubPick ? 'show' : ''}`}>
+            <PubSide game={game} row={pubRow} view={view} results={results} liked={liked} own={pubRow ? cloud.find((c) => c.id === pubRow.d.id) : undefined}
+              onOpen={openPublic} onLike={toggleLike} onCopy={copy} onRead={setOpen} onUnpublish={unpublish} onClose={() => setPubPick(null)}
+              shareUrl={(r) => `${location.origin}${location.pathname}#d=${encodeDeck(r.d.cards)}&n=${encodeURIComponent(r.d.name)}${r.d.cover ? `&c=${encodeURIComponent(r.d.cover)}` : ''}`} />
+          </div>
+        ) : null}
         <section className={`deck ${panel ? 'show' : ''}`}>
           <div className="deck-head">
             <input className="deck-name" placeholder="Untitled deck" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
@@ -826,7 +811,16 @@ export default function App({ game }: { game: Game }) {
           ) : null}
 
           {any === 0 ? (
-            <p className="empty">Add cards with the + button. {game.rulesLine}</p>
+            <div className="deck-empty">
+              <div className="ghosts" aria-hidden="true"><i /><i /><i /></div>
+              <h3>Start your deck</h3>
+              <ol>
+                <li><span>Press <b>+</b> under a card to add it, or tap the card to read it first.</span></li>
+                <li><span>{game.rulesLine}</span></li>
+                <li><span>Save it, share a link or picture, then take it to the table.</span></li>
+              </ol>
+              <button className="btn ghost" onClick={() => { setImportError(''); setImporting(true) }}>Import a deck list</button>
+            </div>
           ) : (
             <>
               {TYPES.map((t) => {

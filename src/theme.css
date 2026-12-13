@@ -1,0 +1,229 @@
+/* ======================================================================
+   TCGsimu theme: one format for every game, each game with its own personality.
+   The values come from /tokens.css (colors, display font, corners, texture).
+   Loaded after styles.css and the play styles, so it has the last word on the
+   header, panels, buttons, tabs, lobby and deck builder. In-match tables are
+   styled in src/play/match.css.
+   ====================================================================== */
+
+:root[data-game] {
+  --c: var(--g-c); --deep: var(--g-deep); --hi: var(--g-hi); --on: var(--g-on); --soft: var(--g-soft);
+  --disp: var(--g-disp); --accent: var(--g-hi); --panel: var(--g-panel);
+}
+.si-short { display: none; }
+
+/* ---------- display type: the game's voice ---------- */
+:root[data-game] :is(.lobby h1, .lobby h2, .modes button b, .sheet-body h2, .namebox h2, .week h2, .deck-empty h3, .meter-num, .btn, .tabs a, .tabs button, .group legend, .deck h3, .pager button, .new) {
+  font-family: var(--g-disp); font-style: var(--g-disp-style); text-transform: var(--g-disp-case); letter-spacing: var(--g-disp-track);
+}
+:root[data-game] :is(.lobby h1, .sheet-body h2, .namebox h2, .week h2, .deck-empty h3) { font-weight: var(--g-disp-w); }
+:root[data-game='horobeat'] :is(.group legend, .deck h3) { font-size: 12.5px; letter-spacing: 0.1em; }
+:root[data-game='haikyu'] :is(.group legend, .deck h3) { font-size: 16px; font-weight: 800; }
+:root[data-game='cookierun'] :is(.group legend, .deck h3) { font-size: 15px; font-weight: 600; }
+:root[data-game='horobeat'] :is(.tabs a, .tabs button) { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; }
+:root[data-game='haikyu'] :is(.tabs a, .tabs button) { font-size: 17px; font-weight: 800; }
+:root[data-game='cookierun'] :is(.tabs a, .tabs button) { font-size: 16px; font-weight: 600; }
+
+/* ---------- the page: brand color, the game's texture, the slanted slab ---------- */
+:root[data-ui='3'][data-game] body, .app.play:not(.in-match):has(.lobby[data-lob]) { background: var(--g-c); }
+:root[data-game] body::after, .app.play:not(.in-match):has(.lobby[data-lob])::after {
+  content: ''; position: fixed; inset: 0; z-index: 0; background: var(--g-texture); pointer-events: none;
+}
+:root[data-game] body:has(.in-match)::after { display: none; }
+:root[data-ui='3'][data-game] body::before, .app.play:not(.in-match):has(.lobby[data-lob])::before {
+  background: var(--g-deep); box-shadow: var(--g-slab-edge); z-index: 0;
+}
+:root[data-game='horobeat'] body::before, :root[data-game='horobeat'] .app.play:not(.in-match):has(.lobby[data-lob])::before {
+  background: linear-gradient(90deg, var(--g-deep), #2b0c0a 40%, var(--g-deep));
+}
+.app { position: relative; z-index: 1; }
+
+/* ---------- header: site mark, the three games, then language and account ---------- */
+:root[data-game] .games { padding: 14px 20px 8px; gap: 10px; }
+:root[data-game] .games a:not(.home) { flex: 0 1 190px; height: 50px; border-radius: 16px; background: var(--t-slab); }
+:root[data-game] .games a:not(.home) img { height: 32px; }
+:root[data-game] .games a.on { box-shadow: inset 0 -4px 0 var(--g-tab), 0 0 0 2px rgba(255, 255, 255, 0.14); transform: translateY(-1px); }
+:root[data-game] .games a.home { font: 800 25px/1 var(--t-mark); letter-spacing: -0.03em; color: var(--g-on); }
+:root[data-game='horobeat'] .games a:not(.home) { border-radius: 8px; }
+:root[data-game='haikyu'] .games a:not(.home) { border-radius: 3px; }
+
+.lang-menu { position: relative; }
+.lang-btn { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px 0 12px; border: 0; border-radius: 999px; background: var(--t-slab); color: #fff; font: 600 13px var(--t-mark); white-space: nowrap; }
+.lang-btn svg { fill: none; stroke: currentColor; stroke-width: 1.7; }
+.lang-btn .lang-cards { padding: 2px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); font-size: 11.5px; }
+.lang-btn:hover { background: #2a2a30; }
+.lang-pop { position: absolute; z-index: 40; top: calc(100% + 8px); right: 0; display: grid; gap: 12px; width: 250px; padding: 14px; border-radius: 16px; background: #fff; color: var(--t-ink); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.06); animation: pop-in 0.16s var(--t-ease); }
+.lang-pop label, .lang-row { display: grid; gap: 6px; font: 600 12px var(--t-body); color: #55565c; }
+.lang-pop select { width: 100%; height: 38px; padding: 0 10px; border: 1px solid #e3e1dc; border-radius: 10px; background: #fff; color: var(--t-ink); font: 500 14px var(--t-body); }
+.lang-pop .seg.small { display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 3px; border-radius: 10px; background: #f0efec; }
+.lang-pop .seg.small button { padding: 7px 0; border-radius: 8px; color: #55565c; font: 600 13px var(--t-body); }
+.lang-pop .seg.small button.on { background: var(--t-slab); color: #fff; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+
+:root[data-ui='3'] .top .signin, .app.play:not(.in-match) .top .signin { height: 36px; background: #fff; color: #111; box-shadow: 0 0 0 2px var(--t-slab); font: 700 13px var(--t-mark); }
+:root[data-ui='3'] .top .who { gap: 6px; height: 36px; padding: 0 4px 0 6px; border-radius: 999px; background: var(--t-slab); }
+:root[data-ui='3'] .top .who button { height: 28px; border-radius: 999px; font: 600 12.5px var(--t-mark); }
+:root[data-ui='3'] .top .who .name { color: #fff; background: none; }
+:root[data-ui='3'] .top .who button:not(.name) { background: #fff; color: #111; }
+
+/* section tabs */
+:root[data-game] .tabs { gap: 8px; }
+:root[data-game] :is(.tabs a, .tabs button) { padding: 10px 18px; border-radius: var(--g-r-btn); clip-path: var(--g-btn-shape); transition: background 0.15s, color 0.15s, transform 0.15s; }
+:root[data-game] :is(.tabs a, .tabs button):hover { transform: translateY(-1px); }
+:root[data-game='haikyu'] :is(.tabs a, .tabs button) { padding: 9px 24px; }
+:root[data-game='haikyu'] :is(.tabs a.on, .tabs button.on) { background: #111; color: #fff; box-shadow: none; }
+:root[data-game='horobeat'] :is(.tabs a.on, .tabs button.on) { box-shadow: inset 0 -3px 0 var(--g-gold); }
+
+/* ---------- sheets: every panel has the same shape per game ---------- */
+:root[data-ui='3'] :is(.filters, .pool, .deck), .lobby[data-lob] section, :root[data-game] .sheet {
+  background: var(--g-panel); border-radius: var(--g-r); box-shadow: var(--g-shadow);
+}
+:root[data-game='haikyu'] .lobby[data-lob] section, :root[data-ui='3'][data-game='haikyu'] :is(.filters, .pool, .deck) { box-shadow: var(--g-shadow); }
+:root[data-game='horobeat'] :is(.filters, .pool, .deck, .lobby[data-lob] section, .sheet) { position: relative; }
+/* HORO-BEAT sheets carry a thin gold frame just inside the edge */
+:root[data-ui='3'][data-game='horobeat'] :is(.filters, .pool, .deck)::before, :root[data-game='horobeat'] .lobby[data-lob] section::before {
+  content: ''; position: absolute; inset: 6px; border: 1px solid rgba(212, 173, 98, 0.45); border-radius: 6px; pointer-events: none;
+}
+:root[data-game] :is(select, .toolbar input, .namebox input, .importbox textarea) { border-radius: var(--g-r-sm); }
+:root[data-game] .toolbar input { height: 42px; padding: 0 14px 0 38px; background: var(--g-panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a8a92' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 13px 50%; }
+:root[data-game] .toolbar input:focus { border-color: var(--g-hi); box-shadow: 0 0 0 3px color-mix(in srgb, var(--g-hi) 18%, transparent); }
+
+/* ---------- buttons ---------- */
+:root[data-game] .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 26px; border: 0;
+  border-radius: var(--g-r-btn); clip-path: var(--g-btn-shape); background: var(--g-hi); color: #fff;
+  font-weight: var(--g-disp-w); font-size: 16px; box-shadow: var(--g-press); transition: transform 0.15s var(--t-ease), background 0.15s, box-shadow 0.15s;
+}
+:root[data-game] .btn:hover:not(:disabled) { transform: translateY(-2px); background: var(--g-hi); color: #fff; filter: brightness(1.08); }
+:root[data-game] .btn:active:not(:disabled) { transform: translateY(1px); }
+:root[data-game='haikyu'] .btn { padding: 0 34px; }
+:root[data-game='haikyu'] .btn:hover:not(:disabled) { background: var(--g-gold); }
+:root[data-game='horobeat'] .btn { background: linear-gradient(180deg, #d42a21, #9c1611); }
+:root[data-game] .btn.ghost { background: transparent; color: var(--t-ink); box-shadow: inset 0 0 0 2px var(--t-ink); }
+:root[data-game='haikyu'] .btn.ghost { background: #111; color: #fff; }
+:root[data-game] .btn.ghost:hover:not(:disabled) { background: var(--t-ink); color: #fff; }
+:root[data-game] .new { border-radius: var(--g-r-btn); clip-path: var(--g-btn-shape); }
+:root[data-game='haikyu'] .new { padding: 7px 20px; }
+:root[data-game] .actions { border-radius: var(--g-r-sm); }
+:root[data-game] .costs button, :root[data-game] .pager button { border-radius: var(--g-r-sm); }
+:root[data-game] .chip { border-radius: var(--g-r-btn); }
+:root[data-game='haikyu'] .chip { border-radius: 2px; }
+:root[data-game] .stepper { border-radius: var(--g-r-btn); }
+:root[data-game='haikyu'] .stepper { border-radius: 2px; }
+
+/* ---------- deck builder ---------- */
+/* card tiles lift a little under the pointer */
+:root[data-game] .tile .art { transition: transform 0.18s var(--t-ease); }
+:root[data-game] .tile .art img { transition: box-shadow 0.18s; }
+@media (hover: hover) {
+  :root[data-game] .tile .art:hover { transform: translateY(-4px) rotate(-0.6deg); }
+  :root[data-game] .tile .art:hover img { box-shadow: 0 16px 30px rgba(0, 0, 0, 0.28); }
+}
+:root[data-game] .tile.in .art img { outline: 3px solid var(--g-hi); outline-offset: 2px; }
+:root[data-game] .qty { background: var(--g-hi); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3); }
+
+/* filters: on a wide screen, the first two show; the rest open with More filters */
+.more-filters { display: none; }
+@media (min-width: 1181px) {
+  :root[data-ui='3'] .layout:not(.browse) .filters { align-items: flex-start; padding: 18px 22px 8px; gap: 2px 28px; }
+  .layout:not(.browse) .filters:not(.more) .group:nth-of-type(n + 3) { display: none; }
+  .layout:not(.browse) .filters .group { animation: pop-in 0.18s var(--t-ease); }
+  .more-filters { display: inline-flex; align-self: center; align-items: center; gap: 7px; height: 34px; margin: 6px 0 14px auto; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--g-r-btn); background: var(--g-panel); color: var(--ink); font: 600 13px var(--t-body); }
+  .more-filters:hover { border-color: var(--ink); }
+  .more-filters b { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--g-hi); color: #fff; font-size: 11.5px; }
+  .more-filters svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
+}
+
+/* the deck panel when it is empty */
+.deck-empty { display: grid; justify-items: center; gap: 12px; padding: 18px 10px 26px; text-align: center; }
+.deck-empty .ghosts { position: relative; width: 150px; height: 112px; margin-bottom: 4px; }
+.deck-empty .ghosts i { position: absolute; left: 50%; top: 6px; width: 70px; height: 98px; margin-left: -35px; border: 2px dashed color-mix(in srgb, var(--g-hi) 45%, transparent); border-radius: 8px; background: var(--g-panel-2); }
+.deck-empty .ghosts i:nth-child(1) { transform: translateX(-42px) rotate(-12deg); }
+.deck-empty .ghosts i:nth-child(3) { transform: translateX(42px) rotate(12deg); }
+.deck-empty .ghosts i:nth-child(2) { z-index: 1; border-style: solid; border-color: var(--g-hi); background: var(--g-panel) radial-gradient(circle, var(--g-hi) 0 15px, transparent 16px); }
+.deck-empty .ghosts i:nth-child(2)::after { content: '+'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 700 26px/1 var(--t-body); }
+:root[data-game] .deck .deck-empty h3 { display: block; border: 0; padding: 0; font-size: 24px; letter-spacing: var(--g-disp-track); }
+.deck-empty ol { display: grid; gap: 8px; max-width: 330px; margin: 0; padding: 0; list-style: none; counter-reset: st; text-align: left; color: var(--ink-2); font-size: 13.5px; }
+.deck-empty li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; counter-increment: st; }
+.deck-empty li::before { content: counter(st); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--g-panel-2); color: var(--ink); font: 700 12px var(--t-body); }
+.deck-empty .btn { margin-top: 6px; min-height: 40px; font-size: 14px; }
+
+/* deck meter: a bigger, friendlier count */
+:root[data-game] .meter-num { font-weight: var(--g-disp-w); }
+:root[data-game] .meter.ok .meter-status { color: var(--ok); }
+:root[data-game] .meter.ok .bar i { background: linear-gradient(90deg, #2a9a4e, #46c46d); }
+:root[data-game] .bar i { transition: width 0.35s var(--t-ease); }
+:root[data-game] .curve .col i { transition: height 0.35s var(--t-ease); }
+
+/* ---------- play lobby ---------- */
+:root[data-game] .modes button { border-radius: var(--g-r); background: var(--t-slab); }
+:root[data-game] .modes button b { font-weight: var(--g-disp-w); }
+:root[data-game='horobeat'] .modes button { box-shadow: inset 0 0 0 1px rgba(212, 173, 98, 0.35); }
+:root[data-game='horobeat'] .modes button.on { background: var(--g-panel); color: #2b0c0a; box-shadow: inset 0 0 0 1px var(--g-gold), 0 8px 22px rgba(0, 0, 0, 0.35); }
+:root[data-game='horobeat'] .modes button b { font-size: 17px; letter-spacing: 0.06em; }
+:root[data-game='haikyu'] .modes button { border-radius: 3px; background: #111; color: #fff; }
+:root[data-game='haikyu'] .modes button.on { background: #fff; color: #111; box-shadow: 0 0 0 2px #111, 6px 6px 0 var(--g-gold); }
+:root[data-game='haikyu'] .modes button b { font-size: 26px; }
+:root[data-game='cookierun'] .modes button.on { box-shadow: 0 8px 0 rgba(0, 0, 0, 0.25); }
+:root[data-game] .lobby[data-lob='2'] .deck-pick { border-radius: calc(var(--g-r) * 0.65); background: var(--g-panel-2); transition: transform 0.15s var(--t-ease); }
+:root[data-game] .lobby[data-lob='2'] .deck-pick:hover:not(:disabled) { transform: translateY(-3px); }
+:root[data-game] .lobby[data-lob='2'] .deck-pick.on { border-color: var(--g-hi); background: var(--g-panel); }
+:root[data-game='haikyu'] .lobby[data-lob='2'] .deck-pick.on { border-color: var(--g-gold); }
+:root[data-game] .lobby .seg.small { border-radius: var(--g-r-btn); }
+:root[data-game] .lobby[data-lob] .btn { background: var(--g-hi); }
+:root[data-game='horobeat'] .lobby[data-lob] .btn { background: linear-gradient(180deg, #d42a21, #9c1611); }
+
+/* ---------- dialogs and toasts ---------- */
+:root[data-game] .modal { backdrop-filter: blur(4px); animation: fade-in 0.16s ease; }
+:root[data-game] .sheet { animation: pop-in 0.2s var(--t-ease); }
+:root[data-game] .toast { border-radius: var(--g-r-btn); background: var(--t-slab); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3); animation: toast-in 0.22s var(--t-ease); }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 10px); } }
+
+/* ---------- phones: two short header rows instead of three tall ones ---------- */
+@media (max-width: 760px) {
+  .si-long { display: none; } .si-short { display: inline; }
+  .app:not(.in-match) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; }
+  .app:not(.in-match) > * { grid-column: 1 / -1; }
+  .app:not(.in-match) > .games { grid-column: 1 / -1; grid-row: 1; }
+  .app:not(.in-match) > .tabs { grid-column: 1; grid-row: 2; min-width: 0; margin: 0; max-width: none; }
+  :root[data-game] .app:not(.in-match) > .top { grid-column: 2; grid-row: 2; position: static; height: auto; padding: 0 12px 0 4px; gap: 6px; flex-wrap: nowrap; background: none; align-self: center; }
+  :root[data-game] .games { padding: 10px 12px 6px; gap: 6px; }
+  :root[data-game] .games a.home { margin-right: 6px; font-size: 20px; }
+  :root[data-game] .games a:not(.home) { flex: 1 1 0; height: 40px; padding: 5px 6px; border-radius: 12px; }
+  :root[data-game] .games a:not(.home) img { height: 24px; }
+  :root[data-game] .tabs, :root[data-game] .app.play .tabs { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 4px 0 10px 12px; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  :root[data-game] .tabs::-webkit-scrollbar { display: none; }
+  :root[data-game] :is(.tabs a, .tabs button) { flex: none; padding: 8px 14px; font-size: 14px; }
+  :root[data-game='haikyu'] :is(.tabs a, .tabs button) { font-size: 15px; padding: 7px 18px; }
+  :root[data-game='horobeat'] :is(.tabs a, .tabs button) { font-size: 11.5px; }
+  .lang-btn { width: 36px; padding: 0; justify-content: center; }
+  .lang-btn span { display: none; }
+  :root[data-ui='3'] .top .signin, .app.play:not(.in-match) .top .signin { height: 34px; padding: 0 12px; }
+  :root[data-ui='3'] .top .who .name { max-width: 64px; }
+  /* the deck count floats at the bottom where a thumb can reach it */
+  :root[data-game] .top .deck-toggle { position: fixed; z-index: 25; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); height: 50px; padding: 0 20px; border-radius: var(--g-r-btn); clip-path: var(--g-btn-shape); background: var(--g-hi); color: #fff; font: 700 15px var(--t-mark); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35); }
+  :root[data-game] .top .deck-toggle b { font-size: 18px; }
+  :root[data-game='haikyu'] .top .deck-toggle { padding: 0 28px; }
+  .app:has(.deck.show) .top .deck-toggle { display: none; }
+  :root[data-game] :is(.filters, .pool, .deck) { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); }
+  :root[data-game='haikyu'] :is(.pool) { box-shadow: 0 0 0 2px #111; }
+  :root[data-ui='3'] .pool { padding-bottom: 90px; }
+  .lobby[data-lob] section { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); }
+  :root[data-game='haikyu'] .lobby[data-lob] section { box-shadow: 0 0 0 2px #111; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-game] *, :root[data-game] *::before, :root[data-game] *::after { animation: none !important; transition: none !important; }
+}
+:root[data-game='haikyu'] .new { border: 0; background: #111; color: #fff; }
+:root[data-game='haikyu'] .new:hover { background: var(--g-gold); }
+.deck-empty li { border: 0; padding: 0; }
+:root[data-game] .app:not(.in-match) > .top { padding-left: 8px; }
+
+/* play lobby headings in the game's voice (play.css sets them with a long selector) */
+:root[data-game] .app.play .lobby[data-lob] :is(h1, h2) { font-family: var(--g-disp); font-style: var(--g-disp-style); text-transform: var(--g-disp-case); letter-spacing: var(--g-disp-track); font-weight: var(--g-disp-w); }
+:root[data-game='haikyu'] .app.play .lobby[data-lob] h1 { font-size: clamp(38px, 5vw, 64px); line-height: 0.95; }
+:root[data-game='haikyu'] .app.play .lobby[data-lob] h2 { font-size: 26px; }
+:root[data-game='horobeat'] .app.play .lobby[data-lob] h2 { font-size: 19px; }
+:root[data-game='cookierun'] .app.play .lobby[data-lob] h1 { letter-spacing: -0.02em; }

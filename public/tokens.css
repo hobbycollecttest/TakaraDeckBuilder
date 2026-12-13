@@ -1,0 +1,98 @@
+/* TCGsimu design tokens.
+   Every page follows the same format: one header, the same panels, buttons, tabs and tables.
+   Each game brings its own personality through these values: colors, the display font, how round the corners are, a background texture.
+   Pages set <html data-game="cookierun|horobeat|haikyu">. The home page switches it with data-theme (cr, hb, hq). */
+:root {
+  /* shared */
+  --t-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --t-mark: 'Bricolage Grotesque', 'IBM Plex Sans', system-ui, sans-serif;
+  --t-ink: #16161a;
+  --t-slab: #17171a;
+  --t-ease: cubic-bezier(0.2, 0.9, 0.2, 1);
+
+  /* game personality: CookieRun by default */
+  --g-c: #f47b00;            /* brand color, fills the page */
+  --g-deep: #4a1d00;         /* the slanted slab behind the work */
+  --g-hi: #c95c00;           /* accent on white: buttons, selected things */
+  --g-on: #fff;              /* text on the brand color */
+  --g-soft: rgba(0, 0, 0, 0.2);
+  --g-gold: #ffd257;         /* second accent: highlights, wins */
+  --g-disp: 'Fredoka', 'Bricolage Grotesque', system-ui, sans-serif;
+  --g-disp-w: 700;
+  --g-disp-style: normal;
+  --g-disp-case: none;
+  --g-disp-track: -0.01em;
+  --g-r: 28px;               /* panels */
+  --g-r-sm: 14px;            /* inputs, small boxes */
+  --g-r-btn: 999px;          /* buttons */
+  --g-btn-shape: none;       /* clip-path for buttons */
+  --g-ring: 0 0 0 0 transparent;
+  --g-shadow: 0 10px 0 rgba(74, 29, 0, 0.18), 0 22px 44px rgba(0, 0, 0, 0.2);
+  --g-press: 0 6px 0 rgba(0, 0, 0, 0.25);
+  --g-texture: radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.16) 0 2px, transparent 3px) 0 0 / 46px 46px,
+               radial-gradient(circle at 70% 75%, rgba(255, 255, 255, 0.1) 0 3px, transparent 4px) 0 0 / 64px 64px;
+  --g-table: radial-gradient(120% 90% at 50% 30%, #2b1642 0%, #150a22 60%, #0c0614 100%);
+  --g-table-ink: #f4ecff;
+  --g-panel: #ffffff;        /* the sheets the work sits on */
+  --g-panel-2: #fff4e6;      /* quiet fill inside a sheet */
+  --g-slab-edge: none;       /* a stripe along the slab */
+  --g-tab: #ffd257;          /* the mark under the chosen game or tab */
+}
+
+:root[data-game='horobeat'], :root[data-theme='hb'] {
+  --g-c: #c8201a;
+  --g-deep: #1c0807;
+  --g-hi: #b81c17;
+  --g-on: #fff;
+  --g-soft: rgba(0, 0, 0, 0.24);
+  --g-gold: #d4ad62;
+  --g-disp: 'Cinzel', 'Bricolage Grotesque', serif;
+  --g-disp-w: 700;
+  --g-disp-style: normal;
+  --g-disp-case: uppercase;
+  --g-disp-track: 0.04em;
+  --g-r: 10px;
+  --g-r-sm: 6px;
+  --g-r-btn: 6px;
+  --g-btn-shape: none;
+  --g-ring: inset 0 0 0 1px rgba(212, 173, 98, 0.55);
+  --g-shadow: 0 0 0 1px rgba(212, 173, 98, 0.5), 0 24px 50px rgba(0, 0, 0, 0.4);
+  --g-press: 0 0 0 1px rgba(255, 220, 150, 0.6), 0 8px 22px rgba(120, 10, 5, 0.45);
+  /* seigaiha waves */
+  --g-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='30' viewBox='0 0 60 30'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='.13' stroke-width='1.4'%3E%3Cpath d='M0 30a30 30 0 0 1 60 0M10 30a20 20 0 0 1 40 0M20 30a10 10 0 0 1 20 0M-30 15a30 30 0 0 1 60 0M-20 15a20 20 0 0 1 40 0M-10 15a10 10 0 0 1 20 0M30 15a30 30 0 0 1 60 0M40 15a20 20 0 0 1 40 0M50 15a10 10 0 0 1 20 0'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 60px 30px;
+  --g-table: radial-gradient(1000px 600px at 50% 40%, #5a1410, #1c0807 75%);
+  --g-table-ink: #f3e6cf;
+  --g-panel: #fbf8f2;
+  --g-panel-2: #f3ece0;
+  --g-slab-edge: -3px 0 0 #d4ad62;
+  --g-tab: #d4ad62;
+}
+
+:root[data-game='haikyu'], :root[data-theme='hq'] {
+  --g-c: #ffffff;
+  --g-deep: #121212;
+  --g-hi: #111111;
+  --g-on: #111;
+  --g-soft: rgba(0, 0, 0, 0.07);
+  --g-gold: #f07800;
+  --g-disp: 'Barlow Condensed', 'Bricolage Grotesque', system-ui, sans-serif;
+  --g-disp-w: 800;
+  --g-disp-style: italic;
+  --g-disp-case: uppercase;
+  --g-disp-track: 0.01em;
+  --g-r: 4px;
+  --g-r-sm: 3px;
+  --g-r-btn: 2px;
+  --g-btn-shape: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  --g-ring: 0 0 0 2px #111;
+  --g-shadow: 0 0 0 2px #111, 8px 8px 0 #f07800;
+  --g-press: 0 0 0 0 transparent;
+  /* court stripes */
+  --g-texture: repeating-linear-gradient(-58deg, rgba(0, 0, 0, 0.035) 0 14px, transparent 14px 28px);
+  --g-table: linear-gradient(180deg, #1d1b1a, #0d0c0c);
+  --g-table-ink: #f5f1ec;
+  --g-panel: #ffffff;
+  --g-panel-2: #f2f2f0;
+  --g-slab-edge: -16px 0 0 #f07800;
+  --g-tab: #f07800;
+}

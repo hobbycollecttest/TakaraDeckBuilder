@@ -21,7 +21,7 @@ export default function AccountChip() {
   }
   return (
     <button className="signin" title={problem || undefined} onClick={() => signInWithGoogle().catch(() => setProblem('Sign-in did not start. Please try again.'))}>
-      {problem ? 'Try again' : 'Sign in with Google'}
+      {problem ? 'Try again' : <><span className="si-long">Sign in with Google</span><span className="si-short">Sign in</span></>}
     </button>
   )
 }

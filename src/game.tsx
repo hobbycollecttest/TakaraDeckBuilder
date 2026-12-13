@@ -98,6 +98,7 @@ export const MENUS: Record<string, { label: string; href: string }[]> = {
   ],
   cookierun: [
     { label: 'Deck builder', href: '/cookierun' }, { label: 'Public decks', href: '/cookierun?show=decks' }, { label: 'Play', href: '/cookierun/play' },
+    { label: 'Learn to play', href: '/cookierun/learn-to-play' }, { label: 'Rules', href: '/cookierun/rules' }, { label: 'Comprehensive rules', href: '/cookierun/comprehensive-rules' }, { label: 'FAQ', href: '/cookierun/faq' },
   ],
   haikyu: [
     { label: 'Deck builder', href: '/haikyu' }, { label: 'Public decks', href: '/haikyu?show=decks' }, { label: 'This week', href: '/haikyu?show=week' },

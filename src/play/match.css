@@ -1,0 +1,384 @@
+/* ======================================================================
+   In-match tables: one format for all three games.
+   A slim match bar on top, the board in the middle, the card reader and the
+   match log in a side panel on the right, your hand along the bottom with
+   the prompt and the main action in one action bar.
+   Each game keeps its own personality through the tokens in /tokens.css.
+   Everything here is scoped to the table (.mt is set on the table's <main>).
+   ====================================================================== */
+
+/* ---------- shared values, from the game's tokens ---------- */
+.mt {
+  --m-bar-h: 52px;
+  --m-side-w: 330px;
+  --m-ink: var(--g-table-ink);
+  --m-mute: color-mix(in srgb, var(--g-table-ink) 58%, transparent);
+  --m-line: color-mix(in srgb, var(--g-table-ink) 16%, transparent);
+  --m-hair: color-mix(in srgb, var(--g-gold) 42%, transparent);
+  --m-panel: rgba(0, 0, 0, 0.32);
+  --m-pri: var(--g-c);
+  --m-pri-ink: #fff;
+  --m-acc: var(--g-gold);
+  --m-acc-ink: #170d05;
+  --m-glow: color-mix(in srgb, var(--g-gold) 55%, transparent);
+  --m-ease: var(--t-ease, cubic-bezier(0.2, 0.9, 0.2, 1));
+}
+:root[data-game='haikyu'] .mt { --m-pri: var(--g-gold); --m-pri-ink: #111; --m-acc-ink: #111; }
+:root[data-game='cookierun'] .mt { --m-pri: var(--g-gold); --m-pri-ink: #150a22; --m-acc-ink: #150a22; }
+
+/* The site header steps aside during a match: the match bar takes its place. */
+.app.play.in-match > .top { display: none; }
+.app.play.in-match, .hq.in-match { background: #0b0a0c; }
+
+/* The game's display font. */
+.mt :is(.mbar-game, .mbar-count b, .who-name, .result-pop h2, .opening h2, .banner strong, .versus b, .vs-side, .log-title,
+  .crt-log .log-title, .dlg h2, .turnflag, .endbtn, .endturn, .battle-pop h3, .start-pop h3, .fxcard b, .trapbox h3, .tmenu h3, .result-pop dd) {
+  font-family: var(--g-disp); font-weight: var(--g-disp-w); font-style: var(--g-disp-style); text-transform: var(--g-disp-case); letter-spacing: var(--g-disp-track);
+}
+
+/* ---------- the page: the board sits on the game's table ---------- */
+.table.mt { height: 100vh; height: 100dvh; background: var(--g-table); color: var(--m-ink);
+  grid-template-columns: minmax(0, 1fr) var(--m-side-w); grid-template-rows: var(--m-bar-h) minmax(0, 1fr); grid-template-areas: 'bar bar' 'board side'; }
+.table.mt:not(.hq-table) .board { grid-area: board; padding-top: 8px; background: none; }
+.table[data-board='3'].mt:not(.hq-table) .board { background: radial-gradient(70% 60% at 50% 45%, color-mix(in srgb, var(--g-c) 18%, transparent), transparent 70%); }
+.mt .mbar { grid-area: bar; }
+.mt .side { grid-area: side; }
+
+/* ---------- 1. the match bar ---------- */
+.mt .mbar { position: relative; z-index: 35; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  height: var(--m-bar-h); min-width: 0; padding: 0 14px 0 18px; color: var(--m-ink);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.42)); border-bottom: 1px solid var(--m-hair);
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.8); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.mt .mbar-l { display: flex; align-items: center; gap: 14px; min-width: 0; overflow: hidden; padding: 0; border: 0; background: none; border-radius: 0; }
+.mt .mbar-game { flex: none; font-size: 17px; line-height: 1; color: var(--m-acc); white-space: nowrap; }
+:root[data-game='horobeat'] .mt .mbar-game { font-size: 15px; }
+:root[data-game='haikyu'] .mt .mbar-game { font-size: 19px; color: #fff; }
+.mt .mbar-count { flex: none; display: inline-flex; align-items: baseline; gap: 6px; padding-left: 14px; border-left: 1px solid var(--m-line); font: 600 11px/1 var(--t-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--m-mute); white-space: nowrap; }
+.mt .mbar-count b { font-size: 19px; line-height: 1; color: var(--m-ink); letter-spacing: 0; }
+.mt .mbar-steps { flex: none; display: flex; gap: 2px; margin: 0; padding: 3px; list-style: none; border-radius: var(--g-r-sm); background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px var(--m-line); }
+.mt .mbar-steps li { padding: 5px 10px; border-radius: max(0px, calc(var(--g-r-sm) - 3px)); font: 600 12px/1.15 var(--t-body); letter-spacing: 0.02em; color: var(--m-mute); white-space: nowrap; transition: background 0.3s var(--m-ease), color 0.3s; opacity: 1; }
+.mt .mbar-steps li.on { background: var(--m-acc); color: var(--m-acc-ink); box-shadow: 0 0 14px -2px var(--m-glow); }
+:root[data-game='haikyu'] .mt .mbar-steps li.on { clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); padding: 5px 12px; }
+:root[data-game='horobeat'] .mt .mbar-steps li { font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; }
+.mt .mbar-who { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 6px 12px; border-radius: var(--g-r-btn); font: 700 12.5px/1.1 var(--t-body); white-space: nowrap; color: var(--m-mute); box-shadow: inset 0 0 0 1px var(--m-line); transition: color 0.3s, box-shadow 0.3s, background 0.3s; }
+.mt .mbar-who.me { color: var(--m-acc); background: color-mix(in srgb, var(--g-gold) 14%, transparent); box-shadow: inset 0 0 0 1px var(--g-gold), 0 0 18px -4px var(--m-glow); }
+.mt .mbar-who.them { color: var(--m-ink); }
+.mt .mbar-note { flex: none; font: 500 12px/1 var(--t-body); font-style: normal; color: var(--m-mute); white-space: nowrap; }
+.mt .mbar-note.go { color: var(--m-acc); }
+.mt .mbar-r { flex: none; display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; }
+
+/* bar controls: one look for buttons, the speed switch and the language menu */
+.mt .mbar :is(.ctl, .tbtn, .lang-btn) { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; height: 32px; padding: 0 12px; border: 0; border-radius: var(--g-r-btn);
+  background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px var(--m-line); color: var(--m-ink); font: 600 12.5px/1 var(--t-body); letter-spacing: 0; text-transform: none; white-space: nowrap; cursor: pointer; transition: background 0.15s, box-shadow 0.15s, color 0.15s; }
+.mt .mbar :is(.ctl, .tbtn, .lang-btn):hover:not(:disabled) { background: rgba(255, 255, 255, 0.13); box-shadow: inset 0 0 0 1px var(--m-hair); }
+.mt .mbar :is(.ctl, .tbtn)[aria-pressed='false'] { color: var(--m-mute); }
+.mt .mbar :is(.ctl, .tbtn):disabled { opacity: 0.4; cursor: default; }
+.mt .mbar .mbar-menu { box-shadow: inset 0 0 0 1px var(--g-gold); color: var(--m-acc); }
+.mt .mbar .seg { display: inline-flex; gap: 2px; height: 32px; box-sizing: border-box; margin: 0; padding: 3px; border: 0; border-radius: var(--g-r-btn); background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px var(--m-line); }
+.mt .mbar .seg button { min-width: 32px; padding: 0 8px; border: 0; border-radius: var(--g-r-btn); background: none; color: var(--m-mute); font: 700 12px/1 var(--t-body); letter-spacing: 0; transition: background 0.2s, color 0.2s; }
+.mt .mbar .seg button.on { background: var(--m-acc); color: var(--m-acc-ink); }
+:root[data-game='haikyu'] .mt .mbar :is(.ctl, .tbtn, .lang-btn) { clip-path: var(--g-btn-shape); padding: 0 18px; box-shadow: none; background: rgba(255, 255, 255, 0.1); }
+:root[data-game='haikyu'] .mt .mbar .mbar-menu { background: var(--m-pri); color: var(--m-pri-ink); }
+.mt .mbar .lang-btn .lang-cards { background: rgba(255, 255, 255, 0.14); }
+.mt .mbar .clock { height: 32px; box-sizing: border-box; align-items: center; border-radius: var(--g-r-btn); border-color: var(--m-line); background: rgba(255, 255, 255, 0.05); }
+.mt .mbar .emote-list { z-index: 80; }
+
+/* ---------- 2. the board: whose turn it is ---------- */
+/* The side whose turn it is gets a glowing edge in the game's second accent. */
+.mt .half, .mt .sheet, .mt .pside { transition: box-shadow 0.45s var(--m-ease); }
+.mt.turn-me .half.mine, .mt.turn-them .half.theirs { border-radius: var(--g-r-sm); box-shadow: 0 0 0 1px var(--m-glow), 0 0 26px -6px var(--m-glow), inset 0 0 30px -10px var(--m-glow); }
+.mt.turn-me .plate.mine .who-name, .mt.turn-them .plate.theirs .who-name, .mt.turn-me .prompt .who.mine .who-name, .mt.turn-them .hq-info .who-name { color: var(--m-acc); text-shadow: 0 0 14px var(--m-glow); }
+.mt .sheet::after { content: ''; position: absolute; inset: 0; z-index: 40; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 4px var(--g-gold), inset 0 0 50px -10px var(--g-gold); opacity: 0; transition: opacity 0.45s var(--m-ease); }
+.mt.turn-me .sheet.mine::after, .mt.turn-them .sheet.theirs::after { opacity: 1; }
+.crt.mt .pside { position: relative; }
+.crt.mt .pside::after { content: ''; position: absolute; inset: calc(var(--u) * -0.08); border-radius: calc(var(--u) * 0.2); pointer-events: none; box-shadow: 0 0 0 1.5px var(--g-gold), 0 0 28px -4px var(--m-glow), inset 0 0 34px -12px var(--m-glow); opacity: 0; transition: opacity 0.45s var(--m-ease); }
+.crt.mt.turn-me .pside.mine::after, .crt.mt.turn-them .pside.opp::after { opacity: 1; }
+
+/* Banners across the board share the display font; each game keeps its colors. */
+.mt .banner strong { line-height: 1.05; }
+/* CookieRun's turn banner: a band across the board like the other games. */
+.crt.mt .turnflag { left: calc((100vw - var(--m-side-w)) / 2); width: calc(100vw - var(--m-side-w)); box-sizing: border-box; padding: 18px 0; border-radius: 0; font-size: 46px; line-height: 1;
+  background: linear-gradient(90deg, transparent, rgba(12, 6, 22, 0.92) 16%, color-mix(in srgb, var(--g-c) 70%, #2b1642) 50%, rgba(12, 6, 22, 0.92) 84%, transparent);
+  border-top: 2px solid var(--g-gold); border-bottom: 2px solid var(--g-gold); color: #fff; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); }
+.crt.mt .turnflag:not(.me) { background: linear-gradient(90deg, transparent, rgba(12, 6, 22, 0.92) 16%, #3a2a66 50%, rgba(12, 6, 22, 0.92) 84%, transparent); border-color: #a08cff; }
+.crt.mt .turnflag small { color: var(--g-gold); font-family: var(--t-body); font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; opacity: 1; }
+
+/* ---------- 3. the side panel: card reader on top, match log below ---------- */
+.mt .side { display: flex; flex-direction: column; min-height: 0; min-width: 0; box-sizing: border-box; border-left: 1px solid var(--m-hair); background: var(--m-panel); color: var(--m-ink); }
+.mt .peek { flex: none; padding: 16px 18px 14px; border-bottom: 1px solid var(--m-line); text-align: left; }
+.mt .peek img { display: block; width: min(196px, 100%); margin: 0 auto 12px; border-radius: max(6px, calc(var(--g-r-sm) - 4px)); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--m-line); }
+.mt .peek h3, .mt .peek .zinfo > b { margin: 0; font: 700 16px/1.25 var(--t-body); color: var(--m-ink); text-transform: none; letter-spacing: 0; }
+.mt .peek-facts, .mt .peek .zinfo > small { margin-top: 3px; color: var(--m-mute); font-size: 12px; }
+.mt .peek-text { margin-top: 8px; font-size: 13px; line-height: 1.45; color: var(--m-ink); }
+.mt .peek-empty { margin: 0; padding: 34px 0; text-align: center; color: var(--m-mute); font-size: 13px; }
+.mt .peek-stats span { color: var(--m-ink); }
+.mt .log-title { flex: none; margin: 0; padding: 14px 18px 6px; font-size: 13px; line-height: 1; color: var(--m-acc); }
+:root[data-game='horobeat'] .mt .log-title { font-size: 12px; letter-spacing: 0.14em; }
+:root[data-game='haikyu'] .mt .log-title { font-size: 16px; }
+.mt .log { flex: 1; min-height: 80px; margin: 0; padding: 0 18px 16px; overflow-y: auto; list-style: none; font-size: 12.5px; line-height: 1.45; color: var(--m-mute); scrollbar-width: thin; scrollbar-color: var(--m-hair) transparent; }
+.mt .log li { padding-top: 8px; }
+.mt .log b { display: block; margin-bottom: 3px; padding-bottom: 3px; border-bottom: 1px solid var(--m-line); font: 700 11px/1.6 var(--t-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--m-acc); }
+.mt .log span { display: block; padding: 2px 0 2px 9px; border-left: 2px solid var(--m-line); }
+.mt .log span + span { margin-top: 1px; }
+.mt .log .log-phase { margin-top: 5px; border-left-color: var(--g-gold); color: var(--m-ink); font: 600 11px/1.5 var(--t-body); letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* ---------- 4. the action bar: the prompt on the left, the main action on the right ---------- */
+.mt .mact { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; min-height: 66px; padding: 10px 18px; color: var(--m-ink);
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.66), rgba(0, 0, 0, 0.48)); border-top: 1px solid var(--m-hair); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: box-shadow 0.35s var(--m-ease), border-color 0.35s; }
+.mt .mact.go { border-top-color: var(--g-gold); box-shadow: 0 -1px 0 var(--g-gold), 0 -18px 30px -22px var(--g-gold); }
+.mt .act-text { flex: 1 1 300px; min-width: 0; }
+.mt .act-text p { margin: 0; font: 500 14.5px/1.4 var(--t-body); color: var(--m-ink); }
+.mt .act-text p + p { margin-top: 4px; }
+.mt .mact .wait { padding: 0; color: var(--m-mute); }
+.mt .mact .caption { color: var(--m-ink); }
+.mt .mact .result { font-size: 18px; color: var(--m-acc); font-family: var(--g-disp); font-style: var(--g-disp-style); text-transform: var(--g-disp-case); }
+.mt .mact .result span { display: inline; margin-left: 8px; font: 400 13px/1.3 var(--t-body); text-transform: none; color: var(--m-mute); }
+.mt .mact .tip { color: var(--m-acc); font-size: 13.5px; }
+.mt .mact .tip .linkish { color: var(--m-acc); }
+.mt .mact .problem { color: #ff8b80; }
+.mt .act-text span.hint { margin: 0; padding: 0; border: 0; font-size: inherit; color: var(--m-mute); }
+.mt .act-btns { flex: 0 1 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin: 0 0 0 auto; }
+.mt .act-btns .choices, .mt .act-btns.choices { margin: 0; justify-content: flex-end; }
+.mt .act-btns .prompt-end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; }
+.mt .mact .chosen { color: var(--m-acc); font: 700 14px/1.1 var(--t-body); }
+.mt .mact .tray { flex-basis: 100%; margin-top: 8px; }
+
+/* HORO-BEAT and Haikyu: the action bar is the bottom of the board column. */
+.table.mt:not(.hq-table) .prompt { position: sticky; bottom: 0; z-index: 7; margin: auto -18px 0; }
+.hq-table.mt .prompt { grid-area: prompt; position: static; margin: 0; max-height: 40vh; overflow-y: auto; border-right: 0; }
+.hq-table.mt .prompt .who.mine { flex: none; margin: 0; padding: 0 16px 0 0; border: 0; border-right: 1px solid var(--m-line); }
+.hq-table.mt .prompt .who.mine .who-stat { margin-left: 0; }
+
+/* CookieRun: the action bar under the mat, with the prompt line and End turn. */
+.crt.mt .crt-act { flex: none; width: 100%; position: relative; z-index: 9; }
+.crt.mt .crt-act .say { flex: 1 1 300px; max-width: none; min-height: 32px; margin: 0; padding: 0; border: 0; background: none; font-size: 14.5px; font-weight: 500; }
+.crt.mt .crt-act .say .tbtn { height: 32px; padding: 0 14px; font-size: 13px; }
+.crt.mt .crt-act .crt-end { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: none; margin-left: auto; }
+
+/* ---------- 5. one look for buttons ---------- */
+:root[data-game] .mt :is(.btn, .endbtn, .endturn, .dbtn:not(.alt)) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-height: 40px; padding: 9px 22px;
+  border: 0; border-radius: var(--g-r-btn); clip-path: var(--g-btn-shape); background: var(--m-pri); color: var(--m-pri-ink);
+  box-shadow: var(--g-ring), var(--g-press); font-size: 14.5px; line-height: 1.1; text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: transform 0.15s var(--m-ease), filter 0.15s, box-shadow 0.2s; animation: none; }
+:root[data-game] .mt :is(.btn, .endbtn, .endturn, .dbtn:not(.alt)):hover:not(:disabled) { background: var(--m-pri); color: var(--m-pri-ink); border-color: transparent; filter: brightness(1.1); transform: translateY(-1px); }
+:root[data-game] .mt :is(.btn, .endbtn, .endturn, .dbtn):active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+:root[data-game] .mt :is(.btn, .endbtn, .endturn, .dbtn):disabled { opacity: 0.45; cursor: default; filter: saturate(0.6); }
+:root[data-game] .mt :is(button.ghost, .dbtn.alt) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-height: 40px; padding: 9px 20px;
+  border: 0; border-radius: var(--g-r-btn); clip-path: var(--g-btn-shape); background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--m-ink) 34%, transparent);
+  color: var(--m-ink); font: 600 14px/1.1 var(--t-body); text-transform: none; letter-spacing: 0; white-space: nowrap; cursor: pointer; transition: background 0.15s, box-shadow 0.15s, transform 0.15s var(--m-ease);
+  position: static; z-index: auto; width: auto; transform: none; pointer-events: auto; }
+:root[data-game] .mt :is(button.ghost, .dbtn.alt):hover:not(:disabled) { background: rgba(255, 255, 255, 0.13); box-shadow: inset 0 0 0 1px var(--g-gold); color: var(--m-ink); }
+:root[data-game] .mt button.ghost.view { display: none; }
+:root[data-game='haikyu'] .mt :is(.btn, .endbtn, .endturn, .dbtn, button.ghost) { padding-left: 28px; padding-right: 28px; }
+:root[data-game='haikyu'] .mt :is(button.ghost, .dbtn.alt) { box-shadow: none; background: rgba(255, 255, 255, 0.12); }
+:root[data-game='haikyu'] .mt :is(button.ghost, .dbtn.alt):hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+/* the big "end this part of the turn" button stands out a little more */
+:root[data-game] .mt :is(.endbtn, .endturn) { min-height: 44px; padding: 10px 26px; font-size: 15px; box-shadow: var(--g-ring), var(--g-press), 0 0 22px -6px var(--m-glow); }
+:root[data-game] .mt .mact.go :is(.endbtn, .endturn) { animation: m-beckon 2.2s ease-in-out infinite; }
+@keyframes m-beckon { 0%, 100% { filter: none; } 50% { filter: brightness(1.14); } }
+/* hints from the tutorial keep their ring */
+:root[data-game] .mt :is(.btn, button.ghost, .endbtn).hint { box-shadow: 0 0 0 3px #fff3c4, 0 0 22px rgba(255, 220, 120, 0.85); clip-path: none; }
+/* the tutorial coach is a light card: its buttons stay dark on light */
+:root[data-game] .mt .coach button.ghost { color: #231c16; background: none; box-shadow: inset 0 0 0 1px #231c16; }
+/* the bar buttons of Haikyu's Lost declaration */
+.mt .lostbtn.sure { background: #b3261e; color: #fff; }
+/* CookieRun's numbered key hints inside the shared buttons */
+.crt.mt :is(.btn, button.ghost) kbd { margin-right: 2px; }
+.crt.mt .btn kbd { background: rgba(0, 0, 0, 0.12); border-color: rgba(0, 0, 0, 0.35); }
+
+/* ---------- 5b. one look for dialogs: opening hand, result, card zoom, piles, pop ups ---------- */
+.mt :is(.opening, .result-pop, .zoom, .pile, .crt .dlg, .reader, .battle-pop, .start-pop) {
+  border: 1px solid var(--m-hair); border-radius: var(--g-r); background: var(--g-table); color: var(--m-ink);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 30px 80px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+:root[data-game='horobeat'] .mt :is(.opening, .result-pop, .zoom, .pile) { box-shadow: var(--g-shadow), 0 0 0 6px rgba(0, 0, 0, 0.35), 0 30px 80px rgba(0, 0, 0, 0.75); }
+.mt :is(.opening, .result-pop, .zoom, .pile) :is(p, small, h3, dt) { color: inherit; }
+.mt .shade { background: rgba(0, 0, 0, 0.66); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.mt .opening { width: min(900px, 100%); padding: 28px 28px 22px; }
+.mt .opening h2 { font-size: 30px; line-height: 1.1; color: var(--m-acc); }
+:root[data-game='horobeat'] .mt .opening h2 { letter-spacing: 0.12em; }
+.mt .opening p { margin-top: 8px; color: var(--m-ink); }
+.mt .opening small, .mt .opening-cards .read { color: var(--m-mute); }
+.mt .opening-cards img { border-radius: max(5px, calc(var(--g-r-sm) - 6px)); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6); }
+.mt .opening-cards button { transition: transform 0.18s var(--m-ease); }
+.mt .opening-cards button:hover { transform: translateY(-10px) scale(1.04); }
+.mt .opening-actions { gap: 12px; }
+:root[data-game] .mt .opening-actions :is(.btn, button.ghost) { min-height: 46px; padding: 11px 28px; font-size: 15px; }
+.mt .zoom h3, .mt .pile h3 { color: var(--m-ink); }
+.mt .peek-stats i { color: var(--m-mute); }
+.mt .pile-cards img { border-radius: 5px; transition: transform 0.15s var(--m-ease); }
+.mt .pile-cards img:hover { transform: translateY(-4px); }
+
+/* CookieRun's dialogs: the same panel as the other games. */
+.crt.mt .dlg h2 { font-size: 26px; color: var(--m-acc); }
+.crt.mt .veil:not(.clear):not(.aside) { background: rgba(0, 0, 0, 0.62); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.crt.mt .veil.aside .dlg, .crt.mt .fxcard, .crt.mt .trapbox { border-radius: var(--g-r); border-color: var(--m-hair); background: color-mix(in srgb, #12091e 78%, transparent); }
+.crt.mt .dlg .note { border-radius: var(--g-r-sm); }
+.crt.mt .dbody { border-radius: var(--g-r-sm); }
+
+/* the end of the match: the same screen for every game */
+.mt .result-shade { z-index: 60; }
+.mt .result-pop { position: relative; width: min(560px, 100%); padding: 34px 30px 26px; text-align: center; overflow: hidden; animation: m-result 560ms var(--m-ease) both; }
+.mt .result-shade.lost .result-pop { border-color: var(--m-line); }
+.mt .result-kicker { position: relative; display: block; font: 700 11.5px/1 var(--t-body); letter-spacing: 0.24em; text-transform: uppercase; color: var(--m-mute); }
+.mt .result-pop h2 { position: relative; margin: 8px 0 0; font-size: clamp(48px, 9vw, 76px); line-height: 1; color: var(--m-acc); text-shadow: 0 0 34px var(--m-glow), 0 4px 0 rgba(0, 0, 0, 0.35); animation: m-slam 620ms cubic-bezier(0.2, 1.4, 0.4, 1) 120ms both; }
+:root[data-game='horobeat'] .mt .result-pop h2 { letter-spacing: 0.1em; }
+.mt .result-shade.lost .result-pop h2 { color: var(--m-mute); text-shadow: 0 4px 0 rgba(0, 0, 0, 0.35); }
+.mt .result-pop > p { position: relative; margin: 12px 0 0; color: var(--m-ink); font-size: 14.5px; }
+.mt .result-pop .result-note { color: var(--m-mute); font-size: 13.5px; }
+.mt .result-pop dl { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 22px 0 24px; }
+.mt .result-pop dl > div { min-width: 92px; padding: 10px 12px; border-radius: var(--g-r-sm); background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px var(--m-line); }
+.mt .result-pop dt { font: 600 10.5px/1.2 var(--t-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--m-mute); }
+.mt .result-pop dd { margin: 6px 0 0; font-size: 26px; line-height: 1; color: var(--m-ink); white-space: nowrap; }
+.mt .result-shade.won .result-pop dd { color: var(--m-acc); }
+.mt .result-pop .opening-actions { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.mt .rays { background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--g-gold) 16%, transparent) 0 8deg, transparent 8deg 20deg); }
+.mt .result-shade.won .result-pop::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 50% at 50% 30%, color-mix(in srgb, var(--g-gold) 22%, transparent), transparent 70%); }
+@keyframes m-result { from { opacity: 0; transform: translateY(18px) scale(0.94); } }
+@keyframes m-slam { 0% { opacity: 0; transform: scale(1.7); } 60% { opacity: 1; transform: scale(0.96); } 100% { transform: none; } }
+
+/* The face-off before the first hand: the whole screen, under no header. */
+.mt .versus { inset: 0; background: rgba(0, 0, 0, 0.88); }
+.mt .versus b { color: var(--m-acc); text-shadow: 0 0 40px var(--m-glow); }
+.mt .versus small { color: var(--m-mute); }
+.crt.mt .versus .vs-side.theirs { background: linear-gradient(90deg, transparent, #3a2a66 30%, #3a2a66); color: #fff; }
+.crt.mt .versus .vs-side.mine { background: linear-gradient(270deg, transparent, var(--g-c) 30%, var(--g-c)); color: #fff; }
+
+/* ---------- your hand: a small lift when pointed at ---------- */
+.mt .hand .hand-card { transition: transform 0.22s var(--m-ease); }
+.mt .hand .hand-card img { transition: box-shadow 0.22s var(--m-ease); }
+.mt .hand .hand-card:hover img { box-shadow: 0 16px 30px rgba(0, 0, 0, 0.6), 0 0 0 2px var(--m-glow); }
+.crt.mt .myhand span { transition: transform 0.22s var(--m-ease); }
+.crt.mt .myhand span:hover .cd { box-shadow: 0 16px 30px rgba(0, 0, 0, 0.6), 0 0 0 2px var(--m-glow); }
+
+/* ---------- HORO-BEAT ---------- */
+.table.mt:not(.hq-table) .cpu-row { margin-bottom: 4px; }
+.table.mt:not(.hq-table) .plate em { border-radius: max(0px, calc(var(--g-r-btn) - 3px)); }
+
+/* ---------- Haikyu: the dark table, the court in the middle ---------- */
+.hq-table.mt { --sw: min(calc((100vh - 190px) / 1.5), calc(100vw - var(--m-side-w) - 80px), 900px);
+  grid-template-columns: minmax(0, 1fr) var(--m-side-w); grid-template-rows: var(--m-bar-h) minmax(0, 1fr) auto; grid-template-areas: 'bar bar' 'center side' 'prompt side'; }
+.hq-table.mt .hq-center { grid-area: center; padding-top: 14px; background: radial-gradient(70% 60% at 50% 40%, rgba(240, 120, 0, 0.12), transparent 70%); }
+.hq-table.mt .hq-info { grid-area: center; z-index: 8; align-self: start; justify-self: start; width: 240px; margin: 12px 0 0 14px; padding: 10px 12px; gap: 6px; border: 1px solid var(--m-line); border-radius: var(--g-r-sm); background: var(--m-panel); color: var(--m-ink); pointer-events: auto; }
+.hq-table.mt .who-name { color: var(--m-ink); }
+.hq-table.mt .who-stat { color: var(--m-mute); }
+.hq-table.mt .who-stat b { color: var(--m-ink); }
+.hq-table.mt .prompt .result span { color: var(--m-mute); }
+.hq-table.mt .side { background: var(--m-panel); border-left-color: var(--m-hair); }
+.hq-table.mt .hand { padding-top: 14px; }
+.hq-table.mt .hand .empty { color: var(--m-mute); }
+.hq-table.mt .start-pop { color: var(--m-ink); }
+.hq-table.mt .start-pop :is(p, i) { color: var(--m-ink); }
+.hq-table.mt .sp-note { color: var(--m-mute); }
+
+/* ---------- CookieRun: the same frame around the fixed full screen table ---------- */
+.crt.mt { --u: min(8.3vh, calc((100vw - var(--m-side-w)) * 0.064)); display: grid; align-items: stretch; justify-items: stretch;
+  grid-template-columns: minmax(0, 1fr) var(--m-side-w); grid-template-rows: var(--m-bar-h) minmax(0, 1fr); grid-template-areas: 'bar bar' 'main side'; background: var(--g-table); }
+.crt.mt .crt-top { grid-area: bar; padding: 0 14px 0 18px; grid-template-columns: none; }
+.crt.mt .crt-main { grid-area: main; position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 0; }
+.crt.mt .crt-side { grid-area: side; position: relative; z-index: 6; overflow: hidden; }
+.crt.mt .crt-side .crt-zoom { position: static; width: auto; pointer-events: auto; }
+.crt.mt .crt-side .crt-zoom img { width: min(196px, 100%); }
+.crt.mt .crt-side .crt-zoom .zinfo { margin: 0; padding: 0; background: none; }
+.crt.mt .crt-side .crt-zoom .ctext { margin-top: 8px; font-size: 12.5px; }
+.crt.mt .crt-side .crt-log { position: static; flex: 1; min-height: 0; width: auto; display: flex; flex-direction: column; gap: 0; }
+.crt.mt .crt-side .crt-log ol { flex: 1; max-height: none; min-height: 60px; margin: 0; padding: 0 14px 10px 18px; border: 0; border-radius: 0; background: none; color: var(--m-ink); scrollbar-width: thin; scrollbar-color: var(--m-hair) transparent; }
+.crt.mt .crt-side .crt-log .crt-plan { width: auto; margin: 0 14px 8px; border-radius: var(--g-r-sm); }
+.crt.mt .crt-side .crt-logbtns { padding: 8px 14px 12px; border-top: 1px solid var(--m-line); }
+.crt.mt .crt-side .crt-logbtns .tbtn:first-child { display: none; }
+.crt.mt .crt-logbtns .tbtn { height: 30px; padding: 0 12px; border: 0; border-radius: var(--g-r-btn); background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px var(--m-line); font-size: 12px; }
+.crt.mt .crt-log li { color: var(--m-ink); opacity: 0.92; }
+.crt.mt .crt-log li.turn { margin-top: 10px; padding-bottom: 3px; border-left: 0; padding-left: 0; border-bottom: 1px solid var(--m-line); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--m-acc); opacity: 1; }
+.crt.mt .stagewrap { width: 100%; }
+.crt.mt .vs { position: relative; z-index: 4; margin: 10px 0 0; padding: 6px 12px; border-radius: var(--g-r-sm); background: var(--m-panel); border-color: var(--m-line); }
+.crt.mt .pmat { margin-top: calc(var(--u) * 0.12); }
+.crt.mt .myhand { bottom: 6px; }
+/* pop ups at the side sit over the side panel, the same width */
+.crt.mt .veil.aside { padding: calc(var(--m-bar-h) + 12px) 12px 12px; }
+.crt.mt .veil.aside .dlg, .crt.mt .fxcard, .crt.mt .trapbox { width: calc(var(--m-side-w) - 24px); }
+.crt.mt .veil.aside .dlg.pay { width: min(500px, 36vw); }
+.crt.mt .fxcard, .crt.mt .trapbox { right: 12px; top: calc(var(--m-bar-h) + 12px); }
+.crt.mt .tmenu { top: calc(var(--m-bar-h) + 6px); border-radius: var(--g-r-sm); background: #160b24; }
+/* with a pop up over the side panel, the card under the pointer shows at the left of the board */
+.crt.mt.sided .crt-side .crt-zoom { position: fixed; left: 14px; top: calc(var(--m-bar-h) + 12px); z-index: 26; width: min(236px, 16vw); padding: 0; border: 0; pointer-events: none; }
+.crt.mt.sided .crt-side .crt-zoom img { width: 100%; }
+.crt.mt.sided .crt-side .crt-zoom .zinfo { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(8, 4, 16, 0.9); }
+.crt.mt.sided .crt-side .crt-zoom .ctext, .crt.mt.sided .crt-side .crt-zoom .peek-empty { display: none; }
+.crt.mt.sided .crt-side { overflow: visible; }
+
+/* ---------- phones and narrow screens ---------- */
+@media (max-width: 999px) {
+  .mt { --m-bar-h: auto; }
+  /* two rows: where the match is and Menu on top, the other controls below */
+  .mt .mbar { flex-wrap: wrap; justify-content: flex-end; height: auto; gap: 6px; padding: 7px 10px; }
+  .mt .mbar::after { content: ''; order: 2; flex-basis: 100%; height: 0; }
+  .mt .mbar-l { order: 0; flex: 1 1 0; gap: 8px; }
+  .mt .mbar-r { display: contents; }
+  .mt .mbar-r > * { order: 3; }
+  .mt .mbar-r > :is(.mbar-menu, .lang-menu) { order: 1; }
+  .mt .mbar-game { display: none; }
+  .mt .mbar-count { padding-left: 0; border-left: 0; }
+  .mt .mbar-count b { font-size: 16px; }
+  .mt .mbar-steps li:not(.on) { display: none; }
+  .mt .mbar-steps li { padding: 4px 8px; font-size: 11px; }
+  .mt .mbar-who { padding: 5px 10px; font-size: 12px; }
+  .mt .mbar-note { display: none; }
+  .mt .mbar :is(.ctl, .tbtn, .lang-btn) { height: 30px; padding: 0 8px; font-size: 12px; }
+  .mt .mbar .seg { height: 30px; }
+  .mt .mbar .seg button { min-width: 26px; padding: 0 5px; }
+  :root[data-game='haikyu'] .mt .mbar :is(.ctl, .tbtn, .lang-btn) { padding: 0 14px; }
+  .mt .mact { min-height: 0; padding: 8px 10px; gap: 8px 10px; }
+  .mt .act-text { flex-basis: 220px; }
+  .mt .act-text p { font-size: 13.5px; }
+  :root[data-game] .mt :is(.btn, .endbtn, .endturn, .dbtn, button.ghost) { min-height: 36px; padding: 7px 14px; font-size: 13.5px; }
+  :root[data-game='haikyu'] .mt :is(.btn, .endbtn, .endturn, .dbtn, button.ghost) { padding-left: 20px; padding-right: 20px; }
+  .mt .opening { padding: 18px 12px 16px; }
+  .mt .opening h2 { font-size: 22px; }
+  .mt .result-pop { padding: 26px 16px 18px; }
+  .mt .result-pop dl > div { min-width: 0; flex: 1 1 40%; }
+  :root[data-game] .mt .opening-actions :is(.btn, button.ghost) { min-height: 42px; padding: 9px 18px; }
+
+  /* HORO-BEAT: the page scrolls, the bar stays on top */
+  .table.mt:not(.hq-table) { display: block; height: auto; }
+  /* the five lines size from the screen width (the desktop size left them with no room on a phone) */
+  .table[data-board='3'].mt:not(.hq-table) { --cw: min(calc((100vw - 60px) / 5 - 4px), 104px); }
+  .table.mt:not(.hq-table) .mbar { position: sticky; top: 0; }
+  .table.mt:not(.hq-table) .prompt { margin: 0 -8px; }
+  .mt .side { border-left: 0; border-top: 1px solid var(--m-hair); }
+
+  /* Haikyu: everything on one screen */
+  .hq-table.mt { display: flex; flex-direction: column; height: 100dvh; }
+  .hq-table.mt .mbar { order: 0; flex: none; }
+  .hq-table.mt .hq-info { order: 1; flex: none; width: auto; margin: 0; padding: 5px 10px; border: 0; border-bottom: 1px solid var(--m-line); border-radius: 0; }
+  .hq-table.mt .hq-center { order: 2; padding-top: 4px; }
+  .hq-table.mt .prompt { order: 3; max-height: 34dvh; }
+  .hq-table.mt .prompt .who.mine { display: none; }
+  .hq-table.mt .side { display: none; }
+}
+@media (max-width: 900px) {
+  /* CookieRun: no side panel; the log floats over the mat as before */
+  .crt.mt { --u: min(7.2vh, 6.7vw); grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'bar' 'main'; }
+  .crt.mt .crt-side { display: contents; }
+  .crt.mt .crt-zoom, .crt.mt .crt-log .log-title { display: none; }
+  .crt.mt .crt-side .crt-log { position: absolute; z-index: 12; left: 8px; bottom: calc(min(21vw, 12vh) * 1.4 + 90px); width: min(320px, 80vw); display: grid; gap: 6px; justify-items: start; }
+  .crt.mt .crt-side .crt-log.shut { width: auto; }
+  .crt.mt .crt-side .crt-log ol { max-height: 30vh; padding: 10px 12px; border-radius: var(--g-r-sm); border: 1px solid var(--m-line); background: rgba(8, 4, 16, 0.88); }
+  .crt.mt .crt-side .crt-logbtns { padding: 0; border: 0; }
+  .crt.mt .crt-side .crt-logbtns .tbtn:first-child { display: inline-flex; align-items: center; }
+  .crt.mt .crt-logbtns .tbtn { background: rgba(8, 4, 16, 0.82); }
+  .crt.mt .turnflag { left: 50%; width: 100vw; font-size: 30px; }
+  .crt.mt .vs { margin-top: 6px; }
+  .crt.mt .vs span, .crt.mt .vs .backs { display: none; }
+  .crt.mt .vs b::before { content: "CPU's hand "; color: var(--m-ink); font-weight: 500; font-size: 11px; }
+  .crt.mt .veil.aside { padding: 8px; }
+  .crt.mt .veil.aside .dlg, .crt.mt .veil.aside .dlg.pay, .crt.mt .fxcard, .crt.mt .trapbox { width: auto; }
+  .crt.mt .fxcard, .crt.mt .trapbox { left: 8px; right: 8px; top: auto; bottom: 8px; }
+}
+
+/* ---------- calm motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-game] .mt .result-pop, :root[data-game] .mt .result-pop h2, :root[data-game] .mt .mact.go :is(.endbtn, .endturn) { animation: none !important; }
+  .mt .hand .hand-card, .mt .hand .hand-card:hover, .crt.mt .myhand span, .crt.mt .myhand span:hover { transition: none; transform: none; }
+  :root[data-game] .mt :is(.btn, .endbtn, .endturn, .dbtn, button.ghost) { transition: none; }
+  :root[data-game] .mt :is(.btn, .endbtn, .endturn, .dbtn, button.ghost):hover { transform: none; }
+}
+.mt .lostbtn:not(.sure) { color: var(--m-mute) !important; }

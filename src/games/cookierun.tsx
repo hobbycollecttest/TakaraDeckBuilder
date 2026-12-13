@@ -40,7 +40,7 @@ const game: Game = {
   title: 'CookieRun: Braverse',
   fullName: 'CookieRun: Braverse',
   path: '/cookierun',
-  links: [{ label: 'Play', href: '/cookierun/play' }],
+  links: [{ label: 'Play', href: '/cookierun/play' }, { label: 'Learn to play', href: '/cookierun/learn-to-play' }, { label: 'Rules', href: '/cookierun/rules' }, { label: 'Comprehensive rules', href: '/cookierun/comprehensive-rules' }, { label: 'FAQ', href: '/cookierun/faq' }],
   cards: CARDS,
   deckSize: 60,
   maxCopies: 4,
