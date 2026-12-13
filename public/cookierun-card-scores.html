@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" data-game="cookierun">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>CookieRun card scores (preview) | TCGsimu</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      body { margin: 0; font: 15px/1.45 'IBM Plex Sans', system-ui, sans-serif; color: #16161a; background: #fafafa; }
+      main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 60px; }
+      h1 { font-size: 26px; margin: 0 0 8px; }
+      h2 { font-size: 19px; margin: 32px 0 8px; }
+      p { margin: 0 0 10px; max-width: 760px; }
+      .bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; position: sticky; top: 0; background: #fafafa; padding: 8px 0; z-index: 2; border-bottom: 1px solid #ddd; }
+      input, select { font: inherit; padding: 6px 8px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
+      input { flex: 1 1 200px; }
+      table { border-collapse: collapse; width: 100%; background: #fff; }
+      th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e4e4e4; vertical-align: top; }
+      th { font-weight: 600; background: #f0f0f0; position: sticky; top: 58px; }
+      td.n { text-align: right; white-space: nowrap; }
+      td img { width: 44px; border-radius: 3px; display: block; }
+      tr.card { cursor: pointer; }
+      tr.card:hover { background: #f6f6f6; }
+      tr.more td { background: #fbfbfb; font-size: 14px; }
+      tr.more img { width: 200px; float: left; margin: 0 14px 8px 0; }
+      .small { color: #666; font-size: 13px; }
+      .top { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+      .top ol { margin: 4px 0 0; padding-left: 22px; }
+      .top li { margin: 2px 0; }
+      .top b { display: block; }
+      #more { margin: 12px 0; font: inherit; padding: 6px 12px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>CookieRun card scores</h1>
+      <p class="small">Preview for Jeff. Not linked from the site yet.</p>
+      <p>Every CookieRun card has a score from 0 to 100. A card is only compared with cards of the same type and level, so a 90 LV.1 Cookie is one of the best LV.1 Cookies, and a 90 Trap is one of the best Traps.</p>
+      <p>The score mixes two things. Power (60%) is what the card's text does: damage, HP, cards drawn, healing, removal and so on, minus what it costs you. Play (40%) is how often players run it in the official usage numbers. The newest set has no usage numbers yet, so its play is guessed from cards of similar power. Cards the bot tested in real games get a small push up or down.</p>
+      <p>Roles say what a card does. Partners are cards it works especially well with, such as a card that names it or the other half of its engine.</p>
+
+      <div class="bar">
+        <input id="q" type="search" placeholder="Search a name, number or text" />
+        <select id="color"><option value="">All colors</option></select>
+        <select id="group"><option value="">All types and levels</option></select>
+        <select id="role"><option value="">All roles</option></select>
+      </div>
+
+      <h2 id="topTitle">Top 5 in each type, by color</h2>
+      <div id="top" class="top"></div>
+
+      <h2>All cards</h2>
+      <p class="small" id="count"></p>
+      <table>
+        <thead><tr><th></th><th>Card</th><th>Type</th><th>Score</th><th>Rank</th><th>Power</th><th>Play</th><th>Roles</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <button id="more" hidden>Show more</button>
+    </main>
+    <script>
+      const IMG = (pic) => `https://cookierunbraverse.com/data/en_storage/${pic}.webp`
+      const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+      const GROUPS = ['Cookie LV.1', 'Cookie LV.2', 'Cookie LV.3', 'FLIP LV.1', 'FLIP LV.2', 'FLIP LV.3', 'Item', 'Trap', 'Stage', 'Extra LV.2', 'Extra LV.3', 'Extra LV.5']
+      let ALL = [], shown = 60, open = null
+      const $ = (id) => document.getElementById(id)
+      const filtered = () => {
+        const q = $('q').value.trim().toLowerCase(), color = $('color').value, group = $('group').value, role = $('role').value
+        return ALL.filter((c) => (!color || c.color === color) && (!group || c.group === group) && (!role || c.roles.includes(role)) &&
+          (!q || `${c.name} ${c.no} ${c.text}`.toLowerCase().includes(q)))
+      }
+      function drawTop(list) {
+        const group = $('group').value
+        const box = $('top'); box.innerHTML = ''
+        if (!group) {
+          $('topTitle').textContent = 'Top 5 in each type and level'
+          for (const g of GROUPS) {
+            const best = list.filter((c) => c.group === g).sort((a, b) => b.score - a.score).slice(0, 5)
+            if (!best.length) continue
+            box.insertAdjacentHTML('beforeend', `<div><b>${g}</b><ol>${best.map((c) => `<li>${esc(c.name)} <span class="small">${c.no}, ${c.score}</span></li>`).join('')}</ol></div>`)
+          }
+        } else {
+          $('topTitle').textContent = `Top 5 ${group} cards in each color`
+          for (const col of [...new Set(ALL.map((c) => c.color))]) {
+            const best = list.filter((c) => c.color === col).sort((a, b) => b.score - a.score).slice(0, 5)
+            if (!best.length) continue
+            box.insertAdjacentHTML('beforeend', `<div><b>${esc(col)}</b><ol>${best.map((c) => `<li>${esc(c.name)} <span class="small">${c.no}, ${c.score}</span></li>`).join('')}</ol></div>`)
+          }
+        }
+      }
+      function draw() {
+        const list = filtered().sort((a, b) => b.score - a.score || a.no.localeCompare(b.no))
+        drawTop(list)
+        $('count').textContent = `${list.length} cards, best first. Tap a card to see its text, partners and how the score was set.`
+        const rows = list.slice(0, shown).map((c) => {
+          const row = `<tr class="card" data-k="${esc(c.key)}"><td><img loading="lazy" src="${IMG(c.pic)}" alt=""></td><td>${esc(c.name)}<br><span class="small">${c.no}, ${esc(c.color)}</span></td><td>${c.group}</td><td class="n"><b>${c.score}</b></td><td class="n">${c.rank} of ${c.of}</td><td class="n">${c.power}</td><td class="n">${c.play}${c.playEst ? '*' : ''}</td><td>${esc(c.roles.slice(0, 4).join(', '))}</td></tr>`
+          if (open !== c.key) return row
+          const tested = c.tested == null ? 'Not tested in bot games yet.' : `In bot test games, playing it ${c.tested >= 0 ? 'raised' : 'lowered'} the win chance by about ${Math.abs(c.tested)} points (${c.testedN} positions).`
+          return row + `<tr class="more"><td colspan="8"><img loading="lazy" src="${IMG(c.pic)}" alt="${esc(c.name)}">
+            <p>${esc(c.text).replace(/\n/g, '<br>')}</p>
+            <p><b>Power ${c.power}</b> out of 100 among ${c.group} cards. <b>Play ${c.play}</b>${c.playEst ? ', guessed because its set has no usage numbers yet' : `, used in ${c.used} decks in the official numbers`}. ${tested}</p>
+            <p><b>Roles:</b> ${esc(c.roles.join(', ') || 'none')}</p>
+            <p><b>Synergy:</b> ${esc(c.syn.join(', ') || 'none found')}</p>
+            <p><b>Partners:</b> ${esc(c.partners.join(', ') || 'none found')}</p></td></tr>`
+        }).join('')
+        $('rows').innerHTML = rows
+        $('more').hidden = list.length <= shown
+      }
+      fetch('/cookierun-card-scores.json').then((r) => r.json()).then((data) => {
+        ALL = data
+        for (const col of [...new Set(ALL.map((c) => c.color))].sort()) $('color').insertAdjacentHTML('beforeend', `<option>${esc(col)}</option>`)
+        for (const g of GROUPS) $('group').insertAdjacentHTML('beforeend', `<option>${g}</option>`)
+        const roles = new Map(); for (const c of ALL) for (const r of c.roles) roles.set(r, (roles.get(r) || 0) + 1)
+        for (const [r] of [...roles].sort((a, b) => b[1] - a[1])) $('role').insertAdjacentHTML('beforeend', `<option>${esc(r)}</option>`)
+        draw()
+      })
+      for (const id of ['q', 'color', 'group', 'role']) $(id).addEventListener('input', () => { shown = 60; draw() })
+      $('more').addEventListener('click', () => { shown += 100; draw() })
+      $('rows').addEventListener('click', (e) => { const tr = e.target.closest('tr.card'); if (!tr) return; open = open === tr.dataset.k ? null : tr.dataset.k; draw() })
+    </script>
+  </body>
+</html>

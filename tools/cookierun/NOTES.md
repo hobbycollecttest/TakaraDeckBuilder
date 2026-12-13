@@ -1076,3 +1076,23 @@ The computer plays the practice decks (src/sim/hq/decks.ts `HQ_PRACTICE`), which
 | Date Tech | 44.7% | 55.0% | 71.0% | 51.0% | 80.7% |
 
 - Lesson: decks improved with the Normal pilot held up with Hard this time because each change had to win again on fresh seeds; the climb script is not in the repository (one-off).
+
+## 2026-12-13: card scores for every CookieRun card (Jeff: "score all the cards relative to its use, level, card type")
+
+- Builder: `tools/cookierun/card-scores.ts` (run with `--show N` for the top N of each group). It writes `src/sim/cr/card-scores.json` (small, for the bot: score, power, roles, synergy tags, partners) and `public/cookierun-card-scores.json` (full rows for the review page `/cookierun-card-scores`). Runtime helper: `src/sim/cr/cardscore.ts` (`scoreOf`, `cardScore`, `partners`).
+- Score 0 to 100, ranked inside its type and level (Cookie LV.1/2/3, FLIP LV.1/2/3, Item, Trap, Stage, Extra LV.2/3/5). Score = 0.6 power + 0.4 play, then up to 8 points up or down from the judged swing positions (tools/cookierun/swing).
+  - Power: what the compiled card text does, in "damage points" (damage, HP, draw, heal, removal, protection, ramp, disrupt, free Cookies ...), minus its costs, as a percentile inside the group.
+  - Play: official usage (usage.json) on a log scale inside the type. BS13 has no usage yet, so its play is the mean play of the 15 nearest-power cards of the same type (marked as a guess on the page).
+- Check: rank correlation of power with real usage, by type: Cookie 0.36, FLIP 0.22, Item 0.28, Trap 0.35, Stage 0.36, Extra -0.13 (Extras are weakly modeled; the usage half corrects most of it).
+- Deck builder (`src/games/cr-autofill.ts`, `AUTO.scores`). Test: `tools/cookierun/build-test.ts` builds a deck from each of 15 seeds (the 3 most-used Cookies of each color, 4 copies), then plays it against the 8 test decks, both seats, Normal against Normal, 40 games a pairing and seat (9,600 games a mode):
+
+| Mode | Seed 1 | Seed 2 |
+|---|---|---|
+| 0, builder as it was | 40.4% | 41.0% |
+| 1, card score replaces the plain measure and usage | 38.4% | not run |
+| 2, old measure and usage kept, card score as a small push (0.03 a point) plus partners | 44.1% | 44.7% |
+| 3, partners only | 39.8% | not run |
+| 4, power replaces the plain measure, usage kept | 44.1% | 44.5% |
+
+  - Kept mode 2. Same 15 built decks in both seeds, so the margin is mostly the deck spread: 10 of 15 better, 3 worse (Yogurt Cream 57% to 38%, Salt Cellar, ST8 Wind Archer), 2 the same. Not tested with the Hard pilot.
+- Not wired yet: using the scores in play (discard, mulligan, targets). Proposed, not measured.

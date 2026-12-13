@@ -6,6 +6,10 @@ import tagsRaw from '../sim/cr/tags.json'
 // How often each card shows up in players' decks, from the official CookieRun: Braverse site (sets up to BS12).
 import usageRaw from './cr-usage.json'
 import type { Deck } from '../game'
+// Card scores (0 to 100 for its type and level) and synergy partners, from tools/cookierun/card-scores.ts.
+import { scoreOf } from '../sim/cr/cardscore'
+/** Switches for the lab (tools/cookierun/build-test.ts): scores 0 goes back to the builder before card scores. */
+export const AUTO = { scores: 2 } // 2 won in tools/cookierun/build-test.ts (see NOTES.md, 2026-12-13 card scores)
 
 type CR = { id: string; no: string; name: string; alt: number; set: string; rarity: string; type: string; color: string; lv: number | null; hp: number | null; text: string }
 const ALL = raw as CR[]
@@ -130,14 +134,31 @@ export function suggest(deck: Deck, publicDecks: Deck[] = [], plan = readPlan(de
     const sameSet = [...chosen.values()].reduce((a, x) => a + (x.c.set === c.set ? x.n : 0), 0) / Math.max(1, picks)
     score += sameSet * 1.2
     if (sameSet >= 0.5 && !why.length) why.push(`from the same set as your picks`)
-    // A plain measure of the card itself: HP, damage for the energy paid, and having an effect.
-    const atk = /<((?:\[[RYGBPKN]\])+)>[^\n]*?(\d+)\s*(?:\n|$)/.exec(c.text || '')
-    if (atk && (c.type === 'Cookie' || c.type === 'FLIP')) score += (Number(atk[2]) - atk[1].length / 3) * 0.35
-    if (c.type === 'Cookie') score += (c.hp || 0) * 0.12 + ((c.text || '').split('\n').length > 2 ? 0.4 : 0)
+    // The card itself: its card score (what its text does for its type and level, and how much players run it).
+    const cs = scoreOf(c)
+    // Modes (tested in tools/cookierun/build-test.ts): 0 the builder as it was, 1 the card score replaces the plain measure and
+    // usage, 2 the old measure and usage stay and the card score adds a small nudge, 3 only the partner links are added,
+    // 4 the card's power (its text, without usage) replaces the plain measure and usage stays.
+    const M = AUTO.scores
+    if (M === 1) score += (cs.s - 50) * 0.07
+    if (M === 2) score += (cs.s - 50) * 0.03
+    if (M === 4) score += (cs.p - 50) * 0.05
+    if (M && M !== 3 && cs.s >= 85 && !why.length) why.push(`one of the strongest ${c.type === 'Cookie' || c.type === 'FLIP' ? `LV.${c.lv} ${c.type === 'FLIP' ? 'FLIP cards' : 'Cookies'}` : `${c.type}s`} (card score ${cs.s})`)
+    if (M) {
+      // Cards that feed each other's engine (a tucker and a bottom reveal, a break-area filler and a card that counts the break area ...).
+      const mate = [...chosen.values()].find((x) => x.c.no !== c.no && (cs.w.includes(x.c.name) || scoreOf(x.c).w.includes(c.name)))
+      if (mate) { score += 1.5; syn.push(`Works with ${mate.c.name}`) }
+    }
+    if (M === 0 || M === 2 || M === 3) {
+      // A plain measure of the card itself: HP, damage for the energy paid, and having an effect.
+      const atk = /<((?:\[[RYGBPKN]\])+)>[^\n]*?(\d+)\s*(?:\n|$)/.exec(c.text || '')
+      if (atk && (c.type === 'Cookie' || c.type === 'FLIP')) score += (Number(atk[2]) - atk[1].length / 3) * 0.35
+      if (c.type === 'Cookie') score += (c.hp || 0) * 0.12 + ((c.text || '').split('\n').length > 2 ? 0.4 : 0)
+    }
     // A card that powers up the deck's own attackers.
     if (new RegExp(`your \\[(${plan.colors.map((x) => x[0]).join('|')})\\][^\\n]*?Cookies (gain|deal) \\+`).test(c.text || '')) { score += 2; why.push('powers up your attackers'); syn.push(`Powers up your ${plan.colors[0]} attackers`) }
     const u = used(c)
-    score += (u - 0.4) * 4
+    if (M !== 1) score += (u - 0.4) * 4 // in mode 1 the card score already counts how much players run it
     if (u >= 0.6 && !why.length) why.push('a card players use a lot')
     if (c.type === 'FLIP' && /FLIP: (Draw|<Discard 1 card\.> The Cookie)/.test(c.text || '')) score += 0.5
     // What the card text says.
