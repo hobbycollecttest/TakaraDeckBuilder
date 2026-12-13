@@ -162,3 +162,11 @@ export function ReplayDock({ pos, total, starts, playing, unit, onPlay, onGo, on
     </div>
   )
 }
+
+// Set just before Undo restarts the table, so the rebuilt table skips the face-off that opens a new match.
+export const undoMark = { quiet: false }
+export function takeUndoMark() {
+  const q = undoMark.quiet
+  undoMark.quiet = false
+  return q
+}

@@ -18,7 +18,7 @@ import { recordGame } from '../../cloud'
 import { HQRemote, type Payload } from './online'
 import { steadyRandom } from '../tutor'
 import { HQ_TUTORIAL_SEED, hqLessonFor, hqTipFor, hqTutorialDecks, type HQTutor, type Team } from './tutor'
-import { MatchMenu, ReplayDock, turnStarts, useLogNames, useNumberKeys, type MenuActs } from '../board-kit'
+import { MatchMenu, ReplayDock, takeUndoMark, turnStarts, undoMark, useLogNames, useNumberKeys, type MenuActs } from '../board-kit'
 
 /** "CPU wins", but "You win" when the replay is of your own match. */
 const winsText = (name: string) => (name === 'You' ? 'You win' : `${name} wins`)
@@ -457,7 +457,9 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch, onRestart, o
       if (probe.req && probe.req.p === 0) back = k
       probe.answer(a)
     })
-    if (back >= 0) onUndo(m.answers.slice(0, back))
+    if (back < 0) return
+    undoMark.quiet = true
+    onUndo(m.answers.slice(0, back))
   }
   const menu: MenuActs = {
     tutorial: !!save.tutorial, onAgain: onRestart || onAgain, onLeave, onQuit: onMenu,
@@ -631,7 +633,7 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
   const dropRef = useRef<(uid: number, where: string) => void>(() => {})
   const justDragged = useRef(false)
   const [dragging, setDragging] = useState<number | null>(null)
-  const [intro, setIntro] = useState(() => m.log.length <= 6 && m.s.phase !== 'over')
+  const [intro, setIntro] = useState(() => !takeUndoMark() && m.log.length <= 6 && m.s.phase !== 'over')
   const [resultOpen, setResultOpen] = useState(true)
   const [emoteOpen, setEmoteOpen] = useState(false)
   const [copied, setCopied] = useState('')

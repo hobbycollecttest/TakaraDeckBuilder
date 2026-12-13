@@ -418,8 +418,8 @@
 /* ---- shared board tools (Menu, Undo, number keys, log names, replay) ---- */
 /* number keys: a small badge on each button a key presses (mouse and keyboard only) */
 @media (hover: hover) and (pointer: fine) {
-  [data-kb] button[data-key] { position: relative; }
-  [data-kb] button[data-key]::before { content: attr(data-key); position: absolute; top: -7px; left: -7px; z-index: 2; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 5px; background: var(--m-ink, #fff); color: #111; font: 700 10px/1 system-ui, sans-serif; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); pointer-events: none; clip-path: none; }
+  [data-kb] button[data-key]::before { content: attr(data-key); display: inline-grid; place-items: center; flex: none; width: 17px; height: 17px; margin-right: 7px; border-radius: 5px; background: rgba(0, 0, 0, 0.38); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); color: inherit; font: 700 10px/1 system-ui, sans-serif; letter-spacing: 0; text-transform: none; vertical-align: 1px; pointer-events: none; }
+  [data-kb] :is(.mmenu, .report-pop) button[data-key]::before { background: rgba(255, 255, 255, 0.1); }
 }
 
 /* the match menu: a panel under the top bar, on the right */

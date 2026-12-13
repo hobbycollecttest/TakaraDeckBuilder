@@ -15,7 +15,7 @@ import { PRACTICE, expandDeck } from '../sim/decks'
 import AccountChip from '../AccountChip'
 import { GamesBar, SiteMenu, store, type Deck, type View } from '../game'
 import { TUTORIAL_SEED, lessonFor, steadyRandom, tipFor, tutorialDecks, type Tutor } from './tutor'
-import { MatchMenu, ReplayDock, turnStarts, useLogNames, useNumberKeys, type MenuActs } from './board-kit'
+import { MatchMenu, ReplayDock, takeUndoMark, turnStarts, undoMark, useLogNames, useNumberKeys, type MenuActs } from './board-kit'
 
 /** The end of the match bar: the language menu and the way back to the menu, supplied by the page. */
 const BarEnd = createContext<React.ReactNode>(null)
@@ -513,7 +513,9 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch, onLeave, onU
       if (a >= 0 && probe.req && probe.req.p === 0 && probe.req.kind !== 'pay') back = k
       probe.answer(a)
     })
-    if (back >= 0) onUndo(m.answers.slice(0, back))
+    if (back < 0) return
+    undoMark.quiet = true
+    onUndo(m.answers.slice(0, back))
   }
   const menu: MenuActs = {
     tutorial: !!save.tutorial, onAgain, onLeave, onQuit: onMenu,
@@ -634,7 +636,7 @@ export function Table({ m, me, view, version, onAct, manualPay, onPay, cpu, wait
   const [dragging, setDragging] = useState<number | null>(null)
   const lastPw = useRef<number[][]>([[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]])
   // A new match opens with a short face-off before the first hand is shown.
-  const [intro, setIntro] = useState(() => m.log.length <= 6 && m.s.phase !== 'over')
+  const [intro, setIntro] = useState(() => !takeUndoMark() && m.log.length <= 6 && m.s.phase !== 'over')
   const [resultOpen, setResultOpen] = useState(true)
   const [emoteOpen, setEmoteOpen] = useState(false)
   // Full screen, for phones and tablets that allow it (not when already opened from the home screen).
