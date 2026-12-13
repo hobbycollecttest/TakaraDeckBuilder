@@ -28,7 +28,10 @@ const think = arg('think') ? Number(arg('think')) : undefined
 const pmax = arg('pmax') ? Number(arg('pmax')) : undefined, pdev = arg('pdev') ? Number(arg('pdev')) : undefined
 const t0 = Date.now()
 let wins = 0, done = 0
+let lastTurn = ''
 const time = [0, 0]
+// A's thinking time in each of its own turns (ms), to check the turn limit.
+const turnTimes: number[] = []
 for (let g = 0; done < games; g++) {
   const d1 = g % DECKS.length, d2 = (Math.floor(g / DECKS.length) + g * 3 + 1) % DECKS.length
   for (const swap of [false, true]) {
@@ -42,7 +45,9 @@ for (let g = 0; done < games; g++) {
       Object.assign(W, isA ? wa : wb)
       const t = Date.now()
       m.answer(cpuChoice(m, level, rnd, level === 'hard' || level === 'expert' ? { sims: site ? 600 : isA ? sa : sb, ms: site ? 900 : 1e9, maxSteps: 400, turns: 2, turnSims: isA ? ta : tb, turnMs: site ? tms : 1e9, planTrust: trust, planEvery: every, planGuide: isA && guide, planMax: pmax, planDev: pdev, planThink: isA ? think : undefined } : undefined))
-      time[isA ? 0 : 1] += Date.now() - t
+      const dt = Date.now() - t
+      time[isA ? 0 : 1] += dt
+      if (isA && m.s.active === seatA) { const key = `${g}|${swap}|${m.s.turn}`; if (key !== lastTurn) { turnTimes.push(0); lastTurn = key } turnTimes[turnTimes.length - 1] += dt }
     }
     if (m.s.winner == null) continue
     done++
@@ -51,4 +56,5 @@ for (let g = 0; done < games; g++) {
 }
 Object.assign(W, base)
 if (ta || tb) console.log('planning:', JSON.stringify(planStats))
+if (turnTimes.length) { const st = [...turnTimes].sort((x, y) => x - y); const q = (f: number) => (st[Math.min(st.length - 1, Math.floor(st.length * f))] / 1000).toFixed(1); console.log(`A's turns: half under ${q(0.5)}s, 95% under ${q(0.95)}s, slowest ${q(1)}s (${st.length} turns)`) }
 console.log(`${site ? '[site timing] ' : ''}A ${arg('a') ?? '(as is)'} ${level}:${sa}${ta ? ` plan:${ta}${trust ? ' trust' : ''}${every ? ' every' : ''}${guide ? ' guide' : ''}${think ? ` think${think}` : ''}${pmax ? ` max${pmax}` : ''}${pdev ? ` dev${pdev}` : ''}` : ''} beat B ${arg('b') ?? '(as is)'} ${level}:${sb}${tb ? ` plan:${tb}` : ''} in ${wins} of ${done} games: ${((wins / done) * 100).toFixed(1)}% (margin about ${(196 * Math.sqrt(0.25 / done)).toFixed(0)} points). Thinking time A ${(time[0] / 1000).toFixed(0)}s, B ${(time[1] / 1000).toFixed(0)}s; ${((Date.now() - t0) / 1000).toFixed(0)}s in all`)

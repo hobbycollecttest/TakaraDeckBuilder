@@ -299,7 +299,7 @@ const plans = new Map<string, Plan>()
 function remember(k: string, p: Plan) { plans.set(k, p); if (plans.size > 64) plans.delete(plans.keys().next().value as string) }
 
 /** Write the whole-turn plans for the turn being played in `game`, best known first (the first is the rules' own turn). */
-function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number): string[][] {
+function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs = (e.turnMs ?? 5000) * 0.45): string[][] {
   const T = game.turn(game.copy())
   const seed = Math.floor(rnd() * 2 ** 31)
   const max = e.planMax ?? 16, alt = e.planAlt ?? 3, dev = e.planDev ?? 2
@@ -310,7 +310,7 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number): string[
   const luck = rng(seed + 1)
   const thought = new Map<string, number[]>()
   // Writing the plans may use at most half of the turn's time; after that the rules' order fills in.
-  const writeBy = now() + (e.turnMs ?? 5000) * 0.5
+  const writeBy = now() + writeMs
   let tries = 0
   while (queue.length && out.length < max && tries++ < max * 4) {
     const c = queue.shift()!
@@ -403,7 +403,9 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   if (p) planStats.replans++; else planStats.turns++
   const t0 = now()
   const sims = p && !e.planEvery ? Math.max(8, Math.floor(p.sims / 2)) : e.turnSims
-  const list = writePlans(game, e, rnd)
+  // The whole turn, writing the plans, weighing them and any thinking after, keeps within the turn's time: writing may take up to 45% of what is left, weighing up to 85% in all.
+  const left = p ? budget - spent : budget
+  const list = writePlans(game, e, rnd, left * 0.45)
   if (!list.length) return null
   planStats.written += list.length
   let pick = 0
@@ -418,7 +420,7 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
       skip: undefined,
       doubt: e.planTrust ? (i) => i !== 0 : undefined,
     }
-    pick = searchChoice(sg, list.length, 0, { ...e, sims, ms: Math.max(50, p ? budget - spent : budget * 0.7) }, rnd)
+    pick = searchChoice(sg, list.length, 0, { ...e, sims, ms: Math.max(50, left * (p ? 0.8 : 0.85) - (now() - t0)) }, rnd)
   }
   const keys = list[pick]
   if (pick) planStats.changed++
@@ -470,6 +472,18 @@ export function turnGuide<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => n
 /** Tell the guide which step was taken for real (by its description), so the plan's later steps are what is left. */
 export function guideTook(id: string, key: string) {
   for (const [k, p] of plans) if (k.startsWith(id + '|')) { const j = p.keys.indexOf(key, p.ptr); if (j >= 0) { p.ptr = j + 1; planStats.followed++ } }
+}
+/** Planning time left in the player's turn (ms), or null when no plan was made this turn: thinking one choice at a time after the plan keeps within it. */
+export function turnLeft<M>(real: M, game: TurnGame<M>, e: Effort): number | null {
+  const T = game.turn(real)
+  const p = T == null ? undefined : plans.get(`${game.id}|${game.me}|${T}`)
+  return p ? (e.turnMs ?? 5000) - p.spent : null
+}
+/** Count thinking done outside the plan (one choice at a time) against the turn's time. */
+export function turnSpend<M>(real: M, game: TurnGame<M>, ms: number) {
+  const T = game.turn(real)
+  const p = T == null ? undefined : plans.get(`${game.id}|${game.me}|${T}`)
+  if (p) p.spent += ms
 }
 /** The plan the player is following this turn, for the review page and tests. */
 export function currentPlan(id: string): string[] | undefined { for (const [k, p] of plans) if (k.startsWith(id + '|')) return p.keys; return undefined }

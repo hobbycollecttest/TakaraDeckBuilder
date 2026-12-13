@@ -6,7 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { JUDGE_NET } from './judge-net.js'
-import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, type TurnGame, type Effort, type Level, type SearchGame } from '../search.js'
+import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from '../search.js'
 export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
@@ -1525,8 +1525,15 @@ function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort
   // Whole-turn planning (Expert, Jeff 2026-12-11): at its own turn Expert weighs whole turns, not one choice at a time (search.ts turnChoice).
   const pe = level === 'expert' ? planEffort(e, !!effort, W.turnPlan > 0) : null
   if (pe && !pe.planGuide) {
-    const t = turnChoice(m, turnGame(m, W.xRead > 0, e.turns ?? 0, (e.judgeNet as typeof JUDGE_NET | undefined) ?? JUDGE_NET), pe, rnd)
+    const tg = turnGame(m, W.xRead > 0, e.turns ?? 0, (e.judgeNet as typeof JUDGE_NET | undefined) ?? JUDGE_NET)
+    const t = turnChoice(m, tg, pe, rnd)
     if (t != null) return t
+    // Off the plan with the turn's planning time used up: one choice at a time, within what is left of the turn (at least 0.1 s a choice).
+    const left = turnLeft(m, tg, pe)
+    if (left != null) {
+      const t0 = Date.now()
+      try { return choose(m, level, rnd, { ...e, ms: Math.min(e.ms, Math.max(100, left)) }, fav, null) } finally { turnSpend(m, tg, Date.now() - t0) }
+    }
   }
   // The plan as a guide (2026-12-13): thinking stays one choice at a time, but the sample games play the rest of the turn by the best whole-turn plan.
   if (pe?.planGuide) {
