@@ -1401,7 +1401,7 @@ export class MHR {
     // Select Target Step, then the Counter Step; a target that stops being valid is chosen again (rule 303.2.a.4.3).
     for (let round = 0; round < 6; round++) {
       yield* this.flush()
-      let st = this.fightState()
+      let st: 'ok' | 'end' | 'retarget' | 'done' = this.fightState()
       if (st === 'retarget') {
         const opts = this.attackOpts(att, charOnly)
         if (!opts.length) { this.say('The attack has no target and ends.'); s.fight = null; return }
