@@ -189,6 +189,8 @@ export function turnGame(real: HQ, flat: boolean): TurnGame<HQ> {
       return [fav, ...ok]
     },
     key: (g, i) => { const o = g.req!.opts[i]; return `${g.req!.kind}|${o.t}|${o.label}|${o.uid != null ? g.s.cards[o.uid] : ''}|${o.area ?? ''}|${o.side ?? ''}|${o.param ?? ''}|${o.n ?? ''}` },
+    // Plan search branches on block or receive, who goes into which area, the Events of the free steps and an effect's yes or no and its choice; cards to put back stay with the rules.
+    branch: (g) => ['start', 'enter', 'free', 'confirm', 'choose'].includes(g.req!.kind),
   }
 }
 export function cpuChoice(g: HQ, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
@@ -301,6 +303,8 @@ export const WEIGHTS = {
   // evLater: an Event also allowed in a later phase of this turn waits for it (see the free step in `habit`).
   evLater: 1,
   // turnPlan: Expert plans whole turns on the site (search.ts turnChoice). Expert with it against Expert without, 500 sample games a turn: 53.0% and 55.5% of 200 games each (2026-12-12).
+  // Plan search (2026-12-14, TURN_PLAN.planClimb in hq/search.ts): every option at every choice of the turn, the best turns changed again. Against the plans above
+  // (2 other options a choice): 139 of 260 games (53.5%); against Expert thinking one choice at a time: 112 of 220 (50.9%).
   turnPlan: 1,
 }
 export type Weights = typeof WEIGHTS

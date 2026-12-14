@@ -68,6 +68,9 @@ export type Effort = {
   /** Expert writes its own plans (Jeff, 2026-12-13: "the expert should come up with its own turn plans", not the Normal habits): each step of a plan is the
    *  move that wins most in this many sample games (over the rules' `planWide` best moves, default 4), and the other plans branch on its second and third best. 0: the rules' order. */
   planThink?: number; planWide?: number
+  /** Plan search (Haikyu Expert, 2026-12-14, Jeff: "plan whole turn is better"): every choice of the rules' whole turn may be made differently (every option,
+   *  not only the first few), all those turns are weighed together, then every way to change the best ones again, for this many rounds. 0 or left out: the plans above. */
+  planClimb?: number; planKeep?: number; planCap?: number
   /** Game styles (HORO-BEAT Expert, 2026-12-13): sample games for choosing how to play one phase (0 or left out: off). `styleTrust`: a style other than the usual one must be clearly ahead. */
   styleSims?: number; styleTrust?: boolean; stylePhase?: 'summon' | 'battle'; chargeHabit?: number
   /**
@@ -95,7 +98,8 @@ export const EFFORT: Partial<Record<Level, Effort>> = {
 
 /** Whole-turn planning on the site (2026-12-12, Jeff: Expert may take up to 5 seconds a turn to plan it), for the games that switch it on (`turnPlan` in their ai.ts).
  * The lab passes its own effort, and plans only when that effort asks for it (turnSims). */
-export const TURN_PLAN = { turnSims: 4000, turnMs: 5000 }
+// planClimb 2 (2026-12-14, Jeff: "plan whole turn is better"): Haikyu Expert's plans come from plan search (climbPlans), every option at every choice of its turn.
+export const TURN_PLAN: Partial<Effort> = { turnSims: 4000, turnMs: 5000, planClimb: 2 }
 export function planEffort(e: Effort, given: boolean, on: boolean, site: Partial<Effort> = {}): Effort | null {
   if (given) return e.turnSims ? e : null
   return on ? { ...e, ...TURN_PLAN, ...site } : null
@@ -293,6 +297,8 @@ export type TurnGame<M> = SearchGame<M> & {
   id: string
   /** The answers given so far in the real match: a plan is followed only in the match it was made in, from the position it was made at. */
   history: number[]
+  /** Whether a plan may branch at this question (plan search); left out: every question of the player's own. */
+  branch?: (m: M) => boolean
 }
 /** Counts for the lab: turns planned, plans written, steps followed, plans made again after a surprise, choices left to one-at-a-time thinking, plans chosen that are not the rules' own turn. */
 export const planStats = { thought: 0, turns: 0, written: 0, followed: 0, replans: 0, fallback: 0, changed: 0 }
@@ -349,6 +355,100 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
     out.push(keys)
   }
   return out
+}
+
+/**
+ * Plan search (Haikyu Expert, 2026-12-14). The rules' whole turn is written in an imagined deal, then every turn that makes one of its choices
+ * differently (every option the rules allow, the rest of the turn by the rules). All are weighed together in sample games (the same deals for
+ * every turn). Then every way to change the best `planKeep` turns again is added and the field weighed again, `planClimb` rounds in all.
+ * The first round alone already holds every move that one-choice-at-a-time thinking would weigh now, each followed by the rest of a turn.
+ * Returns the best turn's steps, or null when there is nothing to choose.
+ */
+function climbPlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, sims: number, ms: number, T: string): string[] | null {
+  const seed = Math.floor(rnd() * 2 ** 31)
+  type Fork = { pi: number; ki: number; alts: { a: number; key: string }[] }
+  type Line = { path: number[]; keys: string[]; forks: Fork[] }
+  // Play the turn in the imagined deal: the given answers first, then the player's own choices by the rules.
+  const play = (path0: number[], keys0: string[]): Line | null => {
+    let m: M
+    try { m = game.copy(); game.hide(m, rng(seed)) } catch { return null }
+    const luck = rng(seed + 1)
+    const path: number[] = [], keys: string[] = [], forks: Fork[] = []
+    try {
+      for (let st = 0; game.open(m) && game.turn(m) === T && st < 200; st++) {
+        const n = game.options(m)
+        if (path.length < path0.length) {
+          const a = path0[path.length]
+          if (game.mine!(m) && n > 1) {
+            const ranked = game.rank(m, luck)
+            if (game.branch?.(m) ?? true) forks.push({ pi: path.length, ki: keys.length, alts: ranked.filter((b) => b !== a).map((b) => ({ a: b, key: game.key(m, b) })) })
+            keys.push(game.key(m, a))
+          }
+          game.answer(m, a)
+          path.push(a)
+          continue
+        }
+        if (!game.mine!(m) || n <= 1) { const a = n <= 1 ? 0 : game.habit(m, luck); game.answer(m, a); path.push(a); continue }
+        const ranked = game.rank(m, luck)
+        if (!ranked.length) break
+        const a = ranked[0]
+        if (game.branch?.(m) ?? true) forks.push({ pi: path.length, ki: keys.length, alts: ranked.slice(1).map((b) => ({ a: b, key: game.key(m, b) })) })
+        keys.push(game.key(m, a))
+        game.answer(m, a)
+        path.push(a)
+      }
+    } catch { return null }
+    if (keys0.length && keys.slice(0, keys0.length).join('>') !== keys0.join('>')) return null
+    return { path, keys, forks }
+  }
+  const cap = e.planCap ?? 48
+  const seen = new Set<string>()
+  const add = (out: Line[], l: Line | null) => { if (!l || !l.keys.length) return; const s = l.keys.join('>'); if (seen.has(s)) return; seen.add(s); out.push(l) }
+  const around = (l: Line, out: Line[]) => {
+    for (const f of l.forks) for (const alt of f.alts) {
+      if (out.length >= cap) return
+      add(out, play([...l.path.slice(0, f.pi), alt.a], [...l.keys.slice(0, f.ki), alt.key]))
+    }
+  }
+  const rules = play([], [])
+  if (!rules || !rules.keys.length) return null
+  let field: Line[] = []
+  add(field, rules)
+  around(rules, field)
+  planStats.written += field.length
+  const rounds = Math.max(1, e.planClimb ?? 1)
+  const t0 = now()
+  let best = 0
+  for (let r = 0; r < rounds && field.length > 1; r++) {
+    const list = field.map((l) => l.keys)
+    const fresh = new WeakSet<object>()
+    const stats = { total: [] as number[], runs: [] as number[] }
+    const sg: SearchGame<M> = {
+      ...game,
+      copy: () => { const m = game.copy(); fresh.add(m as object); return m },
+      answer: (m, i) => { if (fresh.has(m as object)) { fresh.delete(m as object); followPlan(game, m, T, list[i], rng(i * 7 + 3)) } else game.answer(m, i) },
+      options: (m) => (fresh.has(m as object) ? list.length : game.options(m)),
+      skip: undefined,
+      doubt: e.planTrust && r === 0 ? (i) => i !== 0 : undefined,
+    }
+    const left = rounds - r
+    const msR = Math.max(30, (ms - (now() - t0)) / left)
+    best = searchChoice(sg, list.length, 0, { ...e, sims: Math.floor(sims / rounds), ms: msR, stats }, rnd)
+    if (r === rounds - 1) break
+    // The best turns of this round, and every way to change them again.
+    const most = Math.max(...stats.runs)
+    const mean = (i: number) => (stats.runs[i] ? stats.total[i] / stats.runs[i] : -1)
+    const top = field.map((_, i) => i).filter((i) => i === best || stats.runs[i] >= most / 2).sort((a, b) => (a === best ? -1 : b === best ? 1 : mean(b) - mean(a))).slice(0, e.planKeep ?? 2)
+    const next: Line[] = top.map((i) => field[i])
+    const before = next.length
+    for (const l of next.slice(0, before)) around(l, next)
+    planStats.written += next.length - before
+    if (next.length === before) break
+    field = next
+    best = 0
+  }
+  if (field[best] !== rules) planStats.changed++
+  return field[best].keys
 }
 
 /** Expert's own order of the candidate moves at one step of a plan being written: each is played out in sample games from that step of the imagined deal. */
@@ -409,6 +509,14 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   const sims = p && !e.planEvery ? Math.max(8, Math.floor(p.sims / 2)) : e.turnSims
   // The whole turn, writing the plans, weighing them and any thinking after, keeps within the turn's time: writing may take up to 45% of what is left, weighing up to 85% in all.
   const left = p ? budget - spent : budget
+  if (e.planClimb) {
+    const keys = climbPlans(game, e, rnd, sims, Math.max(50, left * (p ? 0.8 : 0.85)), T)
+    if (!keys) return null
+    const np: Plan = { keys, ptr: 0, spent: spent + (now() - t0), sims, replans: (p?.replans ?? -1) + 1, at: game.history.length, sig: sigOf(game.history, game.history.length) }
+    remember(id, np)
+    for (let i = 0; i < n; i++) if (game.key(real, i) === keys[0]) { np.ptr = 1; return i }
+    return null
+  }
   const list = writePlans(game, e, rnd, left * 0.45)
   if (!list.length) return null
   planStats.written += list.length
