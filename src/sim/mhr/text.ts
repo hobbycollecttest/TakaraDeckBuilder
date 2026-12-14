@@ -45,7 +45,7 @@ export type Cond =
   | { k: 'oppTurn' }
   | { k: 'oppFrontR'; n: number }
   | { k: 'count'; who: 'you' | 'opp'; place: Place; f: Filt; n: number }
-export type Trig = 'callEnter' | 'enter' | 'attack' | 'move' | 'turnEnd' | 'retreatField' | 'attacked' | 'yourWin' | 'yourAttack' | 'yourAttacked' | 'oppEnter' | 'yourCallEnter' | 'turnStart' | 'oppTurnStart' | 'retreatByCall' | 'discarded'
+export type Trig = 'callEnter' | 'enter' | 'attack' | 'move' | 'turnEnd' | 'turnEndAny' | 'retreatField' | 'attacked' | 'yourWin' | 'yourAttack' | 'yourAttacked' | 'oppEnter' | 'yourCallEnter' | 'turnStart' | 'oppTurnStart' | 'retreatByCall' | 'discarded'
 export type Kind = 'TRIG' | 'AUTO' | 'ACTI' | 'CACTI'
 export type Zone = 'FIELD' | 'BATTLE' | 'BASE' | 'FRONT' | 'WING' | 'BACK' | 'HAND' | 'RETREAT' | 'VOID'
 /** A continuous effect (AUTO). */
@@ -188,7 +188,7 @@ const TRIGS: [RegExp, Trig][] = [
   [/^When this card enters the field$/, 'enter'],
   [/^When this card attacks$/, 'attack'],
   [/^When this card takes BATTLE-BASE Move$/, 'move'],
-  [/^When the turn ends$/, 'turnEnd'],
+  [/^When the turn ends$/, 'turnEndAny'],
   [/^When your turn ends$/, 'turnEnd'],
   [/^When this card enters RETREAT from the field$/, 'retreatField'],
   [/^When this card is attacked$/, 'attacked'],
@@ -273,8 +273,9 @@ function parseLine(raw: string, r: Rules): void {
     take(m[1], r)
     t = t.slice(m[0].length).replace(/^\((?:[^()]|\([^()]*\))*\)\s*/, '')
   }
-  const kw = /^(UNIQUE|COUNTER|BLOCK|AIR ATTACK|AIR STRIKE|QUICK ATTACK|ONSLAUGHT|ASSAULT)\s*(\(.*\))?$/.exec(t)
-  if (kw) { take(kw[1], r); return }
+  // One or more keywords on their own ("UNIQUE BLOCK", "COUNTER (...)").
+  const kw = /^((?:(?:UNIQUE|COUNTER|BLOCK|AIR ATTACK|AIR STRIKE|QUICK ATTACK|ONSLAUGHT|ASSAULT|Double Attack)\s*)+)(\(.*\))?$/.exec(t)
+  if (kw) { for (const k of kw[1].match(/UNIQUE|COUNTER|BLOCK|AIR ATTACK|AIR STRIKE|QUICK ATTACK|ONSLAUGHT|ASSAULT|Double Attack/g) || []) take(k, r); return }
   if (!t || /^\)?$/.test(t) || /^This effect can ?not be lost\.?\)?$/.test(t) || /^You can ?not have another (character|card) with the same name/.test(t)) return
   const m = /^(COUNTER·ACTI|TRIG|AUTO|ACTI)【([A-Z]+)(?:\/(ONCE|TWICE) PER TURN)?】\s*:\s*(.*)$/.exec(t)
   const line: Line = { kind: 'AUTO', zone: 'FIELD', times: 0, text: t, ok: false, steps: [], ifDo: [], may: [] }

@@ -141,7 +141,7 @@ function Lobby({ save, onResume, onStart, onReport, onWatchLast }: { save: Save 
         </div>
         <div className="learn-text">
           <h2>Learn the rules</h2>
-          <p>New to Marvel Hero Rush? The guide walks through a whole turn: calling characters into the Front, the Wings and the Back, Base Deployment, attacking and placing Rush Points. The first to 9 Rush Points wins.</p>
+          <p>New to Marvel Hero Rush? The guide walks through a whole turn: calling characters into the Front, the Wings and the Back, Base Deployment, attacking and placing Rush Points. The first to 9 Rush Points wins, and a player whose deck runs out loses.</p>
           <div className="learn-actions">
             <a className="btn" href="/marvel/learn-to-play">Learn to play</a>
             <button className="ghost" onClick={() => setTab('cpu')}>Play a practice match</button>
@@ -167,7 +167,7 @@ function Lobby({ save, onResume, onStart, onReport, onWatchLast }: { save: Save 
             {signedIn === false && authReady
               ? <>Your saved decks appear here once you sign in. </>
               : <>Decks from your account and from the <a href="/marvel">deck builder</a> show up here. </>}
-            The simulator is new: some card effects are not automated yet. Those cards still play with their Power, Lv and keywords, and the card reader marks the lines it skips.
+            Every card's effect is automated, following the official Comprehensive Rules. If a card ever plays differently from its text, tell us which one.
           </p>
         </section>
         <div className="lobby-right">
