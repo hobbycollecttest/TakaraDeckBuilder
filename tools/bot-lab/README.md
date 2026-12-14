@@ -34,7 +34,7 @@ Run everything from the repo root.
 | `npx tsx tools/cookierun/differ.ts tools/cookierun/records/2026-12-08.json 231 [kind] [--all] [--cpu]` | One recorded CookieRun game next to the bot: at every choice where the rules pick differently from what was played, the board with every card open, each option's score and rule, Jeff's move and the bot's. |
 | `npx tsx tools/bot-lab/cpu-moves.ts horobeat tools/bot-lab/records/horobeat-2026-12-06.json tools/bot-lab/records/horobeat-2026-12-07.json` | How the CPU itself played in the recorded games: the mistakes it was taught, counted per level, and its win rate against the player. (CookieRun: `bash tools/cookierun/shadow-all.sh idle`.) |
 
-A player is written as a level with optional settings: `normal`, `hard`, `expert`, `hard:sims=150`, `expert:turn=500` (whole-turn planning, 500 sample games a turn; add `:trust` or `:every`),
+A player is written as a level with optional settings: `normal`, `hard`, `expert`, `hard:sims=150`, `expert:turn=500` (whole-turn planning, 500 sample games a turn; add `:trust` or `:every`; Haikyu `:climb=2` for plan search, every option at every choice),
 `hard:plain` (the first, simpler thinking method, kept for comparisons), `hard:plan` and `hard:lean`
 (two experiments that are switched off, see below). In the lab, thinking is never
 cut off by the clock, so a run gives the same result every time.

@@ -1076,3 +1076,13 @@ The computer plays the practice decks (src/sim/hq/decks.ts `HQ_PRACTICE`), which
 | Date Tech | 44.7% | 55.0% | 71.0% | 51.0% | 80.7% |
 
 - Lesson: decks improved with the Normal pilot held up with Hard this time because each change had to win again on fresh seeds; the climb script is not in the repository (one-off).
+
+### 2026-12-14: Haikyu Expert plan search (Jeff: "but plan whole turn is better")
+
+The daily study (2026-12-14, games 742 to 899) found Expert finding fewer winning plays with the whole-turn planner than thinking one choice at a time (1,644 against 1,732 of 1,977 key spots) and proposed switching planning off. Jeff kept planning: fix the planner instead.
+- Why the planner missed plays: its plans (writePlans) branch only on the first two other options at each choice, and those come in the order of the options list, not by strength. A receiver or attacker further down the list was never weighed, while one-choice thinking weighs them all. (The key-spot score itself plays every option on by the Normal habits, which is how one-choice thinking judges too, so it leans its way; games decide.)
+- **Plan search** (`climbPlans` in hq/search.ts, `planClimb`): the rules' whole turn, plus every turn that makes one of its choices differently (every option of block or receive, every card for every area, the Events of the free steps, an effect's yes or no), the rest by the rules. All weighed together in sample games, then every way to change the best two turns again, weighed again (2 rounds, up to 48 turns a round, the same 4,000 sample games and 5 seconds a turn). Cards to put back are left to the rules.
+- Plan search against today's planner, 4,000 sample games a turn: 25, 22, 23, 18 of 40 and 23, 28 of 50: 139 of 260 (53.5%, margin about 3).
+- Against Expert thinking one choice at a time (600 a choice): 27 and 25 of 50 (2 rounds); 3 rounds keeping the best 3: 20 and 20 of 40; 6,000 a turn: 20 of 40. In all 112 of 220 (50.9%): even. More rounds or more time did not help, so what holds Expert back now is how the sample games are played (Normal habits on both sides), not which turns it weighs.
+- Site check (2 games, no lab clock): turns typically 0.9 s, slowest 3.1 s on the build machine, inside the 5-second cap.
+- **On** for the site (`TURN_PLAN.planClimb` 2). Lab: `expert:turn=4000:climb=2` (`keep=`, `pcap=`).
