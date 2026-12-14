@@ -13,8 +13,8 @@ export const WEIGHTS: Record<string, number> = {
   fill: 5, callPow: 1, bigCall: 4, setPay: 0.8, enterFx: 1.5, base: 0.5,
   deploy: 7, costSet: 3, costBattle: 2, acti: 2, moveIn: 4, moveOut: -2,
   block: 4, blockSave: 6, ccall: 3, cacti: 1.5, pass: 0.5,
-  emptyRisk: 2, weakSpot: 0.7, ruleTop: 6, trustRules: 1,
-  jPoint: 0.07, jBody: 0.03, jPower: 0.008, jHand: 0.01,
+  emptyRisk: 2, weakSpot: 0.7, ruleTop: 6, trustRules: 1, raceSafe: 2, deployBehind: -1,
+  jPoint: 0.07, jBody: 0.03, jPower: 0.008, jHand: 0.01, jDeck: 0.02,
 }
 /** A different set of habits for one seat, for testing a change against the old ones in the bot lab. */
 export const seatWeights: [Record<string, number> | null, Record<string, number> | null] = [null, null]
@@ -62,7 +62,7 @@ function lineup(m: MHR, p: Side, zone: Record<Slot, number | null>) {
   return v
 }
 /** Has an effect that happens when it is called. */
-const entersWell = (m: MHR, uid: number) => m.rl(uid).lines.some((l) => l.ok && l.kind === 'TRIG' && l.on === 'callEnter')
+const entersWell = (m: MHR, uid: number) => m.fx(uid).effs.some((e) => e.ok && e.kind === 'TRIG' && /^When this card enters the field/.test(e.text))
 const emptyZones = (m: MHR, p: Side) => SLOTS.filter((z) => m.P(p).zone[z] == null)
 
 /** How good an answer looks to the habits. Higher is better. */
@@ -78,7 +78,13 @@ export function score(m: MHR, o: Opt): number {
     }
     case 'main': {
       if (o.t === 'end') return 0
-      if (o.t === 'deploy') return P.hand.length >= 2 ? W.deploy : 1
+      if (o.t === 'deploy') {
+        // A player whose Deck runs out loses (rule 103.1.b), and most matches end that way. Base Deployment draws a card,
+        // so it is worth it only while this player's Deck stays clearly longer than the other side's.
+        const lead = P.deck.length - 1 - m.P(other(p)).deck.length
+        if (lead < W.raceSafe) return W.deployBehind
+        return P.hand.length >= 2 ? W.deploy : 1
+      }
       if (o.t === 'acti') return W.acti
       if (o.t === 'move') {
         if (!m.inBattle(o.uid!)) return emptyZones(m, p).length ? W.moveIn + m.power(o.uid!) / 1000 : -1
@@ -136,7 +142,8 @@ export function score(m: MHR, o: Opt): number {
       if (o.t === 'done') return lineup(m, p, P.zone)
       const a = SLOTS[Math.floor(o.n! / 4)], b = SLOTS[o.n! % 4]
       const z = { ...P.zone, [a]: P.zone[b], [b]: P.zone[a] }
-      return lineup(m, p, z) - 0.05
+      // A swap has to be clearly better than the line-up as it stands, or the habits would swap back and forth.
+      return lineup(m, p, z) - 0.5
     }
     default:
       // Picks and yes-or-no questions: the engine's own weights already say which way helps the chooser.
@@ -174,6 +181,7 @@ export function judge(m: MHR, p: Side): number {
     + (m.battle(p).length - m.battle(o).length) * W.jBody
     + ((sumPow(m, p) - sumPow(m, o)) / 1000) * W.jPower
     + (m.P(p).hand.length - m.P(o).hand.length) * W.jHand
+    + (m.P(p).deck.length - m.P(o).deck.length) * W.jDeck
   return Math.max(0.02, Math.min(0.98, v))
 }
 
@@ -203,6 +211,8 @@ export function searchGame(real: MHR, turns = 0): SearchGame<MHR> {
         for (const u of before) m.s.cs[u] = { ...m.s.cs[u], down: false }
         for (const [i, st] of sets) m.s.cs[P.base[i]] = { ...st }
       }
+      // The engine keeps a table of where each card is: rebuild it after moving the hidden cards around.
+      m.relocate()
     },
     open: (m) => !!m.req,
     options: (m) => m.req!.opts.length,
@@ -223,7 +233,7 @@ export function searchGame(real: MHR, turns = 0): SearchGame<MHR> {
 }
 
 /** Choices the habits settle alone: sample games add nothing worth the time there. */
-const BY_HABIT = new Set(['mulligan', 'order', 'cost', 'arrange'])
+const BY_HABIT = new Set(['mulligan', 'order', 'cost', 'arrange', 'torder', 'look'])
 
 /** The computer player's answer to the question waiting in the match. */
 export function cpuChoice(m: MHR, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
