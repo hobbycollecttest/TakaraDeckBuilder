@@ -29,6 +29,9 @@
 .mhr-t .mh-battle { grid-area: battle; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .mhr-t .mh-half.theirs .mh-battle { flex-direction: column-reverse; }
 .mhr-t .mh-row { display: flex; justify-content: center; gap: calc(var(--cw) * 0.28); }
+/* Wings sit halfway between Front and Back, so each side's four zones form a diamond. */
+.mhr-t .mh-half.mine .mh-zone.z-wing1, .mhr-t .mh-half.mine .mh-zone.z-wing2 { transform: translateY(calc((var(--ch) + 10px) / 2)); }
+.mhr-t .mh-half.theirs .mh-zone.z-wing1, .mhr-t .mh-half.theirs .mh-zone.z-wing2 { transform: translateY(calc((var(--ch) + 10px) / -2)); }
 .mhr-t .mh-lower { display: contents; }
 .mhr-t .mh-zone { position: relative; display: grid; place-items: center; width: calc(var(--cw) + 10px); height: calc(var(--ch) + 6px); border-radius: 8px; }
 .mhr-t .mh-zone.empty { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.16); background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0 6px, transparent 6px 12px); }
