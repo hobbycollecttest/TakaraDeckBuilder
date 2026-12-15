@@ -911,6 +911,15 @@ export class Match {
     if (!this.P(x.p).trash.includes(x.self) && !this.find(x.self)) return []
     return this.cookies(x.p).filter((c) => c.uid !== x.self && !c.equip && this.fits(c.uid, f, c.hp.length)).map((c) => c.uid)
   }
+  /**
+   * Soul Jam: Light of Resolution (BS3-115): "That Cookie cannot be selected by your opponent's effects". Jeff's ruling 2026-12-15:
+   * an effect that hits several Cookies ("all of your opponent's Cookies", "each") picks each of them, so it is protected too
+   * (official FAQ: Blue Lily BS1-054 "all of your opponent's Cookies" does not affect it). Extra damage to the attack target is not a pick (Bell Pepper BS1-044).
+   */
+  private unpickable(uid: number, by: Side): boolean {
+    const f = this.find(uid)
+    return !!(f && f.p !== by && f.c.equip?.grant.noSelect)
+  }
   targets(sel: Sel, x: Ctx): number[] {
     const sides: Side[] = sel.who === 'opp' ? [other(x.p)] : sel.who === 'you' ? [x.p] : [x.p, other(x.p)]
     return sides.flatMap((p) => this.cookies(p).filter((c) => !(p !== x.p && (c.equip?.grant.noSelect || (c.equip?.grant.noTrap && this.def(x.self)?.type === 'Trap'))))).filter((c) => (!sel.other || c.uid !== x.self) && this.fits(c.uid, sel.f, c.hp.length)).map((c) => c.uid)
@@ -918,7 +927,7 @@ export class Match {
   /** An opponent's Cookie or a stage card, whichever the player picks. */
   private cosOptions(p: Side, f: Filt, stage: 'opp' | 'either'): number[] {
     const o = other(p)
-    return [...this.cookies(o).filter((k) => this.fits(k.uid, f, k.hp.length) && this.canMove(k.uid, p)).map((k) => k.uid), ...(this.P(o).stage ? [this.P(o).stage!.uid] : []), ...(stage === 'either' && this.P(p).stage ? [this.P(p).stage!.uid] : [])]
+    return [...this.cookies(o).filter((k) => this.fits(k.uid, f, k.hp.length) && this.canMove(k.uid, p) && !this.unpickable(k.uid, p)).map((k) => k.uid), ...(this.P(o).stage ? [this.P(o).stage!.uid] : []), ...(stage === 'either' && this.P(p).stage ? [this.P(p).stage!.uid] : [])]
   }
   private *cos(x: Ctx, f: Filt, stage: 'opp' | 'either', to: 'trash' | 'bottom', upto: boolean): Gen {
     const got = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose ${upto ? 'up to ' : ''}1 Cookie or stage card.`, this.cosOptions(x.p, f, stage), 1, upto)
@@ -972,6 +981,7 @@ export class Match {
   }
   private aim(t: Tgt, x: Ctx): number[] {
     let list = this.aim0(t, x)
+    if (t === 'allOpp' || t === 'all' || t === 'allOther') list = list.filter((u) => !this.unpickable(u, x.p))
     if (this.def(x.self)?.type === 'Trap') list = list.filter((u) => { const f = this.find(u); return !(f && f.p !== x.p && f.c.equip?.grant.noTrap) })
     return this.moving == null ? list : list.filter((u) => this.canMove(u, this.moving!))
   }
@@ -1257,9 +1267,11 @@ export class Match {
         }
         case 'selectEach': {
           const a = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose 1 of your Cookies.`, this.cookies(x.p).map((k) => k.uid), 1, false)
-          const b = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose 1 of your opponent's Cookies.`, this.cookies(other(x.p)).map((k) => k.uid), 1, false)
+          const b = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose 1 of your opponent's Cookies.`, this.cookies(other(x.p)).filter((k) => !this.unpickable(k.uid, x.p)).map((k) => k.uid), 1, false)
           x.sel = [...a, ...b]
-          if (x.sel.length < 2) x.stop = true
+          // Official FAQ (Sugar Gnome Cake Shop P-082): with only a protected Cookie (Light of Resolution) on the other side, your own Cookie is still chosen.
+          const shielded = !b.length && this.cookies(other(x.p)).some((k) => this.unpickable(k.uid, x.p))
+          if (x.sel.length < 2 && !(shielded && a.length)) x.stop = true
           break
         }
         case 'peekHp':
@@ -1280,7 +1292,7 @@ export class Match {
         case 'stageToBottom': { const P = this.P(x.p); if (P.stage?.uid === x.self) { P.stage = null; this.toPrivate(x.self, x.p, 'bottom') } break }
         case 'massMove':
           for (const k of [this.s.active, other(this.s.active)].flatMap((q) => this.cookies(q))) {
-            if (!this.fits(k.uid, st.f, k.hp.length) || !this.canMove(k.uid, x.p)) continue
+            if (!this.fits(k.uid, st.f, k.hp.length) || !this.canMove(k.uid, x.p) || this.unpickable(k.uid, x.p)) continue
             if (st.to === 'trash') this.trashCookie(k.uid)
             else { const f = this.leave(k.uid); if (f) this.toBottom(k.uid, f.p) }
           }
@@ -1388,14 +1400,15 @@ export class Match {
         }
         case 'onPlaySwap': this.s.mods.push({ on: -1, k: 'onPlaySwap', n: 0, dur: 'turn', by: x.p, steps: st.steps, text: st.text }); break
         case 'unequip': {
-          const worn = this.cookies(other(x.p)).filter((k) => k.equip && this.def(k.equip.uid).name.startsWith('Soul Jam') && !k.equip.grant.noSelect)
+          const worn = this.cookies(other(x.p)).filter((k) => k.equip && this.def(k.equip.uid).name.startsWith('Soul Jam'))
+          // Official FAQ: Heart Stained With Lies can choose Light of Resolution itself; only the Cookie is protected.
           const got = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose an equipped Soul Jam. It becomes the top HP card of its Cookie.`, worn.map((k) => k.uid), 1, true)
           for (const u of got) { const k = this.find(u)!.c; const j = k.equip!.uid; k.hp.push({ uid: j, up: false }); k.equip = undefined; this.say(`${this.name(j)} is placed on top of ${this.name(u)}'s HP.`, { t: 'effect', uid: u }) }
           break
         }
         case 'selectLvAbove': {
           const want = (x.shown || []).map((u) => this.def(u).lv + st.by)
-          x.sel = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose up to 1 of your opponent's Cookies.`, this.cookies(other(x.p)).filter((k) => want.includes(this.def(k.uid).lv)).map((k) => k.uid), 1, true)
+          x.sel = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose up to 1 of your opponent's Cookies.`, this.cookies(other(x.p)).filter((k) => want.includes(this.def(k.uid).lv) && !this.unpickable(k.uid, x.p)).map((k) => k.uid), 1, true)
           break
         }
         case 'win': throw new Over(x.p, `${this.name(x.self)}: ${this.sv(x.p, 'wins')} the game.`)

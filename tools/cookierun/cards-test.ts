@@ -1019,4 +1019,40 @@ for (const opp of ['BS6-010', 'BS1-007']) {
   check(offered === (opp === 'BS1-007'), `BS8-034 Smoked Cheese Cookie: skill ${opp === 'BS6-010' ? 'not offered under the opponent\'s Timekeeper Cookie' : 'offered normally'}`)
 }
 
+// Soul Jam: Light of Resolution (BS3-115). Jeff's ruling 2026-12-15: an effect that hits several Cookies picks each one, so the equipped Cookie is protected.
+const resolve = (t: T, slot = 0) => { const P = t.m.P(1); const i = P.hand.findIndex((u) => t.m.def(u).no === 'BS3-115'); const u = P.hand.splice(i, 1)[0]; P.battle[slot]!.equip = { uid: u, owner: 1, grant: { noSelect: true, noTrash: true } } }
+{
+  const t = new T({ a: [R1], b: ['BS3-100', PEP], handA: ['BS1-054'], handB: ['BS3-115'], supA: 'GG' })
+  resolve(t)
+  const dc = t.hp('BS3-100', 1), pep = t.hp(PEP, 1)
+  t.pick((o) => o.t === 'play' && t.m.def(o.uid!).no === 'BS1-054').till('main', yes)
+  check(t.hp('BS3-100', 1) === dc && t.hp(PEP, 1) === pep - 1, "BS3-115 Light of Resolution: Blue Lily Cookie's 1 damage to all of the opponent's Cookies skips the equipped Cookie (official FAQ)")
+}
+{
+  const t = new T({ a: ['BS1-032'], b: ['BS3-100', PEP], handA: ['BS3-043'], handB: ['BS3-115'], supA: 'YYY' })
+  resolve(t)
+  const dc = t.hp('BS3-100', 1), pep = t.hp(PEP, 1)
+  t.pick((o) => o.t === 'item').till('main')
+  check(t.hp('BS3-100', 1) === dc && t.hp(PEP, 1) === pep - 1, "BS3-115 Light of Resolution: Light of Abundance's 1 damage to all of the opponent's Cookies skips the equipped Cookie")
+}
+{
+  const t = new T({ a: ['BS1-044'], b: [{ no: 'BS3-100', hp: 6 }], handB: ['BS3-115'], supA: 'YYYYY' })
+  resolve(t)
+  t.attack('BS1-044', 'BS3-100').till('main', (r) => (r.kind === 'optional' ? r.opts.findIndex((o) => o.t === 'yes') : undefined))
+  check(t.hp('BS3-100', 1) === 1 && t.said(/takes 3 damage from Bell Pepper Cookie/), 'BS3-115 Light of Resolution: Bell Pepper Cookie still deals its extra 3 damage to the Cookie it attacks (official FAQ)')
+}
+{
+  const t = new T({ a: ['BS1-032'], b: ['BS3-100'], supA: 'Y', brkA: ['BS8-026', 'BS1-027'], handA: ['BS9-043'], handB: ['BS3-115'] })
+  resolve(t)
+  t.pick((o) => o.t === 'item').till('main', (r) => (r.kind === 'target' ? r.opts.findIndex((o) => o.t === 'pick') : undefined))
+  check(!t.ck('BS3-100', 1)!.equip, 'BS9-043 Heart Stained With Lies: can choose Light of Resolution itself; only the Cookie is protected (official FAQ)')
+}
+{
+  // Jeff 2026-12-15: Supreme Whipped Cream is a Trap card, not an Item.
+  const t = new T({ a: [PEP], b: [PEP], handB: ['ST3-019'], supA: 'RRRR', supB: 'GG' })
+  check(t.m.P(1).hand.some((u) => t.m.def(u).no === 'ST3-019' && t.m.def(u).type === 'Trap'), 'ST3-019 Supreme Whipped Cream: the card is a Trap')
+  const hp = t.hp(PEP, 1)
+  t.attack(PEP, PEP).till('main', (r) => (r.kind === 'trap' ? r.opts.findIndex((o) => o.t === 'trap') : undefined))
+  check(t.said(/uses the Trap Supreme Whipped Cream/) && t.hp(PEP, 1) === hp && t.m.P(1).support.length === 1, 'ST3-019 Supreme Whipped Cream: used as a Trap, the attack deals -3 and 1 support card goes to the trash')
+}
 done()
