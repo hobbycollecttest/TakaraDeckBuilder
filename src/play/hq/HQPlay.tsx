@@ -19,13 +19,17 @@ import { HQRemote, type Payload } from './online'
 import { steadyRandom } from '../tutor'
 import { HQ_TUTORIAL_SEED, hqLessonFor, hqTipFor, hqTutorialDecks, type HQTutor, type Team } from './tutor'
 import { MatchMenu, ReplayDock, takeUndoMark, turnStarts, undoMark, useLogNames, useNumberKeys, type MenuActs } from '../board-kit'
+import { sbDecks, type SbBoard } from '../../sim/sandbox'
+import Editor, { type DeckPick, type SbOpts } from '../sandbox/Editor'
+import { hqSandbox } from '../sandbox/hq'
 
 /** "CPU wins", but "You win" when the replay is of your own match. */
 const winsText = (name: string) => (name === 'You' ? 'You win' : `${name} wins`)
 
-type Save = { v: number; setup: Setup; answers: number[]; level: Level; tutorial?: { team: Team; seen: string[] } }
+type Save = { v: number; setup: Setup; answers: number[]; level: Level; tutorial?: { team: Team; seen: string[] }; /** Sandbox match (Jeff 2026-12-15); `both`: one person plays both sides. */ sb?: { both: boolean } }
 const SAVE_VERSION = 1
 const SAVE_KEY = 'haikyu.play'
+const SB_KEY = 'haikyu.sandbox.match'
 type Deck = Record<string, number>
 
 const img = (id: string, view: View, large = false) => {
@@ -97,44 +101,72 @@ export default function HQPlay() {
     setMatchId((n) => n + 1)
     setPlaying(true)
   }
+  const leave = () => { setPlaying(false); setSbPlaying(false) }
+  // Sandbox (Jeff 2026-12-15): set up any board, then play it against the computer or both sides yourself. Kept apart from the normal match.
+  const [sbSave, setSbSave] = useState<Save | null>(() => {
+    const s = store.get<Save | null>(SB_KEY, null)
+    return s && s.v === SAVE_VERSION && s.sb ? s : null
+  })
+  const keepSb = (s: Save | null) => { store.set(SB_KEY, s); setSbSave(s) }
+  const [sbPlaying, setSbPlaying] = useState(false)
+  const [editor, setEditor] = useState<{ decks: DeckPick[]; start: { board: SbBoard; opts: SbOpts } | null } | null>(null)
+  const [sbDeckList, setSbDeckList] = useState<DeckPick[]>([])
+  const startSandbox = (board: SbBoard, opts: SbOpts) => {
+    keepSb({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: sbDecks(board), names: opts.both ? ['Player 1', 'Player 2'] : ['You', 'CPU'], board }, answers: [], level: (opts.level as Level) || 'normal', sb: { both: opts.both } })
+    setEditor(null)
+    setMatchId((n) => n + 1)
+    setSbPlaying(true)
+    window.scrollTo(0, 0)
+  }
+  const editFrom = (b: SbBoard) => {
+    setEditor({ decks: sbDeckList, start: { board: b, opts: { both: !!sbSave?.sb?.both, level: sbSave?.level || 'normal' } } })
+    setSbPlaying(false)
+  }
   const drop = () => {
     store.set(SAVE_KEY, null)
     setSave(null)
     setPlaying(false)
   }
   return (
-    <div className={`app play hq ${(playing && save) || watch || (room && room.status !== 'waiting') ? 'in-match' : ''}`} onPointerDown={unlockSound}>
-      {(playing && save) || watch || room ? null : <GamesBar current="haikyu" />}
+    <div className={`app play hq ${(playing && save) || (sbPlaying && sbSave) || watch || (room && room.status !== 'waiting') ? 'in-match' : ''}`} onPointerDown={unlockSound}>
+      {(playing && save) || (sbPlaying && sbSave) || watch || room ? null : <GamesBar current="haikyu" />}
       <header className="top">
         <a className="brand" href="/haikyu">
           <span className="brand-game">Haikyu!! VOBACA!! BREAK</span>
           <span className="brand-tool">Play</span>
         </a>
         <LangMenu view={view} setView={setView} />
-        {(playing && save) || watch || room ? null : <AccountChip />}
-        {watch ? <button className="signin" onClick={closeReplay}>Close replay</button> : playing ? <button className="signin" onClick={() => setPlaying(false)}>Menu</button> : room ? null : <a className="signin" href="/haikyu">Deck builder</a>}
+        {(playing && save) || (sbPlaying && sbSave) || watch || room ? null : <AccountChip />}
+        {watch ? <button className="signin" onClick={closeReplay}>Close replay</button> : playing || sbPlaying ? <button className="signin" onClick={leave}>Menu</button> : room ? null : <a className="signin" href="/haikyu">Deck builder</a>}
       </header>
-      {(playing && save) || watch || room ? null : <SiteMenu game="haikyu" current="/haikyu/play" />}
+      {(playing && save) || (sbPlaying && sbSave) || watch || room ? null : <SiteMenu game="haikyu" current="/haikyu/play" />}
       <BarEnd.Provider value={<><LangMenu view={view} setView={setView} />{watch ? <button className="ctl mbar-menu" onClick={closeReplay}>Close replay</button> : null}</>}>
       {watch ? (
         <ReplayTable key={watchId} replay={watch} view={view} onExit={closeReplay} />
       ) : room ? (
         <Room key={room.code} first={room} view={view} onWatch={openReplay} onExit={() => { store.set('haikyu.room', ''); setRoom(null) }} />
+      ) : sbPlaying && sbSave ? (
+        <LocalTable key={`s${matchId}`} save={sbSave} view={view} onAgain={() => { keepSb({ ...sbSave, answers: [] }); setMatchId((n) => n + 1) }}
+          onMenu={() => { keepSb(null); setSbPlaying(false) }} onWatch={openReplay} onLeave={leave} onEdit={editFrom}
+          onUndo={(answers) => { keepSb({ ...sbSave, answers }); setMatchId((n) => n + 1) }} />
+      ) : editor ? (
+        <Editor ad={hqSandbox} pic={(id) => img(id, view)} decks={editor.decks} levels={LEVELS} start={editor.start} onStart={startSandbox} onClose={() => setEditor(null)} />
       ) : playing && save ? (
         <LocalTable key={matchId} save={save} view={view} onAgain={() => start(save.setup.decks[0], save.setup.decks[1], save.level)}
           onSwap={save.tutorial ? () => tutorial(save.tutorial!.team === 'Karasuno' ? 'Nekoma' : 'Karasuno') : undefined} onMenu={drop} onWatch={openReplay}
           onRestart={save.tutorial ? () => tutorial(save.tutorial!.team) : undefined} onLeave={() => setPlaying(false)} onUndo={(answers) => begin({ ...save, answers })} />
       ) : (
-        <Lobby save={save} view={view} onResume={() => setPlaying(true)} onStart={start} onTutorial={tutorial} onWatch={openReplay} onRoom={(p) => { store.set('haikyu.room', p.code); setRoom(p) }} />
+        <Lobby save={save} view={view} onResume={() => setPlaying(true)} onStart={start} onTutorial={tutorial} onWatch={openReplay} onRoom={(p) => { store.set('haikyu.room', p.code); setRoom(p) }}
+          sbSave={sbSave} onSandbox={(decks) => { setSbDeckList(decks); setEditor({ decks, start: null }) }} onSandboxResume={(decks) => { setSbDeckList(decks); setSbPlaying(true) }} />
       )}
       </BarEnd.Provider>
     </div>
   )
 }
 
-function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch }: { save: Save | null; view: View; onResume: () => void; onStart: (ids: string[], cpuIds: string[], level: Level) => void; onTutorial: (team: Team) => void; onRoom: (p: Payload) => void; onWatch: (r: Replay) => void }) {
+function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch, sbSave, onSandbox, onSandboxResume }: { save: Save | null; view: View; onResume: () => void; onStart: (ids: string[], cpuIds: string[], level: Level) => void; onTutorial: (team: Team) => void; onRoom: (p: Payload) => void; onWatch: (r: Replay) => void; sbSave: Save | null; onSandbox: (decks: DeckPick[]) => void; onSandboxResume: (decks: DeckPick[]) => void }) {
   const recent = useMemo(() => recentReplays('haikyu'), [])
-  const [tab, setTab] = useState<'cpu' | 'online' | 'learn' | 'recent'>('cpu')
+  const [tab, setTab] = useState<'cpu' | 'online' | 'learn' | 'recent' | 'sandbox'>('cpu')
   const [account, setAccount] = useState<CloudDeck[]>([])
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
   useEffect(() => {
@@ -194,7 +226,7 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch }: {
         </div>
       ) : null}
       <div className="modes" role="tablist" aria-label="How do you want to play?">
-        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['online', 'Play online', 'Find a match or use a room code'], ['learn', 'Learn by playing', 'A guided match with tips'], ['recent', 'Recent matches', 'Watch your games again']] as const).map(([k, title, note]) => (
+        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['online', 'Play online', 'Find a match or use a room code'], ['learn', 'Learn by playing', 'A guided match with tips'], ['recent', 'Recent matches', 'Watch your games again'], ['sandbox', 'Sandbox', 'Set up any board and test it']] as const).map(([k, title, note]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><b>{title}</b><span>{note}</span></button>
         ))}
       </div>
@@ -212,6 +244,15 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch }: {
           </div>
           <p className="fine">Karasuno Starter Deck against Nekoma Starter Deck. The computer plays the other school.</p>
         </div>
+      </section>
+      <section className="sandbox blk-sandbox">
+        <h2>Sandbox</h2>
+        <p>Put any cards anywhere on both sides, choose who serves or where the rally stands, then play it out. Good for checking how a card or ruling works.</p>
+        <div className="acts">
+          <button className="btn" onClick={() => onSandbox(choices.filter((c) => !c.error).map((c) => ({ key: c.key, label: c.label, ids: c.ids })))}>Open the sandbox</button>
+          {sbSave ? <button className="ghost" onClick={() => onSandboxResume(choices.filter((c) => !c.error).map((c) => ({ key: c.key, label: c.label, ids: c.ids })))}>Resume sandbox match</button> : null}
+        </div>
+        <p className="fine">Play against the computer, or play both sides yourself. Save setups to use again later. Sandbox games are not added to Recent matches or deck stats.</p>
       </section>
       <div className="lobby-cols">
         <section className="blk-decks">
@@ -416,7 +457,9 @@ function Room({ first, view, onExit, onWatch }: { first: Payload; view: View; on
 }
 
 /** A match against the computer. It lives entirely in this browser. */
-function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch, onRestart, onLeave, onUndo }: { save: Save; view: View; onAgain: () => void; onSwap?: () => void; onMenu: () => void; onWatch: (r: Replay) => void; onRestart?: () => void; onLeave: () => void; onUndo: (answers: number[]) => void }) {
+function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch, onRestart, onLeave, onUndo, onEdit }: { save: Save; view: View; onAgain: () => void; onSwap?: () => void; onMenu: () => void; onWatch: (r: Replay) => void; onRestart?: () => void; onLeave: () => void; onUndo: (answers: number[]) => void; onEdit?: (b: SbBoard) => void }) {
+  const sb = !!save.sb
+  const both = !!save.sb?.both
   const ref = useRef<HQ | null>(null)
   if (!ref.current) {
     ref.current = HQ.replay(save.setup, save.answers)
@@ -425,12 +468,12 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch, onRestart, o
   const m = ref.current
   const [seen, setSeen] = useState(() => save.tutorial?.seen || [])
   const seenRef = useRef(seen)
-  const keep = () => store.set(SAVE_KEY, { ...save, answers: m.answers, tutorial: save.tutorial && { ...save.tutorial, seen: seenRef.current } })
+  const keep = () => store.set(sb ? SB_KEY : SAVE_KEY, { ...save, answers: m.answers, tutorial: save.tutorial && { ...save.tutorial, seen: seenRef.current } })
   const send = (i: number) => {
     m.answer(i)
     keep()
     // A finished match (not a tutorial) is kept for watching back, and Expert matches count toward deck stats.
-    if (m.s.phase === 'over' && !save.tutorial) {
+    if (m.s.phase === 'over' && !save.tutorial && !sb) {
       keepReplay({ setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, vs: `CPU (${save.level})` }, 'haikyu')
       if (save.level === 'expert') reportExpert('haikyu', save.setup, [...m.answers])
       // Every finished match is recorded for study: the setup and every choice replay it with all cards open.
@@ -454,7 +497,7 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch, onRestart, o
     const probe = new HQ(save.setup)
     let back = -1
     m.answers.forEach((a, k) => {
-      if (probe.req && probe.req.p === 0) back = k
+      if (probe.req && (both || probe.req.p === 0)) back = k
       probe.answer(a)
     })
     if (back < 0) return
@@ -463,14 +506,16 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch, onRestart, o
   }
   const menu: MenuActs = {
     tutorial: !!save.tutorial, onAgain: onRestart || onAgain, onLeave, onQuit: onMenu,
+    sandbox: sb ? { onEdit: onEdit && (() => onEdit(m.board())), onRestart: () => { undoMark.quiet = true; onUndo([]) } } : undefined,
     report: () => ({ game: 'haikyu', match: { setup: save.setup, answers: [...m.answers], level: save.level, set: m.s.setNo, waiting: m.req ? { kind: m.req.kind, text: m.req.text } : null, lastLog: m.log.slice(-12).map((l) => l.text) } }),
   }
   return (
-    <Table m={m} me={0} view={view} onAct={send} cpu={save.level} waitText="The computer is thinking…" tutor={tutor}
+    <Table m={m} me={0} view={view} onAct={send} cpu={both ? undefined : save.level} waitText="The computer is thinking…" tutor={tutor} hotseat={both} peek={sb}
       menu={menu} onUndo={save.tutorial ? undefined : undo}
       replay={save.tutorial ? undefined : { setup: save.setup, answers: m.answers }} onWatch={onWatch}
       after={onSwap
         ? <><button className="btn" onClick={onSwap}>Try {save.tutorial!.team === 'Karasuno' ? 'Nekoma' : 'Karasuno'}</button><button className="ghost" onClick={onMenu}>Back to menu</button></>
+        : sb ? <><button className="btn" onClick={onAgain}>Play this setup again</button>{onEdit ? <button className="ghost" onClick={() => onEdit(m.board())}>Edit the board from here</button> : null}</>
         : <><button className="btn" onClick={onAgain}>Play again</button><button className="ghost" onClick={onMenu}>Change decks</button></>} />
   )
 }
@@ -594,7 +639,7 @@ type TableMatch = {
   snapshot(): HView
 }
 
-function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, tutor, spectate, autoPick, clock, emotes, replay, onWatch, menu, onUndo, dock }: {
+function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, extra, tutor, spectate, autoPick, clock, emotes, replay, onWatch, menu, onUndo, dock, hotseat, peek: peekHand }: {
   m: TableMatch; me: Side; view: View; version?: number; onAct: (i: number) => void | Promise<void>; cpu?: Level; waitText: string; after: React.ReactNode; extra?: React.ReactNode; tutor?: HQTutor
   /** Watching only: no choices are offered, and `autoPick` supplies every move. */
   spectate?: boolean; autoPick?: () => number | null
@@ -608,7 +653,11 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
   menu?: MenuActs; onUndo?: () => void
   /** Replays: the controls shown in the bar at the bottom. */
   dock?: React.ReactNode
+  /** Sandbox (Jeff 2026-12-15): one person plays both sides, so the table turns to whoever decides next; `peek` lets the other hand be shown. */
+  hotseat?: boolean; peek?: boolean
 }) {
+  const [seat, setSeat] = useState<Side>(() => (hotseat && m.req ? m.req.p : seat0))
+  const me: Side = hotseat ? seat : seat0
   const foe = (1 - me) as Side
   const barEnd = useContext(BarEnd)
   // Phones: the card reader and match log open over the court from the Log button.
@@ -633,7 +682,7 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
   const dropRef = useRef<(uid: number, where: string) => void>(() => {})
   const justDragged = useRef(false)
   const [dragging, setDragging] = useState<number | null>(null)
-  const [intro, setIntro] = useState(() => !takeUndoMark() && m.log.length <= 6 && m.s.phase !== 'over')
+  const [intro, setIntro] = useState(() => !takeUndoMark() && !peekHand && m.log.length <= 6 && m.s.phase !== 'over')
   const [resultOpen, setResultOpen] = useState(true)
   const [emoteOpen, setEmoteOpen] = useState(false)
   const [copied, setCopied] = useState('')
@@ -667,7 +716,8 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
   const mine = !spectate && !playing && req && req.p === me ? req : null
   // Replays show the other player's hand face-up, so you can see what they were holding (Jeff 2026-12-11). It can be hidden again.
   const [openHand, setOpenHand] = useState(true)
-  const handOpen = !!spectate && openHand
+  const handOpen = (!!spectate || !!peekHand) && openHand
+  useEffect(() => { if (hotseat && !playing && m.req && m.req.p !== seat) setSeat(m.req.p) })
   const over = !playing && m.s.phase === 'over'
   // The tutorial's lesson for this moment, and the move it suggests.
   const hint = useMemo(() => (tutor && mine && !busy ? tutor.suggest() : null), [mine, busy, tick, version, cursor])
@@ -968,8 +1018,8 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
     : ev.t === 'phase' ? { big: PHASE_LABEL[v.phase], small: v.turn === me ? 'Your turn' : `${nm(foe)}'s turn` }
     : ev.t === 'keyword' ? { big: ev.text.replace(/[!:.].*$/, ''), small: ev.text.replace(/^[^!:.]*[!:.]\s*/, '').replace(/\.$/, '') }
     : ev.t === 'lost' ? { big: 'Lost', small: ev.text.replace(/^.*?declares Lost\.\s*/, '').replace(/\.$/, '') }
-    : ev.t === 'interval' ? { big: ev.p === me && !spectate ? 'You take the set' : `${nm(ev.p!)} ${nm(ev.p!) === 'You' ? 'take' : 'takes'} the set`, small: `Sets ${v.sets[me]} – ${v.sets[foe]}` }
-    : ev.t === 'victory' ? { big: spectate ? winsText(nm(ev.p!)) : ev.p === me ? 'You win' : 'You lose', small: 'Match point' }
+    : ev.t === 'interval' ? { big: ev.p === me && !spectate && !hotseat ? 'You take the set' : `${nm(ev.p!)} ${nm(ev.p!) === 'You' ? 'take' : 'takes'} the set`, small: `Sets ${v.sets[me]} – ${v.sets[foe]}` }
+    : ev.t === 'victory' ? { big: spectate || hotseat ? winsText(nm(ev.p!)) : ev.p === me ? 'You win' : 'You lose', small: 'Match point' }
     : ev.t === 'blocked' ? { big: 'Blocked!', small: ev.p === me ? 'Shut down' : `${nm(ev.p!)} shuts it down` }
     : { big: ev.text.replace(/\.$/, ''), small: '' }
     : null
@@ -1001,7 +1051,7 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
             </div>
           ) : null}
           {extra}
-          {spectate ? <button className="ctl" aria-pressed={openHand} onClick={() => setOpenHand(!openHand)}>{openHand ? 'Hide their hand' : 'Show their hand'}</button> : null}
+          {spectate || peekHand ? <button className="ctl" aria-pressed={openHand} onClick={() => setOpenHand(!openHand)}>{openHand ? 'Hide their hand' : 'Show their hand'}</button> : null}
           <div className="seg" role="group" aria-label="Animation speed">
             {[1, 2, 3].map((n) => <button key={n} className={speed === n ? 'on' : ''} onClick={() => setSpeed(n)}>{n}×</button>)}
           </div>
@@ -1039,7 +1089,7 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
             <div className="net-off mine">
               <small>{v.offKind[me]}</small>
               {offOf(me) != null ? <Num value={offOf(me)!} spd={spd} className="off-num" /> : <b className="off-num dim">–</b>}
-              <span>{spectate ? nm(me) : 'You'}</span>
+              <span>{spectate || hotseat ? nm(me) : 'You'}</span>
             </div>
           </div>
           {sheet(me)}
@@ -1114,13 +1164,13 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
 
       <div className={`prompt mact ${mine ? 'go' : ''}`} aria-live="polite">
         <div className="who mine">
-          <span className="who-name">{spectate ? nm(me) : 'You'}</span>
+          <span className="who-name">{spectate || hotseat ? nm(me) : 'You'}</span>
           {v.serveRight === me && v.phase !== 'over' && v.phase !== 'setup' ? <em>Serve right</em> : null}
           <span className="who-stat">Hand <b>{P0.hand.length}</b></span>
         </div>
         {over ? (
           <>
-            <div className="act-text"><p className="result">{spectate ? `${winsText(m.s.winner != null ? nm(m.s.winner as Side) : 'Nobody')}.` : m.s.winner === me ? 'You win.' : 'You lose.'} <span>{m.s.reason}</span></p></div>
+            <div className="act-text"><p className="result">{spectate || hotseat ? `${winsText(m.s.winner != null ? nm(m.s.winner as Side) : 'Nobody')}.` : m.s.winner === me ? 'You win.' : 'You lose.'} <span>{m.s.reason}</span></p></div>
             <div className="act-btns choices" data-keys>{after}</div>
           </>
         ) : playing ? (
@@ -1253,18 +1303,18 @@ function Table({ m, me, view, version = 0, onAct, cpu, waitText, after, extra, t
         </div>
       ) : null}
       {over && resultOpen ? (
-        <div className={`shade result-shade ${spectate || m.s.winner === me ? 'won' : 'lost'}`} onClick={() => setResultOpen(false)}>
+        <div className={`shade result-shade ${spectate || hotseat || m.s.winner === me ? 'won' : 'lost'}`} onClick={() => setResultOpen(false)}>
           <div className="result-pop" data-keys onClick={(e) => e.stopPropagation()}>
             <i className="rays" />
             <span className="result-kicker">{spectate ? 'Replay' : 'Match over'}</span>
-            <h2>{spectate ? (m.s.winner != null ? winsText(nm(m.s.winner as Side)) : 'Match over') : m.s.winner === me ? 'Victory' : 'Defeat'}</h2>
+            <h2>{spectate || hotseat ? (m.s.winner != null ? winsText(nm(m.s.winner as Side)) : 'Match over') : m.s.winner === me ? 'Victory' : 'Defeat'}</h2>
             <p>{m.s.reason}</p>
             {tutor ? <p className="result-note">That is the whole game. Try the other school, build your own deck in the deck builder, or play a friend with a room code.</p> : null}
             <dl>
               <div><dt>Sets</dt><dd>{v.sets[me]} – {v.sets[foe]}</dd></div>
               <div><dt>Turns</dt><dd>{v.turnNo}</dd></div>
-              <div><dt>{!spectate || nm(me) === 'You' ? 'Your' : `${nm(me)}'s`} best attack</dt><dd>{best.mine || '–'}</dd></div>
-              <div><dt>{spectate ? `${nm(foe)}'s` : 'Their'} best attack</dt><dd>{best.theirs || '–'}</dd></div>
+              <div><dt>{(!spectate && !hotseat) || nm(me) === 'You' ? 'Your' : `${nm(me)}'s`} best attack</dt><dd>{best.mine || '–'}</dd></div>
+              <div><dt>{spectate || hotseat ? `${nm(foe)}'s` : 'Their'} best attack</dt><dd>{best.theirs || '–'}</dd></div>
             </dl>
             <div className="opening-actions">
               {after}

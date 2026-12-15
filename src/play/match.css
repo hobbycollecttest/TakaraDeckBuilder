@@ -403,6 +403,8 @@
   .crt.mt .vs { margin-top: 6px; }
   .crt.mt .vs { margin: 6px 0 0 10px; }
   .crt.mt .vs .backs { display: none; }
+  .crt.mt .vs.open .backs { display: flex; max-width: 58vw; padding-left: 0; gap: 3px; overflow-x: auto; }
+  .crt.mt .vs.open .backs .cd { width: 28px; height: auto; border-radius: 3px; }
   .crt.mt .vs :is(.who-name, .plate-stat) { display: inline; }
   .crt.mt .vs b::before { content: none; }
   .crt.mt .crt-act .who { padding-right: 10px; }
@@ -478,4 +480,10 @@
 @media (hover: hover) and (pointer: fine) {
   [data-kb] .start-choices .btn[data-key] { position: relative; }
   [data-kb] .start-choices .btn[data-key]::before { position: absolute; top: 9px; right: 26px; margin: 0; }
+}
+
+/* Sandbox (Jeff 2026-12-15): when the other hand is shown face up, keep it on screen on phones too. */
+@media (max-width: 900px) {
+  .cpu-row .cpu-hand.open, .hq-table .cpu-hand.open { display: flex; flex-wrap: wrap; gap: 3px; max-width: 100%; margin: 2px 0 0; padding: 2px 10px 4px; }
+  .cpu-row .cpu-hand.open .cbo, .hq-table .cpu-hand.open .cbo { width: 30px; border-radius: 3px; }
 }

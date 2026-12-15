@@ -10,11 +10,16 @@ import { listDecks, listPublicDecks, listReports, markReport, type CloudDeck, ty
 import AccountChip from '../../AccountChip'
 import { LangMenu } from '../../LangPicker'
 import { GamesBar, SiteMenu, store } from '../../game'
+import { sbDecks, type SbBoard } from '../../sim/sandbox'
+import Editor, { type DeckPick, type SbOpts } from '../sandbox/Editor'
+import { crSandbox, crFromEngine, crToEngine } from '../sandbox/cr'
 
 const SAVE_VERSION = 2
 const SAVE_KEY = 'cookierun.play'
 // A tutorial keeps its progress apart from the player's own match (Jeff 2026-12-11).
 const TUT_KEY = 'cookierun.tutorial'
+// Sandbox matches are kept apart from the player's own match (Jeff 2026-12-15).
+const SB_KEY = 'cookierun.sandbox.match'
 type TutSave = { key: string; save: Save }
 type Deck = Record<string, number>
 const pic = (id: string) => `https://cookierunbraverse.com/data/en_storage/${DEFS.get(id)?.pic}.webp`
@@ -79,7 +84,28 @@ export default function CRPlay() {
     setMatchId((n) => n + 1)
     window.scrollTo(0, 0)
   }
-  const inMatch = (playing && !!save) || !!watching || !!tut
+  // Sandbox (Jeff 2026-12-15): set up any board, then play it against the computer or both sides yourself.
+  const [sbSave, setSbSave] = useState<Save | null>(() => {
+    const s = store.get<Save | null>(SB_KEY, null)
+    return s && s.v === SAVE_VERSION && s.sb ? s : null
+  })
+  const keepSb = (s: Save | null) => { store.set(SB_KEY, s); setSbSave(s) }
+  const [sbPlaying, setSbPlaying] = useState(false)
+  const [editor, setEditor] = useState<{ decks: DeckPick[]; start: { board: SbBoard; opts: SbOpts } | null } | null>(null)
+  const [sbDeckList, setSbDeckList] = useState<DeckPick[]>([])
+  const startSandbox = (board: SbBoard, opts: SbOpts) => {
+    const eb = crToEngine(board)
+    keepSb({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: sbDecks(eb), extras: [[], []], names: opts.both ? ['Player 1', 'Player 2'] : ['You', 'CPU'], manualPay: [true, true], board: eb }, answers: [], level: (opts.level as Level) || 'normal', sb: { both: opts.both } })
+    setEditor(null)
+    setMatchId((n) => n + 1)
+    setSbPlaying(true)
+    window.scrollTo(0, 0)
+  }
+  const editFrom = (b: SbBoard) => {
+    setEditor({ decks: sbDeckList, start: { board: crFromEngine(b), opts: { both: !!sbSave?.sb?.both, level: sbSave?.level || 'normal' } } })
+    setSbPlaying(false)
+  }
+  const inMatch = (playing && !!save) || !!watching || !!tut || (sbPlaying && !!sbSave)
   return (
     <div className={`app play cr ${inMatch ? 'in-match' : ''}`}>
       {inMatch ? null : <GamesBar current="cookierun" />}
@@ -89,7 +115,7 @@ export default function CRPlay() {
           <span className="brand-tool">Play</span>
         </a>
         <LangMenu />
-        {inMatch ? <button className="signin" onClick={() => setPlaying(false)}>Menu</button> : <AccountChip />}
+        {inMatch ? <button className="signin" onClick={() => { setPlaying(false); setSbPlaying(false) }}>Menu</button> : <AccountChip />}
       </header>
       {inMatch ? null : <SiteMenu game="cookierun" current="/cookierun/play" />}
       {tut ? (
@@ -98,10 +124,17 @@ export default function CRPlay() {
           onAgain={() => goTutorial(tut.t.key, true)} onMenu={() => { store.set(TUT_KEY, null); goTutorial(null) }} onLeave={() => goTutorial(null)} />
       ) : watching ? (
         <Table key={`w${matchId}`} save={watching} watch onSave={() => {}} onAgain={() => {}} onMenu={() => setWatching(null)} onLeave={() => setWatching(null)} />
+      ) : sbPlaying && sbSave ? (
+        <Table key={`s${matchId}`} save={sbSave} onSave={keepSb} record={false} onEdit={editFrom}
+          onAgain={() => { keepSb({ ...sbSave, answers: [] }); setMatchId((n) => n + 1) }}
+          onMenu={() => { keepSb(null); setSbPlaying(false) }} onLeave={() => setSbPlaying(false)} />
       ) : inMatch ? (
         <Table key={matchId} save={save!} onSave={keep} record={!borrowed} onWatch={() => { setWatching({ ...save! }); }} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level, save!.setup.extras?.[0], save!.setup.extras?.[1])} onMenu={() => { if (borrowed) giveBack(); else { keep(null); setPlaying(false) } }} onLeave={giveBack} />
+      ) : editor ? (
+        <Editor ad={crSandbox} pic={pic} decks={editor.decks} levels={LEVELS} start={editor.start} onStart={startSandbox} onClose={() => setEditor(null)} />
       ) : (
-        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatchLast={watchLast} onTutorial={(k) => goTutorial(k, true)} />
+        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatchLast={watchLast} onTutorial={(k) => goTutorial(k, true)}
+          sbSave={sbSave} onSandbox={(decks) => { setSbDeckList(decks); setEditor({ decks, start: null }) }} onSandboxResume={(decks) => { setSbDeckList(decks); setSbPlaying(true) }} />
       )}
     </div>
   )
@@ -114,10 +147,10 @@ function openTutorial(t: Tutorial): { t: Tutorial; save: Save } {
   return { t, save: { v: SAVE_VERSION, setup: t.setup, answers: [], level: 'normal' } }
 }
 
-function Lobby({ save, onResume, onStart, onReport, onWatchLast, onTutorial }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void; onReport: (r: Report) => void; onWatchLast: () => void; onTutorial: (key: string) => void }) {
+function Lobby({ save, onResume, onStart, onReport, onWatchLast, onTutorial, sbSave, onSandbox, onSandboxResume }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void; onReport: (r: Report) => void; onWatchLast: () => void; onTutorial: (key: string) => void; sbSave: Save | null; onSandbox: (decks: DeckPick[]) => void; onSandboxResume: (decks: DeckPick[]) => void }) {
   const last = store.get<Save | null>('cookierun.last', null)
   // The same tabs as the other games' lobbies (Jeff 2026-12-13). CookieRun has no online play yet.
-  const [tab, setTab] = useState<'cpu' | 'learn' | 'recent'>('cpu')
+  const [tab, setTab] = useState<'cpu' | 'learn' | 'recent' | 'sandbox'>('cpu')
   const [account, setAccount] = useState<CloudDeck[]>([])
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
   // Problem reports, for the site owner only. Null means this account is not an admin, so nothing is shown.
@@ -136,6 +169,7 @@ function Lobby({ save, onResume, onStart, onReport, onWatchLast, onTutorial }: {
     return () => { live = false }
   }, [])
   const choices = useMemo(() => deckChoices(account), [account])
+  const sbDeckPicks = () => choices.filter((c) => !c.error).map((c) => ({ key: c.key, label: c.label, ids: c.ids, extra: c.extra }))
   // Public decks the computer can play: only the ones the simulator can run in full.
   const [shared, setShared] = useState<PublicDeck[]>([])
   useEffect(() => { let live = true; listPublicDecks('cookierun').then((d) => { if (live) setShared(d) }).catch(() => {}); return () => { live = false } }, [])
@@ -164,7 +198,7 @@ function Lobby({ save, onResume, onStart, onReport, onWatchLast, onTutorial }: {
         </div>
       ) : null}
       <div className="modes" role="tablist" aria-label="How do you want to play?">
-        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['learn', 'Learn by playing', 'A guided match with a coach'], ['recent', 'Recent matches', 'Watch your last game again']] as const).map(([k, title, note]) => (
+        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['learn', 'Learn by playing', 'A guided match with a coach'], ['recent', 'Recent matches', 'Watch your last game again'], ['sandbox', 'Sandbox', 'Set up any board and test it']] as const).map(([k, title, note]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><b>{title}</b><span>{note}</span></button>
         ))}
       </div>
@@ -180,6 +214,15 @@ function Lobby({ save, onResume, onStart, onReport, onWatchLast, onTutorial }: {
           </div>
           <p className="fine">Flames of Immortality against Glorious Moonlight. The computer plays the other deck. The full rules are on <a href="/cookierun/learn-to-play">Learn to play</a>.</p>
         </div>
+      </section>
+      <section className="sandbox blk-sandbox">
+        <h2>Sandbox</h2>
+        <p>Put any cards anywhere on both sides, choose whose turn it is, then play it out. Good for checking how a card or ruling works.</p>
+        <div className="acts">
+          <button className="btn" onClick={() => onSandbox(sbDeckPicks())}>Open the sandbox</button>
+          {sbSave ? <button className="ghost" onClick={() => onSandboxResume(sbDeckPicks())}>Resume sandbox match</button> : null}
+        </div>
+        <p className="fine">Play against the computer, or play both sides yourself. Save setups to use again later. Sandbox games are not added to Recent matches.</p>
       </section>
       <div className="lobby-cols">
         <section className="blk-decks">
