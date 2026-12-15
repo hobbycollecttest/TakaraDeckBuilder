@@ -1055,4 +1055,105 @@ const resolve = (t: T, slot = 0) => { const P = t.m.P(1); const i = P.hand.findI
   t.attack(PEP, PEP).till('main', (r) => (r.kind === 'trap' ? r.opts.findIndex((o) => o.t === 'trap') : undefined))
   check(t.said(/uses the Trap Supreme Whipped Cream/) && t.hp(PEP, 1) === hp && t.m.P(1).support.length === 1, 'ST3-019 Supreme Whipped Cream: used as a Trap, the attack deals -3 and 1 support card goes to the trash')
 }
+
+// Full check of every card, 2026-12-15 (Jeff: "Find other cards that are not working properly").
+// Dark Cacao under "cannot activate On Play"
+{
+  const t = new T({ a: ['BS11-086'], b: [PEP], supA: 'PP', trashA: ['BS11-087'] })
+  t.m.s.mods.push({ on: -1, k: 'noOnPlay', n: 1, dur: 'turn', by: 1 })
+  t.attack('BS11-086', PEP).till('main', (r) => (r.kind === 'take' ? 0 : undefined))
+  check(t.hp('BS11-087', 0) === 6, 'BS11-087 Dark Cacao Cookie: "cannot activate [On Play]" (Wildberry, Pom-pom Dough) does not stop its +2 HP when played from the trash')
+}
+// newest onPlaySwap wins
+{
+  const t = new T({ a: [PEP], b: [PEP], supA: 'RR', handA: ['BS1-001'] })
+  const st = (no: string) => (compile('Item', ({ 'BS11-047': '<[G]> <Return 1 card from your support area to your hand.> During this turn, your opponent\'s Cookies\' [On Play] become "<[N]> Return 1 card from your support area to your hand".', 'BS11-064': '<[B]> <Discard 1 card.> During this turn, your opponent\'s Cookies\' [On Play] become "<[N]> Draw up to 1 card from your deck".' } as Record<string, string>)[no]).play!.steps as any)[0]
+  for (const no of ['BS11-047', 'BS11-064']) { const s = st(no); t.m.s.mods.push({ on: -1, k: 'onPlaySwap', n: 0, dur: 'turn', by: 1, steps: s.steps, text: s.text }) }
+  let seen = ''
+  t.pick((o) => o.t === 'play').till('main', (r) => { if (!seen) seen = r.text; return undefined })
+    check(/Draw up to 1 card/.test(seen), 'BS11-047 and BS11-064: when two effects replace the On Play, the most recent one is used (official FAQ)')
+}
+// White Choco: the LV.1 bonus needs the attacked Cookie to be LV.1
+{
+  const t = new T({ a: ['BS2-075'], b: [PEP, R1], supA: 'PP' })
+  t.attack('BS2-075', PEP).till('main', yes)
+  check(t.hp(PEP, 1) === 5, 'BS2-075 White Choco Cookie: attacking an LV.3 Cookie deals only 1, even with an LV.1 Cookie beside it (official FAQ)')
+  const u = new T({ a: ['BS2-075'], b: [PEP, { no: R1, hp: 6 }], supA: 'PP' })
+  u.attack('BS2-075', R1).till('main', yes)
+  check(u.hp(R1, 1) === 2, 'BS2-075 White Choco Cookie: attacking an LV.1 Cookie deals 1 and then 3')
+}
+// Dragon's Breath on the opponent's Cookie
+{
+  const t = new T({ a: [PEP], b: [PEP, R1], supA: 'PPP', handA: ['BS2-078'] })
+  let can: string[] = []
+  t.pick((o) => o.t === 'item').till('main', (r) => { if (r.kind === 'target') { can = r.opts.map((o) => o.label); const i = r.opts.findIndex((o) => o.uid === t.uid(R1, 1)); return i } return undefined })
+  check(t.uid(R1, 1) < 0, "BS2-078 Dragon's Breath: can trash the opponent's LV.2 or lower Cookie (official FAQ)")
+}
+// Miniature Dragon Boat asks how many
+{
+  const t = new T({ a: [R1], b: [PEP], supA: 'RR', handA: ['BS3-020'] })
+  const h = t.m.P(0).hand.length
+  let q = ''
+  t.pick((o) => o.t === 'item').till('main', (r) => { if (r.kind === 'target') return r.opts.findIndex((o) => o.t === 'pick'); if (r.kind === 'draw') { q = r.opts.map((o) => o.label).join(','); return r.opts.findIndex((o) => o.label === 'Return 2') } return undefined })
+  check(t.hp(R1, 0) === 2 && t.m.P(0).hand.length === h - 1 + 2, 'BS3-020 Miniature Dragon Boat: the player chooses how many HP cards (up to 3) go back to the hand')
+}
+// Truthless Recluse stops Stolen Light of Truth
+{
+  const t = new T({ turn: 1, a: [PEP, R1], b: ['BS9-035'], handA: ['BS9-021'], supA: 'RRR', supB: 'YYY' })
+  t.m.s.mods.push({ on: -1, k: 'noHeal', n: 0, dur: 'turn', by: 1 })
+  const r1 = t.hp(R1, 0), rc = t.hp('BS9-035', 1)
+  t.attack('BS9-035', PEP).till('main', (r) => (r.kind === 'trap' ? r.opts.findIndex((o) => o.t === 'trap') : r.kind === 'target' && r.p === 0 ? 0 : undefined))
+  check(t.said(/uses the Trap Stolen Light of Truth/) && t.hp('BS9-035', 1) === rc && t.hp(R1, 0) === r1, 'BS9-035 Truthless Recluse: stops Stolen Light of Truth from adding HP (official FAQ)')
+}
+// Hollyberry covers only the Cookies there now
+{
+  const t = new T({ a: ['BS9-017', R1], b: [PEP], supA: 'RRR' })
+  t.attack('BS9-017', PEP).till('main')
+  const m = t.m.s.mods.find((x) => x.k === 'wardCap')
+  check(!!m && JSON.stringify(m.uids) === JSON.stringify([t.uid('BS9-017', 0)]), "BS9-017 Hollyberry Cookie: the shield covers only the [Ancient] Cookies in the battle area when it is used (official FAQ)")
+}
+// Light of Apathy: equipping is a choice
+{
+  const t = new T({ a: ['BS8-059'], b: [PEP], supA: 'GG', supB: 'RRRRR', handA: ['BS8-072'] })
+  let asked = false
+  t.pick((o) => o.t === 'item').till('main', (r) => { if (r.kind === 'optional') { asked = true; return r.opts.findIndex((o) => o.t === 'no') } return undefined })
+  check(asked && !t.ck('BS8-059', 0)!.equip, 'BS8-072 Soul Jam: Light of Apathy: equipping is a choice ("you can")')
+}
+// Buttercream Choco alone still plays the LV.1 from the break area
+{
+  const t = new T({ a: ['BS5-030'], b: [PEP], supA: 'YYY', brkA: [Y1] })
+  t.attack('BS5-030', PEP).till('main', (r) => (r.kind === 'optional' ? 0 : r.kind === 'target' || r.kind === 'take' ? r.opts.findIndex((o) => o.t === 'pick') : undefined))
+  check(t.uid(Y1, 0) >= 0, 'BS5-030 Buttercream Choco Cookie: alone in the battle area, it still plays the LV.1 Cookie after placing itself in the break area')
+}
+// Peppermint with an empty hand
+{
+  const t = new T({ a: [R1], b: [PEP], supA: 'BB', handA: ['BS4-074'] })
+  let asked = false
+  t.pick((o) => o.t === 'play').till('main', (r) => { if (r.kind === 'optional') asked = true; return undefined })
+  check(!asked && t.m.P(0).hand.length === 0, 'BS4-074 Peppermint Cookie: with an empty hand, "discard your entire hand" cannot be paid (official FAQ)')
+}
+// Cookies of Legend with nothing to move
+{
+  const t = new T({ a: [PEP], b: [PEP], stageA: 'BS4-111', supA: 'RRRRR' })
+  t.pick((o) => o.t === 'skill').till()
+  check(t.hp(PEP, 0) === 6, 'BS4-111 Cookies of Legend: with no LV.2 or lower Cookie to move, the +1 HP does not happen (official FAQ)')
+}
+// Moonlight mills past the end of the deck
+{
+  const t = new T({ a: [PEP], b: [PEP], handA: ['BS4-089'] })
+  const P = t.m.P(1); P.trash = P.deck.splice(0, P.deck.length - 2)
+  t.pick((o) => o.t === 'play').till('main')
+  check(P.trash.length === 3, 'BS4-089 Moonlight Cookie: milling past the end of the deck refreshes, then the rest go to the trash (official FAQ)')
+}
+// Herb Cookie: only this Cookie counts
+for (const from of ['hand', 'support']) {
+  const t = new T({ a: ['BS12-055', PEP], b: [PEP], handA: [R1] })
+  t.m.s.seen.n[0]['from:support'] = 1
+  t.ck('BS12-055', 0)!.from = from; t.ck('BS12-055', 0)!.at = t.m.s.turn
+  t.m.req!.opts.splice(0, t.m.req!.opts.length, ...t.m.mainOpts(0))
+  const sup = t.m.P(0).support.length
+  if (t.has((o) => o.t === 'skill')) t.pick((o) => o.t === 'skill').till('main', (r) => (r.kind === 'optional' ? r.opts.findIndex((o) => o.t === 'yes') : r.kind === 'draw' ? 0 : undefined))
+  const used = t.uid('BS12-055', 0) < 0 && t.m.P(0).support.length === sup + 1
+  check(used === (from === 'support'), `BS12-055 Herb Cookie: played from the ${from}, its skill ${from === 'support' ? 'works' : 'does nothing'} (only this Cookie counts)`)
+}
 done()

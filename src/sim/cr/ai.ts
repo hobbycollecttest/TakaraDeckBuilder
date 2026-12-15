@@ -1234,6 +1234,13 @@ function score(m: Match, x: Opt, i: number): number {
     case 'draw': {
       // Count the deck: taking its last card means a Refresh, and a Refresh puts a Cookie from the trash in the break area.
       const n = r.opts.length - 1 - i
+      // HP cards off my own Cookie: into the trash, none; back to my hand (Miniature Dragon Boat), as many as leave it 2 HP.
+      if (/ HP cards? of /.test(r.text) && r.show?.length) {
+        if (/in the trash/.test(r.text)) return say(-n, 'HP cards of my own Cookie are not thrown away.')
+        const hp = m.find(r.show[0])?.c.hp.length ?? 0
+        const best = Math.max(0, Math.min(r.opts.length - 1, hp - 2))
+        return say(-Math.abs(n - best), 'HP cards back to my hand, as many as leave the Cookie 2 HP.')
+      }
       const mine = /your deck/.test(r.text) && !/opponent's deck/.test(r.text)
       if (mine && n > 0 && n >= P.deck.length) {
         if (m.cookies(p).some((k) => m.rl(k.uid).statics.some((st) => st.k === 'freeRefresh'))) return say(-i, 'Count the deck: taking its last card means a Refresh, and a Refresh puts a Cookie from the trash in the break area.')

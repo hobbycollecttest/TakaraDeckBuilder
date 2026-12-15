@@ -494,7 +494,8 @@ function cond(src: string): Cond {
     if (/^your opponent's Cookie fainted$/.test(h)) return { k: 'turn', what: 'oppFainted' }
     if (/^your Cookie fainted$/.test(h)) return { k: 'turn', what: 'youFainted' }
     if ((n = /^an? (?:LV\.(\d+) )?Cookie (?:was|has been) played from your (trash|break area|support area)$/.exec(h))) return { k: 'seen', key: `from:${n[2] === 'trash' ? 'trash' : n[2] === 'break area' ? 'brk' : 'support'}${n[1] ? ':' + n[1] : ''}`, n: 1 }
-    if (/^this Cookie has been played from your support area$/.test(h)) return { k: 'seen', key: 'from:support', n: 1 }
+    // About this Cookie only (Herb Cookie BS12-055), not any Cookie of yours.
+    if (/^this Cookie has been played from your support area$/.test(h)) return { k: 'seen', key: 'self:support', n: 1 }
     if ((n = /^(\d+) or more cards in your support area were placed in your trash$/.exec(h))) return { k: 'seen', key: 'supTrashed', n: N(n[1]) }
     if ((n = /^(\d+) or more of your (.*?Cookies) fainted$/.exec(h))) return { k: 'turnFaintedF', n: N(n[1]), f: cardFilter(n[2]) }
   }
@@ -614,7 +615,9 @@ function cond(src: string): Cond {
     const t = target(m[2])
     return { k: 'has', who: m[3] ? 'opp' : 'you', other: m[1] === 'another', f: t.f }
   }
-  if ((m = /^one of your( opponent's)? Cookies is LV\.(\d+)$/.exec(s))) return { k: 'has', who: m[1] ? 'opp' : 'you', other: false, f: { lv: ['=', N(m[2])] } }
+  // Official FAQ (White Choco BS2-075): "if one of your opponent's Cookies is LV.1, deals 3 damage" needs the attacked Cookie to be LV.1.
+  if ((m = /^one of your opponent's Cookies is LV\.(\d+)$/.exec(s))) return { k: 'battleLv', n: N(m[1]) }
+  if ((m = /^one of your Cookies is LV\.(\d+)$/.exec(s))) return { k: 'has', who: 'you', other: false, f: { lv: ['=', N(m[1])] } }
   if ((m = /^(?:the remaining HP of )?one of your Cookies(?:'s remaining HP)? is (\d+)$/.exec(s))) return { k: 'has', who: 'you', other: false, f: { hp: ['=', N(m[1])] } }
   if ((m = /^(\d+) of your Cookies has (\d+) HP$/.exec(s))) return { k: 'has', who: 'you', other: false, f: { hp: ['=', N(m[2])] } }
   if (/^you started the game going second$/.test(s)) return { k: 'second' }
@@ -834,8 +837,8 @@ function act(src: string, attack: boolean): Step {
   if ((m = /^During this turn, all of your opponent's Cookies deal -(\d+) attack damage\.$/i.exec(s))) return { k: 'atk', t: 'allOpp', n: -N(m[1]), dur: 'turn' }
   if ((m = /^During this turn, the attack cost of (that|this) Cookie is (reduced|increased) by (\d+) \[([RYGBPKN])\]\.$/i.exec(s))) return { k: 'cost', t: m[1].toLowerCase() === 'that' ? 'that' : 'this', n: (m[2] === 'reduced' ? -1 : 1) * N(m[3]), color: m[4], dur: 'turn' }
   if ((m = /^Until the end of your opponent's next turn, the attack cost of that Cookie is increased by (\d+) \[([RYGBPKN])\]\.$/i.exec(s))) return { k: 'cost', t: 'that', n: N(m[1]), color: m[2], dur: 'oppTurn' }
-  if ((m = /^Place up to (\d+) cards? from the top of each of your opponent's Cookies' HP into the trash\.$/i.exec(s))) return { k: 'hpTrash', t: 'allOpp', n: N(m[1]), upto: false }
-  if ((m = /^Place up to (\d+) cards? from the top of each Cookie's HP into the trash\.$/i.exec(s))) return { k: 'hpTrash', t: 'that', n: N(m[1]), upto: false }
+  if ((m = /^Place up to (\d+) cards? from the top of each of your opponent's Cookies' HP into the trash\.$/i.exec(s))) return { k: 'hpTrash', t: 'allOpp', n: N(m[1]), upto: true }
+  if ((m = /^Place up to (\d+) cards? from the top of each Cookie's HP into the trash\.$/i.exec(s))) return { k: 'hpTrash', t: 'that', n: N(m[1]), upto: true }
   if ((m = /^That opponent's Cookie deals an additional -(\d+) attack damage\.$/i.exec(s))) return { k: 'atk', t: 'that', n: -N(m[1]), dur: 'turn' }
   if ((m = /^Both players place (\d+) cards? from the top of their decks into their trash\.$/i.exec(s))) return { k: 'millBoth', n: N(m[1]) }
   if ((m = /^Draw up to (\d+) additional cards?\.$/i.exec(s))) return { k: 'draw', n: N(m[1]), upto: true }
@@ -900,7 +903,8 @@ function many(s: string, attack: boolean): Step[] {
   if (/^You can draw up to \d+ cards? from (?:your deck and discard|the top of your deck and place)/i.test(s)) return many(s.replace(/^You can d/i, 'D'), attack)
   if (/^You can draw cards from your deck until there are \d+ cards in your hand\.$/i.test(s)) return [{ k: 'opt', costs: [], steps: [act(s.replace(/^You can d/i, 'D'), attack)] }]
   if ((m = /^Draw up to (\d+) cards and place (\d+) cards? from your hand on the top of your deck\.$/i.exec(s))) return [{ k: 'draw', n: N(m[1]), upto: true }, { k: 'handToDeckTop', n: N(m[2]) }]
-  if ((m = /^Place (\d+) (.*?) from your battle area into the trash\.$/i.exec(s))) { const x = target(m[2]); return [{ k: 'select', sel: { who: 'you', other: x.other, n: N(m[1]), upto: false, f: x.f } }, { k: 'trash', t: 'that' }] }
+  // Official FAQ: Dragon's Breath (BS2-078) can target either player's Cookie, though its text says "your battle area".
+  if ((m = /^Place (\d+) (.*?) from your battle area into the trash\.$/i.exec(s))) { const x = target(m[2]); return [{ k: 'select', sel: { who: 'any', other: x.other, n: N(m[1]), upto: false, f: x.f } }, { k: 'trash', t: 'that' }] }
   if ((m = /^Return up to (\d+) (.*?) from your opponent's battle area to their hand\.$/i.exec(s))) return [{ k: 'select', sel: { who: 'opp', other: false, n: N(m[1]), upto: true, f: target(m[2]).f } }, { k: 'bounce', t: 'that' }]
   if ((m = /^Deals (\d+) damage for each 1 (.*?) in your break area to (\d+) of your opponent's Cookies\.$/i.exec(s))) return [{ k: 'select', sel: { who: 'opp', other: false, n: N(m[3]), upto: false, f: {} } }, { k: 'dmg', t: 'that', n: N(m[1]), per: cardFilter(m[2]) }]
   if ((m = /^Place (\d+) Cookies? from your battle area into your break area, then play up to (\d+) (.*?) from your break area\.$/i.exec(s))) return [{ k: 'select', sel: { who: 'you', other: false, n: N(m[1]), upto: false, f: {} } }, { k: 'toBreak', t: 'that' }, { k: 'revive', n: N(m[2]), f: { type: 'Cookie', ...cardFilter(m[3]) }, from: 'brk' }]
@@ -1120,7 +1124,8 @@ function steps(src: string, attack: boolean): Step[] {
       const st: Step & { k: 'equip' } = { k: 'equip', f: eq[2] ? { name: eq[2] } : { tag: eq[3] }, grant: {} }
       equipping = st
       // "You can" and a cost in front both make it a choice; it is only offered when there is a Cookie to equip.
-      if (eq[1] && into === out) { const o: Step = { k: 'opt', costs: [], steps: [st] }; out.push(o) } else into.push(st)
+      // Inside an "If" it stays a choice too (Soul Jam: Light of Apathy BS8-072).
+      if (eq[1] && !(costs.length && into.length === 0)) { const o: Step = { k: 'opt', costs: [], steps: [st] }; into.push(o) } else into.push(st)
       continue
     }
     const nf = /^During this turn, if (\d+) or more of your Cookies fainted, /i.exec(s)
