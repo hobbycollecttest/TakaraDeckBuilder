@@ -13,8 +13,9 @@ import { LangMenu } from '../../LangPicker'
 import { play, setSound, unlockSound } from '../sound'
 import { useGlide } from '../motion'
 import { MatchMenu, ReplayDock, takeUndoMark, turnStarts, undoMark, useLogNames, useNumberKeys, type MenuActs } from '../board-kit'
+import type { SbBoard } from '../../sim/sandbox'
 
-export type Save = { v: number; setup: Setup; answers: number[]; level: Level }
+export type Save = { v: number; setup: Setup; answers: number[]; level: Level; /** Sandbox match (Jeff 2026-12-15); `both`: one person plays both sides. */ sb?: { both: boolean } }
 export const pic = (id: string) => `${PIC_HOST}${DEFS.get(id)?.pic}.webp`
 const BACK = '/logos/marvel.webp'
 
@@ -61,12 +62,18 @@ const facts = (id: string) => {
 type TableProps = {
   m: MHR; me: Side; version?: number; onAct: (i: number) => void; cpu?: Level; waitText: string; after: ReactNode
   spectate?: boolean; autoPick?: () => number | null; menu?: MenuActs; onUndo?: () => void; dock?: ReactNode; extra?: ReactNode
+  /** Sandbox (Jeff 2026-12-15): one person plays both sides, so the table turns to whoever decides next; `peek` lets the other hand be shown. */
+  hotseat?: boolean; peek?: boolean
 }
 
 /** A match against the computer, kept in the browser after every choice. */
-export function MatchTable({ save, onSave, onAgain, onMenu, onLeave, record, onWatch }: {
+export function MatchTable({ save, onSave, onAgain, onMenu, onLeave, record, onWatch, onEdit }: {
   save: Save; onSave: (s: Save) => void; onAgain: () => void; onMenu: () => void; onLeave: () => void; record?: boolean; onWatch?: () => void
+  /** Sandbox: open the board as it stands now in the sandbox editor. */
+  onEdit?: (b: SbBoard) => void
 }) {
+  const sb = !!save.sb
+  const both = !!save.sb?.both
   const [m, setM] = useState(() => fresh(save.setup, save.answers))
   const [nudge, setNudge] = useState(0)
   const send = (i: number) => {
@@ -87,10 +94,13 @@ export function MatchTable({ save, onSave, onAgain, onMenu, onLeave, record, onW
     const probe = new MHR(save.setup)
     let back = -1
     m.answers.forEach((a, k) => {
-      if (probe.req && probe.req.p === 0) back = k
+      if (probe.req && (both || probe.req.p === 0)) back = k
       probe.answer(a)
     })
     if (back < 0) return
+    goBack(back)
+  }
+  const goBack = (back: number) => {
     undoMark.quiet = true
     const n = fresh(save.setup, m.answers.slice(0, back))
     setM(n)
@@ -99,11 +109,12 @@ export function MatchTable({ save, onSave, onAgain, onMenu, onLeave, record, onW
   }
   const menu: MenuActs = {
     onAgain, onLeave, onQuit: onMenu,
+    sandbox: sb ? { onEdit: onEdit && (() => onEdit(m.board())), onRestart: () => goBack(0) } : undefined,
     report: () => ({ game: 'marvel', match: { setup: save.setup, answers: [...m.answers], level: save.level, turn: m.s.turnNo, waiting: m.req ? { kind: m.req.kind, text: m.req.text } : null, lastLog: m.log.slice(-12).map((l) => l.text) } }),
   }
   return (
-    <Table key={nudge} m={m} me={0} onAct={send} cpu={save.level} waitText="The CPU is thinking…" menu={menu} onUndo={undo}
-      after={<><button className="btn" onClick={onAgain}>Play again</button>{onWatch ? <button className="ghost" onClick={onWatch}>Watch replay</button> : null}<button className="ghost" onClick={onMenu}>Back to menu</button></>} />
+    <Table key={nudge} m={m} me={0} onAct={send} cpu={both ? undefined : save.level} waitText="The CPU is thinking…" menu={menu} onUndo={undo} hotseat={both} peek={sb}
+      after={sb ? <><button className="btn" onClick={() => goBack(0)}>Play this setup again</button>{onEdit ? <button className="ghost" onClick={() => onEdit(m.board())}>Edit the board from here</button> : null}<button className="ghost" onClick={onMenu}>Close the sandbox match</button></> : <><button className="btn" onClick={onAgain}>Play again</button>{onWatch ? <button className="ghost" onClick={onWatch}>Watch replay</button> : null}<button className="ghost" onClick={onMenu}>Back to menu</button></>} />
   )
 }
 
@@ -148,7 +159,9 @@ export function ReplayTable({ save, onExit }: { save: Save; onExit: () => void }
 /** Which card an option is about, when that card can be tapped. */
 const cardOf = (o: Opt) => (o.uid != null && ['call', 'move', 'acti', 'card', 'ccall', 'block', 'atk', 'air'].includes(o.t) ? o.uid : null)
 
-function Table({ m, me, version = 0, onAct, cpu, waitText, after, spectate, autoPick, menu, onUndo, dock, extra }: TableProps) {
+function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectate, autoPick, menu, onUndo, dock, extra, hotseat, peek }: TableProps) {
+  const [seat, setSeat] = useState<Side>(() => (hotseat && m.req ? m.req.p : seat0))
+  const me: Side = hotseat ? seat : seat0
   const foe = (1 - me) as Side
   const [tick, setTick] = useState(0)
   const [cursor, setCursor] = useState(0)
@@ -160,7 +173,7 @@ function Table({ m, me, version = 0, onAct, cpu, waitText, after, spectate, auto
   const [pile, setPile] = useState<{ title: string; uids: number[] } | null>(null)
   const [marked, setMarked] = useState<number[]>([])
   const [logOpen, setLogOpen] = useState(false)
-  const [intro, setIntro] = useState(() => !takeUndoMark() && m.answers.length === 0 && !spectate)
+  const [intro, setIntro] = useState(() => !takeUndoMark() && !peek && m.answers.length === 0 && !spectate)
   const [resultOpen, setResultOpen] = useState(true)
   const [openHand, setOpenHand] = useState(true)
   const tableRef = useRef<HTMLElement>(null)
@@ -173,7 +186,8 @@ function Table({ m, me, version = 0, onAct, cpu, waitText, after, spectate, auto
   const req = m.req
   const mine = !spectate && !playing && !intro && req && req.p === me ? req : null
   const over = !playing && m.s.phase === 'over'
-  const handOpen = !!spectate && openHand
+  const handOpen = (!!spectate || !!peek) && openHand
+  useEffect(() => { if (hotseat && !playing && m.req && m.req.p !== seat) setSeat(m.req.p) })
 
   useGlide(tableRef, v, spd)
   useEffect(() => { store.set('marvel.speed', speed) }, [speed])
@@ -278,7 +292,7 @@ function Table({ m, me, version = 0, onAct, cpu, waitText, after, spectate, auto
   const card = (uid: number, side: Side, cls = '') => {
     const down = v.down[uid]
     // A face-down set card stays hidden from the other player; its owner can still see what it is.
-    const hidden = down && side !== me
+    const hidden = down && side !== me && !(peek && handOpen)
     const pw = v.pw[uid]
     const lit = tappable(uid)
     const fx = ev && ev.uid === uid ? `fx-${ev.t}` : ''
@@ -346,7 +360,7 @@ function Table({ m, me, version = 0, onAct, cpu, waitText, after, spectate, auto
     : ev.t === 'phase' ? { big: 'Battle Phase', small: ev.p === me ? 'Your attack' : `${m.nm(ev.p!)} attacks` }
     : ev.t === 'point' ? { big: 'Rush Point!', small: `${m.nm(ev.p!)} ${v.ps[ev.p!].points}/9` }
     : ev.t === 'block' ? { big: 'Block!', small: ev.uid != null ? nameOf(ev.uid) : '' }
-    : { big: spectate ? `${m.nm(ev.p!)} wins` : ev.p === me ? 'You win' : 'You lose', small: '' }
+    : { big: spectate || hotseat ? `${m.nm(ev.p!)} wins` : ev.p === me ? 'You win' : 'You lose', small: '' }
     : null
   // The log only shows what has already been played back on the table.
   const shown = m.log.length - (m.events.length - cursor)
@@ -372,7 +386,7 @@ function Table({ m, me, version = 0, onAct, cpu, waitText, after, spectate, auto
         </div>
         <div className="mbar-r controls">
           {extra}
-          {spectate ? <button className="ctl" aria-pressed={openHand} onClick={() => setOpenHand(!openHand)}>{openHand ? 'Hide their hand' : 'Show their hand'}</button> : null}
+          {spectate || peek ? <button className="ctl" aria-pressed={openHand} onClick={() => setOpenHand(!openHand)}>{openHand ? 'Hide their hand' : 'Show their hand'}</button> : null}
           <div className="seg" role="group" aria-label="Animation speed">
             {[1, 2, 3].map((n) => <button key={n} className={speed === n ? 'on' : ''} onClick={() => setSpeed(n)}>{n}×</button>)}
           </div>
@@ -416,7 +430,7 @@ function Table({ m, me, version = 0, onAct, cpu, waitText, after, spectate, auto
         <div className={`mact ${mine ? 'go' : ''}`}>
           {over ? (
             <>
-              <div className="act-text"><p className="result">{spectate ? `${m.s.winner != null ? m.nm(m.s.winner) : 'Nobody'} wins.` : m.s.winner === me ? 'You win.' : 'You lose.'} <span>{m.s.reason}</span></p></div>
+              <div className="act-text"><p className="result">{spectate || hotseat ? `${m.s.winner != null ? m.nm(m.s.winner) : 'Nobody'} wins.` : m.s.winner === me ? 'You win.' : 'You lose.'} <span>{m.s.reason}</span></p></div>
               <div className="act-btns choices" data-keys>{after}</div>
             </>
           ) : playing ? (
@@ -534,11 +548,11 @@ function Table({ m, me, version = 0, onAct, cpu, waitText, after, spectate, auto
         </div>
       ) : null}
       {over && resultOpen ? (
-        <div className={`shade result-shade ${spectate || m.s.winner === me ? 'won' : 'lost'}`} onClick={() => setResultOpen(false)}>
+        <div className={`shade result-shade ${spectate || hotseat || m.s.winner === me ? 'won' : 'lost'}`} onClick={() => setResultOpen(false)}>
           <div className="result-pop" data-keys onClick={(e) => e.stopPropagation()}>
             <i className="rays" />
             <span className="result-kicker">{spectate ? 'Replay' : 'Match over'}</span>
-            <h2>{spectate ? `${m.s.winner != null ? m.nm(m.s.winner) : 'Nobody'} wins` : m.s.winner === me ? 'Victory' : 'Defeat'}</h2>
+            <h2>{spectate || hotseat ? `${m.s.winner != null ? m.nm(m.s.winner) : 'Nobody'} wins` : m.s.winner === me ? 'Victory' : 'Defeat'}</h2>
             <p>{m.s.reason}</p>
             <dl>
               <div><dt>Turns</dt><dd>{m.s.turnNo}</dd></div>

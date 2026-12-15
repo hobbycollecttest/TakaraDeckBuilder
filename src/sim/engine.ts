@@ -6,6 +6,7 @@
 // saved game is tiny and can be rebuilt anywhere by replaying those answers.
 import raw from '../horobeat.json' with { type: 'json' }
 import { SCRIPTS } from './scripts.js'
+import { sbCards, sbFlag, type SbBoard, type SbSide } from './sandbox.js'
 
 export type Side = 0 | 1
 export type Color = 'Red' | 'Green' | 'Blue'
@@ -51,7 +52,7 @@ export type View = { ps: [PlayerState, PlayerState]; first: Side; round: number;
 export type Ev = { t: string; text: string; p?: Side; line?: number; uid?: number; n?: number; broken?: number; winner?: Side | null; boost?: boolean; view: View }
 type Fx = Omit<Ev, 'text' | 'view'>
 /** `manualPay` marks the seats that choose their own Ena to pay with. Left out, the game pays for them. */
-export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; manualPay?: [boolean, boolean] }
+export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; manualPay?: [boolean, boolean]; board?: SbBoard }
 export type Gen<T = void> = Generator<Req, T, number>
 type From = 'hand' | 'check' | 'effect'
 
@@ -107,6 +108,26 @@ function mulberry32(seed: number) {
   }
 }
 
+/** A side of a sandbox board as a player's state. Cards get their uids in the order they are read. */
+function fromBoard(S: SbSide, cards: string[]): PlayerState {
+  const add = (id: string) => cards.push(id) - 1
+  const ids = (z: string) => sbCards(S, z).map((c) => add(c.id))
+  const P: PlayerState = {
+    deck: ids('deck'), hand: ids('hand'),
+    hearts: sbCards(S, 'hearts').map((c) => ({ uid: add(c.id), down: sbFlag(c, 'down') })),
+    check: ids('check'), grave: ids('grave'),
+    ena: sbCards(S, 'ena').map((c) => ({ uid: add(c.id), used: sbFlag(c, 'used') })),
+    lines: [null, null, null, null, null],
+    waza: [[], [], [], [], []],
+  }
+  for (let i = 0; i < 5; i++) {
+    const st = sbCards(S, 'line' + i)
+    if (st.length) P.lines[i] = { cards: st.map((c) => add(c.id)), down: sbFlag(st[st.length - 1], 'down') }
+    P.waza[i] = sbCards(S, 'waza' + i).map((c) => ({ uid: add(c.id), boost: sbFlag(c, 'boost') }))
+  }
+  return P
+}
+
 export class Match {
   s: State
   req: Req | null = null
@@ -131,8 +152,9 @@ export class Match {
       lines: [null, null, null, null, null],
       waza: [[], [], [], [], []],
     })
-    const a = mk(setup.decks[0])
-    const b = mk(setup.decks[1])
+    const sb = setup.board
+    const a = sb ? fromBoard(sb.sides[0], cards) : mk(setup.decks[0])
+    const b = sb ? fromBoard(sb.sides[1], cards) : mk(setup.decks[1])
     this.s = { ps: [a, b], cards, first: 0, round: 0, phase: 'setup', active: 0, line: -1, silenced: [], winner: null, reason: '' }
     this.gen = this.run()
     this.step()
@@ -593,8 +615,46 @@ export class Match {
   // ---------- the game ----------
   private order(): Side[] { return [this.s.first, (1 - this.s.first) as Side] }
 
+  /** The table as a sandbox board, so a match in progress can be opened in the sandbox editor. */
+  board(): SbBoard {
+    const s = this.s
+    const c = (uid: number, f?: Record<string, boolean>) => (f && Object.values(f).some(Boolean) ? { id: s.cards[uid], f } : { id: s.cards[uid] })
+    const side = (P: PlayerState): SbSide => {
+      const o: SbSide = {
+        deck: P.deck.map((u) => c(u)), hand: P.hand.map((u) => c(u)),
+        hearts: P.hearts.map((h) => c(h.uid, { down: h.down })), check: P.check.map((u) => c(u)), grave: P.grave.map((u) => c(u)),
+        ena: P.ena.map((e) => c(e.uid, { used: e.used })),
+      }
+      for (let i = 0; i < 5; i++) {
+        const st = P.lines[i]
+        o['line' + i] = st ? st.cards.map((u, k) => c(u, k === st.cards.length - 1 ? { down: st.down } : undefined)) : []
+        o['waza' + i] = P.waza[i].map((z) => c(z.uid, { boost: z.boost }))
+      }
+      return o
+    }
+    return { v: 1, sides: [side(s.ps[0]), side(s.ps[1])], at: { round: Math.max(1, s.round), first: s.first, start: 'main' } }
+  }
+
   private *run(): Gen {
     const s = this.s
+    const sb = this.setup.board
+    if (sb) {
+      // Sandbox: the board is already laid out, so skip the coin toss, the opening hands and the mulligan.
+      s.first = Number(sb.at.first) === 1 ? 1 : 0
+      s.round = Math.max(1, Math.floor(Number(sb.at.round) || 1)) - 1
+      this.say('Sandbox: the match starts from a board set up by hand.')
+      let skip = sb.at.start === 'main'
+      for (;;) {
+        s.round++
+        s.phase = 'summon'
+        s.active = s.first
+        this.say(`Round ${s.round}. ${this.nm(s.first)} is the First Player.`, { t: 'round', p: s.first })
+        yield* this.summonPhase(skip)
+        skip = false
+        yield* this.battlePhase()
+        this.endPhase()
+      }
+    }
     for (const p of [0, 1] as Side[]) this.shuffle(s.ps[p].deck)
     s.first = this.rand() < 0.5 ? 0 : 1
     this.say(`${this.nm(s.first)} goes first.`)
@@ -626,18 +686,22 @@ export class Match {
     }
   }
 
-  private *summonPhase(): Gen {
+  /** `skip` (sandbox only) leaves out the First Player's draw and Ena Charge, so the board starts as it was set. */
+  private *summonPhase(skip = false): Gen {
     const s = this.s
     s.phase = 'summon'
     for (const p of this.order()) {
       const P = s.ps[p]
       s.active = p
       this.say(`${this.nm(p)}'s Summon Phase.`, { t: 'phase', p })
-      if (s.round > 1) {
+      const fresh = skip && p === s.first
+      if (fresh) {
+        // straight to playing Horobeat
+      } else if (s.round > 1) {
         if (!P.deck.length) throw new Over((1 - p) as Side, `${this.nm(p)} has no cards left to draw.`)
         this.draw(p, 1)
       }
-      if (P.hand.length) {
+      if (P.hand.length && !fresh) {
         const opts: Opt[] = P.hand.map((uid) => ({ t: 'charge', uid, label: 'Put into Ena' }))
         opts.push({ t: 'skip', label: 'Skip Ena Charge' })
         const o = yield* this.ask(p, 'charge', 'Ena Charge: put 1 card from your hand into Ena, or skip.', opts)

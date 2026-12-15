@@ -8,6 +8,7 @@ import raw from '../../cookierun.json' with { type: 'json' }
 import tags from './tags.json' with { type: 'json' }
 import hold from './hold.json' with { type: 'json' }
 import { compile, type Grant, type Ability, type Compiled, type Cond, type Cost, type Dur, type Filt, type Sel, type Step, type Tgt } from './text.js'
+import { sbCards, sbFlag, type SbBoard, type SbSide } from '../sandbox.js'
 
 export type Side = 0 | 1
 export type Def = { id: string; pic: string; no: string; name: string; type: string; color: string; lv: number; hp: number; text: string; set: string }
@@ -54,7 +55,7 @@ export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: num
 export type HP = { uid: number; up: boolean }
 /** A Cookie in the battle area. The last HP card is the top one. */
 export type Cookie = { uid: number; rested: boolean; hp: HP[]; once: string[]; frozen?: boolean; /** HP count when last looked at, and the turn it last went down. */ seenHp?: number; lost?: number; /** The turn an effect last set it as active. */ woke?: number; /** The turn its attack last made an opposing Cookie faint, and a skill waiting for that to happen this turn (Tarte Tatin Cookie). */ slew?: number; armed?: { turn: number; steps: Step[] }; /** Where it was played from and on which turn, for Awaken conditions. */ from?: string; at?: number; /** The Cookie under an Awakened Cookie (4-9). */ under?: number[]; /** Cards the controller may discard at the Active Phase to set it active anyway. */ thaw?: number; /** The card equipped to it and what that gives (10-1-7). */ equip?: { uid: number; owner: Side; grant: Grant }; /** The turn its once-a-turn damage reduction was last used. */ shielded?: number; /** The turn it was played by an effect (BS13 Black). */ fxAt?: number }
-export type Mod = { steps?: Step[]; text?: string; /** Lasts until the end of this turn number, whoever's turn it is. */ until?: number; on: number; k: 'atk' | 'def' | 'floor' | 'cost' | 'wardFx' | 'wardCap' | 'noFlip' | 'defFx' | 'capAtk' | 'noHeal' | 'noAttack' | 'noOnPlay' | 'costAny' | 'onPlaySwap' | 'lv' | 'skillPrice'; n: number; dur: Dur; by: Side; color?: string; min?: number; f?: Filt }
+export type Mod = { steps?: Step[]; text?: string; /** Lasts until the end of this turn number, whoever's turn it is. */ until?: number; on: number; k: 'atk' | 'def' | 'floor' | 'cost' | 'wardFx' | 'wardCap' | 'noFlip' | 'defFx' | 'capAtk' | 'noHeal' | 'noAttack' | 'noOnPlay' | 'costAny' | 'onPlaySwap' | 'lv' | 'skillPrice'; n: number; dur: Dur; by: Side; color?: string; min?: number; f?: Filt; /** Only these Cookies are covered (Hollyberry's shield: those in the battle area when it was used). */ uids?: number[] }
 export type PlayerState = {
   deck: number[] // the last card is the top of the deck
   hand: number[]
@@ -92,7 +93,7 @@ export type State = {
 }
 export type Ev = { t: string; text: string; p?: Side; uid?: number; target?: number; n?: number; view: State; /** A step that is only shown, not written in the log. */ mute?: boolean }
 /** `fixed` is for rule tests only: decks keep their order (last card on top) and that player goes first. */
-export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; fixed?: Side; /** A coin toss whose winner chooses to go first or second (games before 2026-12-11 had none). */ toss?: boolean; extras?: [string[], string[]]; /** Players who choose for themselves which support cards to rest. */ manualPay?: [boolean, boolean] }
+export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; fixed?: Side; /** A coin toss whose winner chooses to go first or second (games before 2026-12-11 had none). */ toss?: boolean; extras?: [string[], string[]]; /** Players who choose for themselves which support cards to rest. */ manualPay?: [boolean, boolean]; /** Sandbox: the match starts from this board instead of an opening hand (src/sim/sandbox.ts). */ board?: SbBoard }
 export type Gen<T = void> = Generator<Req, T, number>
 /** What an effect knows while it runs. */
 export type Ctx = { p: Side; self: number; sel: number[]; /** The player had a Cookie in the battle area when this effect began: the effect is then finished as written even if paying for it emptied the battle area (Jeff's ruling 2026-12-06, Truffle Cookie). */ began?: boolean; attached?: number; battle?: number; killed?: boolean; /** The last optional or moving step really happened ("if you did"). */ did?: boolean; /** Cards revealed or discarded to pay, for effects that refer back to them. */ shown?: number[]; /** Cards revealed from hand to pay, kept apart because a Cookie played in between replaces `shown` (Puny Strength). */ revealed?: number[]; /** How many cards an effect rested, for damage that depends on it. */ count?: number; /** Cards taken off the deck to be looked at, waiting to be put somewhere. */ viewed?: number[]; /** A required step could not be done, so the rest of the effect does not happen (official FAQ, Cookies of Legend). */ stop?: boolean }
@@ -143,6 +144,17 @@ function payWords(c: Cost): string {
     default: return 'Pay this cost'
   }
 }
+/** What equipping this card gives, read from its own text: for a card placed straight onto a Cookie in the sandbox. */
+function equipGrant(id: string): Grant {
+  let found: Grant | null = null
+  const walk = (o: unknown) => {
+    if (found || !o || typeof o !== 'object') return
+    if ((o as { k?: string }).k === 'equip' && (o as { grant?: Grant }).grant) { found = (o as { grant: Grant }).grant; return }
+    for (const v of Object.values(o as Record<string, unknown>)) walk(v)
+  }
+  walk(rules(id))
+  return found ?? {}
+}
 export class Match {
   /** Test switch only: treat every "if" in card text as met. */
   static forceIf = false
@@ -181,12 +193,63 @@ export class Match {
     const mk = (ids: string[], extra: string[]): PlayerState => ({
       deck: ids.map((id) => cards.push(id) - 1), extra: extra.map((id) => cards.push(id) - 1), extraPlayed: false, hand: [], trash: [], brk: [], support: [], stage: null, battle: [null, null], owed: 0, refreshed: false,
     })
-    const a = mk(setup.decks[0], setup.extras?.[0] ?? [])
+    const sb = setup.board
+    const a = sb ? this.fromBoard(sb.sides[0], cards, 0) : mk(setup.decks[0], setup.extras?.[0] ?? [])
     this.split = cards.length
-    const b = mk(setup.decks[1], setup.extras?.[1] ?? [])
+    const b = sb ? this.fromBoard(sb.sides[1], cards, 1) : mk(setup.decks[1], setup.extras?.[1] ?? [])
     this.s = { ps: [a, b], cards, first: 0, turn: 0, active: 0, phase: 'setup', mods: [], later: [], faintLog: [], seen: { fainted: [0, 0], healed: [false, false], arenaBroke: [false, false], noBlock: [false, false], n: [{}, {}] }, winner: null, reason: '' }
     this.gen = this.run()
     this.step()
+  }
+
+  // ---------- sandbox ----------
+  /** One side of a sandbox board as the engine keeps it. Cards are numbered in the order they are met, first player's side first. */
+  private fromBoard(S: SbSide, cards: string[], p: Side): PlayerState {
+    const add = (id: string) => cards.push(id) - 1
+    const ids = (z: string) => sbCards(S, z).filter((c) => DEFS.has(c.id))
+    const P: PlayerState = { deck: [], extra: [], extraPlayed: false, hand: [], trash: [], brk: [], support: [], stage: null, battle: [null, null], owed: 0, refreshed: false }
+    P.deck = ids('deck').map((c) => add(c.id))
+    P.hand = ids('hand').map((c) => add(c.id))
+    P.extra = ids('extra').map((c) => add(c.id))
+    P.trash = ids('trash').map((c) => add(c.id))
+    P.brk = ids('brk').map((c) => add(c.id))
+    P.support = ids('support').map((c) => ({ uid: add(c.id), rested: sbFlag(c, 'rested') }))
+    const st = (S.stage || [])[0]
+    if (st && DEFS.has(st.id)) P.stage = { uid: add(st.id), rested: sbFlag(st, 'rested'), once: [] }
+    for (const i of [0, 1]) {
+      const c = (S.battle || [])[i]
+      if (!c || !DEFS.has(c.id)) continue
+      const k: Cookie = { uid: add(c.id), rested: sbFlag(c, 'rested'), hp: ids(`hp${i}`).map((h) => ({ uid: add(h.id), up: sbFlag(h, 'up') })), once: [] }
+      const eq = (S[`eq${i}`] || [])[0]
+      if (eq && DEFS.has(eq.id)) {
+        const uid = add(eq.id)
+        k.equip = { uid, owner: p, grant: equipGrant(eq.id) }
+      }
+      P.battle[i] = k
+    }
+    return P
+  }
+  /** The table as it stands, as a sandbox board, so a match in progress can be edited and played on (Jeff 2026-12-15). */
+  board(): SbBoard {
+    const s = this.s
+    const side = (p: Side): SbSide => {
+      const P = this.P(p)
+      const c = (u: number, f?: Record<string, boolean>) => ({ id: s.cards[u], ...(f ? { f } : {}) })
+      const out: SbSide = {
+        deck: P.deck.map((u) => c(u)), hand: P.hand.map((u) => c(u)), extra: P.extra.map((u) => c(u)),
+        // Cookies under an Awakened Cookie have no zone of their own in the sandbox: they go to the trash.
+        trash: [...P.trash, ...P.battle.flatMap((k) => k?.under ?? [])].map((u) => c(u)), brk: P.brk.map((u) => c(u)),
+        support: P.support.map((v) => c(v.uid, v.rested ? { rested: true } : undefined)),
+        stage: [P.stage ? c(P.stage.uid, P.stage.rested ? { rested: true } : undefined) : null],
+        battle: P.battle.map((k) => (k ? c(k.uid, k.rested ? { rested: true } : undefined) : null)),
+      }
+      P.battle.forEach((k, i) => {
+        out[`hp${i}`] = (k?.hp ?? []).map((h) => c(h.uid, h.up ? { up: true } : undefined))
+        out[`eq${i}`] = [k?.equip ? c(k.equip.uid) : null]
+      })
+      return out
+    }
+    return { v: 1, sides: [side(0), side(1)], at: { active: s.active, turn: Math.max(1, s.turn), start: s.phase === 'main' ? 'main' : 'turn' } }
   }
 
   static replay(setup: Setup, answers: number[]) {
@@ -320,7 +383,11 @@ export class Match {
       case 'turnFainted': return this.s.seen.fainted[x.p] >= c.n
       case 'myTurn': return this.s.active === x.p
       case 'did': return !!x.did
-      case 'seen': return (this.s.seen.n[x.p][c.key] || 0) >= c.n
+      case 'seen': {
+        // "This Cookie has been played from your support area" this turn.
+        if (c.key.startsWith('self:')) { const k = this.find(x.self)?.c; return !!k && k.from === c.key.slice(5) && k.at === this.s.turn }
+        return (this.s.seen.n[x.p][c.key] || 0) >= c.n
+      }
       case 'prevFainted': return this.s.faintLog.filter((e) => e.turn === this.s.turn - 1 && e.p === x.p && this.fits(e.uid, c.f)).length >= c.n
       case 'stage': return !!this.P(x.p).stage && this.def(this.P(x.p).stage!.uid).name === c.name
       case 'not': return !this.holds(c.c, x)
@@ -452,7 +519,14 @@ export class Match {
   /** Cards from the top of a deck to the trash, named in the log (the trash is public). */
   private *mill(p: Side, n: number): Generator<Req, number[], number> {
     const got: number[] = []
-    for (let i = 0; i < n; i++) { const u = yield* this.takeTop(p); got.push(u); this.toTrash(u, p) }
+    // The milled card reaches the trash before an empty deck refreshes, so it joins the new deck (official FAQ, Moonlight Cookie BS4-089).
+    const P = this.P(p)
+    for (let i = 0; i < n; i++) {
+      if (!P.deck.length) yield* this.refresh(p)
+      const u = P.deck.pop()!
+      got.push(u); this.toTrash(u, p)
+      if (!P.deck.length) yield* this.refresh(p)
+    }
     if (got.length) this.say(`${this.poss(p)} top ${got.length === 1 ? 'card goes' : `${got.length} cards go`} to the trash: ${got.map((u) => this.name(u)).join(', ')}.`, { t: 'trashed', p })
     return got
   }
@@ -565,7 +639,7 @@ export class Match {
     // Protection a player's effect put up until the end of the opponent's turn.
     for (const m of this.s.mods) {
       if (m.by !== f.p || m.on !== -1) continue
-      if (m.k === 'wardCap' && n >= (m.min || 0) && this.fits(uid, m.f || {})) n = m.n
+      if (m.k === 'wardCap' && n >= (m.min || 0) && this.fits(uid, m.f || {}) && (!m.uids || m.uids.includes(uid))) n = m.n
       if (m.k === 'wardFx' && why) n -= m.n
     }
     const hg = f.c.equip?.grant.handGuard
@@ -655,6 +729,10 @@ export class Match {
         const use = this.canEnergy(x.p, c.c, spent)
         if (!use) return false
         spent = spent.concat(use)
+      } else if (c.k === 'discardAll') {
+        // "Discard your entire hand" needs at least 1 card to discard (official FAQ, Peppermint Cookie BS4-074).
+        if (!hand.length) return false
+        hand = []
       } else if (c.k === 'discard' || c.k === 'handToBreak') {
         const ok = hand.filter((u) => this.fits(u, c.f))
         if (ok.length < c.n) return false
@@ -911,6 +989,15 @@ export class Match {
     if (!this.P(x.p).trash.includes(x.self) && !this.find(x.self)) return []
     return this.cookies(x.p).filter((c) => c.uid !== x.self && !c.equip && this.fits(c.uid, f, c.hp.length)).map((c) => c.uid)
   }
+  /**
+   * Soul Jam: Light of Resolution (BS3-115): "That Cookie cannot be selected by your opponent's effects". Jeff's ruling 2026-12-15:
+   * an effect that hits several Cookies ("all of your opponent's Cookies", "each") picks each of them, so it is protected too
+   * (official FAQ: Blue Lily BS1-054 "all of your opponent's Cookies" does not affect it). Extra damage to the attack target is not a pick (Bell Pepper BS1-044).
+   */
+  private unpickable(uid: number, by: Side): boolean {
+    const f = this.find(uid)
+    return !!(f && f.p !== by && f.c.equip?.grant.noSelect)
+  }
   targets(sel: Sel, x: Ctx): number[] {
     const sides: Side[] = sel.who === 'opp' ? [other(x.p)] : sel.who === 'you' ? [x.p] : [x.p, other(x.p)]
     return sides.flatMap((p) => this.cookies(p).filter((c) => !(p !== x.p && (c.equip?.grant.noSelect || (c.equip?.grant.noTrap && this.def(x.self)?.type === 'Trap'))))).filter((c) => (!sel.other || c.uid !== x.self) && this.fits(c.uid, sel.f, c.hp.length)).map((c) => c.uid)
@@ -918,7 +1005,7 @@ export class Match {
   /** An opponent's Cookie or a stage card, whichever the player picks. */
   private cosOptions(p: Side, f: Filt, stage: 'opp' | 'either'): number[] {
     const o = other(p)
-    return [...this.cookies(o).filter((k) => this.fits(k.uid, f, k.hp.length) && this.canMove(k.uid, p)).map((k) => k.uid), ...(this.P(o).stage ? [this.P(o).stage!.uid] : []), ...(stage === 'either' && this.P(p).stage ? [this.P(p).stage!.uid] : [])]
+    return [...this.cookies(o).filter((k) => this.fits(k.uid, f, k.hp.length) && this.canMove(k.uid, p) && !this.unpickable(k.uid, p)).map((k) => k.uid), ...(this.P(o).stage ? [this.P(o).stage!.uid] : []), ...(stage === 'either' && this.P(p).stage ? [this.P(p).stage!.uid] : [])]
   }
   private *cos(x: Ctx, f: Filt, stage: 'opp' | 'either', to: 'trash' | 'bottom', upto: boolean): Gen {
     const got = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose ${upto ? 'up to ' : ''}1 Cookie or stage card.`, this.cosOptions(x.p, f, stage), 1, upto)
@@ -972,6 +1059,7 @@ export class Match {
   }
   private aim(t: Tgt, x: Ctx): number[] {
     let list = this.aim0(t, x)
+    if (t === 'allOpp' || t === 'all' || t === 'allOther') list = list.filter((u) => !this.unpickable(u, x.p))
     if (this.def(x.self)?.type === 'Trap') list = list.filter((u) => { const f = this.find(u); return !(f && f.p !== x.p && f.c.equip?.grant.noTrap) })
     return this.moving == null ? list : list.filter((u) => this.canMove(u, this.moving!))
   }
@@ -1000,7 +1088,7 @@ export class Match {
       this.watch()
       switch (st.k) {
         case 'select': {
-          const who = st.sel.who === 'opp' ? "your opponent's" : 'your'
+          const who = st.sel.who === 'opp' ? "your opponent's" : st.sel.who === 'any' ? "either player's" : 'your'
           x.sel = st.sel.byOpp ? yield* this.choose(other(x.p), 'target', `${this.name(x.self)}: choose ${st.sel.n} of your Cookies.`, this.targets(st.sel, x), st.sel.n, false) : yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose ${st.sel.upto ? 'up to ' : ''}${st.sel.n} of ${who} Cookies.`, this.targets(st.sel, x), st.sel.n, st.sel.upto)
           if (!st.sel.upto && x.sel.length < st.sel.n) x.stop = true
           break
@@ -1111,8 +1199,12 @@ export class Match {
           for (const u of this.aim(st.t, x)) {
             const f = this.find(u)!
             if (st.minHp && f.c.hp.length < st.minHp) continue
-            for (let i = 0; i < st.n && f.c.hp.length; i++) this.toTrash(f.c.hp.pop()!.uid, f.p)
-            this.say(`${this.name(u)} loses ${st.n} HP card${st.n === 1 ? '' : 's'}.`, { t: 'damage', p: f.p, uid: u, n: st.n })
+            let n = Math.min(st.n, f.c.hp.length)
+            // "Up to" on your own Cookie: you pick how many. On an opponent's Cookie the most is always taken.
+            if (st.upto && f.p === x.p && n > 0) { const a = yield { p: x.p, kind: 'draw', text: `${this.name(x.self)}: place up to ${n} HP card${n === 1 ? '' : 's'} of ${this.name(u)} in the trash.`, opts: [...Array(n + 1).keys()].reverse().map((k) => ({ t: 'n', label: k ? `Place ${k}` : 'Place none' })), show: [u] }; n -= a }
+            if (!n) continue
+            for (let i = 0; i < n; i++) this.toTrash(f.c.hp.pop()!.uid, f.p)
+            this.say(`${this.name(u)} loses ${n} HP card${n === 1 ? '' : 's'}.`, { t: 'damage', p: f.p, uid: u, n })
             if (!f.c.hp.length) this.faint(u)
           }
           break
@@ -1152,6 +1244,8 @@ export class Match {
           for (const q of [x.p, other(x.p)]) { const Q = this.P(q); const all = Q.trash.splice(0); Q.extra.push(...all.filter((u) => isExtra(this.def(u)))); Q.deck.push(...all.filter((u) => !isExtra(this.def(u)))); this.shuffle(Q.deck); if (all.length) this.say(`${this.poss(q)} whole trash (${all.length} cards) is shuffled into the deck.`, { t: 'recover', p: q }) }
           break
         case 'hpSteal': {
+          // Truthless Recluse (BS9-035) stops Stolen Light of Truth too (official FAQ): taking HP adds HP.
+          if (this.s.mods.some((m) => m.k === 'noHeal' && m.by === other(x.p))) { this.say(`${this.sv(x.p, 'cannot')} add HP this turn.`, { t: 'mod', uid: x.self }); break }
           let to = this.find(x.self)
           if (st.to === 'yours') { const got = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose your Cookie that takes the HP card.`, this.cookies(x.p).map((k) => k.uid), 1, false); to = got.length ? this.find(got[0]) : null }
           if (!to) break
@@ -1203,6 +1297,8 @@ export class Match {
           break
         }
         case 'hpMove': {
+          // Moving an HP card onto another Cookie adds HP, so Truthless Recluse (BS9-035) stops it as well.
+          if (this.s.mods.some((m) => m.k === 'noHeal' && m.by === other(x.p))) { this.say(`${this.sv(x.p, 'cannot')} add HP this turn.`, { t: 'mod', uid: x.self }); break }
           const mine = this.cookies(x.p)
           let from = st.from === 'this' ? this.find(x.self) : st.from === 'that' ? this.aim('that', x).map((u) => this.find(u))[0] : null
           if (st.from === 'choose') { const got = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose the Cookie that gives an HP card to your other Cookie.`, mine.length > 1 ? mine.map((k) => k.uid) : [], 1, true); from = got.length ? this.find(got[0]) : null }
@@ -1257,9 +1353,11 @@ export class Match {
         }
         case 'selectEach': {
           const a = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose 1 of your Cookies.`, this.cookies(x.p).map((k) => k.uid), 1, false)
-          const b = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose 1 of your opponent's Cookies.`, this.cookies(other(x.p)).map((k) => k.uid), 1, false)
+          const b = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose 1 of your opponent's Cookies.`, this.cookies(other(x.p)).filter((k) => !this.unpickable(k.uid, x.p)).map((k) => k.uid), 1, false)
           x.sel = [...a, ...b]
-          if (x.sel.length < 2) x.stop = true
+          // Official FAQ (Sugar Gnome Cake Shop P-082): with only a protected Cookie (Light of Resolution) on the other side, your own Cookie is still chosen.
+          const shielded = !b.length && this.cookies(other(x.p)).some((k) => this.unpickable(k.uid, x.p))
+          if (x.sel.length < 2 && !(shielded && a.length)) x.stop = true
           break
         }
         case 'peekHp':
@@ -1278,13 +1376,17 @@ export class Match {
           break
         case 'noOnPlay': this.s.mods.push({ on: -1, k: 'noOnPlay', n: st.lv, dur: 'turn', by: x.p }); break
         case 'stageToBottom': { const P = this.P(x.p); if (P.stage?.uid === x.self) { P.stage = null; this.toPrivate(x.self, x.p, 'bottom') } break }
-        case 'massMove':
+        case 'massMove': {
+          let moved = 0
           for (const k of [this.s.active, other(this.s.active)].flatMap((q) => this.cookies(q))) {
-            if (!this.fits(k.uid, st.f, k.hp.length) || !this.canMove(k.uid, x.p)) continue
-            if (st.to === 'trash') this.trashCookie(k.uid)
-            else { const f = this.leave(k.uid); if (f) this.toBottom(k.uid, f.p) }
+            if (!this.fits(k.uid, st.f, k.hp.length) || !this.canMove(k.uid, x.p) || this.unpickable(k.uid, x.p)) continue
+            if (st.to === 'trash') { this.trashCookie(k.uid); moved++ }
+            else { const f = this.leave(k.uid); if (f) { this.toBottom(k.uid, f.p); moved++ } }
           }
+          // Nothing moved: the rest of the effect does not happen (official FAQ, Cookies of Legend BS4-111).
+          if (!moved) x.stop = true
           break
+        }
         case 'afterBattle': if (this.fight) (this.fight.after ||= []).push({ p: x.p, self: x.self, f: st.f, steps: st.steps, from: this.s.faintLog.length, began: this.cookies(x.p).length > 0 }); break
         case 'atkUntilMyNext': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'atk', n: st.n, dur: 'turn', by: x.p, until: this.s.active === x.p ? this.s.turn + 2 : this.s.turn + 1 }); break
         // "Until the end of your opponent's next turn": played in the opponent's own turn (as a replacement Cookie), that is their turn after this one.
@@ -1375,7 +1477,8 @@ export class Match {
           const got: number[] = []
           let left = st.sum
           while (left > 0) {
-            const pool = zone.filter((u) => !got.includes(u) && u !== x.self && this.fits(u, st.f))
+            // Jeff's ruling 2026-12-15: Blackberry (BS2-011) is already in the break area from its cost, so it can count itself.
+            const pool = zone.filter((u) => !got.includes(u) && this.fits(u, st.f))
             const can = pool.filter((u) => lv(u) <= left && reach(pool.filter((v) => v !== u).map(lv), left - lv(u)))
             if (!can.length) break
             const a = yield* this.choose(x.p, 'take', `${this.name(x.self)}: choose Cookies whose levels add up to exactly ${st.sum} (${left} to go).`, can, 1, false)
@@ -1388,14 +1491,15 @@ export class Match {
         }
         case 'onPlaySwap': this.s.mods.push({ on: -1, k: 'onPlaySwap', n: 0, dur: 'turn', by: x.p, steps: st.steps, text: st.text }); break
         case 'unequip': {
-          const worn = this.cookies(other(x.p)).filter((k) => k.equip && this.def(k.equip.uid).name.startsWith('Soul Jam') && !k.equip.grant.noSelect)
+          const worn = this.cookies(other(x.p)).filter((k) => k.equip && this.def(k.equip.uid).name.startsWith('Soul Jam'))
+          // Official FAQ: Heart Stained With Lies can choose Light of Resolution itself; only the Cookie is protected.
           const got = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose an equipped Soul Jam. It becomes the top HP card of its Cookie.`, worn.map((k) => k.uid), 1, true)
           for (const u of got) { const k = this.find(u)!.c; const j = k.equip!.uid; k.hp.push({ uid: j, up: false }); k.equip = undefined; this.say(`${this.name(j)} is placed on top of ${this.name(u)}'s HP.`, { t: 'effect', uid: u }) }
           break
         }
         case 'selectLvAbove': {
           const want = (x.shown || []).map((u) => this.def(u).lv + st.by)
-          x.sel = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose up to 1 of your opponent's Cookies.`, this.cookies(other(x.p)).filter((k) => want.includes(this.def(k.uid).lv)).map((k) => k.uid), 1, true)
+          x.sel = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose up to 1 of your opponent's Cookies.`, this.cookies(other(x.p)).filter((k) => want.includes(this.def(k.uid).lv) && !this.unpickable(k.uid, x.p)).map((k) => k.uid), 1, true)
           break
         }
         case 'win': throw new Over(x.p, `${this.name(x.self)}: ${this.sv(x.p, 'wins')} the game.`)
@@ -1489,7 +1593,8 @@ export class Match {
           for (const u of got) { O.trash.splice(O.trash.indexOf(u), 1); this.toBrk(u, o); this.say(`${this.name(u)} is placed in ${this.poss(o)} break area (LV.${this.breakLv(o)}).`, { t: 'faint', p: o, uid: u }); this.checkBreak(o) }
           break
         }
-        case 'ward': this.s.mods.push({ on: -1, k: st.what === 'fx' ? 'wardFx' : 'wardCap', n: st.n, min: st.min, f: st.f, dur: 'oppTurn', by: x.p }); break
+        // Official FAQ (Hollyberry BS9-017): only the Cookies in the battle area when the effect is used are covered.
+        case 'ward': this.s.mods.push({ on: -1, k: st.what === 'fx' ? 'wardFx' : 'wardCap', n: st.n, min: st.min, f: st.f, dur: 'oppTurn', by: x.p, uids: st.what === 'cap' ? this.cookies(x.p).filter((k) => this.fits(k.uid, st.f)).map((k) => k.uid) : undefined }); break
         case 'revealBottom': {
           const P = this.P(x.p)
           if (!P.deck.length) { x.stop = true; break }
@@ -1785,7 +1890,10 @@ export class Match {
           for (const u of this.aim(st.t, x)) {
             const f = this.find(u)!
             let n = st.n
-            if (st.upto) { const a = yield { p: x.p, kind: 'optional', text: `${this.name(x.self)}: return the top HP card of ${this.name(u)} to your hand?`, opts: [{ t: 'yes', label: 'Return it', uid: u }, { t: 'no', label: 'Skip' }], show: [u] }; if (a !== 0) n = 0 }
+            // "Up to N" with N above 1 (Miniature Dragon Boat BS3-020): the player picks how many.
+            const most = Math.min(n, f.c.hp.length)
+            if (st.upto && most > 1) { const a = yield { p: x.p, kind: 'draw', text: `${this.name(x.self)}: return up to ${most} HP cards of ${this.name(u)} to your hand.`, opts: [...Array(most + 1).keys()].reverse().map((k) => ({ t: 'n', label: k ? `Return ${k}` : 'Return none' })), show: [u] }; n = most - a }
+            else if (st.upto) { const a = yield { p: x.p, kind: 'optional', text: `${this.name(x.self)}: return the top HP card of ${this.name(u)} to your hand?`, opts: [{ t: 'yes', label: 'Return it', uid: u }, { t: 'no', label: 'Skip' }], show: [u] }; if (a !== 0) n = 0 }
             let back = 0
             for (let i = 0; i < n && f.c.hp.length; i++) { this.toPrivate(f.c.hp.pop()!.uid, f.p, 'hand'); back++ }
             if (back) this.say(`${this.name(u)} returns ${back === 1 ? 'its top HP card' : `${back} HP cards`} to ${this.poss(f.p)} hand.`, { t: 'effect', p: f.p, uid: u })
@@ -1856,7 +1964,8 @@ export class Match {
     yield* this.addHp(c, p, hpCards ?? this.def(uid).hp)
     this.say(`${this.sv(p, 'plays')} ${this.name(uid)} (LV.${this.def(uid).lv}, ${c.hp.length} HP).`, { t: 'play', p, uid })
     if (!onPlay) return
-    const swap = this.s.mods.find((m) => m.k === 'onPlaySwap' && m.by === other(p))
+    // Official FAQ (Dumpling Censer BS11-047 and others): with two such effects, the one used most recently applies.
+    const swap = [...this.s.mods].reverse().find((m) => m.k === 'onPlaySwap' && m.by === other(p))
     if (swap && this.rl(uid).onPlay.some((ab) => !ab.from)) {
       // The Cookie's own On Play is replaced for this turn by a fixed effect that costs 1 energy of any color.
       const sx: Ctx = { p, self: uid, sel: [] }
@@ -1868,8 +1977,11 @@ export class Match {
       }
       return
     }
-    if (this.s.mods.some((m) => m.k === 'noOnPlay' && m.by === other(p) && this.def(uid).lv >= m.n)) { this.say(`${this.name(uid)}'s On Play cannot be used this turn.`, { t: 'mod', uid }); return }
+    // "Cannot activate [On Play]" (Wildberry BS11-015, Pom-pom Dough BS11-112) stops only [On Play] skills, not "if this Cookie was played from your trash" (Dark Cacao BS11-087, a mandatory skill per the official FAQ).
+    const noOn = this.s.mods.some((m) => m.k === 'noOnPlay' && m.by === other(p) && this.def(uid).lv >= m.n)
+    if (noOn && this.rl(uid).onPlay.some((ab) => !ab.from)) this.say(`${this.name(uid)}'s On Play cannot be used this turn.`, { t: 'mod', uid })
     for (const ab of this.rl(uid).onPlay) {
+      if (noOn && !ab.from) continue
       const x: Ctx = { p, self: uid, sel: [] }
       if (!this.find(uid) || !this.canPay(ab.costs, x) || (ab.yourTurn && this.s.active !== p) || (ab.from && ab.from !== from)) continue
       if (ab.costs.length || ab.may) {
@@ -1965,6 +2077,23 @@ export class Match {
   // ---------- the match ----------
   private *run(): Gen {
     const s = this.s
+    const sb = this.setup.board
+    if (sb) {
+      // Sandbox: no coin toss and no opening hands. The turn and the player are the ones the board says.
+      const active: Side = Number(sb.at.active) === 1 ? 1 : 0
+      const turn = Math.max(1, Math.floor(Number(sb.at.turn) || 1))
+      s.active = active
+      s.first = turn % 2 === 1 ? active : other(active)
+      s.turn = turn - 1
+      this.say(`Sandbox: the match starts from a board set up by hand.`, { t: 'note' })
+      let skip = sb.at.start === 'main'
+      for (;;) {
+        s.turn++
+        yield* this.turn(s.active, skip)
+        skip = false
+        s.active = other(s.active)
+      }
+    }
     s.first = this.setup.fixed ?? (this.rand() < 0.5 ? 0 : 1)
     // The coin toss (5-2-1-2): the winner decides who goes first. Older saved games were made without it and keep the old start.
     if (this.setup.toss && this.setup.fixed == null) {
@@ -2012,13 +2141,15 @@ export class Match {
       s.active = other(s.active)
     }
   }
-  private *turn(p: Side): Gen {
+  /** One player's turn. `skip` (sandbox only) starts it at the Main Phase, as the board was set up. */
+  private *turn(p: Side, skip = false): Gen {
     const s = this.s
     const P = this.P(p)
     this.say(`Turn ${s.turn}: ${this.nm(p)}.`, { t: 'turn', p })
     s.seen = { fainted: [0, 0], healed: [false, false], arenaBroke: [false, false], noBlock: [false, false], n: [{}, {}] }
     // 6-2 Active Phase
     P.extraPlayed = false
+    if (!skip) {
     for (const c of this.cookies(p)) {
       c.once = []
       if (this.rl(c.uid).statics.some((st) => st.k === 'noUntap' && this.holds(st.c, { p, self: c.uid, sel: [] }))) { c.frozen = false; continue }
@@ -2052,6 +2183,7 @@ export class Match {
         this.supIn(P, { uid: u, rested: false })
         this.say(`${this.sv(p, 'places')} ${this.name(u)} in the support area.`, { t: 'support', p, uid: u })
       }
+    }
     }
     yield* this.settle()
     // 6-5 Main Phase
@@ -2319,7 +2451,8 @@ export class Match {
   private *attack(p: Side, att: number, a: number, target: number): Gen {
     const o = other(p)
     const at = this.rl(att).attacks[a]
-    const x: Ctx = { p, self: att, sel: [], battle: target }
+    // The attacker is in the battle area, so an attack's "Then" that places it in the break area still finishes (Buttercream Choco BS5-030, Wind Deity BS4-029).
+    const x: Ctx = { p, self: att, sel: [], battle: target, began: true }
     this.s.phase = 'battle'
     const tax = this.attackTax(p, att)
     if (tax) {
