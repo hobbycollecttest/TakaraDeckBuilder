@@ -1,6 +1,6 @@
 /* Sandbox editor (Jeff 2026-12-15). One look for all four games, coloured by each game's theme. Phone first:
    every zone is a row of small cards that scrolls sideways, and the Start bar stays at the bottom of the screen. */
-.sbx { position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; padding: 10px 20px 120px; color: var(--ink); }
+.sbx { position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; padding: 10px 20px 120px; color: #17171a; }
 .sbx-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 8px 0 14px; }
 :root .app.play .sbx h1 { margin: 0; color: var(--on); font: 800 40px/1 var(--disp); }
 .sbx-head p { margin: 6px 0 0; max-width: 620px; color: var(--on); opacity: 0.9; }
@@ -21,10 +21,10 @@
 .sbx-area { margin: 0 0 14px; padding: 18px 18px 16px; border-radius: 22px; background: #fff; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2); }
 :root .app.play .sbx-area h2 { margin: 0 0 10px; font: 800 19px var(--disp); border: 0; padding: 0; }
 .sbx-zones { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
-.sbx-area.hand .sbx-zones, .sbx-area.piles .sbx-zones:has(.deck) { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.sbx-area.hand .sbx-zones, .sbx-area.piles .sbx-zones:has(.z-deck) { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .sbx-area.hand .sbx-zone { grid-column: 1 / -1; }
 .sbx-zone { min-width: 0; padding: 10px; border-radius: 14px; background: var(--line-2); }
-.sbx-zone.deck { grid-column: 1 / -1; }
+.sbx-zone.z-deck { grid-column: 1 / -1; }
 .sbx-zone header { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
 .sbx-zone header b { font: 700 14.5px var(--sans); }
 .sbx-zone header small { color: var(--ink-2); font-weight: 600; }
@@ -109,3 +109,9 @@
   .sbx-bar { padding-left: 14px; }
   .sbx-bar .btn.start { padding: 12px 22px; }
 }
+
+/* The set-up screen sits on the same game-coloured backdrop as the lobby, so the title and notes stay readable. */
+.app.play:not(.in-match):has(.sbx) { min-height: 100vh; background: var(--c); }
+.app.play:not(.in-match):has(.sbx) .top { background: none; }
+.app.play:not(.in-match):has(.sbx) .top .signin { background: #fff; color: #111; }
+.sbx-zone header b { color: #17171a; }

@@ -217,7 +217,7 @@ export default function Editor({ ad, pic, decks, levels, start, onStart, onClose
     const list = cardsIn(S, z.key)
     const subs = ad.zones.filter((u) => u.under === z.key)
     return (
-      <div key={z.key} className={`sbx-zone ${z.kind} ${z.deck ? 'deck' : ''}`}>
+      <div key={z.key} className={`sbx-zone z-${z.kind} ${z.deck ? 'z-deck' : ''}`}>
         <header>
           <b>{z.label}</b><small>{list.length ? list.length : ''}</small>
           <span className="sbx-zacts">
