@@ -74,6 +74,8 @@ export type MenuActs = {
   onQuit: () => void
   /** What a problem report sends with the note: the game and the match so far. */
   report?: () => { game: string; match: Record<string, unknown> }
+  /** Sandbox match (Jeff 2026-12-15): edit the board as it stands now, or go back to the start of the setup. */
+  sandbox?: { onEdit?: () => void; onRestart: () => void }
 }
 
 /** The Menu button in the match bar and the panel it opens, like the CookieRun board's. */
@@ -114,6 +116,13 @@ export function MatchMenu({ acts }: { acts: MenuActs }) {
               <>
                 <button className="kb" onClick={() => { close(); acts.onAgain() }}>Restart the tutorial</button>
                 <button className="kb" onClick={acts.onQuit}>Leave the tutorial</button>
+              </>
+            ) : acts.sandbox ? (
+              <>
+                {acts.sandbox.onEdit ? <button className="kb" onClick={() => { close(); acts.sandbox!.onEdit!() }}>Edit the board from here</button> : null}
+                <button className="kb" onClick={() => { close(); acts.sandbox!.onRestart() }}>Back to the start of this setup</button>
+                <button className="kb" onClick={acts.onLeave}>Leave table (the match is kept)</button>
+                <button className="kb warn" onClick={acts.onQuit}>Close the sandbox match</button>
               </>
             ) : (
               <>
