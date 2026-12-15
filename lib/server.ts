@@ -74,7 +74,7 @@ export function cleanCards(value: unknown, maxCopies: number) {
   if (!entries.length || entries.length > MAX_ENTRIES) return null
   const cards: Record<string, number> = {}
   for (const [id, n] of entries) {
-    if (!/^[a-z0-9-]{3,24}$/.test(id) || !Number.isInteger(n) || (n as number) < 1 || (n as number) > maxCopies) return null
+    if (!/^[A-Za-z0-9_-]{3,24}$/.test(id) || !Number.isInteger(n) || (n as number) < 1 || (n as number) > maxCopies) return null
     cards[id] = n as number
   }
   return cards

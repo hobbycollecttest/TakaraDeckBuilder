@@ -5,7 +5,7 @@ import type { DeckStats, WeekStats } from '../src/deckKey.js'
 
 const one = (v: unknown) => (Array.isArray(v) ? v[0] : v)
 const isKey = (v: string) => /^[0-9a-f]{16}$/.test(v)
-const isIds = (v: unknown): v is string[] => Array.isArray(v) && v.length >= 30 && v.length <= 60 && v.every((x) => typeof x === 'string' && /^[a-z0-9-]{3,24}$/.test(x))
+const isIds = (v: unknown): v is string[] => Array.isArray(v) && v.length >= 30 && v.length <= 60 && v.every((x) => typeof x === 'string' && /^[A-Za-z0-9_-]{3,24}$/.test(x))
 
 // Deck stats. Reading is open to everyone. A finished match against the Expert computer is reported by the
 // player's browser; the server plays it back from its choices to check it really finished and who won.
