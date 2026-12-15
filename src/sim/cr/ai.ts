@@ -11,7 +11,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1 }
+export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -1580,6 +1580,107 @@ export function turnGame(real: Match, free: boolean, turns: number, net = JUDGE_
     key: planKey,
   }
 }
+/** Winning-turn finder (Jeff, 2026-12-15: "can I punish next turn", and his list: "focus damage for a kill vs spread", "whether I can punish").
+ * In his 80 recorded wins Jeff ended the game on the spot in 27 turns where the bot, from the same position, did not (Hard found 5 of them, Expert 4):
+ * the lines that win use a Cookie from hand or the Extra Deck, a skill, or two attacks on the one Cookie whose faint takes their break area to LV.10,
+ * and the rules rate those steps low one at a time (game 44, turn 17: Apple Faerie Cookie from the Extra Deck, two attacks and Mystic Flour Cookie's skill
+ * on Choco Drizzle Cookie for LV.11, where the bot fainted the LV.1 Plantain Cookie for LV.9).
+ * At the start of its turn, when a faint could end the game, Hard and Expert play their own turn out in imagined deals (the other player's hidden cards
+ * dealt again each time), with their steps picked loosely around the rules' favourites, and keep a line that ends the game this turn in at least
+ * three of four other deals. They then follow that line. If the real game leaves it (a Trap), or no line was found, they look again whenever the board,
+ * hand or energy has changed, within the turn's time for this (Hard 1 s, Expert 2 s). Measured on Jeff's 27 game-ending turns: Hard 5 before, 14 with this. */
+const lethalMemo = new WeakMap<object, Map<string, { keys: string[]; at: number; tries: number; spent: number; sig: string }>>()
+export const lethalStats = { looked: 0, found: 0, followed: 0, left: 0, tries: 0, ms: 0 }
+function lethalChoice(m: Match, rnd: () => number, ms: number): number | null {
+  if (!W.lethal) return null
+  const q = m.req!, me = q.p, o = other(me)
+  if (m.s.active !== me || m.s.winner != null) return null
+  let memo = lethalMemo.get(m.setup); if (!memo) { memo = new Map(); lethalMemo.set(m.setup, memo) }
+  const id = `${m.s.turn}|${me}`
+  const line = memo.get(id)
+  const ks = q.opts.map((_, i) => planKey(m, i))
+  if (line && line.at < line.keys.length) {
+    const i = ks.indexOf(line.keys[line.at])
+    if (i >= 0) { line.at++; lethalStats.followed++; return i }
+    // The real game left the line (a Trap, or a hidden card that was not as imagined).
+    lethalStats.left++
+    line.keys = []; line.at = 0
+  }
+  if (q.kind !== 'main') return null
+  // Only when a faint could end the game: their break area plus the levels of their Cookies out reaches 10.
+  if (m.breakLv(o) + m.cookies(o).reduce((a, c) => a + (m.def(c.uid).lv ?? 1), 0) < 10) return null
+  // Look again only when the board, hand or energy changed since the last look, within the turn's time for this (ms).
+  const sig = [m.P(me).hand.length, m.active(me).length, m.cookies(me).map((c) => c.uid + ':' + c.hp.length + (c.rested ? 'r' : '')).join(','),
+    m.cookies(o).map((c) => c.uid + ':' + c.hp.length).join(','), m.breakLv(o)].join('|')
+  if (line && (line.sig === sig || line.spent >= ms)) return null
+  const left = ms - (line?.spent ?? 0)
+  lethalStats.looked++
+  const tries = (line?.tries ?? 0) + 1
+  const spent0 = line?.spent ?? 0
+  const shown = new Set<number>(q.show ?? [])
+  const hide = searchGameHide(m, me, shown)
+  const t0 = Date.now()
+  const turn = m.s.turn
+  // Play my turn out in one imagined deal; my steps follow `pick` (or a fixed list of keys). Returns my keys and whether the game was won this turn.
+  const run = (seed: number, pick: ((c: Match) => number) | string[]): { keys: string[]; won: boolean } => {
+    const c = Match.replay(m.setup, m.answers)
+    hide(c, rng(seed))
+    const r2 = rng(seed + 1)
+    const keys: string[] = []
+    let ptr = 0
+    for (let st = 0; c.req && c.s.turn === turn && st < 300; st++) {
+      if (c.req.p !== me) { c.answer(habit(c, 'normal', r2)); continue }
+      let i: number
+      if (Array.isArray(pick)) {
+        const ck = c.req.opts.map((_, j) => planKey(c, j))
+        i = ptr < pick.length ? ck.indexOf(pick[ptr]) : -1
+        if (i < 0) return { keys, won: false }
+        ptr++
+      } else i = pick(c)
+      keys.push(planKey(c, i))
+      c.answer(i)
+    }
+    return { keys, won: c.s.winner === me }
+  }
+  // Loose picks: mostly the rules' favourite, but ending the turn gives way to any other step, attacks and targets go to a Cookie whose faint ends the game,
+  // and some steps are picked at random (more often in later tries), so lines the rules rate low one step at a time are tried too.
+  const loose = (r: () => number, eps: number) => (c: Match): number => {
+    const cq = c.req!
+    const fav = habit(c, 'normal', r)
+    if (RULED.has(cq.kind) || cq.opts.length <= 1) return fav
+    const deadly = (u: number | undefined) => u != null && c.own(u) === o && c.breakLv(o) + (c.def(u).lv ?? 1) >= 10 && c.cookies(o).some((k) => k.uid === u)
+    const win = cq.opts.map((x, j) => (deadly(x.t === 'attack' ? x.target : x.uid) ? j : -1)).filter((j) => j >= 0)
+    if (win.length && r() < 0.7) return win[Math.floor(r() * win.length)]
+    const any = cq.opts.map((x, j) => (x.t === 'end' || x.t === 'none' ? -1 : j)).filter((j) => j >= 0)
+    if (any.length && r() < eps) return any[Math.floor(r() * any.length)]
+    if (cq.kind === 'main' && cq.opts[fav].t === 'end' && any.length && r() < 0.7) {
+      let best = any[0], bv = -Infinity
+      for (const j of any) { const v = score(c, cq.opts[j], j); if (v > bv) { bv = v; best = j } }
+      return best
+    }
+    return fav
+  }
+  let found: string[] | null = null
+  for (let k = 0; k < 400 && Date.now() - t0 < Math.max(150, left) && !found; k++) {
+    const seed = 1000 + k * 7919
+    lethalStats.tries++
+    const r = rng(seed + 3)
+    const tryOne = run(seed, k === 0 ? (c) => habit(c, 'normal', r) : loose(r, k < 20 ? 0.1 : k < 60 ? 0.25 : 0.4))
+    if (!tryOne.won) continue
+    // Check the line in four other deals: it has to win in three.
+    let wins = 0
+    for (let v = 0; v < 4; v++) if (run(50000 + k * 31 + v * 977, tryOne.keys).won) wins++
+    if (wins >= 3) found = tryOne.keys
+  }
+  lethalStats.ms += Date.now() - t0
+  const spent = spent0 + Date.now() - t0
+  const i = found ? ks.indexOf(found[0]) : -1
+  if (!found || i < 0) { memo.set(id, { keys: [], at: 0, tries, spent, sig }); return null }
+  lethalStats.found++
+  memo.set(id, { keys: found, at: 1, tries, spent, sig })
+  lethalStats.followed++
+  return i
+}
 export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number { return withLines(m, () => cpuChoiceRaw(m, level, rnd, effort)) }
 function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort): number {
   const n = m.req!.opts.length
@@ -1587,6 +1688,9 @@ function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort
   const fav = habit(m, level === 'hard' || level === 'expert' ? 'normal' : level, rnd)
   const e = effort ?? EFFORT[level]
   if (!e) return fav
+  // lethal: a line that ends the game this turn comes first (lethalChoice). Up to 1 s of looking at Hard, 2 s at Expert, only when a faint could end the game.
+  const lt = lethalChoice(m, rnd, level === 'expert' ? 2000 : 1000)
+  if (lt != null) return lt
   // Whole-turn planning (Expert, Jeff 2026-12-11): at its own turn Expert weighs whole turns, not one choice at a time (search.ts turnChoice).
   const pe = level === 'expert' ? planEffort(e, !!effort, W.turnPlan > 0, CR_PLAN) : null
   if (pe && !pe.planGuide) {
