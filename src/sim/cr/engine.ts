@@ -8,6 +8,7 @@ import raw from '../../cookierun.json' with { type: 'json' }
 import tags from './tags.json' with { type: 'json' }
 import hold from './hold.json' with { type: 'json' }
 import { compile, type Grant, type Ability, type Compiled, type Cond, type Cost, type Dur, type Filt, type Sel, type Step, type Tgt } from './text.js'
+import { sbCards, sbFlag, type SbBoard, type SbSide } from '../sandbox.js'
 
 export type Side = 0 | 1
 export type Def = { id: string; pic: string; no: string; name: string; type: string; color: string; lv: number; hp: number; text: string; set: string }
@@ -92,7 +93,7 @@ export type State = {
 }
 export type Ev = { t: string; text: string; p?: Side; uid?: number; target?: number; n?: number; view: State; /** A step that is only shown, not written in the log. */ mute?: boolean }
 /** `fixed` is for rule tests only: decks keep their order (last card on top) and that player goes first. */
-export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; fixed?: Side; /** A coin toss whose winner chooses to go first or second (games before 2026-12-11 had none). */ toss?: boolean; extras?: [string[], string[]]; /** Players who choose for themselves which support cards to rest. */ manualPay?: [boolean, boolean] }
+export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; fixed?: Side; /** A coin toss whose winner chooses to go first or second (games before 2026-12-11 had none). */ toss?: boolean; extras?: [string[], string[]]; /** Players who choose for themselves which support cards to rest. */ manualPay?: [boolean, boolean]; /** Sandbox: the match starts from this board instead of an opening hand (src/sim/sandbox.ts). */ board?: SbBoard }
 export type Gen<T = void> = Generator<Req, T, number>
 /** What an effect knows while it runs. */
 export type Ctx = { p: Side; self: number; sel: number[]; /** The player had a Cookie in the battle area when this effect began: the effect is then finished as written even if paying for it emptied the battle area (Jeff's ruling 2026-12-06, Truffle Cookie). */ began?: boolean; attached?: number; battle?: number; killed?: boolean; /** The last optional or moving step really happened ("if you did"). */ did?: boolean; /** Cards revealed or discarded to pay, for effects that refer back to them. */ shown?: number[]; /** Cards revealed from hand to pay, kept apart because a Cookie played in between replaces `shown` (Puny Strength). */ revealed?: number[]; /** How many cards an effect rested, for damage that depends on it. */ count?: number; /** Cards taken off the deck to be looked at, waiting to be put somewhere. */ viewed?: number[]; /** A required step could not be done, so the rest of the effect does not happen (official FAQ, Cookies of Legend). */ stop?: boolean }
@@ -143,6 +144,17 @@ function payWords(c: Cost): string {
     default: return 'Pay this cost'
   }
 }
+/** What equipping this card gives, read from its own text: for a card placed straight onto a Cookie in the sandbox. */
+function equipGrant(id: string): Grant {
+  let found: Grant | null = null
+  const walk = (o: unknown) => {
+    if (found || !o || typeof o !== 'object') return
+    if ((o as { k?: string }).k === 'equip' && (o as { grant?: Grant }).grant) { found = (o as { grant: Grant }).grant; return }
+    for (const v of Object.values(o as Record<string, unknown>)) walk(v)
+  }
+  walk(rules(id))
+  return found ?? {}
+}
 export class Match {
   /** Test switch only: treat every "if" in card text as met. */
   static forceIf = false
@@ -181,12 +193,63 @@ export class Match {
     const mk = (ids: string[], extra: string[]): PlayerState => ({
       deck: ids.map((id) => cards.push(id) - 1), extra: extra.map((id) => cards.push(id) - 1), extraPlayed: false, hand: [], trash: [], brk: [], support: [], stage: null, battle: [null, null], owed: 0, refreshed: false,
     })
-    const a = mk(setup.decks[0], setup.extras?.[0] ?? [])
+    const sb = setup.board
+    const a = sb ? this.fromBoard(sb.sides[0], cards, 0) : mk(setup.decks[0], setup.extras?.[0] ?? [])
     this.split = cards.length
-    const b = mk(setup.decks[1], setup.extras?.[1] ?? [])
+    const b = sb ? this.fromBoard(sb.sides[1], cards, 1) : mk(setup.decks[1], setup.extras?.[1] ?? [])
     this.s = { ps: [a, b], cards, first: 0, turn: 0, active: 0, phase: 'setup', mods: [], later: [], faintLog: [], seen: { fainted: [0, 0], healed: [false, false], arenaBroke: [false, false], noBlock: [false, false], n: [{}, {}] }, winner: null, reason: '' }
     this.gen = this.run()
     this.step()
+  }
+
+  // ---------- sandbox ----------
+  /** One side of a sandbox board as the engine keeps it. Cards are numbered in the order they are met, first player's side first. */
+  private fromBoard(S: SbSide, cards: string[], p: Side): PlayerState {
+    const add = (id: string) => cards.push(id) - 1
+    const ids = (z: string) => sbCards(S, z).filter((c) => DEFS.has(c.id))
+    const P: PlayerState = { deck: [], extra: [], extraPlayed: false, hand: [], trash: [], brk: [], support: [], stage: null, battle: [null, null], owed: 0, refreshed: false }
+    P.deck = ids('deck').map((c) => add(c.id))
+    P.hand = ids('hand').map((c) => add(c.id))
+    P.extra = ids('extra').map((c) => add(c.id))
+    P.trash = ids('trash').map((c) => add(c.id))
+    P.brk = ids('brk').map((c) => add(c.id))
+    P.support = ids('support').map((c) => ({ uid: add(c.id), rested: sbFlag(c, 'rested') }))
+    const st = (S.stage || [])[0]
+    if (st && DEFS.has(st.id)) P.stage = { uid: add(st.id), rested: sbFlag(st, 'rested'), once: [] }
+    for (const i of [0, 1]) {
+      const c = (S.battle || [])[i]
+      if (!c || !DEFS.has(c.id)) continue
+      const k: Cookie = { uid: add(c.id), rested: sbFlag(c, 'rested'), hp: ids(`hp${i}`).map((h) => ({ uid: add(h.id), up: sbFlag(h, 'up') })), once: [] }
+      const eq = (S[`eq${i}`] || [])[0]
+      if (eq && DEFS.has(eq.id)) {
+        const uid = add(eq.id)
+        k.equip = { uid, owner: p, grant: equipGrant(eq.id) }
+      }
+      P.battle[i] = k
+    }
+    return P
+  }
+  /** The table as it stands, as a sandbox board, so a match in progress can be edited and played on (Jeff 2026-12-15). */
+  board(): SbBoard {
+    const s = this.s
+    const side = (p: Side): SbSide => {
+      const P = this.P(p)
+      const c = (u: number, f?: Record<string, boolean>) => ({ id: s.cards[u], ...(f ? { f } : {}) })
+      const out: SbSide = {
+        deck: P.deck.map((u) => c(u)), hand: P.hand.map((u) => c(u)), extra: P.extra.map((u) => c(u)),
+        // Cookies under an Awakened Cookie have no zone of their own in the sandbox: they go to the trash.
+        trash: [...P.trash, ...P.battle.flatMap((k) => k?.under ?? [])].map((u) => c(u)), brk: P.brk.map((u) => c(u)),
+        support: P.support.map((v) => c(v.uid, v.rested ? { rested: true } : undefined)),
+        stage: [P.stage ? c(P.stage.uid, P.stage.rested ? { rested: true } : undefined) : null],
+        battle: P.battle.map((k) => (k ? c(k.uid, k.rested ? { rested: true } : undefined) : null)),
+      }
+      P.battle.forEach((k, i) => {
+        out[`hp${i}`] = (k?.hp ?? []).map((h) => c(h.uid, h.up ? { up: true } : undefined))
+        out[`eq${i}`] = [k?.equip ? c(k.equip.uid) : null]
+      })
+      return out
+    }
+    return { v: 1, sides: [side(0), side(1)], at: { active: s.active, turn: Math.max(1, s.turn), start: s.phase === 'main' ? 'main' : 'turn' } }
   }
 
   static replay(setup: Setup, answers: number[]) {
@@ -2014,6 +2077,23 @@ export class Match {
   // ---------- the match ----------
   private *run(): Gen {
     const s = this.s
+    const sb = this.setup.board
+    if (sb) {
+      // Sandbox: no coin toss and no opening hands. The turn and the player are the ones the board says.
+      const active: Side = Number(sb.at.active) === 1 ? 1 : 0
+      const turn = Math.max(1, Math.floor(Number(sb.at.turn) || 1))
+      s.active = active
+      s.first = turn % 2 === 1 ? active : other(active)
+      s.turn = turn - 1
+      this.say(`Sandbox: the match starts from a board set up by hand.`, { t: 'note' })
+      let skip = sb.at.start === 'main'
+      for (;;) {
+        s.turn++
+        yield* this.turn(s.active, skip)
+        skip = false
+        s.active = other(s.active)
+      }
+    }
     s.first = this.setup.fixed ?? (this.rand() < 0.5 ? 0 : 1)
     // The coin toss (5-2-1-2): the winner decides who goes first. Older saved games were made without it and keep the old start.
     if (this.setup.toss && this.setup.fixed == null) {
@@ -2061,13 +2141,15 @@ export class Match {
       s.active = other(s.active)
     }
   }
-  private *turn(p: Side): Gen {
+  /** One player's turn. `skip` (sandbox only) starts it at the Main Phase, as the board was set up. */
+  private *turn(p: Side, skip = false): Gen {
     const s = this.s
     const P = this.P(p)
     this.say(`Turn ${s.turn}: ${this.nm(p)}.`, { t: 'turn', p })
     s.seen = { fainted: [0, 0], healed: [false, false], arenaBroke: [false, false], noBlock: [false, false], n: [{}, {}] }
     // 6-2 Active Phase
     P.extraPlayed = false
+    if (!skip) {
     for (const c of this.cookies(p)) {
       c.once = []
       if (this.rl(c.uid).statics.some((st) => st.k === 'noUntap' && this.holds(st.c, { p, self: c.uid, sel: [] }))) { c.frozen = false; continue }
@@ -2101,6 +2183,7 @@ export class Match {
         this.supIn(P, { uid: u, rested: false })
         this.say(`${this.sv(p, 'places')} ${this.name(u)} in the support area.`, { t: 'support', p, uid: u })
       }
+    }
     }
     yield* this.settle()
     // 6-5 Main Phase
