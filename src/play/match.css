@@ -326,7 +326,8 @@
 .crt.mt .dlg.pay .strip .shot { min-width: 40px; }
 .crt.mt .dlg.pay .strip .shot b { font-size: 19px; }
 .crt.mt .dlg.pay .payhead { flex-wrap: wrap; gap: 4px 10px; padding-bottom: 8px; margin-bottom: 8px; font-size: 12.5px; }
-.crt.mt .veil.aside .dlg.pay .paylist { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-height: 42vh; margin-bottom: 6px; }
+.crt.mt .veil.aside .dlg.pay .paylist { grid-template-columns: minmax(0, 1fr); gap: 6px; max-height: 42vh; margin-bottom: 6px; }
+.crt.mt .veil.aside .dlg.pay > .btns { bottom: -12px; margin: 4px -12px -12px; padding: 10px 12px 12px; }
 .crt.mt .veil.aside .dlg.pay .payrow { min-width: 0; gap: 6px; padding: 5px 6px 5px 5px; border-radius: 10px; }
 .crt.mt .veil.aside .dlg.pay .payrow .cd { width: 30px; }
 .crt.mt .veil.aside .dlg.pay .payrow span { min-width: 0; gap: 1px; }
@@ -409,6 +410,7 @@
   .crt.mt .veil.aside .dlg, .crt.mt .veil.aside .dlg.pay, .crt.mt .fxcard, .crt.mt .trapbox { width: auto; }
   .crt.mt .fxcard, .crt.mt .trapbox { left: 8px; right: 8px; top: auto; bottom: 8px; }
   .crt.mt .dlg.pay .strip .cd { width: 50px; }
+  .crt.mt .veil.aside .dlg.pay .paylist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ---------- calm motion ---------- */
