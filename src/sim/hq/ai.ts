@@ -189,8 +189,10 @@ export function turnGame(real: HQ, flat: boolean): TurnGame<HQ> {
       return [fav, ...ok]
     },
     key: (g, i) => { const o = g.req!.opts[i]; return `${g.req!.kind}|${o.t}|${o.label}|${o.uid != null ? g.s.cards[o.uid] : ''}|${o.area ?? ''}|${o.side ?? ''}|${o.param ?? ''}|${o.n ?? ''}` },
-    // Plan search branches on block or receive, who goes into which area, the Events of the free steps and an effect's yes or no and its choice; cards to put back stay with the rules.
-    branch: (g) => ['start', 'enter', 'free', 'confirm', 'choose'].includes(g.req!.kind),
+    // Plan search branches on block or receive, who goes into which area, the Events of the free steps and an effect's yes or no and its choice;
+    // with planPick also on which card to pick (discard, pay Guts, play). Cards to put back at the start stay with the rules.
+    branch: (g) => ['start', 'enter', 'free', 'confirm', 'choose'].includes(g.req!.kind)
+      || (g.req!.kind === 'pick' && (seatWeights[me] ?? WEIGHTS).planPick > 0 && !g.req!.text.startsWith('Tap the cards to put back')),
   }
 }
 export function cpuChoice(g: HQ, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
@@ -306,10 +308,13 @@ export const WEIGHTS = {
   // Plan search (2026-12-14, TURN_PLAN.planClimb in hq/search.ts): every option at every choice of the turn, the best turns changed again. Against the plans above
   // (2 other options a choice): 139 of 260 games (53.5%); against Expert thinking one choice at a time: 112 of 220 (50.9%).
   turnPlan: 1,
+  // planPick: whole-turn plans also try every card at a card pick (which card to discard, pay Guts with or play). Daily study 2026-12-15 over games 900-1031:
+  // key card picks 206 of 271 winning moves (was 179); against Expert without it 54 of 96 games. Rechecked before going live (see tools/bot-lab/NOTES.md).
+  planPick: 1,
 }
 export type Weights = typeof WEIGHTS
 /** The first values, kept for the tutorials' suggested moves so the lessons never change. */
-const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3, manyRecv: 0, dearUse: 0, recvEvent: 0, trustRules: 0, shortRecv: 0, handAtk: 0, ruleStart: 0, xRead: 0, evLater: 0, turnPlan: 0 }
+const CLASSIC: Weights = { mullChars: 3, blockCards: 1, blW: 3, blWorth: 0.3, svW: 2, svKeep: 0.6, rcKeeps: 2, rcOver: 1, rcAt: 0.3, stW: 4, stHasAtk: 3, stNoAtk: 10, stAt: 0.5, atW: 3, atEnter: 1, freeKeep: 3, manyRecv: 0, dearUse: 0, recvEvent: 0, trustRules: 0, shortRecv: 0, handAtk: 0, ruleStart: 0, xRead: 0, evLater: 0, turnPlan: 0, planPick: 0 }
 /** Lets the bot lab give each seat its own numbers when it tests one set against another. */
 export const seatWeights: [Weights | null, Weights | null] = [null, null]
 
