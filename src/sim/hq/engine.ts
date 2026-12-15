@@ -6,6 +6,7 @@
 import raw from '../../haikyu.json' with { type: 'json' }
 import { HQ_SCRIPTS } from './scripts.js'
 import { SkipBlock, SkipToEnd } from './flow.js'
+import { sbCards, type SbBoard, type SbSide } from '../sandbox.js'
 
 export type Side = 0 | 1
 export type Param = 'sv' | 'bl' | 'rc' | 'st' | 'at'
@@ -64,7 +65,7 @@ export type View = {
 }
 export type Ev = { t: string; text: string; p?: Side; uid?: number; area?: Area; n?: number; win?: boolean; view: View }
 type Fx = Omit<Ev, 'text' | 'view'>
-export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string] }
+export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; board?: SbBoard }
 export type Gen<T = void> = Generator<Req, T, number>
 
 /** What a card's text does. Every hook is optional. */
@@ -130,8 +131,14 @@ export class HQ {
       deck: ids.map((id) => cards.push(id) - 1), hand: [], drop: [], event: [], score: [],
       serve: [], center: [], sides: [], receive: [], set: [], attack: [],
     })
-    const a = mk(setup.decks[0])
-    const b = mk(setup.decks[1])
+    // Sandbox: each zone of the hand-set board, in the order the cards are read. Court areas list the top card last.
+    const fromBoard = (S: SbSide): PS => {
+      const z = (k: string) => sbCards(S, k).map((c) => cards.push(c.id) - 1)
+      return { deck: z('deck'), hand: z('hand'), drop: z('drop'), event: z('event'), score: z('score'), serve: z('serve'), center: z('center'), sides: z('sides'), receive: z('receive'), set: z('set'), attack: z('attack') }
+    }
+    const sb = setup.board
+    const a = sb ? fromBoard(sb.sides[0]) : mk(setup.decks[0])
+    const b = sb ? fromBoard(sb.sides[1]) : mk(setup.decks[1])
     this.s = {
       ps: [a, b], cards, serveRight: 0, turn: 0, turnNo: 0, setNo: 0, phase: 'setup', mode: null,
       off: [null, null], offKind: ['', ''], def: null, sets: [0, 0], winner: null, reason: '',
@@ -619,8 +626,65 @@ export class HQ {
   }
 
   // ---------- the match ----------
+  /** The table as a sandbox board, so a match in progress can be opened in the sandbox editor. */
+  board(): SbBoard {
+    const s = this.s
+    const side = (P: PS): SbSide => {
+      const o: SbSide = {}
+      for (const k of ['deck', 'hand', 'drop', 'event', 'score', 'serve', 'center', 'sides', 'receive', 'set', 'attack'] as const) o[k] = P[k].map((u) => ({ id: s.cards[u] }))
+      return o
+    }
+    const t = s.turn
+    return {
+      v: 1, sides: [side(s.ps[0]), side(s.ps[1])],
+      at: { set: Math.max(1, s.setNo), sets0: s.sets[0], sets1: s.sets[1], turn: t, start: s.mode === 'serve' || s.turnNo === 0 ? 'serve' : 'rally', off: s.off[opp(t)] ?? 0, kind: s.offKind[opp(t)] || 'Attack' },
+    }
+  }
+
+  /** Sandbox: play from a board set up by hand, starting with a serve or partway through a rally. */
+  private *runBoard(sb: SbBoard): Gen {
+    const s = this.s
+    const at = sb.at
+    const turn: Side = Number(at.turn) === 1 ? 1 : 0
+    let rally = at.start === 'rally'
+    s.serveRight = rally ? opp(turn) : turn
+    s.setNo = Math.max(1, Math.floor(Number(at.set) || 1)) - 1
+    s.sets = [Math.max(0, Math.floor(Number(at.sets0) || 0)), Math.max(0, Math.floor(Number(at.sets1) || 0))]
+    this.say('Sandbox: the match starts from a board set up by hand.')
+    for (;;) {
+      s.setNo++
+      let p = s.serveRight
+      if (rally) {
+        const kind = ['Serve', 'Attack', 'Block'].includes(String(at.kind)) ? String(at.kind) : 'Attack'
+        s.off = [null, null]
+        s.offKind = ['', '']
+        s.off[opp(turn)] = Math.max(0, Math.floor(Number(at.off) || 0))
+        s.offKind[opp(turn)] = kind
+        p = turn
+        this.say(`Set ${s.setNo}. ${this.nm(opp(turn))}'s ${kind} Offense Point: ${s.off[opp(turn)]}.`, { t: 'set', p: opp(turn) })
+      } else {
+        s.off = [null, null]
+        s.offKind = ['', '']
+        this.say(`Set ${s.setNo}. ${this.nm(s.serveRight)} serves.`, { t: 'set', p: s.serveRight })
+      }
+      const serve = !rally
+      rally = false
+      try {
+        yield* this.turn(p, serve)
+        for (;;) {
+          p = opp(p)
+          yield* this.turn(p, false)
+        }
+      } catch (e) {
+        if (!(e instanceof LostSet)) throw e
+        yield* this.lost(e.p, e.why)
+      }
+    }
+  }
+
   private *run(): Gen {
     const s = this.s
+    if (this.setup.board) return yield* this.runBoard(this.setup.board)
     for (const p of [0, 1] as Side[]) this.shuffle(s.ps[p].deck)
     // A player chosen at random decides who takes the first right to serve (rule 4-2-1-2).
     const chooser: Side = this.rand() < 0.5 ? 0 : 1
