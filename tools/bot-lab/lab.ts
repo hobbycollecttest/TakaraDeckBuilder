@@ -81,6 +81,9 @@ export function seat(spec: string, gameName: string): Seat {
     // turn=N: whole-turn planning with N sample games for one turn's plans (2026-12-11); trust: a plan other than the rules' turn must be clearly ahead.
     else if (m.startsWith('turn=')) { effort.turnSims = +m.slice(5); effort.turnMs = 1e9 }
     else if (m === 'trust') effort.planTrust = true
+    // ms=N, tms=N: time caps as on the site (one choice, one turn's plans), to test at site strength (2026-12-15).
+    else if (m.startsWith('ms=')) effort.ms = +m.slice(3)
+    else if (m.startsWith('tms=')) effort.turnMs = +m.slice(4)
     // climb=N: plan search (Haikyu, 2026-12-14): every choice of the rules' turn made differently, the best kept and changed again, N rounds; keep=K best kept, pcap=N most turns a round.
     else if (m.startsWith('climb=')) effort.planClimb = +m.slice(6)
     else if (m.startsWith('keep=')) effort.planKeep = +m.slice(5)
