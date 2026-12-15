@@ -1109,3 +1109,4 @@ Measuring stick: made-up cards. A plain 60-card Red field deck; 8 copies of one 
 - **Checked, left as is:** paying support cards for 1 damage (`supPay`, price per card): 12 is right; 6 or 3 made it 10 to 20 points worse. `hitTgt` (a new Cookie can only hit with a target out): no change.
 - **Real decks:** all four on against all off, Normal, 8 test decks, 16,000 games: 50.0% (margin 0.8): no change, as expected (few of these effects are in the test decks). Shadow score 2,342 against 2,339 of 3,688.
 - `shadow-all.sh` now also copies `src/sim/cr/search.ts`, `judge-net.ts` and `src/sim/shared.ts` into the pinned worktrees (the bot moved them; the old worktrees could not load it).
+- Hard check, all four on against all off, 100 games: 53 (margin about 10). Tutorials (cr-tutorial-test) play the same.
