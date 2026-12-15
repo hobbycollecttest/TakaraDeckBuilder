@@ -5,7 +5,7 @@
 // player B keeps the current ones. This is how a tuned set is confirmed at Hard level.
 import fs from 'node:fs'
 import { decksFor, game, margin, pct, playMatch, seat } from './lab'
-import { styleStats, turnSearchStats, battleSearchStats } from '../../src/sim/ai'
+import { styleStats, turnSearchStats, battleSearchStats, gameStyleStats } from '../../src/sim/ai'
 const flags = Object.fromEntries(process.argv.slice(2).filter((x) => x.startsWith('--')).map((x) => x.slice(2).split('=')))
 const [gameName, a, b, gamesS = '100', ...files] = process.argv.slice(2).filter((x) => !x.startsWith('--'))
 const g = game(gameName)
@@ -33,3 +33,4 @@ if (g.planStats.turns) console.log('planning:', JSON.stringify(g.planStats))
 if (turnSearchStats.turns) console.log('turn search:', JSON.stringify(turnSearchStats))
 if (battleSearchStats.rounds) console.log('battle search:', JSON.stringify(battleSearchStats))
 if (Object.keys(styleStats.summon).length || Object.keys(styleStats.battle).length) console.log('styles:', JSON.stringify(styleStats))
+if (Object.keys(gameStyleStats).length) console.log('playstyles:', JSON.stringify(gameStyleStats))
