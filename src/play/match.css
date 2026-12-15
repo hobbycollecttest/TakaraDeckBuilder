@@ -481,3 +481,9 @@
   [data-kb] .start-choices .btn[data-key] { position: relative; }
   [data-kb] .start-choices .btn[data-key]::before { position: absolute; top: 9px; right: 26px; margin: 0; }
 }
+
+/* Sandbox (Jeff 2026-12-15): when the other hand is shown face up, keep it on screen on phones too. */
+@media (max-width: 900px) {
+  .cpu-row .cpu-hand.open, .hq-table .cpu-hand.open { display: flex; flex-wrap: wrap; gap: 3px; max-width: 100%; margin: 2px 0 0; padding: 2px 10px 4px; }
+  .cpu-row .cpu-hand.open .cbo, .hq-table .cpu-hand.open .cbo { width: 30px; border-radius: 3px; }
+}
