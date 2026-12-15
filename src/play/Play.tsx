@@ -684,7 +684,7 @@ export function Table({ m, me: seat0, view, version, onAct, manualPay, onPay, cp
   const [dragging, setDragging] = useState<number | null>(null)
   const lastPw = useRef<number[][]>([[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]])
   // A new match opens with a short face-off before the first hand is shown.
-  const [intro, setIntro] = useState(() => !takeUndoMark() && m.log.length <= 6 && m.s.phase !== 'over')
+  const [intro, setIntro] = useState(() => !takeUndoMark() && !peekHand && m.log.length <= 6 && m.s.phase !== 'over')
   const [resultOpen, setResultOpen] = useState(true)
   const [emoteOpen, setEmoteOpen] = useState(false)
   // Full screen, for phones and tablets that allow it (not when already opened from the home screen).

@@ -173,7 +173,7 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
   const [pile, setPile] = useState<{ title: string; uids: number[] } | null>(null)
   const [marked, setMarked] = useState<number[]>([])
   const [logOpen, setLogOpen] = useState(false)
-  const [intro, setIntro] = useState(() => !takeUndoMark() && m.answers.length === 0 && !spectate)
+  const [intro, setIntro] = useState(() => !takeUndoMark() && !peek && m.answers.length === 0 && !spectate)
   const [resultOpen, setResultOpen] = useState(true)
   const [openHand, setOpenHand] = useState(true)
   const tableRef = useRef<HTMLElement>(null)

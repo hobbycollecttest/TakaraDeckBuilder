@@ -682,7 +682,7 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
   const dropRef = useRef<(uid: number, where: string) => void>(() => {})
   const justDragged = useRef(false)
   const [dragging, setDragging] = useState<number | null>(null)
-  const [intro, setIntro] = useState(() => !takeUndoMark() && m.log.length <= 6 && m.s.phase !== 'over')
+  const [intro, setIntro] = useState(() => !takeUndoMark() && !peekHand && m.log.length <= 6 && m.s.phase !== 'over')
   const [resultOpen, setResultOpen] = useState(true)
   const [emoteOpen, setEmoteOpen] = useState(false)
   const [copied, setCopied] = useState('')
