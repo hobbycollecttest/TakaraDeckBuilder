@@ -18,6 +18,7 @@
 import raw from '../../marvel.json' with { type: 'json' }
 import { parse, type Filt, type Line, type Num, type Rules, type Sel, type Stat, type Step, type Tgt, type Zone } from './text'
 import { scriptFor, type Script } from './fx'
+import { sbCards, sbFlag, type SbBoard, type SbCard, type SbSide } from '../sandbox'
 
 export type Side = 0 | 1
 export type Slot = 'front' | 'wing1' | 'wing2' | 'back'
@@ -128,7 +129,7 @@ export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: num
 /** The table as it stood when an event happened, so the board can play a turn back one step at a time. */
 export type View = { ps: [PS, PS]; down: boolean[]; pw: Record<number, number>; att: Record<number, number[]>; turn: Side; turnNo: number; phase: Phase; fight: State['fight'] }
 export type Ev = { t: string; text: string; p?: Side; uid?: number; view?: View }
-export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string] }
+export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; board?: SbBoard }
 export type Gen<T = void> = Generator<Req, T, number>
 type Pend = { src: number; eff: Eff; p: Side; ctx: Ctx; lb: boolean }
 type Cache = { st: Map<number, { stat: Stat; n?: number; set?: number; key: string }[]>; kw: Map<number, Set<string>>; fl: Map<number, Map<string, number[]>>; pf: [Map<string, number[]>, Map<string, number[]>] }
@@ -180,11 +181,50 @@ export class MHR {
       deck: ids.map((id) => { owner.push(p); loc.push({ z: 'deck', p }); return cards.push(id) - 1 }), hand: [], base: [], retreat: [], void: [],
       zone: { front: null, wing1: null, wing2: null, back: null }, rush: RUSH, points: 0,
     })
-    const a = mk(0, setup.decks[0])
-    const b = mk(1, setup.decks[1])
+    // Sandbox: each zone of a hand-set board. In BASE and the BATTLE slots, a card marked `att` is attached to the
+    // card before it. Face-down BASE cards carry `down`.
+    const marks: { uid: number; c: SbCard; from: string }[] = []
+    const fromBoard = (p: Side, S: SbSide): PS => {
+      const add = (c: SbCard, z: Z, from: string = z) => { owner.push(p); loc.push({ z, p }); const u = cards.push(c.id) - 1; marks.push({ uid: u, c, from: p + from }); return u }
+      const pile = (z: 'deck' | 'hand' | 'retreat' | 'void') => sbCards(S, z).map((c) => add(c, z))
+      const P: PS = { deck: pile('deck'), hand: pile('hand'), base: [], retreat: pile('retreat'), void: pile('void'), zone: { front: null, wing1: null, wing2: null, back: null }, rush: RUSH, points: 0 }
+      for (const z of ['base', ...SLOTS] as const) {
+        for (const c of sbCards(S, z)) {
+          if (sbFlag(c, 'att')) { add(c, 'att', z); continue }
+          if (z === 'base') { if (P.base.length < BASE_MAX) P.base.push(add(c, 'base')) }
+          else if (P.zone[z] == null) P.zone[z] = add(c, z)
+        }
+      }
+      return P
+    }
+    const sb = setup.board
+    const a = sb ? fromBoard(0, sb.sides[0]) : mk(0, setup.decks[0])
+    const b = sb ? fromBoard(1, sb.sides[1]) : mk(1, setup.decks[1])
     this.s = {
       ps: [a, b], cards, owner, cs: cards.map(() => fresh()), loc, turn: 0, first: 0, turnNo: 0, phase: 'setup', winner: null, reason: '',
       calls: 0, deployed: false, counterCalled: [-1, -1], fight: null, seq: 0, aseq: {}, pflags: [[], []],
+    }
+    if (sb) {
+      let host: number | null = null
+      let at = ''
+      for (const { uid, c, from } of marks) {
+        const z = loc[uid].z
+        if (from !== at) { at = from; host = null }
+        if (z === 'att') {
+          if (host == null) { loc[uid] = { z: 'retreat', p: owner[uid] }; this.s.ps[owner[uid]].retreat.push(uid); continue }
+          this.s.cs[uid].host = host
+          this.s.cs[host].att.push(uid)
+          loc[uid] = { z: 'att', p: loc[host].p }
+        } else if (z === 'base' || isSlot(z)) {
+          host = uid
+          if (z === 'base') this.s.cs[uid].down = sbFlag(c, 'down')
+        } else host = null
+      }
+      for (const p of [0, 1] as Side[]) {
+        const n = Math.max(0, Math.min(RUSH - 1, Math.floor(Number(sb.at['pts' + p]) || 0)))
+        this.s.ps[p].points = n
+        this.s.ps[p].rush = RUSH - n
+      }
     }
     this.gen = this.run()
     this.step()
@@ -1112,8 +1152,43 @@ export class MHR {
   }
 
   // ---------- the match ----------
+  /** The table as a sandbox board, so a match in progress can be opened in the sandbox editor. */
+  board(): SbBoard {
+    const s = this.s
+    const c = (u: number, f?: Record<string, boolean>): SbCard => (f && Object.values(f).some(Boolean) ? { id: s.cards[u], f } : { id: s.cards[u] })
+    const withAtt = (u: number, f?: Record<string, boolean>) => [c(u, f), ...s.cs[u].att.map((a) => c(a, { att: true }))]
+    const side = (P: PS): SbSide => {
+      const o: SbSide = {
+        deck: P.deck.map((u) => c(u)), hand: P.hand.map((u) => c(u)), retreat: P.retreat.map((u) => c(u)), void: P.void.map((u) => c(u)),
+        base: P.base.flatMap((u) => withAtt(u, { down: s.cs[u].down })),
+      }
+      for (const z of SLOTS) o[z] = P.zone[z] != null ? withAtt(P.zone[z]!) : []
+      return o
+    }
+    return {
+      v: 1, sides: [side(s.ps[0]), side(s.ps[1])],
+      at: { turn: s.turn, turnNo: Math.max(1, s.turnNo), start: s.phase === 'action' ? 'action' : 'turn', pts0: s.ps[0].points, pts1: s.ps[1].points },
+    }
+  }
+
   private *run(): Gen {
     const s = this.s
+    const sb = this.setup.board
+    if (sb) {
+      // Sandbox: the board is already laid out, so skip the coin toss, the opening hands and the mulligan.
+      s.turn = Number(sb.at.turn) === 1 ? 1 : 0
+      const no = Math.max(1, Math.floor(Number(sb.at.turnNo) || 1))
+      s.first = no % 2 === 1 ? s.turn : other(s.turn)
+      s.turnNo = no - 1
+      this.say('Sandbox: the match starts from a board set up by hand.')
+      let skip = sb.at.start === 'action'
+      for (;;) {
+        s.turnNo++
+        yield* this.turn(skip)
+        skip = false
+        s.turn = other(s.turn)
+      }
+    }
     for (const p of [0, 1] as Side[]) this.shuffle(this.P(p).deck)
     s.first = this.rand() < 0.5 ? 0 : 1
     s.turn = s.first
@@ -1142,7 +1217,8 @@ export class MHR {
     for (let i = 0; i < back.length; i++) { const d = P.deck; const u = d[d.length - 1]; this.take(u); this.put(u, 'hand', p) }
     this.shuffle(P.deck)
   }
-  private *turn(): Gen {
+  /** `skip` (sandbox only) leaves out the start of the turn and its draw, so the board starts as it was set. */
+  private *turn(skip = false): Gen {
     const s = this.s
     const p = s.turn
     s.calls = 0
@@ -1150,10 +1226,12 @@ export class MHR {
     s.phase = 'start'
     this.dirty()
     this.say(`Turn ${s.turnNo}: ${this.nm(p)}.`, { t: 'turn', p })
-    this.fire({ t: 'turnStart', p })
-    yield* this.flush()
-    this.draw(p, 2)
-    yield* this.flush()
+    if (!skip) {
+      this.fire({ t: 'turnStart', p })
+      yield* this.flush()
+      this.draw(p, 2)
+      yield* this.flush()
+    }
     s.phase = 'action'
     this.dirty()
     yield* this.action(p)
