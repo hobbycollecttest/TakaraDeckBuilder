@@ -16,7 +16,7 @@ import AccountChip from '../AccountChip'
 import { GamesBar, SiteMenu, store, type Deck, type View } from '../game'
 import { TUTORIAL_SEED, lessonFor, steadyRandom, tipFor, tutorialDecks, type Tutor } from './tutor'
 import { MatchMenu, ReplayDock, takeUndoMark, turnStarts, undoMark, useLogNames, useNumberKeys, type MenuActs } from './board-kit'
-import { RpsPick, RpsRound, lastRound, rpsBanner } from './Rps'
+import { RpsPick, RpsResult, RpsRound, lastRound, rpsBanner } from './Rps'
 import { sbDecks, type SbBoard } from '../sim/sandbox'
 import Editor, { type DeckPick, type SbOpts } from './sandbox/Editor'
 import { hbSandbox } from './sandbox/hb'
@@ -1297,6 +1297,7 @@ export function Table({ m, me: seat0, view, version, onAct, manualPay, onPay, cp
           <small>Tap to skip</small>
         </div>
       ) : null}
+      <RpsResult lines={m.log.slice(0, shown).map((l) => l.text)} me={me} names={[nm(0), nm(1)]} off={intro} />
       {!intro && mine && (mine.kind === 'rps' || mine.rps) ? (
         <div className="shade opening-shade rps-shade">
           <div className="opening rps-pop" data-keys>

@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { DEFS, Match, isCookie, type Cookie, type Ev, type Opt, type Req, type Setup, type Side } from '../../sim/cr/engine'
 import { cpuChoice, deckPlan, type Level } from '../../sim/cr/ai'
 import { cpuAsync } from '../../sim/cpu-async'
-import { RpsPick, RpsRound, lastRound } from '../Rps'
+import { RpsPick, RpsResult, RpsRound, lastRound } from '../Rps'
 import { recordGame } from '../../cloud'
 import { store } from '../../game'
 import { sfx } from './sfx'
@@ -923,6 +923,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
         </div>
       ) : null}
 
+      <RpsResult lines={m.log.slice(0, logTo).map((l) => l.text)} me={me} names={save.setup.names} off={intro || !!watch} />
       {intro ? (
         <div className="versus" onClick={() => setIntro(false)}>
           <div className="vs-side theirs"><span>CPU</span></div>

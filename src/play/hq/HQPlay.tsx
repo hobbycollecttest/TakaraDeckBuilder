@@ -19,7 +19,7 @@ import { HQRemote, type Payload } from './online'
 import { steadyRandom } from '../tutor'
 import { HQ_TUTORIAL_SEED, hqLessonFor, hqTipFor, hqTutorialDecks, type HQTutor, type Team } from './tutor'
 import { MatchMenu, ReplayDock, takeUndoMark, turnStarts, undoMark, useLogNames, useNumberKeys, type MenuActs } from '../board-kit'
-import { RpsPick, RpsRound, lastRound, rpsBanner } from '../Rps'
+import { RpsPick, RpsResult, RpsRound, lastRound, rpsBanner } from '../Rps'
 import { sbDecks, type SbBoard } from '../../sim/sandbox'
 import Editor, { type DeckPick, type SbOpts } from '../sandbox/Editor'
 import { hqSandbox } from '../sandbox/hq'
@@ -1274,6 +1274,7 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
           <small>Tap to skip</small>
         </div>
       ) : null}
+      <RpsResult lines={m.log.slice(0, shown).map((l) => l.text)} me={me} names={[nm(0), nm(1)]} off={intro} />
       {!intro && mine && (mine.kind === 'rps' || mine.rps) ? (
         <div className="shade opening-shade rps-shade">
           <div className="opening rps-pop" data-keys>

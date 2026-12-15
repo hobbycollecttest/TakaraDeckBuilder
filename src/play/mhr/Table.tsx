@@ -13,7 +13,7 @@ import { LangMenu } from '../../LangPicker'
 import { play, setSound, unlockSound } from '../sound'
 import { useGlide } from '../motion'
 import { MatchMenu, ReplayDock, takeUndoMark, turnStarts, undoMark, useLogNames, useNumberKeys, type MenuActs } from '../board-kit'
-import { RpsPick, RpsRound, lastRound, rpsBanner } from '../Rps'
+import { RpsPick, RpsResult, RpsRound, lastRound, rpsBanner } from '../Rps'
 import type { SbBoard } from '../../sim/sandbox'
 
 export type Save = { v: number; setup: Setup; answers: number[]; level: Level; /** Sandbox match (Jeff 2026-12-15); `both`: one person plays both sides. */ sb?: { both: boolean } }
@@ -504,6 +504,7 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
           <small>Tap to skip</small>
         </div>
       ) : null}
+      <RpsResult lines={m.log.slice(0, Math.max(0, shown)).map((l) => l.text)} me={me} names={[m.nm(0), m.nm(1)]} off={intro} />
       {!intro && mine && (mine.kind === 'rps' || mine.rps) ? (
         <div className="shade opening-shade rps-shade">
           <div className="opening rps-pop" data-keys>
