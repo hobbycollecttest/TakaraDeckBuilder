@@ -13,6 +13,7 @@ import { LangMenu } from '../../LangPicker'
 import { play, setSound, unlockSound } from '../sound'
 import { useGlide } from '../motion'
 import { MatchMenu, ReplayDock, takeUndoMark, turnStarts, undoMark, useLogNames, useNumberKeys, type MenuActs } from '../board-kit'
+import { RpsPick, RpsResult, RpsRound, lastRound, rpsBanner } from '../Rps'
 import type { SbBoard } from '../../sim/sandbox'
 
 export type Save = { v: number; setup: Setup; answers: number[]; level: Level; /** Sandbox match (Jeff 2026-12-15); `both`: one person plays both sides. */ sb?: { both: boolean } }
@@ -355,8 +356,9 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
 
   const turnMine = v.turn === me
   const step = v.phase === 'setup' ? 'Getting ready' : v.phase === 'over' ? 'Match over' : `${turnMine ? 'Your' : `${m.nm(foe)}'s`} ${PHASE_LABEL[v.phase]}`
-  const banner = ev && ['turn', 'phase', 'point', 'victory', 'block'].includes(ev.t)
-    ? ev.t === 'turn' ? { big: ev.p === me ? 'Your turn' : `${m.nm(ev.p!)}'s turn`, small: `Turn ${v.turnNo}` }
+  const banner = ev && ['turn', 'phase', 'point', 'victory', 'block', 'rps'].includes(ev.t)
+    ? ev.t === 'rps' ? rpsBanner(ev.text, ev.p === me, m.nm(ev.p!))
+    : ev.t === 'turn' ? { big: ev.p === me ? 'Your turn' : `${m.nm(ev.p!)}'s turn`, small: `Turn ${v.turnNo}` }
     : ev.t === 'phase' ? { big: 'Battle Phase', small: ev.p === me ? 'Your attack' : `${m.nm(ev.p!)} attacks` }
     : ev.t === 'point' ? { big: 'Rush Point!', small: `${m.nm(ev.p!)} ${v.ps[ev.p!].points}/9` }
     : ev.t === 'block' ? { big: 'Block!', small: ev.uid != null ? nameOf(ev.uid) : '' }
@@ -440,8 +442,8 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
             </>
           ) : !mine ? (
             <div className="act-text"><p className="wait">{waitText}</p></div>
-          ) : mulligan ? (
-            <div className="act-text"><p>Choose your opening hand.</p></div>
+          ) : mulligan || mine.kind === 'rps' || mine.rps ? (
+            <div className="act-text"><p>{mulligan ? 'Choose your opening hand.' : 'Rock paper scissors.'}</p></div>
           ) : (
             <>
               <div className="act-text">
@@ -500,6 +502,19 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
           <b>VS</b>
           <div className="vs-side mine"><span>{m.nm(me)}</span></div>
           <small>Tap to skip</small>
+        </div>
+      ) : null}
+      <RpsResult lines={m.log.slice(0, Math.max(0, shown)).map((l) => l.text)} me={me} names={[m.nm(0), m.nm(1)]} off={intro} />
+      {!intro && mine && (mine.kind === 'rps' || mine.rps) ? (
+        <div className="shade opening-shade rps-shade">
+          <div className="opening rps-pop" data-keys>
+            <h2>Rock paper scissors</h2>
+            {lastRound(mine.rps) ? <RpsRound round={lastRound(mine.rps)!} me={me} names={[m.nm(0), m.nm(1)]} /> : null}
+            <p>{mine.text}</p>
+            {mine.kind === 'rps' ? <RpsPick onPick={(i) => act(i)} /> : (
+              <div className="opening-actions">{opts.map((o) => <button key={o.i} className={o.i === 0 ? 'btn' : 'ghost'} onClick={() => act(o.i)}>{o.label}</button>)}</div>
+            )}
+          </div>
         </div>
       ) : null}
       {mulligan && mine ? (

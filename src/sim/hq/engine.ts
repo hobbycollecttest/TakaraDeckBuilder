@@ -7,6 +7,7 @@ import raw from '../../haikyu.json' with { type: 'json' }
 import { HQ_SCRIPTS } from './scripts.js'
 import { SkipBlock, SkipToEnd } from './flow.js'
 import { sbCards, type SbBoard, type SbSide } from '../sandbox.js'
+import { rockPaperScissors, wonLine, type Round } from '../rps.js'
 
 export type Side = 0 | 1
 export type Param = 'sv' | 'bl' | 'rc' | 'st' | 'at'
@@ -27,7 +28,7 @@ export type Def = {
 export const DEFS = new Map<string, Def>((raw as Def[]).map((c) => [c.id, c]))
 
 export type Opt = { t: string; label: string; uid?: number; area?: Area; side?: Side; param?: Param; n?: number; w?: number }
-export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: number[] }
+export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: number[]; /** Rock paper scissors thrown so far (src/sim/rps.ts). */ rps?: Round[] }
 export type PS = {
   deck: number[] // the last card is the top of the deck
   hand: number[]; drop: number[]; event: number[]; score: number[]
@@ -65,7 +66,7 @@ export type View = {
 }
 export type Ev = { t: string; text: string; p?: Side; uid?: number; area?: Area; n?: number; win?: boolean; view: View }
 type Fx = Omit<Ev, 'text' | 'view'>
-export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; board?: SbBoard }
+export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; board?: SbBoard; /** Rock paper scissors decides who chooses the first serve (Jeff, 2026-12-15). Older games picked at random. */ rps?: boolean }
 export type Gen<T = void> = Generator<Req, T, number>
 
 /** What a card's text does. Every hook is optional. */
@@ -687,10 +688,22 @@ export class HQ {
     if (this.setup.board) return yield* this.runBoard(this.setup.board)
     for (const p of [0, 1] as Side[]) this.shuffle(s.ps[p].deck)
     // A player chosen at random decides who takes the first right to serve (rule 4-2-1-2).
-    const chooser: Side = this.rand() < 0.5 ? 0 : 1
-    const serve = yield* this.ask(chooser, 'serve', 'You were picked at random. Do you want the first serve?', [{ t: 'serve', label: 'Serve first', w: 1 }, { t: 'give', label: 'Let my opponent serve', w: 0 }])
+    let chooser: Side = this.rand() < 0.5 ? 0 : 1
+    let serve: Opt
+    if (this.setup.rps) {
+      // Rock paper scissors in place of the random pick (Jeff, 2026-12-15): the winner decides who serves first.
+      const { winner, rounds } = yield* rockPaperScissors(this.setup.names, 'who serves first', (text, w) => this.say(text, w == null ? { t: 'note' } : { t: 'rps', p: w }))
+      chooser = winner
+      const opts: Opt[] = [{ t: 'serve', label: 'Serve first', w: 1 }, { t: 'give', label: 'Let my opponent serve', w: 0 }]
+      const i = yield { p: chooser, kind: 'serve', text: `${wonLine(this.setup.names, chooser)} Do you want the first serve?`, opts, rps: rounds }
+      serve = opts[i] ?? opts[0]
+    } else serve = yield* this.ask(chooser, 'serve', 'You were picked at random. Do you want the first serve?', [{ t: 'serve', label: 'Serve first', w: 1 }, { t: 'give', label: 'Let my opponent serve', w: 0 }])
     s.serveRight = serve.t === 'serve' ? chooser : opp(chooser)
-    this.say(`${this.nm(chooser)} ${serve.t === 'serve' ? 'takes' : 'gives up'} the first serve. ${this.nm(s.serveRight)} serves first.`)
+    if (this.setup.rps) {
+      // One plain line after rock paper scissors: "CPU chooses to serve first." / "CPU lets you serve first."
+      const who = this.nm(chooser), other = this.nm(opp(chooser)), you = who === 'You'
+      this.say(serve.t === 'serve' ? `${who} ${you ? 'choose' : 'chooses'} to serve first.` : `${who} ${you ? 'let' : 'lets'} ${other === 'You' ? 'you' : other} serve first.`)
+    } else this.say(`${this.nm(chooser)} ${serve.t === 'serve' ? 'takes' : 'gives up'} the first serve. ${this.nm(s.serveRight)} serves first.`)
     for (const p of [0, 1] as Side[]) this.draw(p, 6, true)
     // Each player may redraw once: put back any cards they choose, shuffle, and draw back up to 6 (rule 4-2-1-4).
     for (const p of [s.serveRight, opp(s.serveRight)]) {

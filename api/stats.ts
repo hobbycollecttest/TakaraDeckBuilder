@@ -20,7 +20,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const answers = body.answers
       if (!game || body.level !== 'expert' || !s || typeof s.seed !== 'number' || !Array.isArray(s.decks) || !isIds(s.decks[0]) || !isIds(s.decks[1])) return res.status(400).json({ error: 'Not a match that counts.' })
       if (!Array.isArray(answers) || answers.length < 12 || answers.length > 6000 || !answers.every((a) => Number.isInteger(a))) return res.status(400).json({ error: 'Not a match that counts.' })
-      const setup: Setup = { seed: s.seed, decks: [s.decks[0], s.decks[1]], names: ['You', 'CPU'], manualPay: game === 'horobeat' ? [!!s.manualPay?.[0], false] : undefined }
+      const setup: Setup = { seed: s.seed, decks: [s.decks[0], s.decks[1]], names: ['You', 'CPU'], manualPay: game === 'horobeat' ? [!!s.manualPay?.[0], false] : undefined, rps: s.rps === true ? true : undefined }
       let played
       try { played = playBack(game, setup, answers as number[]) } catch { return res.status(400).json({ error: 'That match could not be played back.' }) }
       if (!played.over || played.winner == null || played.first == null) return res.status(400).json({ error: 'That match is not finished.' })

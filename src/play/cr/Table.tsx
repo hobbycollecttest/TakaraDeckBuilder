@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { DEFS, Match, isCookie, type Cookie, type Ev, type Opt, type Req, type Setup, type Side } from '../../sim/cr/engine'
 import { cpuChoice, deckPlan, type Level } from '../../sim/cr/ai'
 import { cpuAsync } from '../../sim/cpu-async'
+import { RpsPick, RpsResult, RpsRound, lastRound } from '../Rps'
 import { recordGame } from '../../cloud'
 import { store } from '../../game'
 import { sfx } from './sfx'
@@ -64,7 +65,7 @@ function CardText({ id }: { id: string }) {
   )
 }
 /** A small picture for each kind of line in the game log (CookieRift has them, Jeff 2026-12-11). */
-const logIcon = (t: string) => /^Turn \d+/.test(t) ? 'turn' : / attacks /.test(t) ? 'atk' : / takes \d+ damage| loses .*HP card/.test(t) ? 'hit' : / faints| break area/.test(t) ? 'brk' : /FLIP|flipped/.test(t) ? 'flip' : / gains \+\d+ HP/.test(t) ? 'heal' : / draws? /.test(t) ? 'draw' : / discards?|in the trash|into the trash/.test(t) ? 'trash' : / plays? | awakens? | places? .* in the stage/.test(t) ? 'play' : / support/.test(t) ? 'sup' : /coin toss|first|second/.test(t) ? 'coin' : / uses | effect|skill/.test(t) ? 'fx' : 'dot'
+const logIcon = (t: string) => /^Turn \d+/.test(t) ? 'turn' : / attacks /.test(t) ? 'atk' : / takes \d+ damage| loses .*HP card/.test(t) ? 'hit' : / faints| break area/.test(t) ? 'brk' : /FLIP|flipped/.test(t) ? 'flip' : / gains \+\d+ HP/.test(t) ? 'heal' : / draws? /.test(t) ? 'draw' : / discards?|in the trash|into the trash/.test(t) ? 'trash' : / plays? | awakens? | places? .* in the stage/.test(t) ? 'play' : / support/.test(t) ? 'sup' : /coin toss|Rock paper scissors|first|second/.test(t) ? 'coin' : / uses | effect|skill/.test(t) ? 'fx' : 'dot'
 const kindLine = (id: string) => {
   const d = DEFS.get(id)
   if (!d) return ''
@@ -516,6 +517,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     if (frame.t === 'draw' && frame.p != null && frame.n) { const at = frame.p === me ? (() => { const r = el.querySelector('.myhand')?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top } : null })() : (() => { const r = el.querySelector('.vs')?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.bottom + 18 } : null })(); if (at) next.float = { ...at, text: `+${frame.n} card${frame.n === 1 ? '' : 's'}`, good: true, k, kind: 'tag' } }
     if (frame.t === 'discard' && frame.p != null) { const at = zone(frame.p, '[style*="trash"]'); if (at) next.float = { ...at, text: /break area/.test(frame.text) ? 'To break area' : 'Discarded', good: false, k, kind: 'tag' } }
     if (frame.t === 'faceup' && frame.uid != null) { const at = mid(frame.uid, `[data-hp="${frame.uid}"]`) ?? mid(frame.uid); if (at) next.float = { ...at, text: 'Face-up', good: true, k, kind: 'tag' } }
+    if (frame.t === 'rps' && frame.p != null) { next.float = { x: window.innerWidth / 2, y: window.innerHeight * 0.4, text: frame.p === me ? 'You win rock paper scissors!' : `${foeName} wins rock paper scissors`, good: frame.p === me, k, kind: 'tag big' } }
     if (frame.t === 'toss' && frame.p != null) { next.float = { x: window.innerWidth / 2, y: window.innerHeight * 0.4, text: frame.p === me ? 'You won the coin toss!' : `${foeName} won the coin toss`, good: frame.p === me, k, kind: 'tag big' } }
     setMarks(next)
   }, [frame, clash]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -524,7 +526,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const status = over ? 'Match over' : busy ? 'Resolving' : !req ? '' : mine ? 'Your decision' : 'CPU is thinking'
   const about = onBoard && !withMenu && !isTrap && deed.current ? deed.current.uid : null
   // While the CPU decides, say what it is deciding (CookieRift: "Waiting for Bot to choose a support card").
-  const WAIT: Record<string, string> = { main: 'to play its turn', support: 'to choose a support card', trap: 'to answer your attack with a Trap or Blocker, or pass', target: 'to choose a target', discard: 'to choose cards', take: 'to choose cards', mulligan: 'to keep or redraw its hand', start: 'to choose its first Cookie', replace: 'to bring out a Cookie', flip: 'to use a FLIP', optional: 'to decide on an effect', toss: 'to choose first or second', hpPick: 'to turn HP cards face-up', order: 'to choose an order', draw: 'to choose how many to draw', mode: 'to choose an effect' }
+  const WAIT: Record<string, string> = { main: 'to play its turn', support: 'to choose a support card', trap: 'to answer your attack with a Trap or Blocker, or pass', target: 'to choose a target', discard: 'to choose cards', take: 'to choose cards', mulligan: 'to keep or redraw its hand', start: 'to choose its first Cookie', replace: 'to bring out a Cookie', flip: 'to use a FLIP', optional: 'to decide on an effect', toss: 'to choose first or second', rps: 'to throw rock, paper or scissors', hpPick: 'to turn HP cards face-up', order: 'to choose an order', draw: 'to choose how many to draw', mode: 'to choose an effect' }
   const waiting = !over && !busy && req && !mine ? `Waiting for the CPU ${WAIT[req.kind] || 'to decide'}...` : ''
   const line = over || busy ? '' : waiting ? waiting : aim ? `Choose a target for ${name(aim.uid)}'s attack.` : mine ? (isMain ? (cardOpts.length ? 'Click or drag a glowing card to play it, or a glowing Cookie to attack. End your turn when you are done.' : 'Nothing else can be played and no Cookie can attack right now. End your turn.') : isTrap ? 'Trap step: use a glowing Trap or Blocker, or pass.' : onBoard ? mine.text : '') : ''
   const shown = (r: Req) => (r.show || []).filter((u) => !r.opts.some((o) => o.uid === u))
@@ -588,6 +590,21 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
 
   const dialog = () => {
     if (!mine) return null
+    // Rock paper scissors at the start (Jeff, 2026-12-15): pick a throw; a tie shows both throws and asks again.
+    if (mine.kind === 'rps') {
+      const last = lastRound(mine.rps)
+      return (
+        <div className="veil aside">
+          <div className="dlg rps-dlg">
+            <h2>Rock paper scissors</h2>
+            {last ? <RpsRound round={last} me={me} names={save.setup.names} /> : null}
+            <p><Rich text={mine.text} /></p>
+            <RpsPick keys onPick={(i) => act(i)} />
+            <div className="btns"><button className="dbtn alt see" onClick={() => setPeek(true)}>View board</button></div>
+          </div>
+        </div>
+      )
+    }
     if (mine.kind === 'hpPick') {
       const uid = mine.opts[0]?.target ?? mine.show?.[0]
       const picks = mine.opts.map((o, i) => ({ o, i })).filter(({ o }) => o.t === 'hp').map(({ o, i }, j) => ({ a: o.a!, i, k: j + 1 }))
@@ -617,9 +634,10 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     return (
       <div className={`veil ${single || !big ? 'aside' : ''}`}>
         <div className={`dlg ${mine.kind === 'mulligan' ? 'six' : single ? 'one' : big ? 'wide' : ''}`}>
-          <h2>{TITLE[mine.kind] || 'Your decision'}</h2>
+          <h2>{mine.kind === 'toss' && mine.rps ? 'Rock paper scissors' : TITLE[mine.kind] || 'Your decision'}</h2>
+          {mine.kind === 'toss' && lastRound(mine.rps) ? <RpsRound round={lastRound(mine.rps)!} me={me} names={save.setup.names} /> : null}
           <p><Rich text={mine.text} /></p>
-          {mine.kind === 'toss' ? <div className="coin" aria-hidden="true"><span>Heads</span></div> : null}
+          {mine.kind === 'toss' && !mine.rps ? <div className="coin" aria-hidden="true"><span>Heads</span></div> : null}
           {mine.kind === 'toss' ? <p className="note">Going first: you skip your first draw and cannot attack on your first turn. Going second: you draw and may attack right away.</p> : null}
           {mine.kind === 'mulligan' ? <p className="note">{m.s.first === me ? 'You go first: you skip your first draw and cannot attack on your first turn.' : 'You go second: you may attack on your first turn.'}</p> : null}
           {single ? (
@@ -905,6 +923,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
         </div>
       ) : null}
 
+      <RpsResult lines={m.log.slice(0, logTo).map((l) => l.text)} me={me} names={save.setup.names} off={intro || !!watch} />
       {intro ? (
         <div className="versus" onClick={() => setIntro(false)}>
           <div className="vs-side theirs"><span>CPU</span></div>

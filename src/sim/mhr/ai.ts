@@ -239,6 +239,10 @@ const BY_HABIT = new Set(['mulligan', 'order', 'cost', 'arrange', 'torder', 'loo
 export function cpuChoice(m: MHR, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
   const q = m.req!
   if (q.opts.length <= 1) return 0
+  // Rock paper scissors (Jeff, 2026-12-15): a fair random throw, never a search.
+  if (q.kind === 'rps') return Math.floor(Math.random() * q.opts.length) % q.opts.length
+  // Won rock paper scissors: the computer goes first.
+  if (q.kind === 'first') return Math.max(0, q.opts.findIndex((o) => o.t === 'first'))
   const fav = habit(m, level === 'hard' || level === 'expert' ? 'normal' : level, rnd)
   const e = effort ?? EFFORT[level]
   if (!e || BY_HABIT.has(q.kind)) return fav

@@ -6,7 +6,7 @@ import { DEFS, Match } from '../src/sim/engine.js'
 import { DEFS as HQ_DEFS, HQ } from '../src/sim/hq/engine.js'
 
 type Side = 0 | 1
-export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; manualPay?: [boolean, boolean] }
+export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; manualPay?: [boolean, boolean]; rps?: boolean }
 
 async function setup() {
   await sql!`

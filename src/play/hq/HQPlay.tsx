@@ -19,6 +19,7 @@ import { HQRemote, type Payload } from './online'
 import { steadyRandom } from '../tutor'
 import { HQ_TUTORIAL_SEED, hqLessonFor, hqTipFor, hqTutorialDecks, type HQTutor, type Team } from './tutor'
 import { MatchMenu, ReplayDock, takeUndoMark, turnStarts, undoMark, useLogNames, useNumberKeys, type MenuActs } from '../board-kit'
+import { RpsPick, RpsResult, RpsRound, lastRound, rpsBanner } from '../Rps'
 import { sbDecks, type SbBoard } from '../../sim/sandbox'
 import Editor, { type DeckPick, type SbOpts } from '../sandbox/Editor'
 import { hqSandbox } from '../sandbox/hq'
@@ -90,7 +91,7 @@ export default function HQPlay() {
   }
   useEffect(() => store.set('haikyu.view', view), [view])
 
-  const start = (ids: string[], cpuIds: string[], level: Level) => begin({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [ids, cpuIds], names: ['You', 'CPU'] }, answers: [], level })
+  const start = (ids: string[], cpuIds: string[], level: Level) => begin({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [ids, cpuIds], names: ['You', 'CPU'], rps: true }, answers: [], level })
   const tutorial = (team: Team) => {
     const { mine, theirs } = hqTutorialDecks(team)
     begin({ v: SAVE_VERSION, setup: { seed: HQ_TUTORIAL_SEED[team], decks: [mine.ids, theirs.ids], names: ['You', 'CPU'] }, answers: [], level: 'easy', tutorial: { team, seen: [] } })
@@ -1013,8 +1014,9 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
   // Whose turn it is, for the glow on that side of the court and the match bar.
   const turnMine = v.turn === me
   const step = v.setNo === 0 || v.phase === 'setup' ? 'Getting ready' : v.phase === 'start' ? `${who} turn: block or receive` : v.phase === 'over' ? 'Match over' : `${who} ${PHASE_LABEL[v.phase]}`
-  const banner = ev && ['set', 'phase', 'keyword', 'lost', 'interval', 'victory', 'blocked', 'coin'].includes(ev.t)
-    ? ev.t === 'set' ? { big: `Set ${v.setNo}`, small: `${nm(v.serveRight)} ${v.serveRight === me ? 'serve' : 'serves'}` }
+  const banner = ev && ['set', 'phase', 'keyword', 'lost', 'interval', 'victory', 'blocked', 'coin', 'rps'].includes(ev.t)
+    ? ev.t === 'rps' ? rpsBanner(ev.text, ev.p === me, nm(ev.p!))
+    : ev.t === 'set' ? { big: `Set ${v.setNo}`, small: `${nm(v.serveRight)} ${v.serveRight === me ? 'serve' : 'serves'}` }
     : ev.t === 'phase' ? { big: PHASE_LABEL[v.phase], small: v.turn === me ? 'Your turn' : `${nm(foe)}'s turn` }
     : ev.t === 'keyword' ? { big: ev.text.replace(/[!:.].*$/, ''), small: ev.text.replace(/^[^!:.]*[!:.]\s*/, '').replace(/\.$/, '') }
     : ev.t === 'lost' ? { big: 'Lost', small: ev.text.replace(/^.*?declares Lost\.\s*/, '').replace(/\.$/, '') }
@@ -1205,7 +1207,7 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
                   {marked.length ? <button className="ghost" onClick={() => setMarked([])}>Clear</button> : null}
                 </div>
               ) : null}
-              <div className="choices" hidden={mine.kind === 'mulligan' || mine.kind === 'start' || gutsMany}>
+              <div className="choices" hidden={mine.kind === 'mulligan' || mine.kind === 'start' || mine.kind === 'rps' || !!mine.rps || gutsMany}>
                 {chosen != null ? <span className="chosen">{nameOf(chosen)}</span> : null}
                 {chosenOpts.map((o) => <button key={o.i} className={`btn ${o.i === hint ? 'hint' : ''}`} onClick={() => act(o.i)}>{shortLabel(o)}</button>)}
                 {chosen != null ? <button className="ghost view" onClick={() => setZoom(true)}>View card</button> : null}
@@ -1270,6 +1272,19 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
           <b>VS</b>
           <div className="vs-side mine"><span>{nm(me)}</span></div>
           <small>Tap to skip</small>
+        </div>
+      ) : null}
+      <RpsResult lines={m.log.slice(0, shown).map((l) => l.text)} me={me} names={[nm(0), nm(1)]} off={intro} />
+      {!intro && mine && (mine.kind === 'rps' || mine.rps) ? (
+        <div className="shade opening-shade rps-shade">
+          <div className="opening rps-pop" data-keys>
+            <h2>Rock paper scissors</h2>
+            {lastRound(mine.rps) ? <RpsRound round={lastRound(mine.rps)!} me={me} names={[nm(0), nm(1)]} /> : null}
+            <p>{mine.text}</p>
+            {mine.kind === 'rps' ? <RpsPick onPick={(i) => act(i)} /> : (
+              <div className="opening-actions">{opts.map((o) => <button key={o.i} className={o.i === 0 ? 'btn' : 'ghost'} onClick={() => act(o.i)}>{o.label}</button>)}</div>
+            )}
+          </div>
         </div>
       ) : null}
       {!intro && mine && mine.kind === 'mulligan' ? (
