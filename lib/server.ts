@@ -73,6 +73,7 @@ export function cleanCards(value: unknown, maxCopies: number) {
   const entries = Object.entries(value as Record<string, unknown>)
   if (!entries.length || entries.length > MAX_ENTRIES) return null
   const cards: Record<string, number> = {}
+  // Card ids can hold capitals and an alt-art suffix (MARVEL HERO RUSH: BP01-001_1).
   for (const [id, n] of entries) {
     if (!/^[A-Za-z0-9_-]{3,24}$/.test(id) || !Number.isInteger(n) || (n as number) < 1 || (n as number) > maxCopies) return null
     cards[id] = n as number
