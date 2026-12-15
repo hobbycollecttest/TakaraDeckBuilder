@@ -214,7 +214,7 @@
 /* CookieRun's dialogs: the same panel as the other games. */
 .crt.mt .dlg h2 { font-size: 26px; color: var(--m-acc); }
 .crt.mt .veil:not(.clear):not(.aside) { background: rgba(0, 0, 0, 0.62); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-.crt.mt .veil.aside .dlg, .crt.mt .fxcard, .crt.mt .trapbox { border-radius: var(--g-r); border-color: var(--m-hair); background: color-mix(in srgb, #12091e 78%, transparent); }
+.crt.mt .veil.aside .dlg, .crt.mt .fxcard, .crt.mt .trapbox { border-radius: var(--g-r); border-color: var(--m-hair); background: color-mix(in srgb, #12091e 90%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(0, 0, 0, 0.4); }
 .crt.mt .dlg .note { border-radius: var(--g-r-sm); }
 .crt.mt .dbody { border-radius: var(--g-r-sm); }
 
@@ -301,7 +301,7 @@
 /* pop ups at the side are as wide as the side panel */
 .crt.mt .veil.aside { padding: calc(var(--m-bar-h) + 12px) 12px 12px; }
 .crt.mt .veil.aside .dlg, .crt.mt .fxcard, .crt.mt .trapbox { width: calc(var(--m-side-w) - 24px); }
-.crt.mt .veil.aside .dlg.pay { width: min(500px, 36vw); }
+.crt.mt .veil.aside .dlg.pay { width: calc(var(--m-side-w) - 24px); }
 .crt.mt .fxcard, .crt.mt .trapbox { left: 12px; right: auto; top: calc(var(--m-bar-h) + 12px); }
 .crt.mt .tmenu { top: calc(var(--m-bar-h) + 6px); border-radius: var(--g-r-sm); background: #160b24; }
 /* Who is who, the same way in all three games (Jeff 2026-12-13): CPU and its hand at the top left of the board,
@@ -313,8 +313,31 @@
 .crt.mt :is(.vs, .crt-act) .plate-stat b { color: var(--g-gold); font-size: 14px; letter-spacing: 0; }
 .crt.mt .crt-act .who { display: flex; align-items: center; gap: 10px; flex: none; padding-right: 16px; border-right: 1px solid var(--m-line); }
 .crt.mt.turn-me .crt-act .who .who-name, .crt.mt.turn-them .vs .who-name { color: var(--m-acc); text-shadow: 0 0 14px var(--m-glow); }
-/* CookieRun pop ups sit at the left of the board (Jeff 2026-12-13). The card reader stays in the side panel, and the mat and hand move right to make room. */
-.crt.mt.sided .pmat, .crt.mt.sided .myhand { translate: calc((100vw - var(--m-side-w)) * 0.14) 0; }
+/* CookieRun pop ups sit at the left of the board (Jeff 2026-12-13) and float over it: the mat and hand stay where they are (Jeff 2026-12-15).
+   Every pop up has a View board button for a clear look at what it covers. */
+.crt.mt.sided .pmat, .crt.mt.sided .myhand { translate: 0 0; }
+/* Choosing support cards to rest: two columns and smaller rows so the whole list fits (Jeff 2026-12-13).
+   On desktop too since 2026-12-15, so the pay pop up is no wider than the others and covers less of the board. */
+.crt.mt .veil.aside .dlg.pay { padding: 12px; overflow-x: hidden; }
+.crt.mt .veil.aside .dlg.pay h2 { margin-bottom: 4px; font-size: 17px; }
+.crt.mt .dlg.pay .sub { margin: 0 0 4px; font-size: 12.5px; }
+.crt.mt .dlg.pay .strip { gap: 8px; margin: 2px 0 8px; }
+.crt.mt .dlg.pay .strip .cd { width: 64px; }
+.crt.mt .dlg.pay .strip .shot { min-width: 40px; }
+.crt.mt .dlg.pay .strip .shot b { font-size: 19px; }
+.crt.mt .dlg.pay .payhead { flex-wrap: wrap; gap: 4px 10px; padding-bottom: 8px; margin-bottom: 8px; font-size: 12.5px; }
+.crt.mt .veil.aside .dlg.pay .paylist { grid-template-columns: minmax(0, 1fr); gap: 6px; max-height: 42vh; margin-bottom: 6px; }
+.crt.mt .veil.aside .dlg.pay > .btns { bottom: -12px; margin: 4px -12px -12px; padding: 10px 12px 12px; }
+.crt.mt .veil.aside .dlg.pay .payrow { min-width: 0; gap: 6px; padding: 5px 6px 5px 5px; border-radius: 10px; }
+.crt.mt .veil.aside .dlg.pay .payrow .cd { width: 30px; }
+.crt.mt .veil.aside .dlg.pay .payrow span { min-width: 0; gap: 1px; }
+.crt.mt .veil.aside .dlg.pay .payrow b { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 12px; line-height: 1.15; }
+.crt.mt .veil.aside .dlg.pay .payrow small { font-size: 10.5px; }
+.crt.mt .veil.aside .dlg.pay .payrow .tick { width: 16px; height: 16px; }
+.crt.mt .dlg.pay .phint { margin: 0 0 8px; font-size: 12px; }
+.crt.mt .dlg.pay .btns { gap: 6px; }
+.crt.mt .dlg.pay .btns .dbtn.alt { flex: 1 1 0; margin: 0; padding: 8px 6px; font-size: 12.5px; }
+.crt.mt .dlg.pay .btns .dbtn:not(.alt) { flex: 1 0 100%; padding: 10px; }
 
 /* ---------- phones and narrow screens ---------- */
 @media (max-width: 999px) {
@@ -386,27 +409,8 @@
   .crt.mt .veil.aside { padding: 8px; }
   .crt.mt .veil.aside .dlg, .crt.mt .veil.aside .dlg.pay, .crt.mt .fxcard, .crt.mt .trapbox { width: auto; }
   .crt.mt .fxcard, .crt.mt .trapbox { left: 8px; right: 8px; top: auto; bottom: 8px; }
-  .crt.mt.sided .pmat, .crt.mt.sided .myhand { translate: 0 0; }
-  /* Choosing support cards to rest: two columns and smaller rows so the whole list fits (Jeff 2026-12-13). */
-  .crt.mt .veil.aside .dlg.pay { padding: 12px; overflow-x: hidden; }
-  .crt.mt .veil.aside .dlg.pay h2 { margin-bottom: 4px; font-size: 17px; }
-  .crt.mt .dlg.pay .sub { margin: 0 0 4px; font-size: 12.5px; }
-  .crt.mt .dlg.pay .strip { gap: 8px; margin: 2px 0 8px; }
   .crt.mt .dlg.pay .strip .cd { width: 50px; }
-  .crt.mt .dlg.pay .strip .shot { min-width: 40px; }
-  .crt.mt .dlg.pay .strip .shot b { font-size: 19px; }
-  .crt.mt .dlg.pay .payhead { flex-wrap: wrap; gap: 4px 10px; padding-bottom: 8px; margin-bottom: 8px; font-size: 12.5px; }
-  .crt.mt .veil.aside .dlg.pay .paylist { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-height: 42vh; margin-bottom: 6px; }
-  .crt.mt .veil.aside .dlg.pay .payrow { min-width: 0; gap: 6px; padding: 5px 6px 5px 5px; border-radius: 10px; }
-  .crt.mt .veil.aside .dlg.pay .payrow .cd { width: 30px; }
-  .crt.mt .veil.aside .dlg.pay .payrow span { min-width: 0; gap: 1px; }
-  .crt.mt .veil.aside .dlg.pay .payrow b { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 12px; line-height: 1.15; }
-  .crt.mt .veil.aside .dlg.pay .payrow small { font-size: 10.5px; }
-  .crt.mt .veil.aside .dlg.pay .payrow .tick { width: 16px; height: 16px; }
-  .crt.mt .dlg.pay .phint { margin: 0 0 8px; font-size: 12px; }
-  .crt.mt .dlg.pay .btns { gap: 6px; }
-  .crt.mt .dlg.pay .btns .dbtn.alt { flex: 1 1 0; margin: 0; padding: 8px 6px; font-size: 12.5px; }
-  .crt.mt .dlg.pay .btns .dbtn:not(.alt) { flex: 1 0 100%; padding: 10px; }
+  .crt.mt .veil.aside .dlg.pay .paylist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ---------- calm motion ---------- */
