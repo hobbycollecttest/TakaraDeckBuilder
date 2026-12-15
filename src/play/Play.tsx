@@ -16,6 +16,7 @@ import AccountChip from '../AccountChip'
 import { GamesBar, SiteMenu, store, type Deck, type View } from '../game'
 import { TUTORIAL_SEED, lessonFor, steadyRandom, tipFor, tutorialDecks, type Tutor } from './tutor'
 import { MatchMenu, ReplayDock, takeUndoMark, turnStarts, undoMark, useLogNames, useNumberKeys, type MenuActs } from './board-kit'
+import { RpsPick, RpsRound, lastRound, rpsBanner } from './Rps'
 import { sbDecks, type SbBoard } from '../sim/sandbox'
 import Editor, { type DeckPick, type SbOpts } from './sandbox/Editor'
 import { hbSandbox } from './sandbox/hb'
@@ -94,7 +95,7 @@ export default function Play() {
   useEffect(() => store.set('hb.view', view), [view])
 
   // A new match starts with the Ena payment setting the player used last time.
-  const start = (ids: string[], cpuIds: string[], level: Level) => begin({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [ids, cpuIds], names: ['You', 'CPU'], manualPay: [savedPay(), false] }, answers: [], level })
+  const start = (ids: string[], cpuIds: string[], level: Level) => begin({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [ids, cpuIds], names: ['You', 'CPU'], manualPay: [savedPay(), false], rps: true }, answers: [], level })
   const tutorial = (color: Tutor['color']) => {
     const { mine, theirs } = tutorialDecks(color)
     begin({ v: SAVE_VERSION, setup: { seed: TUTORIAL_SEED[color], decks: [mine.ids, theirs.ids], names: ['You', 'CPU'] }, answers: [], level: 'easy', tutorial: { color, seen: [] } })
@@ -1051,8 +1052,9 @@ export function Table({ m, me: seat0, view, version, onAct, manualPay, onPay, cp
     : v.phase === 'summon' ? `${who} Summon Phase`
     : v.phase === 'battle' ? (v.line >= 0 ? `Battle Phase · Line ${v.line + 1}` : 'Battle Phase')
     : v.phase === 'end' ? 'End Phase' : 'Match over'
-  const banner = ev && ['round', 'phase', 'line', 'victory', 'trigger', 'first'].includes(ev.t)
-    ? ev.t === 'round' ? { big: `Round ${v.round}`, small: `${nm(v.first)} ${nm(v.first) === 'You' ? 'go' : 'goes'} first` }
+  const banner = ev && ['round', 'phase', 'line', 'victory', 'trigger', 'first', 'rps'].includes(ev.t)
+    ? ev.t === 'rps' ? rpsBanner(ev.text, ev.p === me, nm(ev.p!))
+    : ev.t === 'round' ? { big: `Round ${v.round}`, small: `${nm(v.first)} ${nm(v.first) === 'You' ? 'go' : 'goes'} first` }
     : ev.t === 'phase' ? { big: step.replace(/ · .*/, ''), small: '' }
     : ev.t === 'line' ? { big: `Line ${ev.line! + 1}`, small: 'Battle' }
     : ev.t === 'victory' ? { big: spectate || hotseat ? winsText(nm(ev.p!)) : ev.p === me ? 'You win' : 'You lose', small: 'Finishing Blow' }
@@ -1234,7 +1236,7 @@ export function Table({ m, me: seat0, view, version, onAct, manualPay, onPay, cp
                 ) : null}
               </div>
               <div className="act-btns" data-keys>
-                <div className="choices" hidden={mine.kind === 'battle' || mine.kind === 'mulligan'}>
+                <div className="choices" hidden={mine.kind === 'battle' || mine.kind === 'mulligan' || mine.kind === 'rps' || !!mine.rps}>
                   {chosen != null ? <span className="chosen">{m.name(chosen)}</span> : null}
                   {chosenOpts.map((o) => <button key={o.i} className="btn" onClick={() => act(o.i)}>{shortLabel(o, chosen != null ? m.name(chosen) : '')}</button>)}
                   {chosen != null ? <button className="ghost view" onClick={() => setZoom(true)}>View card</button> : null}
@@ -1293,6 +1295,18 @@ export function Table({ m, me: seat0, view, version, onAct, manualPay, onPay, cp
           <b>VS</b>
           <div className="vs-side mine"><span>{nm(me)}</span></div>
           <small>Tap to skip</small>
+        </div>
+      ) : null}
+      {!intro && mine && (mine.kind === 'rps' || mine.rps) ? (
+        <div className="shade opening-shade rps-shade">
+          <div className="opening rps-pop" data-keys>
+            <h2>Rock paper scissors</h2>
+            {lastRound(mine.rps) ? <RpsRound round={lastRound(mine.rps)!} me={me} names={[nm(0), nm(1)]} /> : null}
+            <p>{mine.text}</p>
+            {mine.kind === 'rps' ? <RpsPick onPick={(i) => act(i)} /> : (
+              <div className="opening-actions">{opts.map((o) => <button key={o.i} className={o.i === 0 ? 'btn' : 'ghost'} onClick={() => act(o.i)}>{o.label}</button>)}</div>
+            )}
+          </div>
         </div>
       ) : null}
       {!intro && mine && mine.kind === 'mulligan' ? (

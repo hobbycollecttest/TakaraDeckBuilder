@@ -57,7 +57,7 @@ export default function MHRPlay() {
     setPlaying(true)
   }
   const start = (mine: string[], theirs: string[], level: Level) => {
-    keep({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [mine, theirs], names: ['You', 'CPU'] }, answers: [], level })
+    keep({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [mine, theirs], names: ['You', 'CPU'], rps: true }, answers: [], level })
     setMatchId((n) => n + 1)
     setPlaying(true)
   }

@@ -1022,6 +1022,10 @@ export function currentStyle(m: Match): string | undefined { const st = styleOf(
 export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
   const count = m.req!.opts.length
   if (count <= 1) return 0
+  // Rock paper scissors (Jeff, 2026-12-15): a fair random throw, never a search.
+  if (m.req!.kind === 'rps') return Math.floor(Math.random() * count) % count
+  // Won rock paper scissors: the computer goes first.
+  if (m.req!.kind === 'first') return Math.max(0, m.req!.opts.findIndex((o) => o.t === 'first'))
   // Beginner plays like Easy, but about a third of the time it just does something legal.
   if (level === 'beginner') return rnd() < 0.35 ? Math.floor(rnd() * count) : habit(m, 'easy', rnd)
   if (level === 'easy' || level === 'normal') return habit(m, level, rnd)

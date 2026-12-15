@@ -196,6 +196,8 @@ export function turnGame(real: HQ, flat: boolean): TurnGame<HQ> {
 export function cpuChoice(g: HQ, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
   const count = g.req!.opts.length
   if (count <= 1) return 0
+  // Rock paper scissors (Jeff, 2026-12-15): a fair random throw, never a search.
+  if (g.req!.kind === 'rps') return Math.floor(Math.random() * count) % count
   // Beginner plays like Easy, but about a third of the time it just does something legal (never giving the set away).
   if (level === 'beginner') {
     const legal = g.req!.opts.map((x, i) => (x.t === 'lost' ? -1 : i)).filter((i) => i >= 0)

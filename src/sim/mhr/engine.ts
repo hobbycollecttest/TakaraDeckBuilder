@@ -19,6 +19,7 @@ import raw from '../../marvel.json' with { type: 'json' }
 import { parse, type Filt, type Line, type Num, type Rules, type Sel, type Stat, type Step, type Tgt, type Zone } from './text'
 import { scriptFor, type Script } from './fx'
 import { sbCards, sbFlag, type SbBoard, type SbCard, type SbSide } from '../sandbox'
+import { rockPaperScissors, wonLine, type Round } from '../rps'
 
 export type Side = 0 | 1
 export type Slot = 'front' | 'wing1' | 'wing2' | 'back'
@@ -125,11 +126,11 @@ export type State = {
   pflags: [Flag[], Flag[]]
 }
 export type Opt = { t: string; label: string; uid?: number; slot?: Slot | 'base'; n?: number; w?: number }
-export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: number[] }
+export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: number[]; /** Rock paper scissors thrown so far (src/sim/rps.ts). */ rps?: Round[] }
 /** The table as it stood when an event happened, so the board can play a turn back one step at a time. */
 export type View = { ps: [PS, PS]; down: boolean[]; pw: Record<number, number>; att: Record<number, number[]>; turn: Side; turnNo: number; phase: Phase; fight: State['fight'] }
 export type Ev = { t: string; text: string; p?: Side; uid?: number; view?: View }
-export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; board?: SbBoard }
+export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; board?: SbBoard; /** Rock paper scissors decides who goes first (Jeff, 2026-12-15). Older games picked at random. */ rps?: boolean }
 export type Gen<T = void> = Generator<Req, T, number>
 type Pend = { src: number; eff: Eff; p: Side; ctx: Ctx; lb: boolean }
 type Cache = { st: Map<number, { stat: Stat; n?: number; set?: number; key: string }[]>; kw: Map<number, Set<string>>; fl: Map<number, Map<string, number[]>>; pf: [Map<string, number[]>, Map<string, number[]>] }
@@ -1191,8 +1192,16 @@ export class MHR {
     }
     for (const p of [0, 1] as Side[]) this.shuffle(this.P(p).deck)
     s.first = this.rand() < 0.5 ? 0 : 1
+    if (this.setup.rps) {
+      this.sync()
+      const { winner: w, rounds } = yield* rockPaperScissors(this.setup.names, 'who goes first', (text, won) => this.say(text, won == null ? { t: 'note' } : { t: 'rps', p: won }))
+      const opts: Opt[] = [{ t: 'first', label: 'Go first', w: 1 }, { t: 'second', label: 'Go second', w: 0 }]
+      const i = yield { p: w, kind: 'first', text: `${wonLine(this.setup.names, w)} Go first or second?`, opts, rps: rounds }
+      s.first = opts[i]?.t === 'second' ? other(w) : w
+      this.say(`${this.nm(w)} ${w === 0 && this.nm(0) === 'You' ? 'choose' : 'chooses'} to go ${s.first === w ? 'first' : 'second'}.`)
+    }
     s.turn = s.first
-    this.say(`${this.nm(s.first)} goes first.`)
+    this.say(`${this.nm(s.first)} ${this.nm(s.first) === 'You' ? 'go' : 'goes'} first.`)
     for (const p of [s.first, other(s.first)]) { for (let i = 0; i < 6; i++) { const d = this.P(p).deck; const u = d[d.length - 1]; this.take(u); this.put(u, 'hand', p) } }
     for (const p of [s.first, other(s.first)]) yield* this.mulligan(p)
     for (;;) {

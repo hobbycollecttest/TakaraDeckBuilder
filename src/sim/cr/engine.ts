@@ -9,6 +9,7 @@ import tags from './tags.json' with { type: 'json' }
 import hold from './hold.json' with { type: 'json' }
 import { compile, type Grant, type Ability, type Compiled, type Cond, type Cost, type Dur, type Filt, type Sel, type Step, type Tgt } from './text.js'
 import { sbCards, sbFlag, type SbBoard, type SbSide } from '../sandbox.js'
+import { rockPaperScissors, wonLine, type Round } from '../rps.js'
 
 export type Side = 0 | 1
 export type Def = { id: string; pic: string; no: string; name: string; type: string; color: string; lv: number; hp: number; text: string; set: string }
@@ -51,7 +52,7 @@ export const isCookie = (d: Def) => d.type === 'Cookie' || d.type === 'FLIP'
 const isExtra = (d: Def) => d.type === 'Extra'
 
 export type Opt = { t: string; label: string; uid?: number; a?: number; target?: number; /** The support cards one way of paying would rest. */ uids?: number[] }
-export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: number[]; /** The energy being paid, as color letters. */ cost?: string }
+export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: number[]; /** The energy being paid, as color letters. */ cost?: string; /** Rock paper scissors thrown so far (src/sim/rps.ts). */ rps?: Round[] }
 export type HP = { uid: number; up: boolean }
 /** A Cookie in the battle area. The last HP card is the top one. */
 export type Cookie = { uid: number; rested: boolean; hp: HP[]; once: string[]; frozen?: boolean; /** HP count when last looked at, and the turn it last went down. */ seenHp?: number; lost?: number; /** The turn an effect last set it as active. */ woke?: number; /** The turn its attack last made an opposing Cookie faint, and a skill waiting for that to happen this turn (Tarte Tatin Cookie). */ slew?: number; armed?: { turn: number; steps: Step[] }; /** Where it was played from and on which turn, for Awaken conditions. */ from?: string; at?: number; /** The Cookie under an Awakened Cookie (4-9). */ under?: number[]; /** Cards the controller may discard at the Active Phase to set it active anyway. */ thaw?: number; /** The card equipped to it and what that gives (10-1-7). */ equip?: { uid: number; owner: Side; grant: Grant }; /** The turn its once-a-turn damage reduction was last used. */ shielded?: number; /** The turn it was played by an effect (BS13 Black). */ fxAt?: number }
@@ -93,7 +94,7 @@ export type State = {
 }
 export type Ev = { t: string; text: string; p?: Side; uid?: number; target?: number; n?: number; view: State; /** A step that is only shown, not written in the log. */ mute?: boolean }
 /** `fixed` is for rule tests only: decks keep their order (last card on top) and that player goes first. */
-export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; fixed?: Side; /** A coin toss whose winner chooses to go first or second (games before 2026-12-11 had none). */ toss?: boolean; extras?: [string[], string[]]; /** Players who choose for themselves which support cards to rest. */ manualPay?: [boolean, boolean]; /** Sandbox: the match starts from this board instead of an opening hand (src/sim/sandbox.ts). */ board?: SbBoard }
+export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; fixed?: Side; /** A coin toss whose winner chooses to go first or second (games before 2026-12-11 had none). */ toss?: boolean; /** Rock paper scissors in place of the coin toss: the winner chooses to go first or second (Jeff, 2026-12-15). */ rps?: boolean; extras?: [string[], string[]]; /** Players who choose for themselves which support cards to rest. */ manualPay?: [boolean, boolean]; /** Sandbox: the match starts from this board instead of an opening hand (src/sim/sandbox.ts). */ board?: SbBoard }
 export type Gen<T = void> = Generator<Req, T, number>
 /** What an effect knows while it runs. */
 export type Ctx = { p: Side; self: number; sel: number[]; /** The player had a Cookie in the battle area when this effect began: the effect is then finished as written even if paying for it emptied the battle area (Jeff's ruling 2026-12-06, Truffle Cookie). */ began?: boolean; attached?: number; battle?: number; killed?: boolean; /** The last optional or moving step really happened ("if you did"). */ did?: boolean; /** Cards revealed or discarded to pay, for effects that refer back to them. */ shown?: number[]; /** Cards revealed from hand to pay, kept apart because a Cookie played in between replaces `shown` (Puny Strength). */ revealed?: number[]; /** How many cards an effect rested, for damage that depends on it. */ count?: number; /** Cards taken off the deck to be looked at, waiting to be put somewhere. */ viewed?: number[]; /** A required step could not be done, so the rest of the effect does not happen (official FAQ, Cookies of Legend). */ stop?: boolean }
@@ -2096,7 +2097,12 @@ export class Match {
     }
     s.first = this.setup.fixed ?? (this.rand() < 0.5 ? 0 : 1)
     // The coin toss (5-2-1-2): the winner decides who goes first. Older saved games were made without it and keep the old start.
-    if (this.setup.toss && this.setup.fixed == null) {
+    if (this.setup.rps && this.setup.fixed == null) {
+      const { winner: won, rounds } = yield* rockPaperScissors(this.setup.names, 'who goes first', (text, w) => this.say(text, w == null ? { t: 'note' } : { t: 'rps', p: w }))
+      const a = yield { p: won, kind: 'toss', text: `${wonLine(this.setup.names, won)} Go first or second?`, opts: [{ t: 'first', label: 'Go first' }, { t: 'second', label: 'Go second' }], rps: rounds }
+      s.first = a === 0 ? won : other(won)
+      this.say(`${this.sv(won, 'chooses')} to go ${a === 0 ? 'first' : 'second'}.`, { t: 'note', p: won })
+    } else if (this.setup.toss && this.setup.fixed == null) {
       const won = s.first
       this.say(`${this.sv(won, 'wins')} the coin toss.`, { t: 'toss', p: won })
       const a = yield { p: won, kind: 'toss', text: `${won === 0 ? 'You' : this.setup.names[won]} won the coin toss. Go first or second?`, opts: [{ t: 'first', label: 'Go first' }, { t: 'second', label: 'Go second' }] }

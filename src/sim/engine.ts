@@ -7,6 +7,7 @@
 import raw from '../horobeat.json' with { type: 'json' }
 import { SCRIPTS } from './scripts.js'
 import { sbCards, sbFlag, type SbBoard, type SbSide } from './sandbox.js'
+import { rockPaperScissors, wonLine, type Round } from './rps.js'
 
 export type Side = 0 | 1
 export type Color = 'Red' | 'Green' | 'Blue'
@@ -20,7 +21,7 @@ export const DEFS = new Map<string, Def>(
 )
 
 export type Opt = { t: string; label: string; uid?: number; line?: number; side?: Side; via?: 'new' | 'over'; w?: number }
-export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: number[] }
+export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: number[]; /** Rock paper scissors thrown so far (src/sim/rps.ts). */ rps?: Round[] }
 /** One line's pile. The last card is the top card. `at` marks the turn its top card entered. */
 export type Stack = { cards: number[]; down: boolean; at?: number }
 export type WazaCard = { uid: number; boost: boolean }
@@ -52,7 +53,7 @@ export type View = { ps: [PlayerState, PlayerState]; first: Side; round: number;
 export type Ev = { t: string; text: string; p?: Side; line?: number; uid?: number; n?: number; broken?: number; winner?: Side | null; boost?: boolean; view: View }
 type Fx = Omit<Ev, 'text' | 'view'>
 /** `manualPay` marks the seats that choose their own Ena to pay with. Left out, the game pays for them. */
-export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; manualPay?: [boolean, boolean]; board?: SbBoard }
+export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; manualPay?: [boolean, boolean]; board?: SbBoard; /** Rock paper scissors decides who goes first (Jeff, 2026-12-15). Older games picked at random. */ rps?: boolean }
 export type Gen<T = void> = Generator<Req, T, number>
 type From = 'hand' | 'check' | 'effect'
 
@@ -657,6 +658,13 @@ export class Match {
     }
     for (const p of [0, 1] as Side[]) this.shuffle(s.ps[p].deck)
     s.first = this.rand() < 0.5 ? 0 : 1
+    if (this.setup.rps) {
+      const { winner: w, rounds } = yield* rockPaperScissors(this.setup.names, 'who goes first', (text, won) => this.say(text, won == null ? { t: 'note' } : { t: 'rps', p: won }))
+      const opts: Opt[] = [{ t: 'first', label: 'Go first', w: 1 }, { t: 'second', label: 'Go second', w: 0 }]
+      const i = yield { p: w, kind: 'first', text: `${wonLine(this.setup.names, w)} Go first or second?`, opts, rps: rounds }
+      s.first = opts[i]?.t === 'second' ? (1 - w) as Side : w
+      this.say(`${this.nm(w)} chooses to go ${s.first === w ? 'first' : 'second'}.`)
+    }
     this.say(`${this.nm(s.first)} goes first.`)
     for (const p of [0, 1] as Side[]) this.draw(p, 6, true)
     for (const p of this.order()) {

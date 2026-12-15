@@ -1584,6 +1584,8 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
 function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort): number {
   const n = m.req!.opts.length
   if (n <= 1) return 0
+  // Rock paper scissors (Jeff, 2026-12-15): a fair random throw, never a search.
+  if (m.req!.kind === 'rps') return Math.floor(Math.random() * n) % n
   const fav = habit(m, level === 'hard' || level === 'expert' ? 'normal' : level, rnd)
   const e = effort ?? EFFORT[level]
   if (!e) return fav
