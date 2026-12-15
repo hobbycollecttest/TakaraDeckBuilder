@@ -11,7 +11,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 6, holdDmg: 2, holdSet: 0 }
+export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 6, holdDmg: 0, idleSkill: 1, yTen: 1, yTenHold: 1, yTenFlip: 1 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -878,6 +878,16 @@ function planLine(m: Match, x: Opt, i: number): number | null {
     const d = m.def(x.uid)
     return say(d.type === 'FLIP' || d.lv >= 3 ? -10 : d.hp * 3 + d.lv, `Game plan: ${d.name} (${d.hp} HP) starts and takes the early hits.`)
   }
+  // yTen (Jeff, 2026-12-15: "Arena Yellow should also avoid going to 10, should aim to go 11 or 12, by placing Level 3 or 2 from hand or utilizing the extra deck"):
+  // from break LV.8 (a coming Refresh counted), the Cookie that comes down is one whose faint takes the break area past 10, a LV.3 at 8 and a LV.2 or LV.3 at 9, from hand or the
+  // Extra Deck; one whose faint lands on exactly 10 waits while such a Cookie can come down instead.
+  if (W.yTen && is('Break-area engine') && (r.kind === 'replace' || (r.kind === 'main' && (x.t === 'play' || x.t === 'extra'))) && x.uid != null && isCookie(m.def(x.uid)) && brkSoon(m, p) >= 8 && brkSoon(m, p) < 10) {
+    const b = W.yTen >= 2 ? brkSoon(m, p) : m.breakLv(p)
+    const up = (u: number) => b + m.def(u).lv >= 11 && (!W.yTenFlip || m.def(u).type !== 'FLIP')
+    const alt = r.opts.some((y) => y.uid != null && y.uid !== x.uid && (y.t === x.t || r.kind === 'replace' || y.t === 'play' || y.t === 'extra') && isCookie(m.def(y.uid)) && up(y.uid))
+    if (!up(x.uid) && alt && (r.kind === 'replace' || W.yTenHold)) return say(r.kind === 'replace' ? -60 : -4, 'Jeff: Arena Yellow avoids landing on exactly 10. From break LV.8 a LV.2 or LV.3 that takes it past 10 comes down instead of this one.')
+    if (up(x.uid) && (r.kind === 'replace' || !m.cookies(p).length || lastStand(m, p, x.uid))) return say(r.kind === 'replace' ? 600 + m.def(x.uid).hp : 520 + m.def(x.uid).hp, 'Jeff: Arena Yellow aims for 11 or 12. From break LV.8 the Cookie that comes down is a LV.2 or LV.3 whose faint takes the break area past 10.')
+  }
   if (r.kind === 'main' && is('Break-area engine')) {
     // yExtra: Clotted Cream Cookie from the Extra Deck once the engine is on, when it can attack this turn.
     if (W.yExtra && x.t === 'extra' && m.def(x.uid!).lv <= 2 && m.s.turn > 1 && m.rl(x.uid!).attacks.some((_, a2) => energy(m.atkCosts(p, x.uid!, a2)) <= m.active(p).length))
@@ -924,6 +934,7 @@ function planLine(m: Match, x: Opt, i: number): number | null {
 function score(m: Match, x: Opt, i: number): number {
   const r = m.req!
   const p = r.p
+  if (r.kind === 'main' && x.t === 'skill' && x.uid != null && idleSkill(m, x.uid, x.a!)) return say(-20, 'Jeff: a skill that does nothing right now is not used (Dark Choco Cookie BS7 when it is already active, General Jujube Cookie before it has fainted anything).')
   // A deck with its own lines (Arena Blue so far) plays them first; anything they do not cover falls through to the general rules.
   if (!inBlue && isTuckPlan(m, p)) { const v = blueLine(m, x, i); if (v != null) return v }
   if (!inBlue && isLoopPlan(m, p)) { const v = greenLine(m, x, i); if (v != null) return v }
@@ -1076,24 +1087,34 @@ function score(m: Match, x: Opt, i: number): number {
         // "the bot places 2 cards without synergy with each other"). With one Cookie out, a second Cookie that does nothing this turn stays in hand with the energy:
         // its attack this turn faints nothing that would not faint anyway, its On Play is not worth its cost, and neither Cookie gains from the other (Arena Red pairs, "another Cookie in your battle area").
         // Not in a deck that wants two Cookies (Blockers, bodies), not for the last-stand Cookie, not late (either break area LV.7 or more).
-        // Whole-turn comparison with Jeff's won games, mid-game with one Cookie out: Normal played a second Cookie where Jeff kept one in 47 turns, 45 with this.
-        // Counts as work: a faint, a hit of holdDmg or more, a hit that leaves a Cookie of theirs in reach of the one out (holdSet), an On Play worth its cost, a pair.
-        // Tested with holdDmg 2: Normal 2,969 of 6,000 (49.5%, margin 1.3), Hard 96 of 200 (even). Strict (holdDmg 0): Normal 2,918 of 6,000 (48.6%).
+        // Jeff, 2026-12-15 (his rule): "Hold out cookie unless it can knock out a cookie via attack or skill, or it has synergy with the cookie on board (playing snap dragon to
+        // boost the other cookies attack) (Arena Red) or has a blanket effect that is usefull in the current situation, Red Time Keeper to stop a damaged cookie from tucking".
+        // Whole-turn comparison with his won games, mid-game with one Cookie out: Normal played a second Cookie where he kept one in 47 turns, 41 with this.
+        // Tested with the idleSkill and yTen fixes: Normal 5,937 of 12,000 (49.5%), Hard 196 of 400 (49%), about even.
         if (W.holdMid && !stand && m.cookies(p).length === 1 && !twoDeck(m, p) && m.s.turn >= W.holdTurn && m.breakLv(o) < 7 && m.breakLv(p) < 7) {
           const ab = m.rl(x.uid!).onPlay.find((q) => !q.from)
           const left = m.active(p).length - energy(m.rl(x.uid!).play?.costs ?? []) - (ab ? energy(ab.costs) : 0)
           const mate = m.cookies(p)[0]
-          // What the one already out can still deal this turn, and what the new one adds: the new one counts only when it faints a Cookie that would otherwise live.
+          const E = m.active(p).length
+          // What the one already out can still deal this turn, and what the new one adds: the new one counts only when it faints a Cookie, by its attack or its effect.
           const hits = (u: number, e: number) => m.rl(u).attacks.map((at, a) => ({ dmg: at.dmg, c: energy(m.atkCosts(p, u, a)) })).filter((h) => h.c <= e)
-          const mateHits = mate.rested ? [] : hits(mate.uid, m.active(p).length)
+          const mateHits = mate.rested ? [] : hits(mate.uid, E)
           const mateBest = Math.max(0, ...mateHits.map((h) => h.dmg))
-          const kills = hits(x.uid!, left).some((h) => m.cookies(o).some((c) => h.dmg >= c.hp.length || (mateBest < c.hp.length && mateHits.some((g) => g.c + h.c <= left && g.dmg + h.dmg >= c.hp.length))))
+          const falls = (dmg: number, cost: number) => m.cookies(o).some((c) => dmg >= c.hp.length || (mateBest < c.hp.length && mateHits.some((g) => g.c + cost <= E && g.dmg + dmg >= c.hp.length)))
+          let kills = hits(x.uid!, left).some((h) => falls(h.dmg, h.c))
+          for (const q of [...m.rl(x.uid!).onPlay.filter((q) => !q.from), ...m.rl(x.uid!).skills]) {
+            const dmg = q.steps.reduce((n, st) => n + (st.k === 'dmg' ? st.n : 0), 0)
+            if (dmg > 0 && energy(q.costs) <= E && m.canPay(q.costs, { p, self: x.uid!, sel: [] }) && falls(dmg, energy(q.costs))) kills = true
+          }
           const fx = ab && m.canPay(ab.costs, { p, self: x.uid!, sel: [] }) ? worth(m, p, ab.steps, energy(ab.costs), x.uid!) - price(ab.costs, m, p, x.uid!) : 0
+          // Synergy (Jeff: "playing Snapdragon to boost the other Cookie's attack", Arena Red pairs): an always-on boost that covers the Cookie out, or an effect that asks for another Cookie.
           const pairs = (u: number) => /"k":"has","who":"you","other":true/.test(JSON.stringify(m.rl(u)))
-          const mateMax = Math.max(0, ...m.rl(mate.uid).attacks.map((at) => at.dmg))
-          // holdSet: damage that leaves a Cookie of theirs where the one already out faints it next turn also counts (Jeff: spread now for a kill next turn).
-          const big = (W.holdDmg > 0 && hits(x.uid!, left).some((h) => h.dmg >= W.holdDmg)) || (W.holdSet > 0 && hits(x.uid!, left).some((h) => h.dmg > 0 && m.cookies(o).some((c) => c.hp.length > h.dmg && c.hp.length - h.dmg <= mateMax && c.hp.length > mateMax)))
-          if (m.cookies(o).length && !kills && !big && fx < W.soloFx && !pairs(x.uid!) && !pairs(mate.uid)) return say(-1, 'Jeff: two Cookies on the board is a bad habit when the second one does nothing. With one Cookie out, a Cookie whose attack this turn faints nothing, has no On Play worth its cost and does not pair with the one out stays in hand with the energy.')
+          const boosts = m.rl(x.uid!).statics.some((st) => st.k === 'aura' && m.fits(mate.uid, st.f, mate.hp.length)) || m.rl(mate.uid).statics.some((st) => st.k === 'aura' && m.fits(x.uid!, st.f, d.hp))
+          // A blanket effect useful right now (Jeff: Red Timekeeper stops a hurt Cookie of theirs from being tucked, against a tucking deck), or one that keeps my Cookies from taking damage.
+          const theyTuck = m.cookies(o).some((c) => c.hp.length < m.def(c.uid).hp) && tuckDeck(m, o)
+          const blanket = m.rl(x.uid!).statics.some((st) => (st.k === 'noMove' && st.who !== 'both' && theyTuck) || st.k === 'guard')
+          const big = W.holdDmg > 0 && hits(x.uid!, left).some((h) => h.dmg >= W.holdDmg)
+          if (m.cookies(o).length && !kills && !big && fx < W.soloFx && !pairs(x.uid!) && !pairs(mate.uid) && !boosts && !blanket) return say(-1, 'Jeff: hold the Cookie unless it can knock out a Cookie by its attack or skill, has synergy with the Cookie on board (Snapdragon, Arena Red), or has a blanket effect that is useful right now (Red Timekeeper against a tucking deck).')
         }
         // With no Cookie at all there is no choice; otherwise a Cookie that would likely hand over the game stays in hand.
         // Jeff: a FLIP card is not a real Cookie. It has less HP than other Cookies of its level, so it gives up its level too easily. Other Cookies come first, and the smallest ones stay in hand.
@@ -1769,6 +1790,28 @@ function choose(m: Match, level: Level, rnd: () => number, e: Effort, fav: numbe
   // A move that cannot do anything (the Stage used to bring a Cookie out with no free place in the battle area) is never taken, whatever the sample games say.
   return wasted(m, m.req!.opts[pick]) ? fav : pick
 }
+/** A deck that moves its own Cookies out of the battle area (back to the support area or the deck): the kind Red Timekeeper Cookie stops. */
+const tuckDecks = new WeakMap<object, [boolean, boolean]>()
+function tuckDeck(m: Match, p: Side): boolean {
+  let v = tuckDecks.get(m.setup)
+  if (!v) { const has = (q: Side) => m.s.cards.some((_, uid) => m.own(uid) === q && /"k":"(toSupport|toDeckBottom|ownCookie)"/.test(JSON.stringify(m.rl(uid)))); v = [has(0), has(1)]; tuckDecks.set(m.setup, v) }
+  return v[p]
+}
+/** idleSkill (Jeff, 2026-12-15: "the bot sometimes uses a skill even if it is pointless, like Dark Choco BS7 Arena's skill even if it was already active, it just wasted 1 support ...
+ * it also uses Jujube's skill even if Jujube didn't kill anything"): a skill whose every step does nothing right now. A condition that is not met (and that paying cannot change),
+ * or setting a Cookie that is already active as active. Strictly dominated by not using it. */
+function idleSkill(m: Match, uid: number, a: number): boolean {
+  const ab = m.rl(uid).skills[a]
+  if (!W.idleSkill || !ab) return false
+  const ctx = { p: m.own(uid), self: uid, sel: [] as number[] }
+  const paysCards = ab.costs.some((c) => c.k !== 'energy')
+  const noop = (steps: Step[]): boolean => steps.length > 0 && steps.every((st) => {
+    if (st.k === 'if') return (!(paysCards && /"k":"(hand|trash|support|deck)"/.test(JSON.stringify(st.c))) && !m.holds(st.c, ctx)) || noop(st.steps)
+    if (st.k === 'active' && st.t === 'this') return !m.find(uid)?.c.rested
+    return false
+  })
+  return noop(ab.steps)
+}
 /** A FLIP card played next to a Cookie that nothing can move to the support area this turn, in a deck that does not pay with its own Cookies, while the
  * opponent's break area is below LV.8 (so it is not the last push to end the game). */
 function pointlessFlip(m: Match, p: Side): boolean {
@@ -1784,6 +1827,7 @@ function wasted(m: Match, o: Opt): boolean {
   // Cookie only when a Cookie in the battle area can move it to the support area this turn, in a deck that pays with its own Cookies, or to end the game.
   if (W.flipPlan && o.uid != null && ((q.kind === 'main' && o.t === 'play') || q.kind === 'replace') && m.def(o.uid).type === 'FLIP' && pointlessFlip(m, q.p)) return true
   if (q.kind !== 'main' || o.t !== 'skill' || o.uid == null) return false
+  if (idleSkill(m, o.uid, o.a!)) return true
   const ab = m.rl(o.uid).skills[o.a!]
   if (!ab) return false
   const brings = ab.steps.filter((st) => st.k === 'revive' || st.k === 'playShown')
