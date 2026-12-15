@@ -94,6 +94,12 @@ export function seat(spec: string, gameName: string): Seat {
     else if (m === 'strust') effort.styleTrust = true
     else if (m === 'sonly') effort.stylePhase = 'summon'
     else if (m === 'bonly') effort.stylePhase = 'battle'
+    // gs=N: HORO-BEAT Expert picks a playstyle for each round from both decks and the board with N sample games (2026-12-15); gstrust: the usual
+    // style is kept unless another is clearly ahead; gset=NAME: which list of styles (see GAME_STYLES in src/sim/ai.ts).
+    else if (m.startsWith('gs=')) { effort.gameStyleSims = +m.slice(3); effort.gameStyleMs = 1e9 }
+    else if (m === 'gstrust') effort.gameStyleTrust = true
+    else if (m.startsWith('gset=')) effort.gameStyleSet = m.slice(5)
+    else if (m === 'gmatch') effort.gameStyleMatch = true
     // ctrust: on charges the habit's card is favoured (not read); cdirect: the habit's card is charged without sample games (2026-12-13).
     else if (m === 'ctrust') effort.chargeHabit = 1
     else if (m === 'cdirect') effort.chargeHabit = 2

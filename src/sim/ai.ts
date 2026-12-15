@@ -87,6 +87,8 @@ export const WEIGHTS = {
   battleNet: 0,
   // style: Expert picks a style for each phase by sample games on the site (0: off until it wins its tests).
   style: 0,
+  // gameStyle: Expert picks a playstyle for each round from both decks and the board (GAME_STYLES, Jeff 2026-12-15). 0: off until it wins its tests.
+  gameStyle: 0,
   // Reading the other side of the board, and what the card itself does (see `read` below).
   openFirst: 0, openSure: 0, beats: 0, loses: 0, flips: 0, dd: 0, etbDraw: 0, winDraw: 0, engineSave: 0, engineGo: 0,
   // How the deck's own make-up bends the numbers above (see `planFor` below).
@@ -522,6 +524,8 @@ function imagined(real: Match, path: number[] = []) {
   m.manualPay = [false, false]
   const st = styleOf(real)
   if (st) setStyle(m, st)
+  const rs = roundStyleOf(real)
+  if (rs) setRoundStyle(m, rs)
   const g = giveOf(real)
   if (g) setGive(m, g)
   for (const a of path) m.answer(a)
@@ -664,7 +668,7 @@ type Turn = { charge?: number | null; steps: Step[] }
 export const turnSearchStats = { turns: 0, weighed: 0, changed: 0, broke: 0 }
 /** On the site (WEIGHTS.turnSearch): sample games for one turn's search and the longest it may take. */
 export const TURN_SEARCH = { sims: 6000, ms: 7500 }
-const searchedTurns = new Map<string, Turn & { at: number; sig: string; given: Map<number, number>; mains: number; broken?: boolean }>()
+const searchedTurns = new Map<string, Turn & { at: number; sig: string; given: Map<number, { i: number; sig: string }>; mains: number; broken?: boolean }>()
 function turnSign(m: Match, me: Side) {
   const P = m.P(me)
   return P.lines.map((st) => (st ? st.cards.map((u) => m.s.cards[u]).join('+') + (st.down ? 'd' : '') : '-')).sort().join('|') + '#' + [...P.hand].map((u) => m.s.cards[u]).sort().join(',') + '#' + m.unused(me) + '/' + P.ena.length + '#' + P.grave.length
@@ -771,7 +775,10 @@ function searchTurn(real: Match, e: Effort, rnd: () => number): number | null {
   const n = real.answers.length
   let t = searchedTurns.get(key)
   if (t && (n < t.at || real.answers.slice(0, t.at).join(',') !== t.sig)) { searchedTurns.delete(key); t = undefined }
-  if (t?.given.has(n)) return t.given.get(n)!
+  // A step already given is given again only on the same game path (after an Undo, or a replay that went another way, the plan is made again).
+  const was = t?.given.get(n)
+  if (was && was.sig === real.answers.join(',')) return was.i
+  if (was) { searchedTurns.delete(key); t = undefined }
   if (!t) {
     if (req.kind !== 'charge' && req.kind !== 'main') return null
     const list = everyTurn(real, e.turnSearchCap ?? 40, rnd)
@@ -810,7 +817,7 @@ function searchTurn(real: Match, e: Effort, rnd: () => number): number | null {
     if (i >= 0) t.mains++
   } else return null
   if (i < 0) { t.broken = true; turnSearchStats.broke++; return null }
-  t.given.set(n, i)
+  t.given.set(n, { i, sig: real.answers.join(',') })
   return i
 }
 
@@ -934,6 +941,77 @@ function pickStyle(real: Match, e: Effort, rnd: () => number) {
   if (chosen.size > 64) chosen.delete(chosen.keys().next().value as string)
   setStyle(real, st)
 }
+// ---------------------------------------------------------------------------------------------------------------------
+// Playstyles for the whole round (Jeff, 2026-12-15: "analyzing the deck to know which playstyle to play", "I think its also best we make the
+// playstyles"). At its first choice of each round Expert reads both decks and the board and picks how to play the round: as usual, go wide, go big
+// and fight only the key lines, save Ena and cards for the Ena Draw and the next round, guard the lines it is winning, or break every tie. Each
+// style is played out in sample games with both real deck lists (its own cards and the other player's hidden cards re-dealt from their decks), so
+// the pick comes from the matchup and the board, not a fixed plan per color. The style then steers the rest of the round: its turn search weighs
+// every turn with the round played on in that style, and its battle choices start from that style's habits.
+export const GAME_STYLES: Record<string, { id: string; label: string; w: Partial<Weights> }[]> = {
+  main: [
+    { id: 'usual', label: 'as usual', w: {} },
+    { id: 'wide', label: 'go wide', w: { body: 4, power: 1, worthIt: 0.35, reserve: 0 } },
+    { id: 'big', label: 'go big, fight the key lines', w: { body: 0.5, power: 3.5, battleKey: 1 } },
+    { id: 'save', label: 'save Ena and cards', w: { hold: 3, battleSave: 1 } },
+    { id: 'guard', label: 'guard the won lines', w: { battleGuard: 1 } },
+    { id: 'ties', label: 'break every tie', w: { tiePass: 0 } },
+  ],
+  summon: [
+    { id: 'usual', label: 'as usual', w: {} },
+    { id: 'wide', label: 'go wide', w: { body: 4, power: 1, worthIt: 0.35, reserve: 0 } },
+    { id: 'big', label: 'go big', w: { body: 0.5, power: 3.5 } },
+    { id: 'save', label: 'save Ena', w: { hold: 3 } },
+  ],
+  battle: [
+    { id: 'usual', label: 'as usual', w: {} },
+    { id: 'save', label: 'save cards and Ena', w: { battleSave: 1 } },
+    { id: 'key', label: 'only the key lines', w: { battleKey: 1 } },
+    { id: 'guard', label: 'guard the won lines', w: { battleGuard: 1 } },
+    { id: 'ties', label: 'break every tie', w: { tiePass: 0 } },
+  ],
+}
+/** On the site (WEIGHTS.gameStyle): sample games for one round's pick and the longest it may take (taken from the turn's 7.5 seconds). */
+export const GAME_STYLE = { sims: 1200, ms: 1500 }
+type RoundStyle = { p: Side; round: number; id: string; w: Partial<Weights> }
+const RSTYLE_KEY = '__rstyle'
+function roundStyleOf(m: Match): RoundStyle | undefined { return (m as unknown as Record<string, RoundStyle | undefined>)[RSTYLE_KEY] }
+function setRoundStyle(m: Match, st: RoundStyle | undefined) { (m as unknown as Record<string, RoundStyle | undefined>)[RSTYLE_KEY] = st }
+const roundChosen = new Map<string, RoundStyle & { at: number; sig: string }>()
+/** For the lab: how often each playstyle was picked. */
+export const gameStyleStats: Record<string, number> = {}
+/** Expert: the playstyle for this round, picked now by sample games if not picked yet. Returns the milliseconds spent. */
+function pickGameStyle(real: Match, e: Effort, rnd: () => number): number {
+  const t0 = Date.now()
+  const me = real.req!.p
+  // gameStyleMatch (lab): one style for the whole match, picked at the first choice by sample games played to the end.
+  const round = e.gameStyleMatch ? -1 : real.s.round
+  const key = `${real.setup.seed}|${me}|${round}`
+  const was = roundChosen.get(key)
+  if (was && real.answers.length >= was.at && real.answers.slice(0, was.at).join(',') === was.sig) { setRoundStyle(real, was); return 0 }
+  const list = GAME_STYLES[e.gameStyleSet ?? 'main'] ?? GAME_STYLES.main
+  const base = searchGame(real, !e.lean, e.gameStyleMatch ? 0 : e.judge ?? 0, e.judgeNet as typeof JUDGE_NET | undefined)
+  const fresh = new WeakSet<Match>()
+  const sg: SearchGame<Match> = {
+    ...base,
+    copy: () => { const m = base.copy(); setRoundStyle(m, undefined); fresh.add(m); return m },
+    // The first answer on a copy is "play this round in style i"; the copy then goes on by habit, in that style until the round ends.
+    answer: (m, i) => { if (fresh.has(m)) { fresh.delete(m); setRoundStyle(m, { p: me, round, id: list[i].id, w: list[i].w }) } else m.answer(i) },
+    options: (m) => (fresh.has(m) ? list.length : m.req!.opts.length),
+    skip: undefined,
+    doubt: e.gameStyleTrust ? (i) => i !== 0 : undefined,
+  }
+  const i = searchChoice(sg, list.length, 0, { ...e, sims: e.gameStyleSims!, ms: e.gameStyleMs ?? GAME_STYLE.ms, stats: undefined }, rnd)
+  const st = { p: me, round, id: list[i].id, w: list[i].w }
+  gameStyleStats[st.id] = (gameStyleStats[st.id] ?? 0) + 1
+  roundChosen.set(key, { ...st, at: real.answers.length, sig: real.answers.join(',') })
+  if (roundChosen.size > 64) roundChosen.delete(roundChosen.keys().next().value as string)
+  setRoundStyle(real, st)
+  return Date.now() - t0
+}
+/** The playstyle Expert is playing this round in a real match, for the review page and tests. */
+export function currentGameStyle(m: Match, p: Side): string | undefined { const st = roundStyleOf(m); return st && st.p === p && (st.round === m.s.round || st.round === -1) ? st.id : undefined }
+
 /** The style Expert is playing this phase in a real match, for the review page and tests. */
 export function currentStyle(m: Match): string | undefined { const st = styleOf(m); return st && st.stamp === phaseStamp(m, st.p) ? st.id : undefined }
 
@@ -955,9 +1033,12 @@ let expertThinking = false
 /** True while an Expert that plays its sample games' battles to the end of the exchange is thinking (Effort.peek). */
 let peek = false
 function expertChoice(m: Match, level: Level, rnd: () => number, e: Effort, count: number, given: boolean): number {
+  // Playstyles (Jeff, 2026-12-15): at its first choice of a round Expert reads both decks and the board and picks how to play the round.
+  let spent = 0
+  if (level === 'expert' && (given ? !!e.gameStyleSims : WEIGHTS.gameStyle > 0)) spent = pickGameStyle(m, given ? e : { ...e, gameStyleSims: GAME_STYLE.sims, gameStyleMs: GAME_STYLE.ms }, rnd)
   // Turn search (Jeff, 2026-12-13): every different way to play the Summon Phase is weighed whole, and the best is played.
   if (level === 'expert' && (given ? !!e.turnSearch : WEIGHTS.turnSearch > 0)) {
-    const t = searchTurn(m, given ? e : { ...e, turnSearch: TURN_SEARCH.sims, turnSearchMs: TURN_SEARCH.ms }, rnd)
+    const t = searchTurn(m, given ? e : { ...e, turnSearch: TURN_SEARCH.sims, turnSearchMs: Math.max(3000, TURN_SEARCH.ms - spent) }, rnd)
     if (t != null) return t
   }
   if (level === 'expert' && given && e.battleSearch && m.req!.kind === 'battle') {
@@ -1133,7 +1214,10 @@ function habit(m: Match, level: 'easy' | 'normal', rnd: () => number, classic = 
   // Easy (and Beginner, which plays like Easy) keeps the first numbers: it is meant to be beatable, and the tutorials' opponent must never change.
   const st = classic || level === 'easy' ? undefined : styleOf(m)
   const W0 = classic || level === 'easy' ? CLASSIC : planFor(m, p, seatWeights[p] ?? WEIGHTS)
-  const W = st && st.p === p && st.stamp === phaseStamp(m, p) ? withStyle(W0, st) : W0
+  // Playstyle for the round (Expert, 2026-12-15), then the phase style on top if one is chosen.
+  const rs = classic || level === 'easy' ? undefined : roundStyleOf(m)
+  const W1 = rs && rs.p === p && (rs.round === m.s.round || rs.round === -1) ? withStyle(W0, { p, stamp: p, id: 'r:' + rs.id, w: rs.w }) : W0
+  const W = st && st.p === p && st.stamp === phaseStamp(m, p) ? withStyle(W1, st) : W1
   // Battle search (Expert): a line its battle plan gives up gets nothing spent on it.
   if (req.kind === 'battle' && !classic && level !== 'easy') {
     const g = giveOf(m)

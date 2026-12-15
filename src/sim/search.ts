@@ -71,6 +71,13 @@ export type Effort = {
   /** Game styles (HORO-BEAT Expert, 2026-12-13): sample games for choosing how to play one phase (0 or left out: off). `styleTrust`: a style other than the usual one must be clearly ahead. */
   styleSims?: number; styleTrust?: boolean; stylePhase?: 'summon' | 'battle'; chargeHabit?: number
   /**
+   * Playstyles (HORO-BEAT Expert, Jeff 2026-12-15: "analyzing the deck to know which playstyle to play"): at its first choice of each round the
+   * player reads both decks and the board and picks how to play the whole round (go wide, go big, save Ena, ...) with `gameStyleSims` sample games;
+   * the style then steers its turn search and its battles. `gameStyleMs`: the longest the pick may take. `gameStyleTrust`: a style other than the
+   * usual one must be clearly ahead. `gameStyleSet`: which list of styles (lab).
+   */
+  gameStyleSims?: number; gameStyleMs?: number; gameStyleTrust?: boolean; gameStyleSet?: string; gameStyleMatch?: boolean
+  /**
    * Turn search (HORO-BEAT Expert, Jeff 2026-12-13: "whole turn planning for the best available play"): at the start of its Summon Phase the
    * player lists every different way to play the turn (which card to charge as Ena or none, which Horobeats to play where, or keep Ena for the
    * Ena Draw), plays each out in `turnSearch` sample games in all, and follows the best. `turnSearchMs`: the longest it may take.
