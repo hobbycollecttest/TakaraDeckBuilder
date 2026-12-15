@@ -1173,4 +1173,20 @@ for (const when of ['never', 'earlier'] as const) {
   check(when === 'earlier' ? hit && worn : !hit && !worn, `BS10-119 Light of Silence: ${when === 'earlier' ? 'refreshed earlier this game, it deals 1 damage and equips' : 'never refreshed, it does nothing'}`)
 }
 
+// Jeff 2026-12-15: placing a Stage whose text says "Place in your stage area and draw 1 card" must draw. Stages never ran their placing effect before.
+for (const [no, col] of [['BS13-015', 'RRRR'], ['BS13-034', 'YYYY'], ['BS13-053', 'GGGG']] as const) {
+  const t = new T({ a: [PEP], b: [PEP], handA: [no], supA: col })
+  const hand = t.m.P(0).hand.length, deck = t.m.P(0).deck.length
+  t.pick((o) => o.t === 'stage').till()
+  const P = t.m.P(0)
+  check(!!P.stage && t.m.def(P.stage.uid).no === no && P.hand.length === hand && P.deck.length === deck - 1, `${no}: placing it in the stage area draws 1 card`)
+}
+// Replacing a Stage with another draw Stage also draws.
+{
+  const t = new T({ a: [PEP], b: [PEP], handA: ['BS13-015'], supA: 'RRRR', stageA: 'BS13-034' })
+  const deck = t.m.P(0).deck.length
+  t.pick((o) => o.t === 'stage').till()
+  check(t.m.def(t.m.P(0).stage!.uid).no === 'BS13-015' && t.m.P(0).deck.length === deck - 1 && t.m.P(0).trash.some((u) => t.m.def(u).no === 'BS13-034'), 'BS13-015 Plum Blossom Palace: replacing an old Stage trashes it and still draws 1')
+}
+
 done()
