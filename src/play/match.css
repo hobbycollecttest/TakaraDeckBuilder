@@ -214,7 +214,7 @@
 /* CookieRun's dialogs: the same panel as the other games. */
 .crt.mt .dlg h2 { font-size: 26px; color: var(--m-acc); }
 .crt.mt .veil:not(.clear):not(.aside) { background: rgba(0, 0, 0, 0.62); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-.crt.mt .veil.aside .dlg, .crt.mt .fxcard, .crt.mt .trapbox { border-radius: var(--g-r); border-color: var(--m-hair); background: color-mix(in srgb, #12091e 78%, transparent); }
+.crt.mt .veil.aside .dlg, .crt.mt .fxcard, .crt.mt .trapbox { border-radius: var(--g-r); border-color: var(--m-hair); background: color-mix(in srgb, #12091e 90%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(0, 0, 0, 0.4); }
 .crt.mt .dlg .note { border-radius: var(--g-r-sm); }
 .crt.mt .dbody { border-radius: var(--g-r-sm); }
 
@@ -313,8 +313,9 @@
 .crt.mt :is(.vs, .crt-act) .plate-stat b { color: var(--g-gold); font-size: 14px; letter-spacing: 0; }
 .crt.mt .crt-act .who { display: flex; align-items: center; gap: 10px; flex: none; padding-right: 16px; border-right: 1px solid var(--m-line); }
 .crt.mt.turn-me .crt-act .who .who-name, .crt.mt.turn-them .vs .who-name { color: var(--m-acc); text-shadow: 0 0 14px var(--m-glow); }
-/* CookieRun pop ups sit at the left of the board (Jeff 2026-12-13). The card reader stays in the side panel, and the mat and hand move right to make room. */
-.crt.mt.sided .pmat, .crt.mt.sided .myhand { translate: calc((100vw - var(--m-side-w)) * 0.14) 0; }
+/* CookieRun pop ups sit at the left of the board (Jeff 2026-12-13) and float over it: the mat and hand stay where they are (Jeff 2026-12-15).
+   Every pop up has a View board button for a clear look at what it covers. */
+.crt.mt.sided .pmat, .crt.mt.sided .myhand { translate: 0 0; }
 
 /* ---------- phones and narrow screens ---------- */
 @media (max-width: 999px) {
@@ -386,7 +387,6 @@
   .crt.mt .veil.aside { padding: 8px; }
   .crt.mt .veil.aside .dlg, .crt.mt .veil.aside .dlg.pay, .crt.mt .fxcard, .crt.mt .trapbox { width: auto; }
   .crt.mt .fxcard, .crt.mt .trapbox { left: 8px; right: 8px; top: auto; bottom: 8px; }
-  .crt.mt.sided .pmat, .crt.mt.sided .myhand { translate: 0 0; }
   /* Choosing support cards to rest: two columns and smaller rows so the whole list fits (Jeff 2026-12-13). */
   .crt.mt .veil.aside .dlg.pay { padding: 12px; overflow-x: hidden; }
   .crt.mt .veil.aside .dlg.pay h2 { margin-bottom: 4px; font-size: 17px; }
