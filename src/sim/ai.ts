@@ -87,8 +87,11 @@ export const WEIGHTS = {
   battleNet: 0,
   // style: Expert picks a style for each phase by sample games on the site (0: off until it wins its tests).
   style: 0,
-  // gameStyle: Expert picks a playstyle for each round from both decks and the board (GAME_STYLES, Jeff 2026-12-15). 0: off until it wins its tests.
-  gameStyle: 0,
+  // gameStyle: Expert picks a playstyle from both decks (GAME_STYLES, Jeff 2026-12-15: "analyzing the deck to know which playstyle to play").
+  // One style for the whole match, picked at its first choice by 600 sample games played to the end: 53.2% of 600 games against the Expert
+  // without it (8 of Jeff's recorded deck pairs, 2 seeds; margin about 2). A new pick every round: 50.6% of 400, left out. Picks: as usual about
+  // half the time, break every tie about a third, go big about a sixth. Jeff 2026-12-15: "I think its also best we make the playstyles".
+  gameStyle: 1,
   // Reading the other side of the board, and what the card itself does (see `read` below).
   openFirst: 0, openSure: 0, beats: 0, loses: 0, flips: 0, dd: 0, etbDraw: 0, winDraw: 0, engineSave: 0, engineGo: 0,
   // How the deck's own make-up bends the numbers above (see `planFor` below).
@@ -943,7 +946,7 @@ function pickStyle(real: Match, e: Effort, rnd: () => number) {
 }
 // ---------------------------------------------------------------------------------------------------------------------
 // Playstyles for the whole round (Jeff, 2026-12-15: "analyzing the deck to know which playstyle to play", "I think its also best we make the
-// playstyles"). At its first choice of each round Expert reads both decks and the board and picks how to play the round: as usual, go wide, go big
+// playstyles"). At its first choice of the match (or of each round, in the lab) Expert reads both decks and picks how to play: as usual, go wide, go big
 // and fight only the key lines, save Ena and cards for the Ena Draw and the next round, guard the lines it is winning, or break every tie. Each
 // style is played out in sample games with both real deck lists (its own cards and the other player's hidden cards re-dealt from their decks), so
 // the pick comes from the matchup and the board, not a fixed plan per color. The style then steers the rest of the round: its turn search weighs
@@ -971,8 +974,9 @@ export const GAME_STYLES: Record<string, { id: string; label: string; w: Partial
     { id: 'ties', label: 'break every tie', w: { tiePass: 0 } },
   ],
 }
-/** On the site (WEIGHTS.gameStyle): sample games for one round's pick and the longest it may take (taken from the turn's 7.5 seconds). */
-export const GAME_STYLE = { sims: 1200, ms: 1500 }
+/** On the site (WEIGHTS.gameStyle): one style for the whole match, picked at Expert's first choice (the mulligan) with this many sample games
+ *  played to the end, and the longest the pick may take (about half a second in the lab). */
+export const GAME_STYLE = { sims: 600, ms: 3000, match: true }
 type RoundStyle = { p: Side; round: number; id: string; w: Partial<Weights> }
 const RSTYLE_KEY = '__rstyle'
 function roundStyleOf(m: Match): RoundStyle | undefined { return (m as unknown as Record<string, RoundStyle | undefined>)[RSTYLE_KEY] }
@@ -1035,7 +1039,7 @@ let peek = false
 function expertChoice(m: Match, level: Level, rnd: () => number, e: Effort, count: number, given: boolean): number {
   // Playstyles (Jeff, 2026-12-15): at its first choice of a round Expert reads both decks and the board and picks how to play the round.
   let spent = 0
-  if (level === 'expert' && (given ? !!e.gameStyleSims : WEIGHTS.gameStyle > 0)) spent = pickGameStyle(m, given ? e : { ...e, gameStyleSims: GAME_STYLE.sims, gameStyleMs: GAME_STYLE.ms }, rnd)
+  if (level === 'expert' && (given ? !!e.gameStyleSims : WEIGHTS.gameStyle > 0)) spent = pickGameStyle(m, given ? e : { ...e, gameStyleSims: GAME_STYLE.sims, gameStyleMs: GAME_STYLE.ms, gameStyleMatch: GAME_STYLE.match }, rnd)
   // Turn search (Jeff, 2026-12-13): every different way to play the Summon Phase is weighed whole, and the best is played.
   if (level === 'expert' && (given ? !!e.turnSearch : WEIGHTS.turnSearch > 0)) {
     const t = searchTurn(m, given ? e : { ...e, turnSearch: TURN_SEARCH.sims, turnSearchMs: Math.max(3000, TURN_SEARCH.ms - spent) }, rnd)
