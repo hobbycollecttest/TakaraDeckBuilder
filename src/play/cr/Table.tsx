@@ -11,10 +11,12 @@ import { store } from '../../game'
 import { sfx } from './sfx'
 import { LangMenu } from '../../LangPicker'
 import { allowed, beatAt, type Tutorial } from '../../sim/cr/tutorial'
+import type { SbBoard } from '../../sim/sandbox'
 import './table.css'
 import './tutorial.css'
 
-export type Save = { v: number; setup: Setup; answers: number[]; level: Level }
+/** `sb` marks a sandbox match (Jeff 2026-12-15): `both` means one person plays both sides. */
+export type Save = { v: number; setup: Setup; answers: number[]; level: Level; sb?: { both: boolean } }
 type Prefs = { anim: 'normal' | 'fast' | 'off'; sound: boolean; preview: 'standard' | 'large'; banners: boolean }
 const PREFS: Prefs = { anim: 'normal', sound: true, preview: 'standard', banners: true }
 const pic = (id: string) => `https://cookierunbraverse.com/data/en_storage/${DEFS.get(id)?.pic}.webp`
@@ -75,7 +77,7 @@ const fresh = (setup: Setup, answers: number[]) => {
   return m
 }
 
-export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, watch, onWatch, tut }: { save: Save; onSave: (s: Save) => void; onAgain: () => void; onMenu: () => void; onLeave: () => void; /** Record the finished game for study (off when an old report is being replayed). */ record?: boolean; /** Watch a finished game back, step by step (replays, Jeff 2026-12-11). */ watch?: boolean; onWatch?: () => void; /** A guided tutorial: the CPU follows the script and only the step it teaches can be taken. */ tut?: Tut }) {
+export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, watch, onWatch, tut, onEdit }: { save: Save; onSave: (s: Save) => void; onAgain: () => void; onMenu: () => void; onLeave: () => void; /** Record the finished game for study (off when an old report is being replayed). */ record?: boolean; /** Watch a finished game back, step by step (replays, Jeff 2026-12-11). */ watch?: boolean; onWatch?: () => void; /** A guided tutorial: the CPU follows the script and only the step it teaches can be taken. */ tut?: Tut; /** Sandbox: open the board as it stands now in the sandbox editor. */ onEdit?: (b: SbBoard) => void }) {
   const T = tut?.t
   const [m, setM] = useState(() => fresh(save.setup, save.answers))
   // Replay: every step of the finished game, the one on screen, and whether it plays by itself.
@@ -134,12 +136,18 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const [marks, setMarks] = useState<Marks>({})
   // Where my current action started, so a payment can still be cancelled. Cleared once the CPU has answered anything.
   const anchor = useRef<number | null>(null)
-  const me: Side = 0
+  // Sandbox with one person playing both sides: the board turns to face whoever decides next.
+  const sb = !!save.sb
+  const both = !!save.sb?.both
+  const [seat, setSeat] = useState<Side>(() => (both && m.req ? m.req.p : 0))
+  const me: Side = both ? seat : 0
+  const foe = (1 - me) as Side
+  const foeName = both ? save.setup.names[foe] : 'CPU'
   // The CPU reads its deck before the game and plays the plan its cards ask for (src/sim/cr/plan.ts). The player can read that plan from the game log corner.
   const cpuPlan = useMemo(() => deckPlan(m, 1), [m])
   const [planOpen, setPlanOpen] = useState(false)
   // A new match opens with a short face-off, like the other games.
-  const [intro, setIntro] = useState(() => !watch && save.answers.length === 0)
+  const [intro, setIntro] = useState(() => !watch && !save.sb && save.answers.length === 0)
   useEffect(() => {
     if (!intro) return
     if (prefsRef.current.sound) sfx('turn')
@@ -216,7 +224,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const undo = () => {
     for (let n = m.answers.length - 1; n >= 0 && n > m.answers.length - 40; n--) {
       const r = Match.replay(save.setup, m.answers.slice(0, n)).req
-      if (r && r.p === me && r.kind !== 'pay') { goBack(n); return }
+      if (r && (both || r.p === me) && r.kind !== 'pay') { goBack(n); return }
     }
   }
 
@@ -226,6 +234,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   useEffect(() => {
     if (!req || busy || watch) return
     if (req.p !== me) {
+      if (both) return
       if (note || noteNext.current) return
       // Expert thinks in a background worker (it may plan a whole turn for up to 5 seconds); the page stays responsive meanwhile.
       let gone = false
@@ -245,6 +254,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     }
     // Only a new request, the end of a playback or a closed note restarts the wait: a card under the pointer redrawing the table must not.
   }, [req, busy, watch, note, autoPay, m, m.answers.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (both && !busy && req && req.p !== seat) setSeat(req.p) })
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }) })
   useEffect(() => { if (!busy && noteNext.current) { setNote(noteNext.current); noteNext.current = null } })
   // Keyboard (CookieRift-style, Jeff 2026-12-11): 1 to 9 press the numbered button on screen, Esc closes a menu or the card reader.
@@ -414,7 +424,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const side = (p: Side) => {
     const S = v.P(p)
     const lv = v.breakLv(p)
-    const who = p === me ? 'Your' : "CPU's"
+    const who = p === me ? 'Your' : `${foeName}'s`
     const lit = (k: string) => (p === me && mine && ((k === 'support' && mine.kind === 'support') || (k === 'battle' && (mine.kind === 'start' || mine.kind === 'replace'))) ? 'lit' : '')
     const openBrk = () => setPile({ title: `${who} break area (LV.${lv} of 10)`, uids: [...S.brk] })
     const openTrash = () => setPile({ title: `${who} trash`, uids: [...S.trash].reverse() })
@@ -506,7 +516,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     if (frame.t === 'draw' && frame.p != null && frame.n) { const at = frame.p === me ? (() => { const r = el.querySelector('.myhand')?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top } : null })() : (() => { const r = el.querySelector('.vs')?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.bottom + 18 } : null })(); if (at) next.float = { ...at, text: `+${frame.n} card${frame.n === 1 ? '' : 's'}`, good: true, k, kind: 'tag' } }
     if (frame.t === 'discard' && frame.p != null) { const at = zone(frame.p, '[style*="trash"]'); if (at) next.float = { ...at, text: /break area/.test(frame.text) ? 'To break area' : 'Discarded', good: false, k, kind: 'tag' } }
     if (frame.t === 'faceup' && frame.uid != null) { const at = mid(frame.uid, `[data-hp="${frame.uid}"]`) ?? mid(frame.uid); if (at) next.float = { ...at, text: 'Face-up', good: true, k, kind: 'tag' } }
-    if (frame.t === 'toss' && frame.p != null) { next.float = { x: window.innerWidth / 2, y: window.innerHeight * 0.4, text: frame.p === me ? 'You won the coin toss!' : 'CPU won the coin toss', good: frame.p === me, k, kind: 'tag big' } }
+    if (frame.t === 'toss' && frame.p != null) { next.float = { x: window.innerWidth / 2, y: window.innerHeight * 0.4, text: frame.p === me ? 'You won the coin toss!' : `${foeName} won the coin toss`, good: frame.p === me, k, kind: 'tag big' } }
     setMarks(next)
   }, [frame, clash]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -569,7 +579,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     const max = Math.max(DEFS.get(id(uid))?.hp || 0, f.c.hp.length)
     return (
       <aside className="hppanel" style={pos}>
-        <header><small>{f.p === me ? 'Your HP' : "CPU's HP"}</small><b>{name(uid)}</b><span className="hpcount">{f.c.hp.length} / {max}</span></header>
+        <header><small>{f.p === me ? 'Your HP' : `${foeName}'s HP`}</small><b>{name(uid)}</b><span className="hpcount">{f.c.hp.length} / {max}</span></header>
         {hpCards(uid)}
         <p>{down ? `${down} face-down HP card${down === 1 ? '' : 's'} stay${down === 1 ? 's' : ''} hidden from both players.` : 'All HP cards are face-up.'}{up ? ` ${up} face-up, seen by both players.` : ''} Damage takes them from the top, one at a time.</p>
       </aside>
@@ -713,7 +723,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const reader = zoom || lastZoom
   // The coach's line: a note on the CPU's move, the step to take now, or what is going on. The last line stays while moves play out.
   const said = useRef('')
-  const live = note || (mine && beat?.say) || (!busy && req && req.p !== me ? "The CPU is making its move. Watch what it does." : '')
+  const live = note || (mine && beat?.say) || (!busy && req && req.p !== me ? (both ? '' : "The CPU is making its move. Watch what it does.") : '')
   if (live) said.current = live
   const learn = lesson && beat?.learn ? beat.learn : null
   const lessonCard = learn ? learn[Math.min(page, learn.length - 1)] : null
@@ -735,7 +745,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
           <span className="mbar-game">CookieRun: Braverse</span>
           <span className="mbar-count">{v.s.turn ? <>Turn <b>{v.s.turn}</b></> : 'Setting up'}</span>
           <ol className="mbar-steps">{PHASES.map((p, i) => <li key={p} className={i === phase ? 'on' : ''}>{p}</li>)}</ol>
-          <span className={`mbar-who ${turnCls === 'turn-me' ? 'me' : turnCls ? 'them' : ''}`}>{over ? 'Match over' : !v.s.turn ? 'Getting ready' : v.s.active === me ? 'Your turn' : "CPU's turn"}</span>
+          <span className={`mbar-who ${turnCls === 'turn-me' ? 'me' : turnCls ? 'them' : ''}`}>{over ? 'Match over' : !v.s.turn ? 'Getting ready' : v.s.active === me ? (both ? `${save.setup.names[me]}'s turn` : 'Your turn') : `${foeName}'s turn`}</span>
           <em className={`mbar-note ${mine ? 'go' : ''}`}>{watch ? `Replay, step ${wi + 1} of ${evs.length}` : status}</em>
         </div>
         <div className="mbar-r tools">
@@ -752,18 +762,18 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
       </header>
       <div className="crt-main">
         <div className="stagewrap" onClick={busy && !banner ? skip : undefined}>
-          <div className={`vs ${watch && openHand ? 'open' : ''}`}><span className="who-name">CPU</span><span className="plate-stat">Hand <b>{v.P(1).hand.length}</b></span><div className="backs">{watch && openHand ? v.P(1).hand.map((u) => <img key={u} className="cd" src={pic(id(u))} alt={name(u)} onMouseEnter={() => setZoom(id(u))} onMouseLeave={() => setZoom(null)} />) : v.P(1).hand.slice(0, 10).map((u) => <i key={u} className="cback" />)}</div></div>
+          <div className={`vs ${(watch || sb) && openHand ? 'open' : ''}`}><span className="who-name">{foeName}</span><span className="plate-stat">Hand <b>{v.P(foe).hand.length}</b></span><div className="backs">{(watch || sb) && openHand ? v.P(foe).hand.map((u) => <img key={u} className="cd" src={pic(id(u))} alt={name(u)} onMouseEnter={() => setZoom(id(u))} onMouseLeave={() => setZoom(null)} />) : v.P(foe).hand.slice(0, 10).map((u) => <i key={u} className="cback" />)}</div></div>
           <div className="pmat">
-            {side(1)}
+            {side(foe)}
             <div className="pmid" />
-            {side(0)}
+            {side(me)}
           </div>
           <div className="myhand">
             {v.P(me).hand.map((u, i, h) => <span key={u} style={{ ['--i' as string]: i - (h.length - 1) / 2 }}>{face(u, '', true)}</span>)}
           </div>
         </div>
         <div className={`crt-act mact ${mine ? 'go' : ''}`}>
-          <div className="who mine"><span className="who-name">You</span><span className="plate-stat">Hand <b>{v.P(0).hand.length}</b></span></div>
+          <div className="who mine"><span className="who-name">{both ? save.setup.names[me] : 'You'}</span><span className="plate-stat">Hand <b>{v.P(me).hand.length}</b></span></div>
           {peek ? (
             <div className="say on"><span>You are looking at the board.</span><button className="tbtn" onClick={() => setPeek(false)}>{over ? 'Back to the result' : 'Back to your decision'}</button></div>
           ) : busy ? (
@@ -785,11 +795,11 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
       </div>
 
       {marks.float ? <div key={marks.float.k} className={`floaty ${marks.float.good ? 'good' : ''} ${marks.float.kind || ''}`} style={{ left: marks.float.x, top: marks.float.y }}>{marks.float.text}</div> : null}
-      {frame?.t === 'turn' ? <div key={`t${v.s.turn}`} className={`turnflag ${frame.p === me ? 'me' : ''}`}><small>Turn {v.s.turn}</small>{frame.p === me ? 'Your turn' : "CPU's turn"}</div> : null}
+      {frame?.t === 'turn' ? <div key={`t${v.s.turn}`} className={`turnflag ${frame.p === me ? 'me' : ''}`}><small>Turn {v.s.turn}</small>{frame.p === me ? (both ? `${save.setup.names[me]}'s turn` : 'Your turn') : `${foeName}'s turn`}</div> : null}
       {banner ? (
         <div key={`b${logTo}`} className={`fxcard ${banner.p === me ? 'me' : 'them'}`}>
           <img src={pic(id(banner.uid!))} alt="" />
-          <div><small>{banner.p === me ? 'You' : 'CPU'} · {BANNER[banner.t]}</small><b>{name(banner.uid!)}</b><p><Rich text={DEFS.get(id(banner.uid!))?.text || ''} /></p>{watch && playing ? null : <button className="dbtn" autoFocus onClick={pump}>Continue</button>}</div>
+          <div><small>{banner.p === me ? (both ? save.setup.names[me] : 'You') : foeName} · {BANNER[banner.t]}</small><b>{name(banner.uid!)}</b><p><Rich text={DEFS.get(id(banner.uid!))?.text || ''} /></p>{watch && playing ? null : <button className="dbtn" autoFocus onClick={pump}>Continue</button>}</div>
         </div>
       ) : null}
 
@@ -801,7 +811,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
         {planOpen ? <div className="crt-plan"><b>The CPU read its deck: {cpuPlan.styles.join(" + ")}</b><ul>{cpuPlan.lines.map((l, i) => <li key={i}>{l}</li>)}</ul></div> : null}
         <div className="crt-logbtns">
           <button className="tbtn" onClick={() => setLogOpen(!logOpen)}>{logOpen ? 'Hide game log' : 'Game log'}</button>
-          {T ? null : <button className="tbtn" onClick={() => setPlanOpen(!planOpen)} title="The game plan the CPU chose after reading its deck">{planOpen ? 'Hide CPU plan' : `CPU plan: ${cpuPlan.styles.join(' + ')}`}</button>}
+          {T || both ? null : <button className="tbtn" onClick={() => setPlanOpen(!planOpen)} title="The game plan the CPU chose after reading its deck">{planOpen ? 'Hide CPU plan' : `CPU plan: ${cpuPlan.styles.join(' + ')}`}</button>}
         </div>
       </div>
       </aside>
@@ -833,6 +843,11 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
             {T ? <>
               <button onClick={() => { setPanel(false); onAgain() }}>Restart the tutorial</button>
               <button onClick={onMenu}>Leave the tutorial</button>
+            </> : sb ? <>
+              {onEdit ? <button onClick={() => { setPanel(false); onEdit(m.board()) }}>Edit the board from here</button> : null}
+              <button onClick={() => { setPanel(false); goBack(0) }}>Back to the start of this setup</button>
+              <button onClick={onLeave}>Leave table (the match is kept)</button>
+              <button className="warn" onClick={onMenu}>Close the sandbox match</button>
             </> : <>
               <button onClick={() => { setPanel(false); onAgain() }}>New game with the same decks</button>
               <button onClick={onLeave}>Leave table (the match is kept)</button>
@@ -939,7 +954,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
             <dl>
               <div><dt>Turns</dt><dd>{m.s.turn}</dd></div>
               <div><dt>Your break area</dt><dd>{m.breakLv(me)}/10</dd></div>
-              <div><dt>CPU break area</dt><dd>{m.breakLv(1)}/10</dd></div>
+              <div><dt>{foeName} break area</dt><dd>{m.breakLv(foe)}/10</dd></div>
             </dl>
             <ul className="tut-tips">{T.tips.map((t, i) => <li key={i}>{t}</li>)}</ul>
             <div className="opening-actions">
@@ -955,15 +970,16 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
           <div className="result-pop">
             <i className="rays" />
             <span className="result-kicker">{watch ? 'Replay' : 'Match over'}</span>
-            <h2>{watch ? (m.s.winner === me ? 'You win' : 'CPU wins') : m.s.winner === me ? 'Victory' : 'Defeat'}</h2>
+            <h2>{both ? `${save.setup.names[m.s.winner ?? 0]} wins` : watch ? (m.s.winner === me ? 'You win' : 'CPU wins') : m.s.winner === me ? 'Victory' : 'Defeat'}</h2>
             <p>{m.s.reason}</p>
             <dl>
               <div><dt>Turns</dt><dd>{m.s.turn}</dd></div>
               <div><dt>Your break area</dt><dd>{m.breakLv(me)}/10</dd></div>
-              <div><dt>CPU break area</dt><dd>{m.breakLv(1)}/10</dd></div>
+              <div><dt>{foeName} break area</dt><dd>{m.breakLv(foe)}/10</dd></div>
             </dl>
             <div className="opening-actions">
-              {watch ? null : <button className="btn" data-key="1" onClick={onAgain}><kbd>1</kbd>Play again</button>}
+              {watch ? null : <button className="btn" data-key="1" onClick={onAgain}><kbd>1</kbd>{sb ? 'Play this setup again' : 'Play again'}</button>}
+              {sb && onEdit ? <button className="ghost" onClick={() => onEdit(m.board())}>Edit the board from here</button> : null}
               {onWatch ? <button className="ghost" data-key="2" onClick={onWatch}><kbd>2</kbd>Watch replay</button> : null}
               <button className="ghost" onClick={onMenu}>{watch ? 'Close replay' : 'Back to menu'}</button>
               <button className="ghost" onClick={() => setPeek(true)}>View board</button>
