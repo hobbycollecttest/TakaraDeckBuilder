@@ -64,7 +64,7 @@ export function RpsResult({ lines, me, names, off }: { lines: string[]; me: Side
       const key = `${i}:${lines[i]}`
       const mine = names[me] === 'You' ? hit[3] === 'You' : hit[3] === names[me]
       if (mine || done.includes(key) || shown?.key === key) return
-      const after = lines.slice(i + 1, i + 3).find((l) => / chooses to go | the first serve/.test(l)) || ''
+      const after = lines.slice(i + 1, i + 3).find((l) => / chooses? to | serve first\.| the first serve/.test(l)) || ''
       setShown({ key, round: [pick(hit[1]), pick(hit[2])], after })
       return
     }
@@ -73,9 +73,19 @@ export function RpsResult({ lines, me, names, off }: { lines: string[]; me: Side
   useEffect(() => {
     if (!shown || shown.after) return
     const i = Number(shown.key.split(':')[0])
-    const after = lines.slice(i + 1, i + 3).find((l) => / chooses to go | the first serve/.test(l))
+    const after = lines.slice(i + 1, i + 3).find((l) => / chooses? to | serve first\.| the first serve/.test(l))
     if (after) setShown({ ...shown, after })
   }, [lines, shown])
+  // While it is up, number keys do not reach the choices underneath it; Enter or Escape closes it.
+  useEffect(() => {
+    if (!shown || off) return
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setDone((d) => [...d, shown.key]); setShown(null) }
+      else if (/^[0-9]$/.test(e.key)) { e.preventDefault(); e.stopPropagation() }
+    }
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
+  }, [shown, off])
   if (!shown || off) return null
   const close = () => { setDone((d) => [...d, shown.key]); setShown(null) }
   return (

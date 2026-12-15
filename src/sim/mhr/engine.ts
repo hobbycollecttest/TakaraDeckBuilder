@@ -1198,7 +1198,7 @@ export class MHR {
       const opts: Opt[] = [{ t: 'first', label: 'Go first', w: 1 }, { t: 'second', label: 'Go second', w: 0 }]
       const i = yield { p: w, kind: 'first', text: `${wonLine(this.setup.names, w)} Go first or second?`, opts, rps: rounds }
       s.first = opts[i]?.t === 'second' ? other(w) : w
-      this.say(`${this.nm(w)} ${w === 0 && this.nm(0) === 'You' ? 'choose' : 'chooses'} to go ${s.first === w ? 'first' : 'second'}.`)
+      this.say(`${this.nm(w)} ${this.nm(w) === 'You' ? 'choose' : 'chooses'} to go ${s.first === w ? 'first' : 'second'}.`)
     }
     s.turn = s.first
     this.say(`${this.nm(s.first)} ${this.nm(s.first) === 'You' ? 'go' : 'goes'} first.`)

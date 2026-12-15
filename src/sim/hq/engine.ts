@@ -699,7 +699,11 @@ export class HQ {
       serve = opts[i] ?? opts[0]
     } else serve = yield* this.ask(chooser, 'serve', 'You were picked at random. Do you want the first serve?', [{ t: 'serve', label: 'Serve first', w: 1 }, { t: 'give', label: 'Let my opponent serve', w: 0 }])
     s.serveRight = serve.t === 'serve' ? chooser : opp(chooser)
-    this.say(`${this.nm(chooser)} ${serve.t === 'serve' ? 'takes' : 'gives up'} the first serve. ${this.nm(s.serveRight)} serves first.`)
+    if (this.setup.rps) {
+      // One plain line after rock paper scissors: "CPU chooses to serve first." / "CPU lets you serve first."
+      const who = this.nm(chooser), other = this.nm(opp(chooser)), you = who === 'You'
+      this.say(serve.t === 'serve' ? `${who} ${you ? 'choose' : 'chooses'} to serve first.` : `${who} ${you ? 'let' : 'lets'} ${other === 'You' ? 'you' : other} serve first.`)
+    } else this.say(`${this.nm(chooser)} ${serve.t === 'serve' ? 'takes' : 'gives up'} the first serve. ${this.nm(s.serveRight)} serves first.`)
     for (const p of [0, 1] as Side[]) this.draw(p, 6, true)
     // Each player may redraw once: put back any cards they choose, shuffle, and draw back up to 6 (rule 4-2-1-4).
     for (const p of [s.serveRight, opp(s.serveRight)]) {

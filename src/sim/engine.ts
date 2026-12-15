@@ -663,7 +663,7 @@ export class Match {
       const opts: Opt[] = [{ t: 'first', label: 'Go first', w: 1 }, { t: 'second', label: 'Go second', w: 0 }]
       const i = yield { p: w, kind: 'first', text: `${wonLine(this.setup.names, w)} Go first or second?`, opts, rps: rounds }
       s.first = opts[i]?.t === 'second' ? (1 - w) as Side : w
-      this.say(`${this.nm(w)} chooses to go ${s.first === w ? 'first' : 'second'}.`)
+      this.say(`${this.nm(w)} ${this.nm(w) === 'You' ? 'choose' : 'chooses'} to go ${s.first === w ? 'first' : 'second'}.`)
     }
     this.say(`${this.nm(s.first)} goes first.`)
     for (const p of [0, 1] as Side[]) this.draw(p, 6, true)

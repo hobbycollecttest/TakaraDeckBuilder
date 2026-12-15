@@ -510,6 +510,7 @@
 .mt .rps-side .rps-hand.them { transform: scaleX(-1); }
 .mt .rps-side b { font-size: 14px; }
 .mt .rps-side small { color: var(--m-mute); font-size: 12px; }
+.mt .rps-round + p { margin-top: 12px; margin-bottom: 12px; }
 /* CookieRun's side pop-up is narrow, so its throws sit a little tighter */
 .crt.mt .rps-dlg .rps-pick { gap: 8px; }
 .crt.mt .rps-dlg .rps-btn { padding: 10px 4px 9px; }
