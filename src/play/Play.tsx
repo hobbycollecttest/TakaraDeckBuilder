@@ -640,7 +640,7 @@ export type TableMatch = {
   snapshot(): View2
 }
 
-export function Table({ m, me: seat0, view, version, onAct, manualPay, onPay, cpu, waitText, after, extra, tutor, spectate, autoPick, clock, emotes, replay, onWatch, menu, onUndo, dock, hotseat, peek }: {
+export function Table({ m, me: seat0, view, version, onAct, manualPay, onPay, cpu, waitText, after, extra, tutor, spectate, autoPick, clock, emotes, replay, onWatch, menu, onUndo, dock, hotseat, peek: peekHand }: {
   m: TableMatch; me: Side; view: View; version: number; onAct: (i: number) => void | Promise<void>
   /** Watching only: no choices are offered, and `autoPick` supplies every move. */
   spectate?: boolean; autoPick?: () => number | null
@@ -721,7 +721,7 @@ export function Table({ m, me: seat0, view, version, onAct, manualPay, onPay, cp
   const mine = !spectate && !playing && req && req.p === me ? req : null
   // Replays show the other player's hand face-up, so you can see what they were holding (Jeff 2026-12-11). It can be hidden again.
   const [openHand, setOpenHand] = useState(true)
-  const handOpen = (!!spectate || !!peek) && openHand
+  const handOpen = (!!spectate || !!peekHand) && openHand
   useEffect(() => { if (hotseat && !playing && m.req && m.req.p !== seat) setSeat(m.req.p) })
   const over = !playing && m.s.phase === 'over'
   // The tutorial's lesson for this moment, and the move it suggests.
@@ -1084,7 +1084,7 @@ export function Table({ m, me: seat0, view, version, onAct, manualPay, onPay, cp
             </div>
           ) : null}
           {extra}
-          {spectate || peek ? <button className="ctl" aria-pressed={openHand} onClick={() => setOpenHand(!openHand)}>{openHand ? 'Hide their hand' : 'Show their hand'}</button> : null}
+          {spectate || peekHand ? <button className="ctl" aria-pressed={openHand} onClick={() => setOpenHand(!openHand)}>{openHand ? 'Hide their hand' : 'Show their hand'}</button> : null}
           <div className="seg" role="group" aria-label="Animation speed">
             {[1, 2, 3].map((n) => <button key={n} className={speed === n ? 'on' : ''} onClick={() => setSpeed(n)}>{n}×</button>)}
           </div>
