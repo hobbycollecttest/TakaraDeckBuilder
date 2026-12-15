@@ -11,7 +11,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8 }
+export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -466,14 +466,27 @@ function deckRisk(m: Match, p: Side, n: number): number {
 }
 /** What it would cost me if this Cookie of mine fainted: everything if it takes my break area to LV.10, otherwise its share of the way there. */
 function stake(m: Match, p: Side, lv: number): number {
+  const b = brkSoon(m, p)
+  return b + lv >= 10 ? 1 : (lv / (10 - b)) * 0.45
+}
+/** My break area as it will soon stand. Jeff (2026-12-06, game 44): count my own position first. With the deck nearly out, the Refresh is coming and puts a
+ * Cookie from my trash in the break area, so my break area already counts as that much higher (the bot put a LV.1 with 1 HP down at LV.8 with 7 cards
+ * left: that faint plus the Refresh was LV.10). Jeff (2026-12-15): "Or any combination of deck refresh+ board. To reach exactly 10." */
+function brkSoon(m: Match, p: Side): number {
   let b = m.breakLv(p)
-  // Jeff (2026-12-06, game 44): count my own position first. With the deck nearly out, the Refresh is coming and puts a Cookie from my trash in the break area,
-  // so my break area already counts as that much higher (the bot put a LV.1 with 1 HP down at LV.8 with 7 cards left: that faint plus the Refresh was LV.10).
   if (W.expose && m.P(p).deck.length <= W.expose && !m.cookies(p).some((k) => m.rl(k.uid).statics.some((st) => st.k === 'freeRefresh'))) {
     const lvs = m.P(p).trash.filter((u) => isCookie(m.def(u)) && m.def(u).lv >= 1).map((u) => m.def(u).lv)
     if (lvs.length) b += Math.min(...lvs)
   }
-  return b + lv >= 10 ? 1 : (lv / (10 - b)) * 0.45
+  return b
+}
+/** brkTen (Jeff, 2026-12-15: "reaching exactly 10 with the cookies on board is just bad. the best way to play cookierun is to reach break 11 or 12"; half
+ * the bot's losses at exactly 10 in his recorded games came from a LV.3 played at break 7 or a LV.2 at 8). A Cookie whose faint would take my break area
+ * (with a coming deck Refresh counted) to 10, while a smaller Cookie in hand would not, waits in hand. The habit still plays it when nothing else is left. */
+function brkWaste(m: Match, p: Side, lv: number): number {
+  const b = brkSoon(m, p)
+  if (!W.brkTen || b + lv < 10 || b >= 9) return 0
+  return m.P(p).hand.some((u) => isCookie(m.def(u)) && m.def(u).type !== 'FLIP' && b + (m.def(u).lv ?? 1) < 10) ? W.brkTen : 0
 }
 /** How likely one of my Cookies (on the table or about to be played) is to faint before my next turn, from 0 to 1. */
 function danger(m: Match, p: Side, uid: number, hp: number): number {
@@ -1046,7 +1059,7 @@ function score(m: Match, x: Opt, i: number): number {
         const flip = d.type === 'FLIP' ? W.flipBody : 0
         // Rulebook: a FLIP card comes down next to a Cookie only when it can be moved to the support area the same turn (a Cookie in the battle area whose attack does that), or to end the game.
         if (flip && W.flipStrict && !needsBodies(m, p) && m.cookies(p).length && !m.cookies(p).some((c) => !c.rested && m.rl(c.uid).attacks.some((at) => /"k":"toSupport"/.test(JSON.stringify(at.then)))) && m.breakLv(o) < 8) return say(-1, 'Rulebook: a FLIP card comes down next to a Cookie only when it can be moved to the support area the same turn (a Cookie in the battle area whose attack does that), or to end the game.')
-        return say((m.cookies(p).length ? W.playBase : 500) + d.hp * 2 - d.lv - risk * W.riskPlay - (m.cookies(p).length ? deckRisk(m, p, d.hp) * W.deckOut : 0) - flip, 'A Cookie from hand: worth its HP and level, minus the chance it faints and hands over levels, minus the risk of emptying my deck.')
+        return say((m.cookies(p).length ? W.playBase : 500) + d.hp * 2 - d.lv - risk * W.riskPlay - (m.cookies(p).length ? deckRisk(m, p, d.hp) * W.deckOut : 0) - flip - brkWaste(m, p, d.lv), 'A Cookie from hand: worth its HP and level, minus the chance it faints and hands over levels, minus the risk of emptying my deck.')
       }
       if (x.t === 'extra') {
         // Shadowing Jeff: an Extra Deck Cookie next to another Cookie is one more body. It comes out when it can attack this turn and be moved to the support area afterwards
@@ -1287,7 +1300,7 @@ function score(m: Match, x: Opt, i: number): number {
       if (W.bigLate && d.type === 'FLIP' && !m.cookies(p).length && m.breakLv(p) < 6 && !P.hand.some((u) => m.def(u).type === 'Cookie' && m.def(u).lv <= 2)) return say(2 + d.hp, 'With no Cookie left and only FLIP cards and a LV.3 to choose from, the FLIP card with the most HP comes down before the LV.3.')
       // A FLIP card takes the place only when there is no Cookie left at all.
       if (W.flipStrict && !needsBodies(m, p) && d.type === 'FLIP' && m.cookies(p).length) return say(-1, 'A FLIP card takes the place only when there is no Cookie left at all.')
-      return say(6 + hit * 2 + d.hp - risk * W.riskReplace - deckRisk(m, p, d.hp) * W.deckOut - (d.type === 'FLIP' ? W.flipBody : 0), 'The replacement: the Cookie with the most HP and damage, minus the chance it faints and hands over levels.')
+      return say(6 + hit * 2 + d.hp - risk * W.riskReplace - deckRisk(m, p, d.hp) * W.deckOut - (d.type === 'FLIP' ? W.flipBody : 0) - brkWaste(m, p, d.lv), 'The replacement: the Cookie with the most HP and damage, minus the chance it faints and hands over levels.')
     }
     case 'discard': {
       if (x.uid == null) return say(0, 'Choosing nothing is the baseline.')
@@ -1602,9 +1615,20 @@ function choose(m: Match, level: Level, rnd: () => number, e: Effort, fav: numbe
   // A move that cannot do anything (the Stage used to bring a Cookie out with no free place in the battle area) is never taken, whatever the sample games say.
   return wasted(m, m.req!.opts[pick]) ? fav : pick
 }
+/** A FLIP card played next to a Cookie that nothing can move to the support area this turn, in a deck that does not pay with its own Cookies, while the
+ * opponent's break area is below LV.8 (so it is not the last push to end the game). */
+function pointlessFlip(m: Match, p: Side): boolean {
+  const o = other(p)
+  if (!W.flipStrict || needsBodies(m, p) || !m.cookies(p).length || m.breakLv(o) >= 8) return false
+  return !m.cookies(p).some((c) => !c.rested && m.rl(c.uid).attacks.some((at) => /"k":"toSupport"/.test(JSON.stringify(at.then))))
+}
 /** Strictly dominated: an effect whose only point is to bring a Cookie into the battle area, used with no free place there. It only rests the card. */
 function wasted(m: Match, o: Opt): boolean {
   const q = m.req!
+  // flipPlan (Jeff, 2026-12-15: "Stop playing pointless flips. Some flips are okay because they can be tucked immediately, but the bot likes to play
+  // flips just to deal additional damage"): Hard and Expert keep to the rulebook line their habits already follow. A FLIP card comes down next to a
+  // Cookie only when a Cookie in the battle area can move it to the support area this turn, in a deck that pays with its own Cookies, or to end the game.
+  if (W.flipPlan && o.uid != null && ((q.kind === 'main' && o.t === 'play') || q.kind === 'replace') && m.def(o.uid).type === 'FLIP' && pointlessFlip(m, q.p)) return true
   if (q.kind !== 'main' || o.t !== 'skill' || o.uid == null) return false
   const ab = m.rl(o.uid).skills[o.a!]
   if (!ab) return false
