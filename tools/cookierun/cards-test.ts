@@ -1156,4 +1156,21 @@ for (const from of ['hand', 'support']) {
   const used = t.uid('BS12-055', 0) < 0 && t.m.P(0).support.length === sup + 1
   check(used === (from === 'support'), `BS12-055 Herb Cookie: played from the ${from}, its skill ${from === 'support' ? 'works' : 'does nothing'} (only this Cookie counts)`)
 }
+// Jeff's answers 2026-12-15: Blackberry can count itself; Light of Silence needs a refresh at any point this game.
+for (const brk of [[], ['BS1-032', 'BS1-032']]) {
+  const t = new T({ a: ['BS2-011'], b: ['BS1-007'], supA: 'YY', brkA: brk })
+  t.pick((o) => o.t === 'skill').till('replace', (r) => (r.kind === 'take' ? r.opts.findIndex((o) => o.uid != null && t.m.def(o.uid).no === 'BS2-011') : undefined))
+  // It is back in hand, so the empty battle area offers to play it again.
+  const back = t.m.P(0).hand.filter((u) => t.m.def(u).no === 'BS2-011').length
+  check(back === 1, `BS2-011 Blackberry Cookie: with ${brk.length} other Cookies in the break area it can return itself (LV.3)`)
+}
+for (const when of ['never', 'earlier'] as const) {
+  const t = new T({ a: ['BS10-122'], b: ['BS1-007'], supA: 'PP', handA: ['BS10-119'] })
+  if (when === 'earlier') t.m.P(0).refreshed = true
+  const hp = t.hp('BS1-007', 1)
+  t.pick((o) => o.t === 'item' && t.m.def(o.uid!).no === 'BS10-119').till('main', (r) => (r.kind === 'optional' ? r.opts.findIndex((o) => o.t === 'yes') : undefined))
+  const hit = t.hp('BS1-007', 1) < hp, worn = !!t.ck('BS10-122', 0)?.equip
+  check(when === 'earlier' ? hit && worn : !hit && !worn, `BS10-119 Light of Silence: ${when === 'earlier' ? 'refreshed earlier this game, it deals 1 damage and equips' : 'never refreshed, it does nothing'}`)
+}
+
 done()

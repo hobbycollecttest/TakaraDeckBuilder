@@ -1414,7 +1414,8 @@ export class Match {
           const got: number[] = []
           let left = st.sum
           while (left > 0) {
-            const pool = zone.filter((u) => !got.includes(u) && u !== x.self && this.fits(u, st.f))
+            // Jeff's ruling 2026-12-15: Blackberry (BS2-011) is already in the break area from its cost, so it can count itself.
+            const pool = zone.filter((u) => !got.includes(u) && this.fits(u, st.f))
             const can = pool.filter((u) => lv(u) <= left && reach(pool.filter((v) => v !== u).map(lv), left - lv(u)))
             if (!can.length) break
             const a = yield* this.choose(x.p, 'take', `${this.name(x.self)}: choose Cookies whose levels add up to exactly ${st.sum} (${left} to go).`, can, 1, false)
