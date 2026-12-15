@@ -11,7 +11,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30 }
+export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -177,7 +177,10 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
         const one = (c: (typeof mine)[number]) => {
           // A Cookie that still has its attack makes it first, unless it is badly hurt and the energy does not stretch to both: then it is moved to safety.
           const hurtBad = W.saveFirst > 0 && m.def(c.uid).hp - c.hp.length >= 2
-          if (W.tuckSmart && !c.rested && m.s.active === p && m.s.turn > 1 && m.rl(c.uid).attacks.some((_, a2) => energy(m.atkCosts(p, c.uid, a2)) <= m.active(p).length - (hurtBad ? spend : 0))) return 2
+          // tuckHurt (Jeff, 2026-12-15: "Tucking Cookies, especially when its damaged"; in his recorded games he moved a damaged LV.2 to the support area
+          // with Moon Rabbit Cookie 20 of 20 times, also when it could still attack): a damaged Cookie is moved, not kept out for its attack.
+          const hurtAny = W.tuckHurt > 0 && c.hp.length < m.def(c.uid).hp
+          if (W.tuckSmart && !hurtAny && !c.rested && m.s.active === p && m.s.turn > 1 && m.rl(c.uid).attacks.some((_, a2) => energy(m.atkCosts(p, c.uid, a2)) <= m.active(p).length - (hurtBad ? spend : 0))) return 2
           let w = 8 + (W.tuckSmart ? m.def(c.uid).hp - c.hp.length : hurt) * W.tuckHeal
           // It comes into the support area ready to pay (for a Trap in the opponent's turn), which makes up for a support card paid to move it,
           // and with a Stage that plays Cookies from the support area, the place it leaves is where the next one comes in.
@@ -471,7 +474,8 @@ function stake(m: Match, p: Side, lv: number): number {
 }
 /** My break area as it will soon stand. Jeff (2026-12-06, game 44): count my own position first. With the deck nearly out, the Refresh is coming and puts a
  * Cookie from my trash in the break area, so my break area already counts as that much higher (the bot put a LV.1 with 1 HP down at LV.8 with 7 cards
- * left: that faint plus the Refresh was LV.10). Jeff (2026-12-15): "Or any combination of deck refresh+ board. To reach exactly 10." */
+ * left: that faint plus the Refresh was LV.10). Jeff (2026-12-15): "Or any combination of deck refresh+ board. To reach exactly 10."
+ * expose: the Refresh counts from 15 cards left (Jeff, 2026-12-15: "15 is better play it safer"; it was 10). */
 function brkSoon(m: Match, p: Side): number {
   let b = m.breakLv(p)
   if (W.expose && m.P(p).deck.length <= W.expose && !m.cookies(p).some((k) => m.rl(k.uid).statics.some((st) => st.k === 'freeRefresh'))) {
@@ -487,6 +491,19 @@ function brkWaste(m: Match, p: Side, lv: number): number {
   const b = brkSoon(m, p)
   if (!W.brkTen || b + lv < 10 || b >= 9) return 0
   return m.P(p).hand.some((u) => isCookie(m.def(u)) && m.def(u).type !== 'FLIP' && b + (m.def(u).lv ?? 1) < 10) ? W.brkTen : 0
+}
+/** lastStand (Jeff, 2026-12-15: "if there is only 1 cookie on your board and it would make the break area 11 or 12 when fainting. Dont be afraid to place
+ * another big threat cookie of the same level or higher. Only if it make sense of course, either from playing or extra deck. A lower sized cookie is okay as
+ * long as it can tuck immediately"). With one Cookie out whose faint already ends the game past 10, a second one of its level or higher adds no risk to the
+ * break area, so its own risk is not counted. A smaller one counts as free only when a Cookie out can move it to the support area this turn. */
+function lastStand(m: Match, p: Side, uid: number): boolean {
+  const out = m.cookies(p)
+  if (!W.lastStand || out.length !== 1) return false
+  const lv0 = m.def(out[0].uid).lv
+  if (brkSoon(m, p) + lv0 < 11) return false
+  const d = m.def(uid)
+  if (d.lv >= lv0 && d.type !== 'FLIP') return true
+  return out.some((c) => !c.rested && m.rl(c.uid).attacks.some((at) => /"k":"toSupport"/.test(JSON.stringify(at.then))))
 }
 /** How likely one of my Cookies (on the table or about to be played) is to faint before my next turn, from 0 to 1. */
 function danger(m: Match, p: Side, uid: number, hp: number): number {
@@ -1053,13 +1070,14 @@ function score(m: Match, x: Opt, i: number): number {
           if (!canHit && fx < W.soloFx) return say(-1, 'In a deck that wants two Cookies, a big Cookie that cannot attack this turn and whose On Play does little waits in hand: on the table it only puts its levels in reach.')
         }
         if (W.lastBig && !m.cookies(p).length && m.breakLv(p) >= 8) return say(500 + d.hp * 10 + d.lv, 'Jeff: with my last Cookie gone at LV.8 or more, the next one down is the biggest body, not a LV.1 as bait.')
-        const risk = danger(m, p, x.uid!, d.hp) * stake(m, p, d.lv)
+        const stand = lastStand(m, p, x.uid!)
+        const risk = stand ? 0 : danger(m, p, x.uid!, d.hp) * stake(m, p, d.lv)
         // With no Cookie at all there is no choice; otherwise a Cookie that would likely hand over the game stays in hand.
         // Jeff: a FLIP card is not a real Cookie. It has less HP than other Cookies of its level, so it gives up its level too easily. Other Cookies come first, and the smallest ones stay in hand.
         const flip = d.type === 'FLIP' ? W.flipBody : 0
         // Rulebook: a FLIP card comes down next to a Cookie only when it can be moved to the support area the same turn (a Cookie in the battle area whose attack does that), or to end the game.
         if (flip && W.flipStrict && !needsBodies(m, p) && m.cookies(p).length && !m.cookies(p).some((c) => !c.rested && m.rl(c.uid).attacks.some((at) => /"k":"toSupport"/.test(JSON.stringify(at.then)))) && m.breakLv(o) < 8) return say(-1, 'Rulebook: a FLIP card comes down next to a Cookie only when it can be moved to the support area the same turn (a Cookie in the battle area whose attack does that), or to end the game.')
-        return say((m.cookies(p).length ? W.playBase : 500) + d.hp * 2 - d.lv - risk * W.riskPlay - (m.cookies(p).length ? deckRisk(m, p, d.hp) * W.deckOut : 0) - flip - brkWaste(m, p, d.lv), 'A Cookie from hand: worth its HP and level, minus the chance it faints and hands over levels, minus the risk of emptying my deck.')
+        return say((m.cookies(p).length ? W.playBase : 500) + d.hp * 2 - d.lv - risk * W.riskPlay - (m.cookies(p).length ? deckRisk(m, p, d.hp) * W.deckOut : 0) - flip - (stand ? 0 : brkWaste(m, p, d.lv)), 'A Cookie from hand: worth its HP and level, minus the chance it faints and hands over levels, minus the risk of emptying my deck.')
       }
       if (x.t === 'extra') {
         // Shadowing Jeff: an Extra Deck Cookie next to another Cookie is one more body. It comes out when it can attack this turn and be moved to the support area afterwards
@@ -1069,7 +1087,7 @@ function score(m: Match, x: Opt, i: number): number {
           const mover = m.cookies(p).some((c) => !c.rested && m.rl(c.uid).attacks.some((at, a2) => /"k":"toSupport"/.test(JSON.stringify(at.then)) && energy(m.atkCosts(p, c.uid, a2)) + mine <= m.active(p).length))
           // Jeff, review of game 178 ("What will Apple Faerie do when played? Nothing, just sit there with only 1 support left"): not even late when it cannot pay for its own attack.
           if (W.extraWork && mine > m.active(p).length) return say(-1, 'Jeff, review of game 178: an Extra Deck Cookie that cannot pay for its attack this turn would just sit there; it is not played.')
-          if (!mover && m.breakLv(o) < 7) return say(-1, 'Shadowing Jeff: an Extra Deck Cookie next to another Cookie is one more body. It comes out when it can attack this turn and be moved to the support area afterwards (a Cookie in the battle area whose attack does that, with the energy for both), or at once in a deck that wants two Cookies.')
+          if (!mover && m.breakLv(o) < 7 && !lastStand(m, p, x.uid!)) return say(-1, 'Shadowing Jeff: an Extra Deck Cookie next to another Cookie is one more body. It comes out when it can attack this turn and be moved to the support area afterwards (a Cookie in the battle area whose attack does that, with the energy for both), or at once in a deck that wants two Cookies.')
         }
         // exSwap (daily study 2026-12-09, games 316, 320 and 334): an Extra Deck Cookie whose cost takes one of my Cookies off the battle area is a swap, not one
         // more body. When it cannot pay for its own attack this turn (and every Cookie it could replace has at least exSwap HP: 1 = always), the swap does nothing
