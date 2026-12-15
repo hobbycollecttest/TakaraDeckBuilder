@@ -2251,9 +2251,13 @@ export class Match {
         // 3-6-4-1: the old Stage goes to the trash before the new one is paid for.
         if (P.stage) { this.toTrash(P.stage.uid, p); P.stage = null }
         P.hand.splice(P.hand.indexOf(o.uid!), 1)
-        yield* this.pay(this.rl(o.uid!).play!.costs, { p, self: o.uid!, sel: [] })
+        // Jeff 2026-12-15 (Plum Blossom Palace BS13-015): a Stage's "Place in your stage area and ..." effect happens once it is placed.
+        const sx: Ctx = { p, self: o.uid!, sel: [], began: this.cookies(p).length > 0 }
+        const sab = this.rl(o.uid!).play!
+        yield* this.pay(sab.costs, sx)
         P.stage = { uid: o.uid!, rested: false, once: [] }
         this.say(`${this.sv(p, 'places')} ${this.name(o.uid!)} in the stage area.`, { t: 'stage', p, uid: o.uid })
+        if (sab.steps.length) yield* this.exec(sab.steps, sx)
       } else if (o.t === 'brkPlay') {
         const u = o.uid!
         const bp = this.rl(u).brkPlay!
