@@ -403,6 +403,8 @@
   .crt.mt .vs { margin-top: 6px; }
   .crt.mt .vs { margin: 6px 0 0 10px; }
   .crt.mt .vs .backs { display: none; }
+  .crt.mt .vs.open .backs { display: flex; max-width: 58vw; padding-left: 0; gap: 3px; overflow-x: auto; }
+  .crt.mt .vs.open .backs .cd { width: 28px; height: auto; border-radius: 3px; }
   .crt.mt .vs :is(.who-name, .plate-stat) { display: inline; }
   .crt.mt .vs b::before { content: none; }
   .crt.mt .crt-act .who { padding-right: 10px; }
