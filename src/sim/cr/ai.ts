@@ -11,7 +11,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3 }
+export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 10, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -55,7 +55,8 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'heal': v += st.n * 5; break
       case 'atk': v += st.n > 0 ? (canStillAttack ? st.n * 7 : -3) : -st.n * 5; break
       case 'def': v += st.n * 4; break
-      case 'draw': v += st.n * 4 - (st.upto ? 0 : out(st.n)); break
+      // drawCap (2026-12-15, made-up card tests): cards past a full hand are worth little; a LV.2 that came down just to draw 4 was a 2-level gift.
+      case 'draw': { const room = W.drawCap ? Math.max(0, W.drawCap - m.P(p).hand.length) : st.n; v += Math.min(st.n, room) * 4 + Math.max(0, st.n - room) - (st.upto ? 0 : out(st.n)); break }
       case 'mill': v += -(st.upto ? 0 : out(st.n)); break
       case 'hpTrash': v += st.n * 8; break
       case 'trashStage': v += m.P(o).stage ? 6 : -3; break
@@ -219,7 +220,7 @@ function price(costs: Cost[], m?: Match, p?: Side, self = -1): number {
       case 'energy': v += c.c.length * 1.5; break
       case 'either': v += 3; break
       case 'discard': v += c.n * 4; break
-      case 'trashSupport': v += c.n * 12; break
+      case 'trashSupport': v += c.n * W.supPay; break
       case 'bounceSupport': {
         // Taking back a Cookie that does something when it is played from hand is hardly a price: it comes down again next turn.
         const back = m && p != null && W.bounceBack < 1 && m.P(p).support.some((v) => tucks(m, v.uid))
@@ -256,8 +257,13 @@ const energy = (costs: Cost[]) => costs.reduce((n, c) => n + (c.k === 'energy' ?
 /** Does this player's deck play Cookies out of the support area (Arena Green)? Then which cards go there, and which are rested, matters more. */
 const fromSupportDeck = new WeakMap<object, [boolean, boolean]>()
 function playsFromSupport(m: Match, p: Side): boolean {
+  if (!W.supDeck) return false
   let v = fromSupportDeck.get(m.setup)
-  if (!v) { const has = (q: Side) => m.s.cards.some((id, uid) => m.own(uid) === q && /"k":"playShown"|"from":"support"/.test(JSON.stringify(m.rl(uid)))); v = [has(0), has(1)]; fromSupportDeck.set(m.setup, v) }
+  // supDeck (2026-12-15, made-up card tests): a deck counts only when it also has at least supDeck cards that put Cookies into the support area. Before, one card that
+  // plays a Cookie from there switched a plain deck to the Arena Green loop habits (keep the second place empty, no Cookies from hand) and it lost 34 to 53 points.
+  if (!v) { const n = (q: Side, re: RegExp) => m.s.cards.filter((id, uid) => m.own(uid) === q && re.test(JSON.stringify(m.rl(uid)))).length
+    const has = (q: Side) => n(q, /"k":"playShown"|"from":"support"/) > 0 && (W.supDeck <= 1 || n(q, /"k":"(toSupport|handToSupport|deckToSupport|trashToSupport|selfToSupport|moveToSupport|hpToSupport)"/) >= W.supDeck)
+    v = [has(0), has(1)]; fromSupportDeck.set(m.setup, v) }
   return v[p]
 }
 /** The game plan this player's deck asks for, read from its cards before the game (plan.ts). */
@@ -1012,10 +1018,14 @@ function score(m: Match, x: Opt, i: number): number {
             return paid && use ? 30 : -1
           }
           const left = m.active(p).length - (ab ? energy(ab.costs) : 0)
-          const canHit = m.s.turn > 1 && m.rl(x.uid!).attacks.some((_, a) => energy(m.atkCosts(p, x.uid!, a)) <= left)
+          // hitTgt (2026-12-15): it can only hit when they still have a Cookie out to hit.
+          const canHit = m.s.turn > 1 && (!W.hitTgt || m.cookies(o).length > 0) && m.rl(x.uid!).attacks.some((_, a) => energy(m.atkCosts(p, x.uid!, a)) <= left)
           // A Cookie whose On Play effect is worth its cost is also work done.
           const fx = ab && m.canPay(ab.costs, { p, self: x.uid!, sel: [] }) ? worth(m, p, ab.steps, energy(ab.costs), x.uid!) - price(ab.costs, m, p, x.uid!) : 0
-          if (!canHit && fx < W.soloFx) return say(-1, 'A Cookie whose On Play effect is worth its cost is also work done.')
+          // soloLv (2026-12-15, made-up card tests): the On Play must be worth more for a bigger Cookie, because the body stays on the table and hands over its levels
+          // when it faints. Before, a LV.3 came down next to my Cookie just to draw 2 cards (worth 8, the bar was 6), and the deck lost 20 points of its 70.
+          const need = W.soloFx + W.soloLv * (m.def(x.uid!).lv - 1)
+          if (!canHit && fx < need) return say(-1, 'A Cookie whose On Play effect is worth its cost is also work done.')
         }
         const d = m.def(x.uid!)
         // idleBig (daily study 2026-12-09, the decks outside the test set): in a deck that wants two Cookies (Blockers, or a sacrifice engine), a Cookie of this level
@@ -1110,6 +1120,8 @@ function score(m: Match, x: Opt, i: number): number {
           if (swap) return say(50 + Math.min(v, 6), 'Bring a Cookie out of the support area that moves my badly hurt Cookie to safety and attacks in its place.')
         }
         if (brings) return say(9 + Math.min(v, 6), 'An effect that brings a Cookie into the battle area, used after the Cookies already out have attacked, so the new one can still attack.')
+        // costFirst (2026-12-15, made-up card tests): a skill that makes this Cookie's attack cheaper this turn is a boost too. Before, it was used after the attack, where it does nothing.
+        if (W.costFirst && x.t === 'skill' && m.s.turn > 1 && !m.find(x.uid!)?.c.rested && ab.steps.some((st) => st.k === 'cost' && st.n < 0 && st.t === 'this')) return say(45 + Math.max(v, 1), 'A skill that makes this Cookie\'s attack cheaper this turn goes before its attack.')
         return say(ab.steps.some((st) => st.k === 'atk' && st.n > 0) ? 45 + v : 3 + Math.min(v, 6), 'An effect worth more than its cost: a boost goes before the attack it helps, anything else after the attacks.')
       }
       if (x.t === 'attack') {
