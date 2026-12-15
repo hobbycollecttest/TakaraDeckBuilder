@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Match } from '../../src/sim/engine'
-import { cpuChoice as horobeatChoice, MISTAKES as horobeatMistakes, WEIGHTS as horobeatWeights, seatWeights as horobeatSeats } from '../../src/sim/ai'
+import { cpuChoice as horobeatChoice, MISTAKES as horobeatMistakes, WEIGHTS as horobeatWeights, seatWeights as horobeatSeats, setCardScores } from '../../src/sim/ai'
 import { HQ } from '../../src/sim/hq/engine'
 import { cpuChoice as haikyuChoice, MISTAKES as haikyuMistakes, WEIGHTS as haikyuWeights, seatWeights as haikyuSeats } from '../../src/sim/hq/ai'
 // Each game has its own thinking engine and its own sample-game budgets (Jeff, 2026-12-13: "each game requires its own brain").
@@ -100,6 +100,10 @@ export function seat(spec: string, gameName: string): Seat {
     else if (m === 'gstrust') effort.gameStyleTrust = true
     else if (m.startsWith('gset=')) effort.gameStyleSet = m.slice(5)
     else if (m === 'gmatch') effort.gameStyleMatch = true
+    // sk=K: keep value from the private card scores (K x score / 100) while this Expert thinks; sc=N: only the N lowest-scored cards are weighed as Ena.
+    // The scores are read from the file in HB_CARD_SCORES (a csv with Card and Total score columns), never from the repository (2026-12-15).
+    else if (m.startsWith('sk=')) { effort.scoreKeep = +m.slice(3); loadScores() }
+    else if (m.startsWith('sc=')) { effort.scoreCharge = +m.slice(3); loadScores() }
     // ctrust: on charges the habit's card is favoured (not read); cdirect: the habit's card is charged without sample games (2026-12-13).
     else if (m === 'ctrust') effort.chargeHabit = 1
     else if (m === 'cdirect') effort.chargeHabit = 2
@@ -121,6 +125,28 @@ export function seat(spec: string, gameName: string): Seat {
   return { level, effort, label: spec }
 }
 
+function loadScores() {
+  const f = process.env.HB_CARD_SCORES
+  if (!f) throw new Error('sk= and sc= need HB_CARD_SCORES, the private card score csv')
+  const rows = parseCsv(fs.readFileSync(f, 'utf8'))
+  const head = rows[0]
+  const ci = head.indexOf('Card'), ti = head.indexOf('Total score')
+  setCardScores(Object.fromEntries(rows.slice(1).filter((r) => r[ci]).map((r) => [r[ci], +r[ti] || 0])))
+}
+function parseCsv(t: string): string[][] {
+  const rows: string[][] = []
+  let row: string[] = [], cur = '', q = false
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i]
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { cur += '"'; i++ } else q = false } else cur += c }
+    else if (c === '"') q = true
+    else if (c === ',') { row.push(cur); cur = '' }
+    else if (c === '\n') { row.push(cur); rows.push(row); row = []; cur = '' }
+    else if (c !== '\r') cur += c
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row) }
+  return rows
+}
 export type Watch = (m: AnyMatch, choice: number, who: 0 | 1) => void
 /** Plays one match. Returns the winning seat, or null if it did not finish. */
 export function playMatch(g: GameDef, setup: Setup, seats: [Seat, Seat], watch?: Watch): { winner: 0 | 1 | null; first: 0 | 1 | null; m: AnyMatch } {

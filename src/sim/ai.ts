@@ -171,7 +171,18 @@ function overbeatDiscount(m: Match, p: Side) {
   return best
 }
 
+// Card scores (lab test only, Jeff 2026-12-15: "will it improve your decisions for what to put as ena"): private scores per card name, handed in by
+// the lab with setCardScores and never shipped. scoreKeep (Effort): while that Expert thinks, a card is worth keeping by scoreKeep x score / 100 more.
+// scoreCharge (Effort): its turn search weighs only the scoreCharge lowest-scored cards as Ena (with no charge and the rules' own charge).
+let cardScores: Record<string, number> | null = null
+export function setCardScores(s: Record<string, number> | null) { cardScores = s }
+let scoreKeep = 0
+let scoreCharge = 0
+const scoreOf = (m: Match, uid: number) => cardScores?.[m.name(uid)] ?? 0
 function keepValue(m: Match, p: Side, uid: number, W: Weights) {
+  return keepValue0(m, p, uid, W) + (scoreKeep && cardScores ? (scoreKeep * scoreOf(m, uid)) / 100 : 0)
+}
+function keepValue0(m: Match, p: Side, uid: number, W: Weights) {
   const P = m.P(p)
   const d = m.def(uid)
   const ena = P.ena.length
@@ -722,6 +733,14 @@ function everyTurn(real: Match, cap: number, rnd: () => number): Turn[] {
       if (o.t === 'skip') charges.push(null)
       else if (o.uid != null && !ids.has(start.s.cards[o.uid])) { ids.add(start.s.cards[o.uid]); charges.push(o.uid) }
     }
+    // scoreCharge (lab test): only the lowest-scored cards are weighed as Ena, besides no charge and the rules' own charge.
+    if (scoreCharge > 0 && cardScores) {
+      const own = out[0]?.charge
+      const cards = charges.filter((c): c is number => c != null).sort((a, b) => scoreOf(start, a) - scoreOf(start, b))
+      const keep = new Set(cards.slice(0, scoreCharge).map((c) => start.s.cards[c]))
+      if (own != null) keep.add(start.s.cards[own])
+      for (let i = charges.length - 1; i >= 0; i--) { const c = charges[i]; if (c != null && !keep.has(start.s.cards[c])) charges.splice(i, 1) }
+    }
   } else if (start.req!.kind === 'main') charges.push(undefined)
   else return out
   const perCharge = Math.max(8, Math.ceil((cap * 2) / charges.length))
@@ -1030,7 +1049,9 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   if (level !== 'expert') return expertChoice(m, level, rnd, e, count, !!effort)
   expertThinking = true
   peek = effort ? !!effort.peek : WEIGHTS.peek > 0
-  try { return expertChoice(m, level, rnd, e, count, !!effort) } finally { expertThinking = false; peek = false }
+  scoreKeep = effort?.scoreKeep ?? 0
+  scoreCharge = effort?.scoreCharge ?? 0
+  try { return expertChoice(m, level, rnd, e, count, !!effort) } finally { expertThinking = false; peek = false; scoreKeep = 0; scoreCharge = 0 }
 }
 /** True while Expert thinks: the habits learned from Jeff (chargeNet, mainNet) are left out of its sample games. */
 let expertThinking = false

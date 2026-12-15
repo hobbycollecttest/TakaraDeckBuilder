@@ -77,6 +77,8 @@ export type Effort = {
    * usual one must be clearly ahead. `gameStyleSet`: which list of styles (lab).
    */
   gameStyleSims?: number; gameStyleMs?: number; gameStyleTrust?: boolean; gameStyleSet?: string; gameStyleMatch?: boolean
+  /** Card scores (HORO-BEAT lab test, 2026-12-15): keep value from the scores while thinking, and the most cards weighed as Ena by score. */
+  scoreKeep?: number; scoreCharge?: number
   /**
    * Turn search (HORO-BEAT Expert, Jeff 2026-12-13: "whole turn planning for the best available play"): at the start of its Summon Phase the
    * player lists every different way to play the turn (which card to charge as Ena or none, which Horobeats to play where, or keep Ena for the
