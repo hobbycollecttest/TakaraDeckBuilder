@@ -16,7 +16,9 @@ export function useNumberKeys(root: RefObject<HTMLElement>, onEsc: () => void) {
     if (!box) return
     box.setAttribute('data-kb', '')
     const number = () => {
-      const zones = [...box.querySelectorAll<HTMLElement>('[data-keys]')].filter((z) => z.offsetParent !== null || getComputedStyle(z).position === 'fixed')
+      // A window marked data-keys="top" (a pop-up that waits for Continue) is asked first, wherever it sits on the page.
+      const shown = [...box.querySelectorAll<HTMLElement>('[data-keys]')].filter((z) => z.offsetParent !== null || getComputedStyle(z).position === 'fixed')
+      const zones = [...shown.filter((z) => z.dataset.keys !== 'top'), ...shown.filter((z) => z.dataset.keys === 'top')]
       let pick: HTMLButtonElement[] = []
       for (let i = zones.length - 1; i >= 0 && !pick.length; i--) {
         pick = [...zones[i].querySelectorAll<HTMLButtonElement>('button:is(.btn, .ghost, .endbtn, .kb)')].filter((b) => !b.disabled && b.offsetParent !== null && !b.closest('[hidden]'))
