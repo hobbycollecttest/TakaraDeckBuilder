@@ -538,6 +538,8 @@ button.under:hover, button.under:focus-visible { background: var(--cream); color
 .recent-result.lost { color: var(--crimson); }
 .recent-vs { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recent-when { color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+.recent-acts { display: flex; gap: 6px; }
+.recent > .fine { margin-top: 10px; }
 
 @media (prefers-reduced-motion: reduce) {
   .star-card, .star-shine, .star-ring, .star-name, .hit-flash strong, .shards i, .searching i, .clock.low.mine { animation: none; }

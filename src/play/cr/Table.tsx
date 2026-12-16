@@ -2,6 +2,8 @@
 // the phase tracker says where the turn is, and one line says what to do. Everything is done by clicking or dragging:
 // a card opens a small menu beside it, costs are paid by choosing the support cards to rest.
 // What happens between two decisions is played back one step at a time, with cards moving, hits, banners and sound.
+import { saveMatch, type Loaded } from '../replays'
+import { useShareReplay } from '../RecentList'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { DEFS, Match, isCookie, type Cookie, type Ev, type Opt, type Req, type Setup, type Side } from '../../sim/cr/engine'
 import { cpuChoice, deckPlan, type Level } from '../../sim/cr/ai'
@@ -78,7 +80,7 @@ const fresh = (setup: Setup, answers: number[]) => {
   return m
 }
 
-export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, watch, onWatch, tut, onEdit }: { save: Save; onSave: (s: Save) => void; onAgain: () => void; onMenu: () => void; onLeave: () => void; /** Record the finished game for study (off when an old report is being replayed). */ record?: boolean; /** Watch a finished game back, step by step (replays, Jeff 2026-12-11). */ watch?: boolean; onWatch?: () => void; /** A guided tutorial: the CPU follows the script and only the step it teaches can be taken. */ tut?: Tut; /** Sandbox: open the board as it stands now in the sandbox editor. */ onEdit?: (b: SbBoard) => void }) {
+export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, watch, onWatch, tut, onEdit, share }: { /** The match being watched, for its share link. */ share?: Loaded | null; save: Save; onSave: (s: Save) => void; onAgain: () => void; onMenu: () => void; onLeave: () => void; /** Record the finished game for study (off when an old report is being replayed). */ record?: boolean; /** Watch a finished game back, step by step (replays, Jeff 2026-12-11). */ watch?: boolean; onWatch?: () => void; /** A guided tutorial: the CPU follows the script and only the step it teaches can be taken. */ tut?: Tut; /** Sandbox: open the board as it stands now in the sandbox editor. */ onEdit?: (b: SbBoard) => void }) {
   const T = tut?.t
   const [m, setM] = useState(() => fresh(save.setup, save.answers))
   // Replay: every step of the finished game, the one on screen, and whether it plays by itself.
@@ -308,12 +310,15 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const name = (uid: number) => DEFS.get(id(uid))?.name || ''
   const P = m.P(me)
   const over = m.s.phase === 'over' && !busy
+  // Copy the match's link (Jeff 2026-12-16): the one being watched, or the one just finished.
+  const { share: shareIt, label: shareLabel } = useShareReplay(share ?? (watch ? null : { game: 'cookierun', when: 0, winner: null, me: 0, vs: '', setup: save.setup, answers: m.answers }))
   // A finished game is recorded once, so the winner's play can be studied later.
   const recorded = useRef(false)
   useEffect(() => {
     if (!record || recorded.current || m.s.phase !== 'over' || m.s.winner == null) return
     recorded.current = true
-    store.set('cookierun.last', { ...save, answers: [...m.answers] })
+    // Kept in Recent matches with its own link (Jeff 2026-12-16).
+    void saveMatch({ game: 'cookierun', setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, me, vs: `CPU (${save.level})`, level: save.level })
     const who = m.s.winner === me ? 'player' : 'cpu'
     recordGame('cookierun', `winner=${who} level=${save.level} turns=${m.s.turn} ${m.s.reason}`.slice(0, 300), { setup: save.setup, answers: m.answers, level: save.level, winner: m.s.winner, me, turn: m.s.turn }).catch(() => {})
   })
@@ -1012,6 +1017,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
           <button className="tbtn" onClick={() => wGo(wTurns.find((i) => i > wi) ?? evs.length - 1)} title="The next turn">Next turn</button>
           <input type="range" min={0} max={Math.max(0, evs.length - 1)} value={wi} onChange={(e) => wGo(+e.target.value)} aria-label="Replay position" />
           <label className="rtoggle"><input type="checkbox" checked={openHand} onChange={(e) => setOpenHand(e.target.checked)} /> Show the CPU's hand</label>
+          <button className="tbtn" onClick={() => void shareIt()}>{shareLabel}</button>
           <button className="tbtn" onClick={onMenu}>Close replay</button>
         </div>
       ) : null}
@@ -1052,6 +1058,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
               {watch ? null : <button className="btn" data-key="1" onClick={onAgain}><kbd>1</kbd>{sb ? 'Play this setup again' : 'Play again'}</button>}
               {sb && onEdit ? <button className="ghost" onClick={() => onEdit(m.board())}>Edit the board from here</button> : null}
               {onWatch ? <button className="ghost" data-key="2" onClick={onWatch}><kbd>2</kbd>Watch replay</button> : null}
+              {watch || (record && !sb && !T) ? <button className="ghost" onClick={() => void shareIt()}>{shareLabel}</button> : null}
               <button className="ghost" onClick={onMenu}>{watch ? 'Close replay' : 'Back to menu'}</button>
               <button className="ghost" onClick={() => setPeek(true)}>View board</button>
             </div>
