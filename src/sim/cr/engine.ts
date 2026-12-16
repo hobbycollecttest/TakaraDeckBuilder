@@ -804,7 +804,8 @@ export class Match {
       if (!upto && left.length <= n - out.length) { out.push(...left); break }
       const opts: Opt[] = left.map((u) => ({ t: 'pick', label: this.name(u), uid: u }))
       if (upto) opts.push({ t: 'none', label: out.length ? 'Done' : 'None' })
-      const a = yield { p, kind, text, opts, show: left, many: { n: Math.min(n, uids.length), min: upto ? 0 : Math.min(n, uids.length), at: out.length } }
+      const most = Math.min(n, uids.length)
+      const a = yield most > 1 ? { p, kind, text, opts, show: left, many: { n: most, min: upto ? 0 : most, at: out.length } } : { p, kind, text, opts, show: left }
       if (opts[a].t === 'none') break
       out.push(left[a])
       left = left.filter((_, i) => i !== a)
