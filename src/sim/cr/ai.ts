@@ -11,7 +11,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 1, holdDmg: 0, idleSkill: 1, holdFaint: 1, boostFirst: 300, holdPlan: 1, faintPick: 4, planHold: 1, holdTwo: 0, trapEnd: 1, healSave: 1, fireStart: 1, extraWait: 1, lowStand: 1, lowWin: 1, lastBody: 1, planStyles: 1, ownPay: 2, splashLast: 1, passKill: 2, overkill: 2, yTen: 1, yTenHold: 1, yTenFlip: 1 }
+export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 1, holdDmg: 0, idleSkill: 1, holdFaint: 1, boostFirst: 300, holdPlan: 1, faintPick: 4, planHold: 1, holdTwo: 0, trapEnd: 1, healSave: 1, fireStart: 1, extraWait: 1, lowStand: 1, lowWin: 1, lastBody: 1, planStyles: 1, ownPay: 2, splashLast: 1, passKill: 2, overkill: 2, passEnd: 1, bigKill: 1, chipSpare: 6, yTen: 1, yTenHold: 1, yTenFlip: 1 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -1263,7 +1263,10 @@ function score(m: Match, x: Opt, i: number): number {
         if (kills) return say((m.breakLv(o) + lv >= 10 ? 1000 : 100 - splash) + lv * W.lvKill - costOf(m, x.uid!, x.a!) + (m.breakLv(o) + lv >= 10 ? 0 : extra - waste) + thr, 'A faint is worth its level; a faint that ends the game is worth everything. What the attack does afterwards counts too, above all when it would empty my own deck.')
         // Two attacks on the same Cookie: damage that my other Cookies can finish this turn is worth part of the faint.
         const rest = hits(m, p, x.target!, false, x.uid!).reduce((a, b) => a + b, 0)
-        const finish = dmg + rest >= t.c.hp.length ? ((m.breakLv(o) + lv >= 10 ? 300 : 60) + lv * W.lvKill) * W.focus : 0
+        let finish = dmg + rest >= t.c.hp.length ? ((m.breakLv(o) + lv >= 10 ? 300 : 60) + lv * W.lvKill) * W.focus : 0
+        // Batch 1 of the recorded-game review (game 1060, turns 11 and 15: Mint Wafer Cookie chipped the Cookie that Clotted Cream or Madeleine Cookie then knocked out alone):
+        // a chip on a Cookie that another of mine, out or in hand, can knock out by itself this turn is thrown away; it goes to another Cookie of theirs.
+        if (W.chipSpare && m.cookies(o).length > 1 && spareKill(m, p, x.uid!, energy(m.atkCosts(p, x.uid!, x.a!)), x.target!)) { finish = 0; finish -= W.chipSpare }
         // All out, or keep energy for a Trap? An attack that only chips away is worth less when it would leave a Trap in hand unpayable while one of my Cookies is in real danger.
         let hold = 0
         if (W.endHold) {
@@ -1708,8 +1711,10 @@ export function turnGame(real: Match, free: boolean, turns: number, net = JUDGE_
     key: planKey,
     styles: W.planStyles ? PLAN_STYLES : undefined,
     passes: W.passKill ? (m, i, open) => passKill(m, i, open) : undefined,
-    killOpen: W.passKill ? (m) => !!m.req && m.req.kind === 'main' && killAt(m) : undefined,
+    killOpen: W.passKill ? (m) => !!m.req && m.req.kind === 'main' && (killAt(m) || (W.passEnd >= 1 && handKill(m))) : undefined,
     passDrop: W.passKill >= 2,
+    passForced: W.passEnd >= 1,
+    weaker: W.bigKill ? (m, i) => weakerKill(m, i) : undefined,
   }
 }
 /** Jeff, 2026-12-16 (replay DPNUmdiZV, turn 4: Expert played Cherry Cola Cookie and ended its turn, keeping [R][R] for Eternal Vow, where Cherry Cola Cookie
@@ -1725,7 +1730,37 @@ function passKill(m: Match, i: number, open = false): boolean {
   if (!q || q.kind !== 'main' || q.opts[i]?.t !== 'end') return false
   const p = q.p as 0 | 1
   // A knockout that was open earlier this turn and was spent on something else (a 1-damage chip) counts as passed too, unless one of theirs fainted this turn.
-  return killAt(m) || (open && m.s.seen.fainted[other(p)] === 0)
+  return killAt(m) || (W.passEnd >= 1 && handKill(m)) || (open && m.s.seen.fainted[other(p)] === 0)
+}
+/** Another of my Cookies, out and ready or playable from hand, can knock out `target` by itself with the energy left after an attack costing `cost`. */
+function spareKill(m: Match, p: 0 | 1, att: number, cost: number, target: number): boolean {
+  const left = m.active(p).length - cost
+  const hp = m.find(target)?.c.hp.length ?? 99
+  if (m.cookies(p).some((c) => c.uid !== att && !c.rested && m.rl(c.uid).attacks.some((_, a) => energy(m.atkCosts(p, c.uid, a)) <= left && m.damage(c.uid, a, target) >= hp))) return true
+  const q = m.req
+  return !!q && q.opts.some((x) => x.t === 'play' && x.uid != null && isCookie(m.def(x.uid)) && m.rl(x.uid).attacks.some((at, a) => energy(m.rl(x.uid!).play?.costs ?? []) + energy(m.atkCosts(p, x.uid!, a)) <= left && at.dmg >= hp))
+}
+/** A Cookie I can still play from hand this turn could knock out one of theirs with its attack (replay of game 1060 turn 7: Madeleine Cookie in hand, turn ended after a chip). */
+function handKill(m: Match): boolean {
+  const q = m.req!, p = q.p as 0 | 1, o = other(p)
+  const E = m.active(p).length
+  return q.opts.some((x) => {
+    if (x.t !== 'play' || x.uid == null || !isCookie(m.def(x.uid))) return false
+    const left = E - energy(m.rl(x.uid).play?.costs ?? [])
+    return left >= 0 && m.rl(x.uid).attacks.some((at, a) => energy(m.atkCosts(p, x.uid!, a)) <= left && m.cookies(o).some((c) => at.dmg >= c.hp.length))
+  })
+}
+/** Batch 1 of the recorded-game review (game 1043 turn 8): option i is an attack of a Cookie that could knock out a bigger Cookie of theirs with another of its attacks
+ * or at another target, but goes for a smaller one or only chips. Jeff: "kill Fire Spirit first". The planner keeps such a turn only when it comes out clearly ahead. */
+function weakerKill(m: Match, i: number): boolean {
+  const q = m.req
+  if (!q || q.kind !== 'main') return false
+  const o = q.opts[i]
+  if (o?.t !== 'attack' || o.uid == null || o.target == null) return false
+  const p = q.p as 0 | 1
+  const killLv = (x: Opt) => { const t = m.find(x.target!); return t && t.p !== p && m.damage(x.uid!, x.a!, x.target!) >= t.c.hp.length ? m.def(x.target!).lv : 0 }
+  const mine = killLv(o)
+  return q.opts.some((x, j) => j !== i && x.t === 'attack' && x.uid === o.uid && x.target != null && killLv(x) > mine)
 }
 function killAt(m: Match): boolean {
   const q = m.req!, p = q.p as 0 | 1

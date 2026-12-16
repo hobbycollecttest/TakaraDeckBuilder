@@ -294,6 +294,11 @@ export type TurnGame<M> = SearchGame<M> & {
   killOpen?: (m: M) => boolean
   /** Leave such plans out whenever a plan that takes the knockout was written. */
   passDrop?: boolean
+  /** Option i knocks out (or only hits) a smaller Cookie of theirs while another attack could knock out a bigger one (game 1043, Jeff's "kill Fire Spirit first").
+   * Such a plan is weighed like any other but has to come out clearly ahead of the best plan without it. */
+  weaker?: (m: M, i: number) => boolean
+  /** Count an end of turn with nothing else left to do as a pass too. */
+  passForced?: boolean
   /** A description of option i that stays the same in any deal (what is played where, not its index or the card's slot number). */
   key: (m: M, i: number) => string
   /** The player planning. */
@@ -309,6 +314,8 @@ export const planStats = { thought: 0, turns: 0, written: 0, followed: 0, replan
 const planFrom = new WeakMap<string[], string>()
 /** Plans that end the turn with a knockout still open. */
 const planPass = new WeakSet<string[]>()
+/** Plans that take a smaller knockout while a bigger one was open. */
+const planWeak = new WeakSet<string[]>()
 type Plan = { keys: string[]; ptr: number; spent: number; sims: number; replans: number; at: number; sig: string }
 const sigOf = (h: number[], n: number) => h.slice(0, n).join(',')
 const plans = new Map<string, Plan>()
@@ -322,7 +329,7 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
   const max = e.planMax ?? 16, alt = e.planAlt ?? 3, dev = e.planDev ?? 2
   const out: string[][] = []
   const seen = new Set<string>()
-  type Cand = { path: number[]; keys: string[]; devs: number; style?: string; pass?: boolean; open?: boolean }
+  type Cand = { path: number[]; keys: string[]; devs: number; style?: string; pass?: boolean; open?: boolean; weak?: boolean }
   const queue: Cand[] = [{ path: [], keys: [], devs: 0 }, ...(game.styles ?? []).map((style) => ({ path: [], keys: [], devs: 0, style }))]
   const luck = rng(seed + 1)
   const thought = new Map<string, number[]>()
@@ -338,22 +345,28 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
       for (const a of c.path) game.answer(m, a)
     } catch { continue }
     const path = [...c.path], keys = [...c.keys]
-    let passed = !!c.pass, open = !!c.open
+    let passed = !!c.pass, open = !!c.open, weak = !!c.weak
     try {
       for (let st = 0; game.open(m) && game.turn(m) === T && st < 200; st++) {
         const n = game.options(m)
-        if (!game.mine!(m) || n <= 1) { const a = n <= 1 ? 0 : game.habit(m, luck); game.answer(m, a); path.push(a); continue }
+        if (!game.mine!(m) || n <= 1) {
+          const a = n <= 1 ? 0 : game.habit(m, luck)
+          // Ending the turn because nothing else is left (energy spent on a chip) still passes a knockout that was open (replay of game 1060 turn 7).
+          if (n === 1 && game.passForced && game.mine!(m) && game.passes?.(m, 0, open)) passed = true
+          game.answer(m, a); path.push(a); continue
+        }
         let ranked = game.rank(m, luck, c.style)
         if (!ranked.length) break
         if (game.killOpen?.(m)) open = true
         if (e.planThink && !c.style && ranked.length > 1 && (thought.has(path.join(',')) || now() < writeBy)) {
           const pk = path.join(',')
           let r = thought.get(pk)
-          if (!r) { const mm = m, op = open; r = thinkRank(game, seed, path, ranked.slice(0, e.planWide ?? 4), e, luck, game.passes ? (i) => game.passes!(mm, i, op) : undefined); thought.set(pk, r) }
+          if (!r) { const mm = m, op = open; r = thinkRank(game, seed, path, ranked.slice(0, e.planWide ?? 4), e, luck, game.passes ? (i) => game.passes!(mm, i, op) : undefined, game.weaker ? (i) => game.weaker!(mm, i) : undefined); thought.set(pk, r) }
           ranked = r
         }
-        if (c.devs < dev && !c.style) for (const b of ranked.slice(1, alt)) queue.push({ path: [...path, b], keys: [...keys, game.key(m, b)], devs: c.devs + 1, style: c.style, pass: passed || !!game.passes?.(m, b, open), open })
+        if (c.devs < dev && !c.style) for (const b of ranked.slice(1, alt)) queue.push({ path: [...path, b], keys: [...keys, game.key(m, b)], devs: c.devs + 1, style: c.style, pass: passed || !!game.passes?.(m, b, open), open, weak: weak || !!game.weaker?.(m, b) })
         if (game.passes?.(m, ranked[0], open)) passed = true
+        if (game.weaker?.(m, ranked[0])) weak = true
         keys.push(game.key(m, ranked[0]))
         game.answer(m, ranked[0])
         path.push(ranked[0])
@@ -364,13 +377,14 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
     seen.add(sig)
     planFrom.set(keys, c.style ?? (c.devs ? 'variation' : 'rules'))
     if (passed) planPass.add(keys)
+    if (weak) planWeak.add(keys)
     out.push(keys)
   }
   return out
 }
 
 /** Expert's own order of the candidate moves at one step of a plan being written: each is played out in sample games from that step of the imagined deal. */
-function thinkRank<M>(game: TurnGame<M>, seed: number, path: number[], cand: number[], e: Effort, rnd: () => number, pass?: (i: number) => boolean): number[] {
+function thinkRank<M>(game: TurnGame<M>, seed: number, path: number[], cand: number[], e: Effort, rnd: () => number, pass?: (i: number) => boolean, weak?: (i: number) => boolean): number[] {
   const sg: SearchGame<M> = {
     ...game,
     copy: () => { const m = game.copy(); game.hide(m, rng(seed)); for (const a of path) game.answer(m, a); return m },
@@ -378,6 +392,8 @@ function thinkRank<M>(game: TurnGame<M>, seed: number, path: number[], cand: num
     doubt: pass && cand.some((c) => !pass(c)) ? pass : undefined,
   }
   if (sg.doubt && game.passDrop) { const keep = cand.filter((c) => !pass!(c)); if (keep.length === 1) return [...keep, ...cand.filter((c) => pass!(c))]; sg.skip = (c) => !keep.includes(c); sg.doubt = undefined; cand = [...keep, ...cand.filter((c) => pass!(c))] }
+  // A smaller knockout while a bigger one is there is doubted: it has to win clearly.
+  if (!sg.doubt && weak) { const live = cand.filter((c) => !(game.passDrop && pass?.(c))); if (live.some((c) => weak(c)) && live.some((c) => !weak(c))) sg.doubt = weak }
   let n = 0
   try { const m = sg.copy(); n = game.options(m) } catch { return cand }
   const stats = { total: [] as number[], runs: [] as number[] }
@@ -389,6 +405,14 @@ function thinkRank<M>(game: TurnGame<M>, seed: number, path: number[], cand: num
   return sg.doubt && cand.includes(best) ? [best, ...order.filter((c) => c !== best)] : order
 }
 
+/** Which written plans must win clearly: those that pass a knockout or take a smaller one, when some plan does neither. When every plan passes
+ * (a Trap in the imagined deal stopped the knockout in each), the smaller-knockout ones are still doubted among them. */
+function doubtOf(list: string[][]): ((i: number) => boolean) | undefined {
+  const bad = (k: string[]) => planPass.has(k) || planWeak.has(k)
+  if (list.some(bad) && list.some((k) => !bad(k))) return (i) => bad(list[i])
+  if (list.some((k) => planWeak.has(k)) && list.some((k) => !planWeak.has(k))) return (i) => planWeak.has(list[i])
+  return undefined
+}
 /** Follow a plan in a sample game until the turn ends: the planning player's choices by the plan, everything else (and anything the plan did not foresee) by habit. */
 function followPlan<M>(game: TurnGame<M>, m: M, T: string | null, keys: string[], rnd: () => number) {
   let j = 0, off = false
@@ -444,7 +468,7 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
       answer: (m, i) => { if (fresh.has(m as object)) { fresh.delete(m as object); followPlan(game, m, T, list[i], rng(i * 7 + 3)) } else game.answer(m, i) },
       options: (m) => (fresh.has(m as object) ? list.length : game.options(m)),
       skip: undefined,
-      doubt: e.planTrust ? (i) => i !== 0 : list.some((k) => planPass.has(k)) && list.some((k) => !planPass.has(k)) ? (i) => planPass.has(list[i]) : undefined,
+      doubt: e.planTrust ? (i) => i !== 0 : doubtOf(list),
     }
     pick = searchChoice(sg, list.length, 0, { ...e, sims, ms: Math.max(50, left * (p ? 0.8 : 0.85) - (now() - t0)) }, rnd)
   }

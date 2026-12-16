@@ -212,5 +212,30 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
     check(m.s.winner === r.p, `${r.id}, turn ${r.turn}: Normal plays the smaller Cookie when it is the winning play (${m.s.winner === r.p ? 'won' : 'did not win'})`)
   }
 }
+{
+  // Misplay review, batch 1 (Jeff, 2026-12-16: review the recorded games). Expert plays these turns itself, with the site's own time per choice, from the recorded start of the turn.
+  const recs = JSON.parse(readFileSync(new URL('./records/review-b1.json', import.meta.url), 'utf8')) as { id: number; match: { setup: Setup; answers: number[] } }[]
+  // Jeff's side answers nothing during the CPU's turn (no Trap), as in the recorded turns.
+  const pass = (m: Match) => Math.max(0, m.req!.opts.findIndex((o) => /Do nothing|Skip|None|Place nothing/.test(o.label)))
+  // Plays the CPU's whole turn with Expert from answer index `from`; returns how many of Jeff's Cookies fainted that turn.
+  const kills = (id: number, from: number, seed: number) => {
+    const r = recs.find((x) => x.id === id)!
+    const m = Match.replay(r.match.setup, r.match.answers.slice(0, from)), T = m.s.turn
+    for (let n = 0; m.req && m.s.turn === T && m.s.winner == null && n < 80; n++) m.answer(m.req.p === 1 ? cpuChoice(m, 'expert', rng(seed * 31 + n)) : pass(m))
+    return m.s.faintLog.filter((f) => f.p === 0 && f.turn === T).length
+  }
+  // Game 1060, turn 7: Fire Spirit Cookie and Snapdragon Cookie are in reach. Game 1184, turn 5: Timekeeper Cookie chipped Fire Spirit Cookie (5 HP) and the turn
+  // ended with no knockout, while it could knock out Snapdragon Cookie (2 HP). Sample games still favour the chip now and then, so 2 of 3 tries must knock out
+  // (live, game 1184 knocked out 5 of 6 tries with the fix and 1 of 6 without).
+  for (const [id, from, t] of [[1060, 56, 7], [1184, 30, 5]]) {
+    const k = [1, 2, 3].map((s) => kills(id, from, s)).filter((x) => x > 0).length
+    check(k >= 2, `game ${id}, turn ${t}: Expert takes a knockout rather than only chipping (${k} of 3 tries)`)
+  }
+  // Game 1060, turn 15: Mint Wafer Cookie's 1 damage goes where it helps, not on Xitang Cookie, which Madeleine Cookie knocks out alone.
+  const r = recs.find((x) => x.id === 1060)!
+  const m = Match.replay(r.match.setup, r.match.answers.slice(0, 164))
+  const mp = [1, 2].map((s) => m.req!.opts[cpuChoice(m, 'expert', rng(s), { sims: 120, ms: 1e9, maxSteps: 500 })].label)
+  check(mp.every((l) => !/Mint Wafer Cookie attacks Xitang/.test(l)), `game 1060, turn 15: Mint Wafer Cookie does not waste its hit on the Cookie Madeleine knocks out alone (it chose: ${mp.join(', ')})`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
