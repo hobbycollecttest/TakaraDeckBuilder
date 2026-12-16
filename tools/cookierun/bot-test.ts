@@ -1,7 +1,7 @@
 // Positions from recorded games where the bot once chose badly. Each must now be answered the right way.
 // Run: npx tsx tools/cookierun/bot-test.ts
 import { readFileSync } from 'node:fs'
-import { Match, type Setup } from '../../src/sim/cr/engine.js'
+import { Match, isCookie, type Setup } from '../../src/sim/cr/engine.js'
 import { cpuChoice, habit } from '../../src/sim/cr/ai.js'
 import { rng } from '../../src/sim/cr/search.js'
 import { W } from '../../src/sim/cr/ai.js'
@@ -170,6 +170,17 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   const rnd = rng(1); let played = ''
   for (let n = 0; m.req && m.s.turn === 17 && n < 60; n++) { const q = m.req; const i = q.p === 1 ? habit(m, 'normal', rnd) : 0; const o = q.opts[i]; if (q.p === 1 && o.t === 'play' && m.def(o.uid!).lv === 2) played = o.label; m.answer(i) }
   check(!played, `game 1096, turn 17: Normal does not put a LV.2 Cookie next to Dark Choco Cookie at break LV.8 (it chose: ${played || 'none'})`)
+}
+{
+  // Game 1189, turn 11 (Jeff beat Expert when it ran out of Cookies at break LV.8): with two FLIP bodies and a Trap in hand, Expert put a body in the support area.
+  // It keeps both bodies now: the Trap goes there.
+  const recs = JSON.parse(readFileSync(new URL('./records/2026-12-16.json', import.meta.url), 'utf8')) as typeof rows
+  const r = recs.find((x) => x.id === 1189)!
+  const m = new Match(r.match.setup); let k = 0
+  while (!(m.s.turn === 11 && m.req!.kind === 'support')) m.answer(r.match.answers[k++])
+  const picks = [1, 2, 3].map((s) => m.req!.opts[cpuChoice(m, 'expert', rng(s), { sims: 120, ms: 1e9, maxSteps: 500 })])
+  const bad = picks.find((o) => o.uid != null && isCookie(m.def(o.uid)))
+  check(!bad, `game 1189, turn 11: Expert keeps its last two Cookies in hand (it chose: ${picks.map((o) => o.label).join(', ')})`)
 }
 {
   // Jeff (2026-12-16: "Now a smaller Cookie waits unless it can tuck the same turn or is the winning play"). Two self-play turns where the smaller Cookie wins
