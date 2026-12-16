@@ -71,6 +71,9 @@ export type Effort = {
   /** Plan search (Haikyu Expert, 2026-12-14, Jeff: "plan whole turn is better"): every choice of the rules' whole turn may be made differently (every option,
    *  not only the first few), all those turns are weighed together, then every way to change the best ones again, for this many rounds. 0 or left out: the plans above. */
   planClimb?: number; planKeep?: number; planCap?: number
+  /** Plan again when a card the plan could not know about reaches the hand (Haikyu Expert, 2026-12-16): the turn is planned at block or receive,
+   *  before the Draw Phase, so the card drawn was never part of the plan, and following the plan could pass over a better card just drawn. */
+  planFresh?: boolean
   /** Game styles (HORO-BEAT Expert, 2026-12-13): sample games for choosing how to play one phase (0 or left out: off). `styleTrust`: a style other than the usual one must be clearly ahead. */
   styleSims?: number; styleTrust?: boolean; stylePhase?: 'summon' | 'battle'; chargeHabit?: number
   /**
@@ -99,6 +102,8 @@ export const EFFORT: Partial<Record<Level, Effort>> = {
 /** Whole-turn planning on the site (2026-12-12, Jeff: Expert may take up to 5 seconds a turn to plan it), for the games that switch it on (`turnPlan` in their ai.ts).
  * The lab passes its own effort, and plans only when that effort asks for it (turnSims). */
 // planClimb 2 (2026-12-14, Jeff: "plan whole turn is better"): Haikyu Expert's plans come from plan search (climbPlans), every option at every choice of its turn.
+// planFresh (2026-12-16, lab flag `fresh`): plan again when a card drawn after the plan reaches the hand. Against Expert without it at site strength:
+// 264 of 504 games (52.4%, margin about 2.2; first 304 games 54.3%, next 200 49.5%). Not a clear win: built, left off.
 export const TURN_PLAN: Partial<Effort> = { turnSims: 4000, turnMs: 5000, planClimb: 2 }
 export function planEffort(e: Effort, given: boolean, on: boolean, site: Partial<Effort> = {}): Effort | null {
   if (given) return e.turnSims ? e : null
@@ -299,10 +304,20 @@ export type TurnGame<M> = SearchGame<M> & {
   history: number[]
   /** Whether a plan may branch at this question (plan search); left out: every question of the player's own. */
   branch?: (m: M) => boolean
+  /** The cards the planning player can see in their own hand (card names or ids, any order), so a plan can tell when a new card arrived (planFresh). */
+  seen?: (m: M) => string[]
 }
 /** Counts for the lab: turns planned, plans written, steps followed, plans made again after a surprise, choices left to one-at-a-time thinking, plans chosen that are not the rules' own turn. */
-export const planStats = { thought: 0, turns: 0, written: 0, followed: 0, replans: 0, fallback: 0, changed: 0 }
-type Plan = { keys: string[]; ptr: number; spent: number; sims: number; replans: number; at: number; sig: string }
+export const planStats = { thought: 0, turns: 0, written: 0, followed: 0, replans: 0, fallback: 0, changed: 0, fresh: 0 }
+type Plan = { keys: string[]; ptr: number; spent: number; sims: number; replans: number; at: number; sig: string; seen?: string[] }
+/** A card in the hand now that was not there when the plan was made (counting copies). */
+function newCard(was: string[] | undefined, now: string[]) {
+  if (!was) return false
+  const left = new Map<string, number>()
+  for (const c of was) left.set(c, (left.get(c) ?? 0) + 1)
+  for (const c of now) { const k = left.get(c) ?? 0; if (!k) return true; left.set(c, k - 1) }
+  return false
+}
 const sigOf = (h: number[], n: number) => h.slice(0, n).join(',')
 const plans = new Map<string, Plan>()
 /** Remember a few turns only. */
@@ -496,8 +511,11 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   let p = plans.get(id)
   // A plan made in another match (the lab plays the same deal twice, seats swapped) or another line of this one is forgotten.
   if (p && (game.history.length < p.at || sigOf(game.history, p.at) !== p.sig)) { plans.delete(id); p = undefined }
+  // A card the plan never knew about is in the hand (drawn after the plan was made): plan again with it, with the full sample games (planFresh).
+  const fresh = !!(p && e.planFresh && game.seen && newCard(p.seen, game.seen(real)))
+  if (fresh) planStats.fresh++
   // The next step of the plan, if the game is where the plan expected.
-  if (p && p.ptr < p.keys.length && !e.planEvery) {
+  if (p && !fresh && p.ptr < p.keys.length && !e.planEvery) {
     for (let i = 0; i < n; i++) if (game.key(real, i) === p.keys[p.ptr]) { p.ptr++; planStats.followed++; return i }
   }
   // Plan (again) with what is left of this turn's time: the first plan may use the whole budget, a new one after a surprise what remains.
@@ -506,13 +524,13 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   if (p && !e.planEvery && (p.replans >= 3 || budget - spent < 250 || p.sims < 8)) { planStats.fallback++; return null }
   if (p) planStats.replans++; else planStats.turns++
   const t0 = now()
-  const sims = p && !e.planEvery ? Math.max(8, Math.floor(p.sims / 2)) : e.turnSims
+  const sims = p && !e.planEvery && !fresh ? Math.max(8, Math.floor(p.sims / 2)) : e.turnSims
   // The whole turn, writing the plans, weighing them and any thinking after, keeps within the turn's time: writing may take up to 45% of what is left, weighing up to 85% in all.
   const left = p ? budget - spent : budget
   if (e.planClimb) {
     const keys = climbPlans(game, e, rnd, sims, Math.max(50, left * (p ? 0.8 : 0.85)), T)
     if (!keys) return null
-    const np: Plan = { keys, ptr: 0, spent: spent + (now() - t0), sims, replans: (p?.replans ?? -1) + 1, at: game.history.length, sig: sigOf(game.history, game.history.length) }
+    const np: Plan = { keys, ptr: 0, spent: spent + (now() - t0), sims, replans: (p?.replans ?? -1) + 1, at: game.history.length, sig: sigOf(game.history, game.history.length), seen: game.seen?.(real) }
     remember(id, np)
     for (let i = 0; i < n; i++) if (game.key(real, i) === keys[0]) { np.ptr = 1; return i }
     return null
@@ -536,7 +554,7 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   }
   const keys = list[pick]
   if (pick) planStats.changed++
-  const np: Plan = { keys, ptr: 0, spent: spent + (now() - t0), sims, replans: (p?.replans ?? -1) + 1, at: game.history.length, sig: sigOf(game.history, game.history.length) }
+  const np: Plan = { keys, ptr: 0, spent: spent + (now() - t0), sims, replans: (p?.replans ?? -1) + 1, at: game.history.length, sig: sigOf(game.history, game.history.length), seen: game.seen?.(real) }
   remember(id, np)
   for (let i = 0; i < n; i++) if (game.key(real, i) === keys[0]) { np.ptr = 1; return i }
   return null
@@ -577,7 +595,7 @@ export function turnGuide<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => n
     pick = searchChoice(sg, list.length, 0, { ...e, sims, ms: Math.max(50, (e.turnMs ?? 5000) * (p ? 0.15 : 0.4)) }, rnd)
   }
   if (pick) planStats.changed++
-  const np: Plan = { keys: list[pick], ptr: 0, spent: (p?.spent ?? 0) + (now() - t0), sims, replans: (p?.replans ?? -1) + 1, at: game.history.length, sig: sigOf(game.history, game.history.length) }
+  const np: Plan = { keys: list[pick], ptr: 0, spent: (p?.spent ?? 0) + (now() - t0), sims, replans: (p?.replans ?? -1) + 1, at: game.history.length, sig: sigOf(game.history, game.history.length), seen: game.seen?.(real) }
   remember(id, np)
   return left(np)
 }

@@ -191,6 +191,8 @@ export function turnGame(real: HQ, flat: boolean): TurnGame<HQ> {
     key: (g, i) => { const o = g.req!.opts[i]; return `${g.req!.kind}|${o.t}|${o.label}|${o.uid != null ? g.s.cards[o.uid] : ''}|${o.area ?? ''}|${o.side ?? ''}|${o.param ?? ''}|${o.n ?? ''}` },
     // Plan search branches on block or receive, who goes into which area, the Events of the free steps and an effect's yes or no and its choice; cards to put back stay with the rules.
     branch: (g) => ['start', 'enter', 'free', 'confirm', 'choose'].includes(g.req!.kind),
+    // The planner's own hand, by card, so a card drawn after the plan was made sends it back to planning (planFresh in search.ts).
+    seen: (g) => g.s.ps[me].hand.map((u) => g.s.cards[u]),
   }
 }
 export function cpuChoice(g: HQ, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
