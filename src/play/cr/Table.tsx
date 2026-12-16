@@ -101,6 +101,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const [chosen, setChosen] = useState<number | null>(null)
   const [peek, setPeek] = useState(false)
   const [paid, setPaid] = useState<number[]>([])
+  // Cards ticked in a pick of several, sent together once the player confirms (Jeff, 2026-12-16).
+  const [sel, setSel] = useState<number[]>([])
   const [drag, setDrag] = useState<{ uid: number; x: number; y: number } | null>(null)
   const dragged = useRef(false)
   const [autoPay, setAutoPay] = useState(() => store.get('cookierun.autopay', false))
@@ -192,13 +194,17 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
 
   const act = (i: number) => {
     m.answer(i)
+    settle()
+  }
+  // After one or more answers: play what happened, clear the half-made choices and save.
+  const settle = () => {
     const evs = m.events.splice(0)
     if (prefsRef.current.anim !== 'off' && evs.length) {
       const idle = !queue.current.length && !frame
       queue.current.push(...evs)
       if (idle) pump()
     } else if (prefsRef.current.sound && evs.length) sfx(SOUND[evs[evs.length - 1].t] || '')
-    setMenu(null); setAim(null); setPaid([]); setPeek(false); setLook(null); setZoom(null); setNudge(0)
+    setMenu(null); setAim(null); setPaid([]); setSel([]); setPeek(false); setLook(null); setZoom(null); setNudge(0)
     onSave({ ...save, answers: [...m.answers] })
     setTick((n) => n + 1)
   }
@@ -217,7 +223,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     anchor.current = null
     queue.current = []
     clearTimeout(timer.current)
-    setFrame(null); setClash(null); setM(back); setPaid([]); setPeek(false); setMenu(null); setAim(null)
+    setFrame(null); setClash(null); setM(back); setPaid([]); setSel([]); setPeek(false); setMenu(null); setAim(null)
     onSave({ ...save, answers: [...back.answers] })
   }
   const rewind = () => { if (anchor.current != null) goBack(anchor.current) }
@@ -225,8 +231,23 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const undo = () => {
     for (let n = m.answers.length - 1; n >= 0 && n > m.answers.length - 40; n--) {
       const r = Match.replay(save.setup, m.answers.slice(0, n)).req
-      if (r && (both || r.p === me) && r.kind !== 'pay') { goBack(n); return }
+      if (r && (both || r.p === me) && r.kind !== 'pay' && !r.many?.at) { goBack(n); return }
     }
+  }
+
+  // Sends the ticked cards of a pick of several one by one, then stops the pick if fewer than the most were ticked.
+  const confirmPicks = (picked: number[]) => {
+    const r0 = m.req
+    if (!r0?.many) return
+    const start = r0.many.at
+    for (let k = 0; k <= picked.length; k++) {
+      const r = m.req
+      if (!r || !r.many || r.p !== r0.p || r.kind !== r0.kind || r.text !== r0.text || r.many.at !== start + k) break
+      const i = k < picked.length ? r.opts.findIndex((o) => o.t === 'pick' && o.uid === picked[k]) : r.opts.findIndex((o) => o.t === 'none')
+      if (i < 0) break
+      m.answer(i)
+    }
+    settle()
   }
 
   const busy = !!frame
@@ -306,7 +327,9 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const isTrap = mine?.kind === 'trap'
   // A choice is made on the mat when every card in it can be seen there. Otherwise the cards are laid out in a dialog.
   const ask = !!mine && ['optional', 'flip', 'mode', 'payway', 'draw'].includes(mine.kind) && cardOpts.length <= 1
-  const onBoard = !!mine && !isPay && !ask && mine.kind !== 'mulligan' && (isMain || (cardOpts.length > 0 && cardOpts.every(({ o }) => onMat(o.uid!))))
+  // A pick of several is always laid out in a dialog, so the cards can be ticked and then confirmed.
+  const group = !T && mine?.many && cardOpts.length > 1 ? mine.many : null
+  const onBoard = !!mine && !isPay && !ask && !group && mine.kind !== 'mulligan' && (isMain || (cardOpts.length > 0 && cardOpts.every(({ o }) => onMat(o.uid!))))
   const inDialog = !!mine && !onBoard && !isPay
   const withMenu = isMain || ['support', 'start', 'replace'].includes(mine?.kind || '')
   const optsFor = (uid: number) => (onBoard ? all.filter(({ o }) => o.uid === uid) : [])
@@ -591,6 +614,30 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     )
   }
 
+  // A pick of several: tap cards to tick or untick them, then confirm.
+  const tick = (u: number) => {
+    const most = group ? group.n - group.at : 0
+    setSel(sel.includes(u) ? sel.filter((k) => k !== u) : sel.length < most ? [...sel, u] : sel)
+  }
+  const pickHint = (g: NonNullable<Req['many']>) => {
+    const need = g.min - g.at, most = g.n - g.at
+    if (sel.length < need) return `Choose ${need - sel.length} more, then confirm.`
+    return sel.length ? `${sel.length} chosen${most > sel.length ? ` (up to ${most})` : ''}. Confirm to use ${sel.length === 1 ? 'it' : 'them'}.` : `Tap up to ${most} card${most === 1 ? '' : 's'}, then confirm.`
+  }
+  const pickBtns = (g: NonNullable<Req['many']>, plain: { o: Req['opts'][number]; i: number }[]) => {
+    const need = g.min - g.at
+    const none = plain.find(({ o }) => o.t === 'none')
+    // Nothing ticked on an "up to" pick: 1 skips it. Otherwise 1 confirms the ticked cards.
+    if (!sel.length && need <= 0 && none) return <button className="dbtn alt" data-key="1" onClick={() => act(none.i)}><kbd>1</kbd>{none.o.label}</button>
+    const ok = sel.length >= need && sel.length > 0
+    return (
+      <>
+        <button className="dbtn" data-key={ok ? 1 : undefined} disabled={!ok} onClick={() => confirmPicks(sel)}>{ok ? <kbd>1</kbd> : null}Confirm</button>
+        {sel.length ? <button className="dbtn alt" data-key="2" onClick={() => setSel([])}><kbd>2</kbd>Clear</button> : null}
+      </>
+    )
+  }
+
   const dialog = () => {
     if (!mine) return null
     // Rock paper scissors at the start (Jeff, 2026-12-15): pick a throw; a tie shows both throws and asks again.
@@ -652,14 +699,16 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
             <div className="dbody">
               <div className="dmain">
                 {seen.length ? <div className="cards">{seen.map((u) => tile(u, u))}</div> : null}
-                {tiles.length ? <div className="cards">{tiles.map(({ o, i }) => tile(i, o.uid!, o.label, () => act(i)))}</div> : null}
+                {tiles.length ? <div className="cards">{tiles.map(({ o, i }) => group ? tile(i, o.uid!, o.label, () => tick(o.uid!), sel.includes(o.uid!) ? 'on' : '') : tile(i, o.uid!, o.label, () => act(i)))}</div> : null}
               </div>
               {preview(big)}
             </div>
           ) : null}
+          {group ? <p className="phint">{pickHint(group)}</p> : null}
           <div className="btns">
+            {group ? pickBtns(group, plain) : null}
             {single ? <button className="dbtn" data-key="1" onClick={() => { const keep = anchor.current; start(cardOpts[0].i); anchor.current = keep }}><kbd>1</kbd>{cardOpts[0].o.label}</button> : null}
-            {plain.map(({ o, i }, j) => { const k = j + (single ? 2 : 1); return <button key={i} data-key={k <= 9 ? k : undefined} className={`dbtn ${single || ['none', 'no', 'redraw'].includes(o.t) ? 'alt' : ''}`} onClick={() => act(i)}>{k <= 9 ? <kbd>{k}</kbd> : null}{o.label}</button> })}
+            {(group ? [] : plain).map(({ o, i }, j) => { const k = j + (single ? 2 : 1); return <button key={i} data-key={k <= 9 ? k : undefined} className={`dbtn ${single || ['none', 'no', 'redraw'].includes(o.t) ? 'alt' : ''}`} onClick={() => act(i)}>{k <= 9 ? <kbd>{k}</kbd> : null}{o.label}</button> })}
             <button className="dbtn alt see" onClick={() => setPeek(true)}>View board</button>
           </div>
         </div>

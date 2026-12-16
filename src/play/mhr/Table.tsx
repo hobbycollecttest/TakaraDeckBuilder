@@ -95,7 +95,7 @@ export function MatchTable({ save, onSave, onAgain, onMenu, onLeave, record, onW
     const probe = new MHR(save.setup)
     let back = -1
     m.answers.forEach((a, k) => {
-      if (probe.req && (both || probe.req.p === 0)) back = k
+      if (probe.req && (both || probe.req.p === 0) && !probe.req.many?.at) back = k
       probe.answer(a)
     })
     if (back < 0) return
@@ -267,6 +267,19 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
   const tray = mine ? [...new Set(opts.map(cardOf).filter((u): u is number => u != null && !onTable(u)))] : []
   const chosen = sel != null && tappable(sel) ? sel : null
   const chosenOpts = chosen != null ? optsOf(chosen) : []
+  // A pick of several, chosen all at once and then confirmed. Not in the step-by-step lessons.
+  const group = mine?.many && mine.kind !== 'mulligan' ? mine.many : null
+  const confirmPicks = () => {
+    const r0 = m.req
+    if (!r0?.many) return
+    const start = r0.many.at
+    const steps = [...marked, null].map((u, k) => () => {
+      const r = m.req
+      if (!r || !r.many || r.p !== r0.p || r.kind !== r0.kind || r.many.at !== start + k) return -1
+      return u != null ? r.opts.findIndex((o) => o.t === 'card' && o.uid === u) : r.opts.findIndex((o) => o.t === 'no')
+    })
+    actMany(steps)
+  }
   const spotOpts = opts.filter((o) => o.t === 'spot' || o.t === 'weak')
   const bigOpt = opts.find((o) => ['end', 'pass', 'done'].includes(o.t) && mine?.kind !== 'mulligan')
   const plain = opts.filter((o) => cardOf(o) == null && o !== bigOpt)
@@ -277,6 +290,11 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
     const os = optsOf(uid)
     if (!os.length) { if (window.innerWidth < 1000) setZoom(true); return }
     play('click')
+    // A pick of several: tapping ticks or unticks the card; the player confirms once they have them all (Jeff, 2026-12-16).
+    if (group && os.some((o) => o.t === 'card')) {
+      setMarked((l) => (l.includes(uid) ? l.filter((x) => x !== uid) : l.length < group.n - group.at ? [...l, uid] : l))
+      return
+    }
     // One clear choice for this card is made straight away; a card with several (or one in your turn's menu) opens its buttons.
     if (os.length === 1 && !isMain) { act(os[0].i); return }
     setSel(uid)
@@ -299,7 +317,7 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
     const fx = ev && ev.uid === uid ? `fx-${ev.t}` : ''
     const inFight = v.fight && (v.fight.att === uid || v.fight.target === uid)
     return (
-      <button key={uid} data-uid={uid} data-side={side} className={`mh-card ${cls} ${down ? 'down' : ''} ${lit ? 'can' : ''} ${chosen === uid ? 'sel' : ''} ${inFight ? 'fighting' : ''} ${fx}`}
+      <button key={uid} data-uid={uid} data-side={side} className={`mh-card ${cls} ${down ? 'down' : ''} ${lit ? 'can' : ''} ${chosen === uid || (group && marked.includes(uid)) ? 'sel' : ''} ${inFight ? 'fighting' : ''} ${fx}`}
         onClick={(e) => { e.stopPropagation(); if (hidden && !lit) return; tap(uid) }} onMouseEnter={() => { if (!hidden) show(uid) }}>
         {hidden ? <span className="mh-back"><img src={BACK} alt="Face-down set card" /></span> : <img src={pic(id(uid))} alt={nameOf(uid)} draggable={false} loading="lazy" />}
         {!down && pw != null ? <span className="mh-pw">{pw}</span> : null}
@@ -422,7 +440,7 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
         </div>
         <div className="mh-hand" aria-label="Your hand">
           {P0.hand.map((u) => (
-            <button key={u} data-uid={u} data-side={me} className={`mh-hcard ${tappable(u) ? 'can' : ''} ${chosen === u ? 'sel' : ''}`} onClick={() => tap(u)} onMouseEnter={() => show(u)}>
+            <button key={u} data-uid={u} data-side={me} className={`mh-hcard ${tappable(u) ? 'can' : ''} ${chosen === u || (group && marked.includes(u)) ? 'sel' : ''}`} onClick={() => tap(u)} onMouseEnter={() => show(u)}>
               <img src={pic(id(u))} alt={nameOf(u)} draggable={false} />
             </button>
           ))}
@@ -447,11 +465,11 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
           ) : (
             <>
               <div className="act-text">
-                <p>{youText(mine.text)}{opts.some((o) => cardOf(o) != null && onTable(o.uid!) && !tray.includes(o.uid!)) ? <span className="hint"> Tap a glowing card.</span> : null}</p>
+                <p>{youText(mine.text)}{group ? <span className="hint"> {marked.length < group.min - group.at ? `Tap ${group.min - group.at - marked.length} more, then Confirm.` : marked.length ? `${marked.length} chosen. Press Confirm.` : `Tap up to ${group.n - group.at}, then Confirm.`}</span> : null}{!group && opts.some((o) => cardOf(o) != null && onTable(o.uid!) && !tray.includes(o.uid!)) ? <span className="hint"> Tap a glowing card.</span> : null}</p>
                 {tray.length ? (
                   <div className="tray mh-tray">
                     {tray.map((u) => (
-                      <button key={u} className={`mh-hcard ${tappable(u) ? 'can' : ''} ${chosen === u ? 'sel' : ''}`} onClick={() => tap(u)} onMouseEnter={() => show(u)}>
+                      <button key={u} className={`mh-hcard ${tappable(u) ? 'can' : ''} ${chosen === u || (group && marked.includes(u)) ? 'sel' : ''}`} onClick={() => tap(u)} onMouseEnter={() => show(u)}>
                         <img src={pic(id(u))} alt={nameOf(u)} draggable={false} />
                       </button>
                     ))}
@@ -460,10 +478,15 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
               </div>
               <div className="act-btns" data-keys>
                 <div className="choices">
-                  {chosen != null ? <span className="chosen">{nameOf(chosen)}</span> : null}
-                  {chosenOpts.map((o) => <button key={o.i} className="btn" onClick={() => act(o.i)}>{o.label}</button>)}
-                  {chosen != null ? <button className="ghost" onClick={() => setSel(null)}>Back</button> : null}
-                  {chosen == null ? plain.map((o) => <button key={o.i} className={['yes', 'deploy', 'w1', 'w2'].includes(o.t) ? 'btn' : 'ghost'} onClick={() => act(o.i)}>{o.label}</button>) : null}
+                  {group ? (
+                    marked.length || group.min - group.at > 0
+                      ? <><button className="btn" disabled={marked.length < Math.max(1, group.min - group.at)} onClick={confirmPicks}>Confirm</button>{marked.length ? <button className="ghost" onClick={() => setMarked([])}>Clear</button> : null}</>
+                      : plain.filter((o) => o.t === 'no').map((o) => <button key={o.i} className="ghost" onClick={() => act(o.i)}>{o.label}</button>)
+                  ) : null}
+                  {!group && chosen != null ? <span className="chosen">{nameOf(chosen)}</span> : null}
+                  {!group ? chosenOpts.map((o) => <button key={o.i} className="btn" onClick={() => act(o.i)}>{o.label}</button>) : null}
+                  {!group && chosen != null ? <button className="ghost" onClick={() => setSel(null)}>Back</button> : null}
+                  {!group && chosen == null ? plain.map((o) => <button key={o.i} className={['yes', 'deploy', 'w1', 'w2'].includes(o.t) ? 'btn' : 'ghost'} onClick={() => act(o.i)}>{o.label}</button>) : null}
                 </div>
                 {bigOpt && chosen == null ? <div className="prompt-end"><button className="endbtn" onClick={() => act(bigOpt.i)}>{bigOpt.label}</button></div> : null}
               </div>

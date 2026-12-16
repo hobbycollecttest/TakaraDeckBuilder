@@ -498,7 +498,7 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch, onRestart, o
     const probe = new HQ(save.setup)
     let back = -1
     m.answers.forEach((a, k) => {
-      if (probe.req && (both || probe.req.p === 0)) back = k
+      if (probe.req && (both || probe.req.p === 0) && !probe.req.many?.at) back = k
       probe.answer(a)
     })
     if (back < 0) return
@@ -887,6 +887,19 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
   const gutsAsk = mine && mine.kind === 'pick' ? mine.text.match(/^Choose Guts to pay \((\d+) of (\d+)\)/) : null
   const gutsNeed = gutsAsk ? Math.min(+gutsAsk[2] - +gutsAsk[1] + 1, opts.filter((o) => o.t === 'card').length) : 0
   const gutsMany = gutsNeed >= 2 && !tutor
+  // Choosing a few cards in one go: tick them, then Confirm. Nothing goes through until Confirm.
+  const group = !tutor && !gutsMany && mine?.kind === 'pick' && mine.many ? mine.many : null
+  const groupCards = opts.filter((o) => o.t === 'card').length
+  const groupMax = group ? Math.min(group.n - group.at, groupCards) : 0
+  const groupNeed = group ? Math.min(group.min - group.at, groupMax) : 0
+  const confirmPicks = () => {
+    if (!group || !mine) return
+    const start = group.at
+    const same = (k: number) => !!m.req && m.req.p === mine.p && m.req.kind === mine.kind && m.req.many?.at === start + k
+    const steps = marked.map((u, k) => () => (same(k) ? m.req!.opts.findIndex((o) => o.t === 'card' && o.uid === u) : -1))
+    if (marked.length < groupMax) steps.push(() => (same(marked.length) ? m.req!.opts.findIndex((o) => o.t === 'no') : -1))
+    void actMany(steps)
+  }
   const toggle = (uid: number, max: number) => setMarked((list) => (list.includes(uid) ? list.filter((u) => u !== uid) : list.length < max ? [...list, uid] : list))
   const payMarked = () => actMany(marked.map((u) => optAt((o) => o.t === 'card' && o.uid === u)))
   const putBack = () => actMany([optAt((o) => o.t === 'pick'), ...marked.map((u) => optAt((o) => o.t === 'card' && o.uid === u)), optAt((o) => o.t === 'no')])
@@ -896,6 +909,7 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
     play('click')
     show(uid)
     if (gutsMany && cardOpts(uid).length) return toggle(uid, gutsNeed)
+    if (group && cardOpts(uid).length) return toggle(uid, groupMax)
     setSel(cardOpts(uid).length ? uid : null)
   }
   const nm = (side: Side) => m.nm(side)
@@ -917,9 +931,9 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
     const pick = top != null ? opts.find((o) => o.uid === top && o.t === 'card') : undefined
     const hinted = side === me && hintOpt && ((target && hintOpt.t === 'enter' && hintOpt.area === area && chosen === hintOpt.uid) || (pick && pick.i === hint))
     return (
-      <div key={key} data-label={LABEL[key]} className={`spot z-${key} ${live ? 'live' : ''} ${target ? 'target' : ''} ${pick ? 'pickable' : ''} ${hinted ? 'hint' : ''} ${fx} ${extra}`} style={boxStyle(key, side === me)}
+      <div key={key} data-label={LABEL[key]} className={`spot z-${key} ${live ? 'live' : ''} ${target ? 'target' : ''} ${pick ? 'pickable' : ''} ${group && top != null && marked.includes(top) ? 'marked' : ''} ${hinted ? 'hint' : ''} ${fx} ${extra}`} style={boxStyle(key, side === me)}
         data-drop={side === me && area ? (area === 'sides' ? 'center' : area) : undefined}
-        onClick={() => (pick ? act(pick.i) : top != null ? peek(top) : undefined)} role={pick || top != null ? 'button' : undefined}>
+        onClick={() => (pick && group ? toggle(top!, groupMax) : pick ? act(pick.i) : top != null ? peek(top) : undefined)} role={pick || top != null ? 'button' : undefined}>
         {top != null ? (
           <span key={top} className="pcard" data-uid={top} data-side={side} onMouseEnter={() => show(top)}>
             <img src={img(m.s.cards[top], view)} alt={nameOf(top)} draggable={false} />
@@ -1150,7 +1164,7 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
             return (
               <span key={u} className="hslot" data-uid={u} data-side={me} style={{ '--i': i, '--n': P0.hand.length } as React.CSSProperties}>
                 <button
-                  className={`hand-card ${cardOpts(u).length ? 'can' : ''} ${chosen === u ? 'sel' : ''} ${dragging === u ? 'lifted' : ''} ${hintOpt?.uid === u && chosen !== u ? 'hint' : ''}`}
+                  className={`hand-card ${cardOpts(u).length ? 'can' : ''} ${chosen === u ? 'sel' : ''} ${group && marked.includes(u) ? 'marked' : ''} ${dragging === u ? 'lifted' : ''} ${hintOpt?.uid === u && chosen !== u ? 'hint' : ''}`}
                   onClick={() => pickCard(u)}
                   onMouseEnter={() => show(u)}
                   onPointerDown={(e) => { if (cardOpts(u).length && e.button === 0) drag.current = { uid: u, x0: e.clientX, y0: e.clientY, on: false } }}
@@ -1185,14 +1199,14 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
         ) : (
           <>
             <div className="act-text">
-              <p>{problem ? <span className="problem">{problem} </span> : null}{gutsMany ? `Choose ${gutsNeed} Guts to pay (${marked.length} chosen).` : mine.text}{mine.kind === 'enter' ? <span className="hint"> Drag a card onto the sheet, or tap it.</span> : mine.kind === 'pick' && !tray.length && opts.some((o) => o.uid != null && onCourt(o.uid)) ? <span className="hint"> Tap a highlighted card on the sheet.</span> : null}</p>
+              <p>{problem ? <span className="problem">{problem} </span> : null}{gutsMany ? `Choose ${gutsNeed} Guts to pay (${marked.length} chosen).` : group ? `${mine.text.replace(/\s*\(\d+ of \d+\)\.?$/, '')} Tick ${groupNeed > 0 && groupNeed < groupMax ? `${groupNeed} to ${groupMax}` : groupNeed > 0 ? groupMax : `up to ${groupMax}`}, then Confirm (${marked.length} ticked).` : mine.text}{mine.kind === 'enter' ? <span className="hint"> Drag a card onto the sheet, or tap it.</span> : mine.kind === 'pick' && !tray.length && opts.some((o) => o.uid != null && onCourt(o.uid)) ? <span className="hint"> Tap a highlighted card on the sheet.</span> : null}</p>
               {tutor && hintOpt && mine.kind !== 'start' && mine.kind !== 'mulligan' ? (
                 <p className="tip">Suggested: {hqTipFor(hintOpt, nameOf)} <button className="linkish" onClick={() => act(hint!)}>Do this for me</button></p>
               ) : null}
               {tray.length ? (
                 <div className="tray">
                   {tray.map((u) => (
-                    <button key={u} className={`hand-card ${cardOpts(u).length ? 'can' : 'dim'} ${!gutsMany && chosen === u ? 'sel' : ''} ${gutsMany && marked.includes(u) ? 'marked' : ''} ${hintOpt?.uid === u && chosen !== u ? 'hint' : ''}`} onClick={() => pickCard(u)}>
+                    <button key={u} className={`hand-card ${cardOpts(u).length ? 'can' : 'dim'} ${!gutsMany && chosen === u ? 'sel' : ''} ${(gutsMany || group) && marked.includes(u) ? 'marked' : ''} ${hintOpt?.uid === u && chosen !== u ? 'hint' : ''}`} onClick={() => pickCard(u)}>
                       <img src={img(m.s.cards[u], view)} alt={m.name(u)} draggable={false} />
                       {gutsArea(u) ? <span className="tray-note">Guts: {gutsArea(u)}</span> : null}
                     </button>
@@ -1206,8 +1220,16 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
                   <button className="btn" disabled={marked.length !== gutsNeed} onClick={payMarked}>{marked.length === gutsNeed ? `Pay these ${gutsNeed} Guts` : `Choose ${gutsNeed - marked.length} more`}</button>
                   {marked.length ? <button className="ghost" onClick={() => setMarked([])}>Clear</button> : null}
                 </div>
+              ) : group ? (
+                <div className="choices">
+                  {!marked.length && groupNeed <= 0 && opts.some((o) => o.t === 'no')
+                    ? <button className="ghost" onClick={() => act(opts.find((o) => o.t === 'no')!.i)}>{opts.find((o) => o.t === 'no')!.label}</button>
+                    : <button className="btn" disabled={marked.length < Math.max(1, groupNeed)} onClick={confirmPicks}>Confirm</button>}
+                  {marked.length ? <button className="ghost" onClick={() => setMarked([])}>Clear</button> : null}
+                  {chosen != null ? <button className="ghost view" onClick={() => setZoom(true)}>View card</button> : null}
+                </div>
               ) : null}
-              <div className="choices" hidden={mine.kind === 'mulligan' || mine.kind === 'start' || mine.kind === 'rps' || !!mine.rps || gutsMany}>
+              <div className="choices" hidden={mine.kind === 'mulligan' || mine.kind === 'start' || mine.kind === 'rps' || !!mine.rps || gutsMany || !!group}>
                 {chosen != null ? <span className="chosen">{nameOf(chosen)}</span> : null}
                 {chosenOpts.map((o) => <button key={o.i} className={`btn ${o.i === hint ? 'hint' : ''}`} onClick={() => act(o.i)}>{shortLabel(o)}</button>)}
                 {chosen != null ? <button className="ghost view" onClick={() => setZoom(true)}>View card</button> : null}
