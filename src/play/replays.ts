@@ -88,6 +88,16 @@ async function send(r: Loaded): Promise<string | null> {
   }
 }
 
+/** Fewer choices than this and the match had barely begun (rock paper scissors, keeping a hand): not kept. */
+const MIN_LEFT = 6
+/** A match given up before its end is kept too, marked Left (Jeff 2026-12-16): Concede and leave, a new match started
+ *  over one that was still going, or an online room left. The other side counts as the winner. */
+export function keepLeft(r: { game: GameKey; setup: unknown; answers: number[]; me?: 0 | 1; vs: string; level?: string }) {
+  if (!Array.isArray(r.answers) || r.answers.length < MIN_LEFT) return
+  const me = r.me ?? 0
+  void saveMatch({ ...r, me, answers: [...r.answers], when: Date.now(), winner: (1 - me) as 0 | 1, ended: 'conceded' })
+}
+
 /** Your list: this browser's matches, plus the ones saved from your other devices when you are signed in. */
 export async function recentMatches(game: GameKey): Promise<Recent[]> {
   const here = localRecent(game)

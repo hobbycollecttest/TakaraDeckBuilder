@@ -7,7 +7,7 @@ import { EMOTES, RemoteMatch, claimTimeout, createRoom, findMatch, joinRoom, lea
 import { reportExpert } from '../stats'
 import { recordGame } from '../cloud'
 import { readReplayLink, type Replay } from './replay'
-import { copyText, linkFor, loadMatch, replayInUrl, saveMatch, showInUrl, type Loaded } from './replays'
+import { copyText, keepLeft, linkFor, loadMatch, replayInUrl, saveMatch, showInUrl, type Loaded } from './replays'
 import { RecentList, useShareReplay } from './RecentList'
 import { authReady, currentAccount } from '../auth'
 import { listDecks, type CloudDeck } from '../cloud'
@@ -111,7 +111,17 @@ export default function Play() {
     const { mine, theirs } = tutorialDecks(color)
     begin({ v: SAVE_VERSION, setup: { seed: TUTORIAL_SEED[color], decks: [mine.ids, theirs.ids], names: ['You', 'CPU'] }, answers: [], level: 'easy', tutorial: { color, seen: [] } })
   }
+  // A match against the computer that is given up or replaced before its end still goes into Recent matches (Jeff 2026-12-16).
+  // The table writes each move straight to the browser, so the match as it stands is read from there.
+  const giveUp = () => {
+    const cur = store.get<Save | null>(SAVE_KEY, null)
+    if (!cur || cur.v !== SAVE_VERSION || cur.tutorial || cur.answers.length < 6) return
+    try { if (Match.replay(cur.setup, cur.answers).s.phase === 'over') return } catch { return }
+    keepLeft({ game: 'horobeat', setup: cur.setup, answers: cur.answers, vs: `CPU (${cur.level})`, level: cur.level })
+  }
   const begin = (next: Save) => {
+    // A new match (not Undo, which keeps the same one).
+    if (next.setup.seed !== store.get<Save | null>(SAVE_KEY, null)?.setup.seed) giveUp()
     store.set(SAVE_KEY, next)
     setSave(next)
     setMatchId((n) => n + 1)
@@ -139,6 +149,7 @@ export default function Play() {
     setSbPlaying(false)
   }
   const drop = () => {
+    giveUp()
     store.set(SAVE_KEY, null)
     setSave(null)
     setPlaying(false)
@@ -440,6 +451,9 @@ function Room({ first, view, onExit, onWatch }: { first: Payload; view: View; on
     try {
       const p = await leaveRoom(m.code, m.rev)
       if (!p.gone) m.apply(p)
+      // Leaving ends the match: it still goes into Recent matches, marked Left (Jeff 2026-12-16).
+      const r = m.replay
+      if (r) keepLeft({ game: 'horobeat', setup: { seed: r.seed, decks: r.decks, names: r.names, manualPay: r.manualPay }, answers: r.answers, me: m.side, vs: m.nm((1 - m.side) as Side) || 'Opponent', level: 'online' })
     } catch { /* leaving anyway */ }
     onExit()
   }

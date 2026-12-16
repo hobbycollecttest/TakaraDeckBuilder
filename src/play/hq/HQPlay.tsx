@@ -13,7 +13,7 @@ import AccountChip from '../../AccountChip'
 import { GamesBar, SiteMenu, store, type View } from '../../game'
 import { EMOTES, claimTimeout, createRoom, findMatch, joinRoom, leaveRoom, sendChoice, sendEmote, watchRoom } from '../online'
 import { readReplayLink, type Replay } from '../replay'
-import { copyText, linkFor, loadMatch, replayInUrl, saveMatch, showInUrl, type Loaded } from '../replays'
+import { copyText, keepLeft, linkFor, loadMatch, replayInUrl, saveMatch, showInUrl, type Loaded } from '../replays'
 import { RecentList, useShareReplay } from '../RecentList'
 import { reportExpert } from '../../stats'
 import { recordGame } from '../../cloud'
@@ -107,7 +107,17 @@ export default function HQPlay() {
     const { mine, theirs } = hqTutorialDecks(team)
     begin({ v: SAVE_VERSION, setup: { seed: HQ_TUTORIAL_SEED[team], decks: [mine.ids, theirs.ids], names: ['You', 'CPU'] }, answers: [], level: 'easy', tutorial: { team, seen: [] } })
   }
+  // A match against the computer that is given up or replaced before its end still goes into Recent matches (Jeff 2026-12-16).
+  // The table writes each move straight to the browser, so the match as it stands is read from there.
+  const giveUp = () => {
+    const cur = store.get<Save | null>(SAVE_KEY, null)
+    if (!cur || cur.v !== SAVE_VERSION || cur.tutorial || cur.answers.length < 6) return
+    try { if (HQ.replay(cur.setup, cur.answers).s.phase === 'over') return } catch { return }
+    keepLeft({ game: 'haikyu', setup: cur.setup, answers: cur.answers, vs: `CPU (${cur.level})`, level: cur.level })
+  }
   const begin = (next: Save) => {
+    // A new match (not Undo, which keeps the same one).
+    if (next.setup.seed !== store.get<Save | null>(SAVE_KEY, null)?.setup.seed) giveUp()
     store.set(SAVE_KEY, next)
     setSave(next)
     setMatchId((n) => n + 1)
@@ -135,6 +145,7 @@ export default function HQPlay() {
     setSbPlaying(false)
   }
   const drop = () => {
+    giveUp()
     store.set(SAVE_KEY, null)
     setSave(null)
     setPlaying(false)
@@ -409,6 +420,9 @@ function Room({ first, view, onExit, onWatch }: { first: Payload; view: View; on
     try {
       const p = await leaveRoom(m.code, m.rev)
       if (!p.gone) m.apply(p as unknown as Payload)
+      // Leaving ends the match: it still goes into Recent matches, marked Left (Jeff 2026-12-16).
+      const r = m.replay
+      if (r) keepLeft({ game: 'haikyu', setup: { seed: r.seed, decks: r.decks, names: r.names }, answers: r.answers, me: m.side, vs: m.nm((1 - m.side) as Side) || 'Opponent', level: 'online' })
     } catch { /* leaving anyway */ }
     onExit()
   }
