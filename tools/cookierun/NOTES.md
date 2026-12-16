@@ -1114,6 +1114,21 @@ The daily study ran on 2026-12-16 and read the games, but GitHub refused its pus
 - **Expert unchanged.** Nothing on a preview.
 - **Routine repo access:** the routine (trig_014mHhePUzmKBUnXeSDh8aqs) lists no repository in its own settings, and the routine tools can set only name, schedule, prompt and on/off, not repositories. Reading games with run_sql works.
 
+### 2026-12-16: Haikyu study of games 742 to 1172 (the daily study could not save them)
+
+The daily studies of 2026-12-14, 15 and 16 read the games but GitHub refused their pushes (the routine has no repository attached), so a task thread saved the records and did the study (Jeff: study the new games here, show any fix before it goes live).
+- **Saved:** `tools/bot-lab/records/haikyu-2026-12-14.json` (35 games, ids 742 to 899), `haikyu-2026-12-15.json` (65, ids 900 to 1031), `haikyu-2026-12-16.json` (77, ids 1032 to 1172). Online games left out. All 177 match their `md5(match::text)` and replay to the recorded winner on the current engine. Rock paper scissors at the start (new since 2026-12-15) is pure luck for the CPU and left out of every score.
+- **Scored:** `tools/bot-lab/swing/haikyu_2026-12-16.jsonl`, 8,909 plays (games 1032 to 1172).
+- **Expert against Jeff (1032 to 1172):** 34 of 50 (68%). Normal 8 to 10, Hard 6 to 1, Easy and Beginner 1 game each to Jeff. In Expert's 16 losses its own big mistakes (12+ points) were 5, Jeff's 54: the losses were mostly Jeff playing well with good decks.
+- **Moves judged one at a time** (choice matters): Normal rules 3,002 of 3,979 (75.4%, 4.3 given away); Expert thinking one choice at a time 3,425 of 3,862 (88.7%, 1.3). The live Expert's own moves 1,197 of 1,357 (one choice at a time on the same spots 1,230). Winners' key plays 647, the Normal rules find 592.
+- **Normal habit sweep** (101 weight changes judged by every play): nothing moved but `blockCards` 0 (+24 of 945 at the start of a rally), which older self-play contradicts. Not kept.
+- **Found:** Expert plans its whole turn at its first choice, the block or receive before the Draw Phase, then follows the plan and never looks at the card it draws. Game 1164: it entered Kotaro Bokuto (0% win chance) when the card just drawn, Yamato Sarukui, won 86%. Game 1082: Reon Ohira over the just-drawn Hayato Yamagata.
+- **Fix, `planFresh`** (search.ts, `seen` in ai.ts's turnGame, lab flags `fresh` / `nofresh`, also `ms=` and `tms=`): when a card the plan did not know about reaches Expert's hand, it plans the rest of the turn again with the full budget. In 1164 and 1082 it now picks Sarukui and Yamagata.
+- **Against the live Expert at site strength** (`expert:turn=4000:climb=2:ms=900:tms=5000`, test decks): seeds 1 to 4, 76 games each: 38, 44, 43, 40 = 165 of 304 (54.3%, margin about 2.9). Confirmation, seeds 5 to 8, 50 each: 26, 24, 23, 26 = 99 of 200 (49.5%). In all 264 of 504 (52.4%, margin about 2.2): not a clear win.
+- **Built, left off** (`TURN_PLAN` unchanged). Expert unchanged, nothing on a preview. The fix stays in the code behind the lab flag `fresh` for a later look (for example with longer turns, or only on a newly drawn card that can be played this turn).
+- **Routine repo access:** same cause as HORO-BEAT: the Haikyu routine (trig_0196kqD4ePQqY6qLyaUVZaao) lists no repository in its own settings, so the git proxy refuses its push. Reading games with run_sql works.
+- `npm run bot:check`: separate.ts fails on main too (cr, hq and mhr engines import `../sandbox` and `../rps`); the known-mistakes check (check.ts) passes.
+
 ### 2026-12-15: card effects played properly (Jeff: "teach the bot how to play the cards' triggers/effects/cost properly"), branch claude/cr-effects-preview
 
 Measuring stick: made-up cards. A plain 60-card Red field deck; 8 copies of one test Cookie (LV.1 2/2/2, LV.2 4/3/3, LV.3 6/3/3) carry one effect line; Normal against Normal, both seats, 2,000 games per test and level. Points = win % minus the same test with an empty effect. 117 tests (draws, damage, shields, costs, triggers). Scripts: `/mnt/project-files/cookierun-scores/effect-tests/` and the task notes.
