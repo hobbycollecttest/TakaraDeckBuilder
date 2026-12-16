@@ -41,7 +41,7 @@ export type Mistake = { id: string; taught: string; what: string; forbid?: boole
 export const GAMES: Record<string, GameDef> = {
   horobeat: { label: 'HORO-BEAT', create: (s) => new Match(s as never), choose: (m, l, r, e) => horobeatChoice(m, l, r, e), replay: (s, a) => Match.replay(s as never, a), mistakes: horobeatMistakes, first: (m) => m.s.first ?? null, weights: horobeatWeights, seatWeights: horobeatSeats as never, effort: horobeatEffort, planStats: horobeatPlans },
   haikyu: { label: 'Haikyu!! VOBACA!! BREAK', create: (s) => new HQ(s as never), choose: (m, l, r, e) => haikyuChoice(m, l, r, e), replay: (s, a) => HQ.replay(s as never, a), mistakes: haikyuMistakes, first: (m) => m.s.serveRight ?? null, weights: haikyuWeights, seatWeights: haikyuSeats as never, effort: haikyuEffort, planStats: haikyuPlans },
-  marvel: { label: 'MARVEL HERO RUSH', create: (s) => new MHR(s as never), choose: (m, l, r, e) => marvelChoice(m, l, r, e), replay: (s, a) => MHR.replay(s as never, a), mistakes: marvelMistakes, first: (m) => m.s.first ?? null, weights: marvelWeights, seatWeights: marvelSeats as never, effort: marvelEffort, planStats: marvelPlans },
+  marvel: { label: 'MARVEL HERO RUSH', create: (s) => new MHR({ ...s, turnAttacks: true } as never), choose: (m, l, r, e) => marvelChoice(m, l, r, e), replay: (s, a) => MHR.replay({ ...s, turnAttacks: true } as never, a), mistakes: marvelMistakes, first: (m) => m.s.first ?? null, weights: marvelWeights, seatWeights: marvelSeats as never, effort: marvelEffort, planStats: marvelPlans },
 }
 export function game(name: string): GameDef {
   const g = GAMES[name] || GAMES[{ hb: 'horobeat', hq: 'haikyu', mhr: 'marvel' }[name] || '']

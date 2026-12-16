@@ -131,7 +131,7 @@ export type Many = { n: number; min: number; at: number }
 /** The table as it stood when an event happened, so the board can play a turn back one step at a time. */
 export type View = { ps: [PS, PS]; down: boolean[]; pw: Record<number, number>; att: Record<number, number[]>; turn: Side; turnNo: number; phase: Phase; fight: State['fight'] }
 export type Ev = { t: string; text: string; p?: Side; uid?: number; view?: View }
-export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; board?: SbBoard; /** Rock paper scissors decides who goes first (Jeff, 2026-12-15). Older games picked at random. */ rps?: boolean }
+export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; board?: SbBoard; /** Rock paper scissors decides who goes first (Jeff, 2026-12-15). Older games picked at random. */ rps?: boolean; /** Each character gets its attack opportunities back every turn (rule 303.2.a.4.4). Games started before this fix (2026-12-16) never gave them back, so their saves and replays keep the old count and still play back the same. */ turnAttacks?: boolean }
 export type Gen<T = void> = Generator<Req, T, number>
 type Pend = { src: number; eff: Eff; p: Side; ctx: Ctx; lb: boolean }
 type Cache = { st: Map<number, { stat: Stat; n?: number; set?: number; key: string }[]>; kw: Map<number, Set<string>>; fl: Map<number, Map<string, number[]>>; pf: [Map<string, number[]>, Map<string, number[]>] }
@@ -1401,6 +1401,8 @@ export class MHR {
     for (const e of c.extra) if (e.turn === this.s.turnNo) out.push({ charOnly: e.charOnly })
     return out
   }
+  /** Attacks this character has made this turn. Older games counted every attack since it reached the field. */
+  attacksThisTurn(att: number) { const c = this.s.cs[att]; return !this.setup.turnAttacks || c.atk === this.s.turnNo ? c.atks : 0 }
   canAttack(att: number) { return this.inBattle(att) && !this.hasFlag(att, 'noAttack') && !this.pflag(this.ctl(att), 'noAttack').length }
   private *battlePhase(p: Side): Gen {
     this.say(`${this.nm(p)}'s Battle Phase.`, { t: 'phase', p })
@@ -1418,7 +1420,7 @@ export class MHR {
         const chances = this.attackChances(att)
         for (let i = 0; i < chances.length; i++) {
           if (P.zone[z] !== att || this.s.winner != null || !this.canAttack(att)) break
-          if (this.s.cs[att].atks > i) continue
+          if (this.attacksThisTurn(att) > i) continue
           const opts = this.attackOpts(att, chances[i].charOnly)
           if (!opts.length) break
           opts.push({ t: 'skip', label: `Don't attack with ${this.name(att)}`, w: 0.2 })
@@ -1479,6 +1481,7 @@ export class MHR {
     this.fightCharOnly = charOnly
     s.fight = { att, target: o.t === 'weak' || o.t === 'air' ? null : o.uid!, slot: o.slot as Slot, air: o.t === 'air' }
     const c = this.s.cs[att]
+    if (this.setup.turnAttacks && c.atk !== s.turnNo) c.atks = 0
     c.atk = s.turnNo
     c.atks++
     this.dirty()

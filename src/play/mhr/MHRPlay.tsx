@@ -59,7 +59,7 @@ export default function MHRPlay() {
     setPlaying(true)
   }
   const start = (mine: string[], theirs: string[], level: Level) => {
-    keep({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [mine, theirs], names: ['You', 'CPU'], rps: true }, answers: [], level })
+    keep({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [mine, theirs], names: ['You', 'CPU'], rps: true, turnAttacks: true }, answers: [], level })
     setMatchId((n) => n + 1)
     setPlaying(true)
   }
@@ -88,7 +88,7 @@ export default function MHRPlay() {
   const [editor, setEditor] = useState<{ decks: DeckPick[]; start: { board: SbBoard; opts: SbOpts } | null } | null>(null)
   const [sbDeckList, setSbDeckList] = useState<DeckPick[]>([])
   const startSandbox = (board: SbBoard, opts: SbOpts) => {
-    keepSb({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: sbDecks(board), names: opts.both ? ['Player 1', 'Player 2'] : ['You', 'CPU'], board }, answers: [], level: (opts.level as Level) || 'normal', sb: { both: opts.both } })
+    keepSb({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: sbDecks(board), names: opts.both ? ['Player 1', 'Player 2'] : ['You', 'CPU'], board, turnAttacks: true }, answers: [], level: (opts.level as Level) || 'normal', sb: { both: opts.both } })
     setEditor(null)
     setMatchId((n) => n + 1)
     setSbPlaying(true)
