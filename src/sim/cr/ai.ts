@@ -11,7 +11,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 1, holdDmg: 0, idleSkill: 1, holdFaint: 1, boostFirst: 300, holdPlan: 1, faintPick: 4, planHold: 1, holdTwo: 0, trapEnd: 1, healSave: 1, fireStart: 1, extraWait: 1, lowStand: 1, lowWin: 1, lastBody: 1, planStyles: 1, ownPay: 2, splashLast: 1, passKill: 2, overkill: 2, passEnd: 1, bigKill: 1, chipSpare: 6, yTen: 1, yTenHold: 1, yTenFlip: 1 }
+export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 1, holdDmg: 0, idleSkill: 1, holdFaint: 1, boostFirst: 300, holdPlan: 1, faintPick: 4, planHold: 1, holdTwo: 0, trapEnd: 1, healSave: 1, fireStart: 1, extraWait: 1, lowStand: 1, lowWin: 1, lastBody: 1, planStyles: 1, ownPay: 2, splashLast: 1, passKill: 2, overkill: 2, passEnd: 1, bigKill: 1, chipSpare: 6, pairKill: 1, idlePay: 1, recoverPool: 1, hitAim: 1, repHold: 1, endBody: 1, houndFaint: 1, drawFaint: 1, emptyRecover: 1, yTen: 1, yTenHold: 1, yTenFlip: 1 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -72,7 +72,8 @@ function worth(m: Match, p: Side, steps: Step[], spend: number, self = -1): numb
       case 'activeSupport': v += st.n * 3; break
       case 'deckToSupport': v += st.n * 5 - out(st.n); break
       case 'handToSupport': v += st.n * 5; break
-      case 'recover': v += st.n * 5; break
+      // Batch 2 (replay eHN8JdUvB turn 1: Cake Hound's Crown with an empty trash brought nothing back): only the cards that are there to take count.
+      case 'recover': { const P = m.P(p); const zone = (st as any).from === 'brk' ? P.brk : P.trash; v += (W.recoverPool ? Math.min(st.n, zone.filter((u) => m.fits(u, (st as any).f)).length) : st.n) * 5; break }
       case 'revive': {
         // Only worth something with a free place in the battle area and a Cookie to bring.
         const P = m.P(p)
@@ -1403,6 +1404,10 @@ function score(m: Match, x: Opt, i: number): number {
         return say(0, 'A fainted Cookie is replaced when no rule says to leave the place empty.')
       }
       const d = m.def(x.uid!)
+      // Batch 2 (replay eHN8JdUvB, turns 7 and 9: after its own Cookie fainted, Expert put Nutmeg Tiger and then a 1 HP Cake Wolf next to Cake Monster Army with nothing to do, and Jeff
+      // knocked each out for free). Jeff's hold rule counts on my own turn for a replacement too: with a Cookie still out, the place stays empty unless the new one knocks out a Cookie,
+      // has synergy or a useful blanket effect.
+      if (W.repHold && m.s.active === p && m.cookies(p).length >= 1 && m.breakLv(o) < 7 && m.breakLv(p) < 7 && !lastStand(m, p, x.uid!) && (holdsBack(m, p, o, x) || !m.cookies(o).length)) return say(HOLD, 'Jeff\'s hold rule on my own turn: with a Cookie still out, the empty place stays empty unless the new Cookie knocks out a Cookie, has synergy or a useful blanket effect.')
       // Jeff (2026-12-07): my last Cookie gone at LV.8 or more, the next one down is the biggest body, not a LV.1 as bait.
       // Jeff, review of game 178: with the opponent out of active support (no Traps, no heals), the replacement that can faint one of theirs next turn comes down
       // ("Sting Durian can attack Choco Drizzle to kill it without the fear of heal FLIPs, and we can tuck it next turn"): damage to spare, a cheap attack, a low level.
@@ -1504,6 +1509,20 @@ function score(m: Match, x: Opt, i: number): number {
       }
       // Jeff, review of game 178: "most of the time you trap the one that attacks." A Trap that makes a Cookie deal less attack damage is aimed at the attacker.
       if (W.trapAtt && f.p !== p && m.fight && m.fight.p !== p && nx && nx.k === 'atk' && nx.n < 0) return say(x.uid === m.fight.att ? 20 : 1, 'Jeff, review of game 178: "most of the time you trap the one that attacks." A Trap that makes a Cookie deal less attack damage is aimed at the attacker.')
+      // Batch 2 (replay eHN8JdUvB, turns 7 and 11: Cake Monster Army's 1 damage went on its own Choco Cake Hound while Jeff's Nutmeg Tiger on 2 HP could then be knocked out,
+      // and on Jeff's Red Velvet while its own Cake Hound on 1 HP was left out as a free knockout). Damage on my turn: first a knockout of theirs, now or by my attacks after it;
+      // then my own Cookie that faints on my turn with a faint effect (a Cake Hound goes to the trash, not the break area); never my own Cookie for nothing.
+      if (W.hitAim && nx && nx.k === 'dmg' && m.s.active === p && !m.fight) {
+        const n = (nx as any).n ?? 1
+        if (f.p === p) {
+          const fr = m.rl(x.uid!).onFaint.filter((q) => q.yourTurn)
+          if (f.c.hp.length <= n && fr.length) return say(7 + Math.min(3, Math.max(0, ...fr.map((q) => worth(m, p, q.steps, 0, x.uid!)))) * 0.5, 'My own Cookie with a faint effect faints on my own turn: it gives the opponent no knockout and its effect works.')
+          return say(-2, 'Damage on my own Cookie that does not make it faint for its effect is wasted.')
+        }
+        const after = f.c.hp.length - n
+        if (after <= 0) return say(20 + lv * 2, 'The damage knocks out their Cookie.')
+        if (hits(m, p, x.uid!, false).reduce((a, b) => a + b, 0) >= after) return say(14 + lv, 'The damage lets my Cookies knock out their Cookie this turn.')
+      }
       // Harm goes to the Cookie closest to fainting, help to the one most worth saving.
       // tgtThreat: harm also goes to the Cookie that threatens mine the most next turn.
       return say(f.p === p ? 5 + lv * 2 - f.c.hp.length : 5 + lv * W.tgtLv - f.c.hp.length * W.tgtHp + (W.tgtThreat && !(W.thrOut && playout) ? W.tgtThreat * threat(m, p, x.uid!) : 0), 'Harm goes to the Cookie closest to fainting (and, with tgtThreat, the one most dangerous to mine), help to the one most worth saving.')
@@ -1711,7 +1730,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = JUDGE_
     key: planKey,
     styles: W.planStyles ? PLAN_STYLES : undefined,
     passes: W.passKill ? (m, i, open) => passKill(m, i, open) : undefined,
-    killOpen: W.passKill ? (m) => !!m.req && m.req.kind === 'main' && (killAt(m) || (W.passEnd >= 1 && handKill(m))) : undefined,
+    killOpen: W.passKill ? (m) => !!m.req && m.req.kind === 'main' && (killAt(m) || (W.passEnd >= 1 && handKill(m)) || (W.pairKill >= 1 && pairKill(m))) : undefined,
     passDrop: W.passKill >= 2,
     passForced: W.passEnd >= 1,
     weaker: W.bigKill ? (m, i) => weakerKill(m, i) : undefined,
@@ -1761,6 +1780,14 @@ function weakerKill(m: Match, i: number): boolean {
   const killLv = (x: Opt) => { const t = m.find(x.target!); return t && t.p !== p && m.damage(x.uid!, x.a!, x.target!) >= t.c.hp.length ? m.def(x.target!).lv : 0 }
   const mine = killLv(o)
   return q.opts.some((x, j) => j !== i && x.t === 'attack' && x.uid === o.uid && x.target != null && killLv(x) > mine)
+}
+/** Batch 2 of the recorded-game review (game 330 turn 16: two Choco Drizzle Cookies, 3 damage each, and Green Tea Mousse Cookie on 4 HP; Expert placed a Stage
+ * and ended its turn. Game 316 turn 15: Parfait and Bacon Roll Cookie, 3 each, split on two 5 HP Cookies and knocked out neither). Two or more of my ready
+ * Cookies can knock out one of theirs together with the energy I have. */
+function pairKill(m: Match): boolean {
+  const q = m.req!, p = q.p as 0 | 1
+  if (m.cookies(p).filter((c) => !c.rested).length < 2) return false
+  return m.cookies(other(p)).some((t) => { const d = hits(m, p, t.uid, false); return d.length >= 2 && d.reduce((a, b) => a + b, 0) >= t.hp.length })
 }
 function killAt(m: Match): boolean {
   const q = m.req!, p = q.p as 0 | 1
@@ -1906,7 +1933,57 @@ function lethalChoice(m: Match, rnd: () => number, ms: number): number | null {
   lethalStats.followed++
   return i
 }
-export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number { return withLines(m, () => cpuChoiceRaw(m, level, rnd, effort)) }
+export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number { return withLines(m, () => { const i = cpuChoiceRaw(m, level, rnd, effort); return level === 'hard' || level === 'expert' ? unveto(m, i) : i }) }
+/** Batch 2 of the recorded-game review: two moves that the whole-turn plan can still pick after a surprise (a Trap, a FLIP), weighed out by the rules and taken back here.
+ * idlePay (replay FcihEK7zE turn 5): making one of my own Cookies faint for 1 more damage that knocks out nothing, when none of my Cookies has a faint effect (Jeff, 2026-12-07:
+ * "if the extra 1 damage won't kill the Cookie"). endBody (replay eHN8JdUvB turn 13, Avatar of Ruin at break LV.7): with a Cookie out whose faint does not end the game,
+ * a Cookie whose faint would take my break area to 10 waits (Jeff: another big Cookie comes down when the one out would already end it). A winning turn is found before this. */
+function vetoed(m: Match, i: number): boolean {
+  const r = m.req!, x = r.opts[i], p = r.p as 0 | 1
+  if (!x) return false
+  if (W.idlePay && r.kind === 'optional' && x.t === 'yes' && m.offer && m.offer.costs.some((c: any) => c.k === 'ownCookie' && c.to === 'faint') && idleChip(m, p, m.offer.costs, m.offer.steps) && !m.cookies(p).some((c) => m.rl(c.uid).onFaint.some((q) => q.yourTurn))) return true
+  if (W.endBody && r.kind === 'main' && m.s.active === p && (x.t === 'play' || x.t === 'extra') && x.uid != null && isCookie(m.def(x.uid))) {
+    const B = m.breakLv(p), mine = m.cookies(p)
+    if (mine.length && mine.every((c) => B + m.def(c.uid).lv < 10) && B + m.def(x.uid).lv >= 10) return true
+  }
+  // houndFaint (replay eHN8JdUvB turns 7 and 11: Cake Monster Army's 1 damage went on Jeff's Red Velvet for nothing, and the Cake Hound it had just brought back stayed out on 1 HP for Jeff
+  // to knock out). With my own Cookie that this damage makes faint on my turn for its faint effect (Jeff: "cake hounds have skills when they faint on your turn and should be the standard
+  // play for cake hound decks"), the damage is not spent on nobody or on a chip that sets up no knockout this turn.
+  if (W.houndFaint && r.kind === 'target' && m.s.active === p && !m.fight && m.after?.k === 'dmg') {
+    const n = (m.after as any).n ?? 1
+    const hound = r.opts.some((y) => { if (y.uid == null) return false; const f = m.find(y.uid); return !!f && f.p === p && f.c.hp.length <= n && m.rl(y.uid).onFaint.some((q) => q.yourTurn) })
+    if (hound) {
+      if (x.t === 'none') return true
+      const f = x.uid != null ? m.find(x.uid) : null
+      if (f && f.p !== p) { const after = f.c.hp.length - n; if (after > 0 && hits(m, p, x.uid!, false).reduce((a, b) => a + b, 0) < after) return true }
+    }
+  }
+  // drawFaint (replay FcihEK7zE turn 5, checked again: Burning Spice Cookie made itself faint, a healthy LV.2 with no faint effect, only to draw 2, break 0 to 2).
+  // Making a Cookie faint just to draw is for a Cookie whose faint effect works on my turn (the Cake Hounds) or one about to faint anyway, not a healthy LV.2 or LV.3.
+  if (W.drawFaint && r.kind === 'main' && x.t === 'skill' && x.uid != null && m.s.active === p) {
+    const ab = m.rl(x.uid).skills[x.a!]
+    const own = ab?.costs?.find((c: any) => c.k === 'ownCookie' && c.to === 'faint') as any
+    if (own && !/"k":"(dmg|revive|playShown|extraPlay|take|recover)"/.test(JSON.stringify(ab.steps))) {
+      const pool = m.cookies(p).filter((k) => (!own.other || k.uid !== x.uid) && m.fits(k.uid, own.f))
+      if (pool.length && pool.every((k) => m.def(k.uid).lv >= 2 && k.hp.length >= 2 && !m.rl(k.uid).onFaint.some((q) => q.yourTurn))) return true
+    }
+  }
+  // emptyRecover (replay eHN8JdUvB turn 1: Cake Hound's Crown was played with nothing in the trash, so it returned nothing; the Crown is worth 2 Cake Hounds later).
+  // A card whose only effect brings Cookies back is not played while there is nothing it can bring back.
+  if (W.emptyRecover && r.kind === 'main' && (x.t === 'item' || x.t === 'skill') && x.uid != null) {
+    const steps = (x.t === 'item' ? m.rl(x.uid).play?.steps : m.rl(x.uid).skills[x.a!]?.steps) ?? []
+    if (steps.length && steps.every((st: any) => st.k === 'recover')) {
+      const P = m.P(p)
+      if (steps.every((st: any) => !(st.from === 'brk' ? P.brk : P.trash).some((u) => u !== x.uid && m.fits(u, st.f)))) return true
+    }
+  }
+  return false
+}
+function unveto(m: Match, i: number): number {
+  if (!vetoed(m, i)) return i
+  const alt = explainChoice(m).find((e) => !vetoed(m, e.i))
+  return alt ? alt.i : i
+}
 function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort): number {
   const n = m.req!.opts.length
   if (n <= 1) return 0

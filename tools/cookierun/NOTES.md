@@ -1177,3 +1177,18 @@ What it flags is a card whose board it cannot make by itself (a Soul Jam to uneq
 - Not misplays after a closer look: 1177 turn 6 (General Jujube's "Then deal 1" finished Xitang), 1157 turn 10 (one target), 1187 turn 13 (Raspberry Mousse FLIP finished Red Velvet), Snapdragon as a 2nd Cookie (attack boost).
 - No-weaker check, Expert planner 200 ms, 80 games a seed: all three on against all off 226 of 480 (47.1%, margin about 4.5); each alone against all off: passEnd 153 of 320 (47.8%), bigKill 83 of 160 (51.9%), chipSpare 87 of 160 (54.4%); all three against the two without passEnd 156 of 320 (48.8%). Hard, all three against off: 121 of 240 (50.4%, margin about 6.5). None of it is outside the margin; passEnd leans a little low in self-play.
 - bot-test: three positions from records/review-b1.json (games 1060 and 1184). Tests, tutorials and build pass.
+
+## 2026-12-17: misplay review batch 2 and Jeff's replays FcihEK7zE and eHN8JdUvB
+
+Jeff sent two replays ("watch both games and tell me the misplays"), then chose to fix them together with batch 2 on one preview.
+- pairKill: an open knockout also counts when two of my Cookies together knock it out (game 330 turn 16: 3 of 3 tries now, 2 of 4 before).
+- idlePay (veto): no "make 1 of your Cookies faint" cost paid only for damage that knocks out nothing (FcihEK7zE turn 5, break 0 to 2 for 1 damage).
+- drawFaint (veto): no healthy LV.2/LV.3 without a faint effect made to faint only to draw (Burning Spice Cookie's Tyrant's Mettle, seen when rechecking FcihEK7zE turn 5).
+- recoverPool + emptyRecover (veto): a card that only brings Cookies back counts what is really in the zone, and is not played with nothing to bring back (eHN8JdUvB turn 1, Cake Hound's Crown).
+- hitAim: on my own turn, damage goes where it knocks out or sets up a knockout this turn, or on my own Cookie whose faint effect works on my turn; houndFaint (veto) keeps it from going on nobody or on a useless chip when such a Cookie of mine is there (eHN8JdUvB turns 7 and 11).
+- repHold: on my own turn the empty place after a faint stays empty under Jeff's hold rule (eHN8JdUvB turns 7 and 9: Nutmeg Tiger L1 and a 1 HP Cake Wolf put out and knocked out).
+- endBody (veto): no Cookie played that takes my break to 10 or more when knocked out while my board Cookies don't (eHN8JdUvB turn 13: Avatar of Ruin at break 7).
+- Vetoes run after the whole-turn plan (unveto in cpuChoice) because the plan, not the rules, made most of these picks.
+- Not fully fixed: in the eHN8JdUvB turn runs the plan still sometimes plays a 1 HP Cake Hound as an attacker that knocks out Red Velvet and stays on the board.
+- Not checked yet: games 390 and 426 turn 10, and the CPU-win games 1090, 1091, 1179, 1180, 1197, 1198, 1202. Questions to Jeff: game 1012 turn 7 (Fire Spirit vs Snapdragon), game 310 turn 12 (Timekeeper vs Cilantro).
+- bot-test: records/review-b2.json (game 330 and both replays), 8 positions. Tests, tutorials and build pass.
