@@ -2,6 +2,8 @@
 // right, the action bar along the bottom), laid out like the Battle Zones of the game: Front with a Wing on each side
 // and the Back behind it, BASE behind that, and the Rush Points each player has placed on their Timeline.
 // Every choice is made by tapping a glowing card or one of the buttons in the action bar.
+import { saveMatch, type Loaded } from '../replays'
+import { useShareReplay } from '../RecentList'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { DEFS, MHR, PHASE_LABEL, SLOT_NAME, rules, type Ev, type Opt, type Setup, type Side, type Slot, type View } from '../../sim/mhr/engine'
 import { cpuChoice, type Level } from '../../sim/mhr/ai'
@@ -86,7 +88,8 @@ export function MatchTable({ save, onSave, onAgain, onMenu, onLeave, record, onW
   useEffect(() => {
     if (!record || kept.current || m.s.phase !== 'over' || m.s.winner == null) return
     kept.current = true
-    store.set('marvel.last', { ...save, answers: [...m.answers] })
+    // Kept in Recent matches with its own link (Jeff 2026-12-16).
+    void saveMatch({ game: 'marvel', setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, me: 0, vs: `CPU (${save.level})`, level: save.level })
     const who = m.s.winner === 0 ? 'player' : 'cpu'
     recordGame('marvel', `winner=${who} level=${save.level} turns=${m.s.turnNo} ${m.s.reason}`.slice(0, 300), { setup: save.setup, answers: m.answers, level: save.level, winner: m.s.winner, me: 0, turn: m.s.turnNo }).catch(() => {})
   })
@@ -120,7 +123,8 @@ export function MatchTable({ save, onSave, onAgain, onMenu, onLeave, record, onW
 }
 
 /** Watching a finished match back, one recorded choice at a time, with the same controls as the other games. */
-export function ReplayTable({ save, onExit }: { save: Save; onExit: () => void }) {
+export function ReplayTable({ save, full, onExit }: { save: Save; full?: Loaded | null; onExit: () => void }) {
+  const { share, label } = useShareReplay(full ?? { game: 'marvel', when: 0, winner: null, me: 0, vs: '', setup: save.setup, answers: save.answers })
   const total = save.answers.length
   const starts = useMemo(() => {
     const probe = new MHR(save.setup)
@@ -153,7 +157,8 @@ export function ReplayTable({ save, onExit }: { save: Save; onExit: () => void }
       dock={<ReplayDock pos={pos} total={total} starts={starts} unit="turn" playing={!paused && pos < total}
         onPlay={() => { if (pos >= total) { go(0); setPaused(false) } else { setPaused(!paused); setNudge((n) => n + 1) } }}
         onGo={go} onStep={() => { once.current = true; setNudge((n) => n + 1) }} />}
-      after={<button className="btn" onClick={onExit}>Close replay</button>} />
+      extra={<button className="ctl" onClick={() => void share()}>{label === 'Copy replay link' ? 'Share replay' : label}</button>}
+      after={<><button className="btn" onClick={onExit}>Close replay</button><button className="ghost" onClick={() => void share()}>{label}</button></>} />
   )
 }
 

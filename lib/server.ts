@@ -39,6 +39,10 @@ async function setup() {
   await sql!`CREATE INDEX IF NOT EXISTS takaradecks_decks_public ON takaradecks_decks (game, updated_at DESC) WHERE is_public`
   // Problem reports from the simulators: what the player wrote and the match up to that point, so it can be replayed.
   await sql!`CREATE TABLE IF NOT EXISTS takaradecks_reports (id bigserial PRIMARY KEY, game text NOT NULL, note text NOT NULL, match jsonb NOT NULL, build text NOT NULL DEFAULT '', created_at timestamptz NOT NULL DEFAULT now(), done boolean NOT NULL DEFAULT false)`
+  // Replays with their own link (Jeff 2026-12-16): one row per finished match, opened by its short id.
+  // user_id is the player who saved it, when signed in, so their list follows them to any device. It is never sent back to anyone.
+  await sql!`CREATE TABLE IF NOT EXISTS takaradecks_replays (id text PRIMARY KEY, game text NOT NULL, data jsonb NOT NULL, user_id text, created_at timestamptz NOT NULL DEFAULT now())`
+  await sql!`CREATE INDEX IF NOT EXISTS takaradecks_replays_user ON takaradecks_replays (user_id, game, created_at DESC) WHERE user_id IS NOT NULL`
 }
 
 const missing = (err: unknown) => {

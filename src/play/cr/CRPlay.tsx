@@ -13,6 +13,8 @@ import { GamesBar, SiteMenu, store } from '../../game'
 import { sbDecks, type SbBoard } from '../../sim/sandbox'
 import Editor, { type DeckPick, type SbOpts } from '../sandbox/Editor'
 import { crSandbox, crFromEngine, crToEngine } from '../sandbox/cr'
+import { loadMatch, replayInUrl, showInUrl, type Loaded } from '../replays'
+import { RecentList } from '../RecentList'
 
 const SAVE_VERSION = 2
 const SAVE_KEY = 'cookierun.play'
@@ -68,7 +70,20 @@ export default function CRPlay() {
   }
   // A finished game watched back from the start (replays, Jeff 2026-12-11).
   const [watching, setWatching] = useState<Save | null>(null)
-  const watchLast = () => { const s = store.get<Save | null>('cookierun.last', null); if (s) setWatching(s) }
+  // The match being watched, kept whole so its link can be shared (Jeff 2026-12-16).
+  const [watchFull, setWatchFull] = useState<Loaded | null>(null)
+  const openWatch = (r: Loaded) => {
+    setWatching({ v: SAVE_VERSION, setup: r.setup as Save['setup'], answers: r.answers, level: ((r.level && LEVELS.find((l) => l.id === r.level)?.id) || 'normal') as Level })
+    setWatchFull(r)
+    setMatchId((n) => n + 1)
+    if (r.id) showInUrl(r.id)
+  }
+  const closeWatch = () => { setWatching(null); setWatchFull(null); showInUrl(null) }
+  // A replay link: /replay/<id> lands here as ?replay=<id>.
+  useEffect(() => {
+    const id = replayInUrl()
+    if (id) void loadMatch(id).then((r) => { if (r) openWatch(r); else { showInUrl(null); alert('This replay could not be found. The link may be wrong.') } })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // Tutorials: ?tutorial=fire or ?tutorial=moon opens one straight away; its progress is kept until it is finished.
   const [tut, setTut] = useState<{ t: Tutorial; save: Save } | null>(() => {
     const t = tutorial(new URLSearchParams(window.location.search).get('tutorial') || '')
@@ -123,17 +138,17 @@ export default function CRPlay() {
           tut={{ t: tut.t, onOther: () => goTutorial(tut.t.key === 'fire' ? 'moon' : 'fire', true), onCpu: () => { store.set(TUT_KEY, null); goTutorial(null) } }}
           onAgain={() => goTutorial(tut.t.key, true)} onMenu={() => { store.set(TUT_KEY, null); goTutorial(null) }} onLeave={() => goTutorial(null)} />
       ) : watching ? (
-        <Table key={`w${matchId}`} save={watching} watch onSave={() => {}} onAgain={() => {}} onMenu={() => setWatching(null)} onLeave={() => setWatching(null)} />
+        <Table key={`w${matchId}`} save={watching} watch share={watchFull} onSave={() => {}} onAgain={() => {}} onMenu={closeWatch} onLeave={closeWatch} />
       ) : sbPlaying && sbSave ? (
         <Table key={`s${matchId}`} save={sbSave} onSave={keepSb} record={false} onEdit={editFrom}
           onAgain={() => { keepSb({ ...sbSave, answers: [] }); setMatchId((n) => n + 1) }}
           onMenu={() => { keepSb(null); setSbPlaying(false) }} onLeave={() => setSbPlaying(false)} />
       ) : inMatch ? (
-        <Table key={matchId} save={save!} onSave={keep} record={!borrowed} onWatch={() => { setWatching({ ...save! }); }} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level, save!.setup.extras?.[0], save!.setup.extras?.[1])} onMenu={() => { if (borrowed) giveBack(); else { keep(null); setPlaying(false) } }} onLeave={giveBack} />
+        <Table key={matchId} save={save!} onSave={keep} record={!borrowed} onWatch={() => openWatch({ game: 'cookierun', when: Date.now(), winner: null, me: 0, vs: '', setup: save!.setup, answers: save!.answers, level: save!.level })} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level, save!.setup.extras?.[0], save!.setup.extras?.[1])} onMenu={() => { if (borrowed) giveBack(); else { keep(null); setPlaying(false) } }} onLeave={giveBack} />
       ) : editor ? (
         <Editor ad={crSandbox} pic={pic} decks={editor.decks} levels={LEVELS} start={editor.start} onStart={startSandbox} onClose={() => setEditor(null)} />
       ) : (
-        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatchLast={watchLast} onTutorial={(k) => goTutorial(k, true)}
+        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatch={openWatch} onTutorial={(k) => goTutorial(k, true)}
           sbSave={sbSave} onSandbox={(decks) => { setSbDeckList(decks); setEditor({ decks, start: null }) }} onSandboxResume={(decks) => { setSbDeckList(decks); setSbPlaying(true) }} />
       )}
     </div>
@@ -147,8 +162,7 @@ function openTutorial(t: Tutorial): { t: Tutorial; save: Save } {
   return { t, save: { v: SAVE_VERSION, setup: t.setup, answers: [], level: 'normal' } }
 }
 
-function Lobby({ save, onResume, onStart, onReport, onWatchLast, onTutorial, sbSave, onSandbox, onSandboxResume }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void; onReport: (r: Report) => void; onWatchLast: () => void; onTutorial: (key: string) => void; sbSave: Save | null; onSandbox: (decks: DeckPick[]) => void; onSandboxResume: (decks: DeckPick[]) => void }) {
-  const last = store.get<Save | null>('cookierun.last', null)
+function Lobby({ save, onResume, onStart, onReport, onWatch, onTutorial, sbSave, onSandbox, onSandboxResume }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void; onReport: (r: Report) => void; onWatch: (r: Loaded) => void; onTutorial: (key: string) => void; sbSave: Save | null; onSandbox: (decks: DeckPick[]) => void; onSandboxResume: (decks: DeckPick[]) => void }) {
   // The same tabs as the other games' lobbies (Jeff 2026-12-13). CookieRun has no online play yet.
   const [tab, setTab] = useState<'cpu' | 'learn' | 'recent' | 'sandbox'>('cpu')
   const [account, setAccount] = useState<CloudDeck[]>([])
@@ -198,7 +212,7 @@ function Lobby({ save, onResume, onStart, onReport, onWatchLast, onTutorial, sbS
         </div>
       ) : null}
       <div className="modes" role="tablist" aria-label="How do you want to play?">
-        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['learn', 'Learn by playing', 'A guided match with a coach'], ['recent', 'Recent matches', 'Watch your last game again'], ['sandbox', 'Sandbox', 'Set up any board and test it']] as const).map(([k, title, note]) => (
+        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['learn', 'Learn by playing', 'A guided match with a coach'], ['recent', 'Recent matches', 'Watch and share your games'], ['sandbox', 'Sandbox', 'Set up any board and test it']] as const).map(([k, title, note]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><b>{title}</b><span>{note}</span></button>
         ))}
       </div>
@@ -270,17 +284,7 @@ function Lobby({ save, onResume, onStart, onReport, onWatchLast, onTutorial, sbS
           </section>
         </div>
       </div>
-      {last ? (
-        <section className="recent blk-recent">
-          <h2>Recent matches</h2>
-          <ul>
-            <li>
-              <span className="recent-vs">Your last finished game</span>
-              <button className="ghost" onClick={onWatchLast}>Watch</button>
-            </li>
-          </ul>
-        </section>
-      ) : <section className="recent blk-recent none"><h2>Recent matches</h2><p className="fine">Your last finished game shows up here so you can watch it again.</p></section>}
+      <RecentList game="cookierun" onWatch={onWatch} empty="Finished games show up here so you can watch them again or share them." />
       {reports ? (
         <section className="reports">
           <h2>Problem reports <small>{reports.filter((r) => !r.done).length} new</small></h2>

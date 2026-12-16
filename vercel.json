@@ -25,6 +25,10 @@
     {
       "source": "/api/auth/:path*",
       "destination": "/api/auth?path=:path*"
+    },
+    {
+      "source": "/replay/:id",
+      "destination": "/api/replay?go=:id"
     }
   ],
   "cleanUrls": true

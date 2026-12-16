@@ -6,7 +6,9 @@ import { PowerNum, useGlide } from './motion'
 import { EMOTES, RemoteMatch, claimTimeout, createRoom, findMatch, joinRoom, leaveRoom, sendChoice, sendEmote, setRoomPay, watchRoom, type Payload } from './online'
 import { reportExpert } from '../stats'
 import { recordGame } from '../cloud'
-import { keepReplay, readReplayLink, recentReplays, replayLink, type Replay } from './replay'
+import { readReplayLink, type Replay } from './replay'
+import { copyText, linkFor, loadMatch, replayInUrl, saveMatch, showInUrl, type Loaded } from './replays'
+import { RecentList, useShareReplay } from './RecentList'
 import { authReady, currentAccount } from '../auth'
 import { listDecks, type CloudDeck } from '../cloud'
 import { cpuChoice, LEVELS, tutorChoice, type Level } from '../sim/ai'
@@ -79,18 +81,27 @@ export default function Play() {
   const [matchId, setMatchId] = useState(0)
   const [room, setRoom] = useState<Payload | null>(null)
   // A replay opened from a shared link, or from the list of recent matches.
-  const [watch, setWatch] = useState<Pick<Replay, 'setup' | 'answers'> | null>(null)
+  const [watch, setWatch] = useState<Loaded | null>(null)
   const [watchId, setWatchId] = useState(0)
-  const openReplay = (r: Pick<Replay, 'setup' | 'answers'>) => { setWatch(r); setWatchId((n) => n + 1) }
+  const openReplay = (r: { setup: unknown; answers: number[] } & Partial<Loaded>) => {
+    const full: Loaded = { game: 'horobeat', when: Date.now(), winner: null, me: 0, vs: '', ...r }
+    setWatch(full)
+    setWatchId((n) => n + 1)
+    // The address bar shows the replay's own link while it is open (Jeff 2026-12-16).
+    if (full.id) showInUrl(full.id)
+  }
   useEffect(() => {
     const check = () => { if (location.hash.includes('replay=')) void readReplayLink(location.hash).then((r) => r && openReplay(r)) }
     check()
+    // A replay link: /replay/<id> lands here as ?replay=<id>.
+    const id = replayInUrl()
+    if (id) void loadMatch(id).then((r) => { if (r) openReplay(r); else { showInUrl(null); alert('This replay could not be found. The link may be wrong.') } })
     window.addEventListener('hashchange', check)
     return () => window.removeEventListener('hashchange', check)
   }, [])
   const closeReplay = () => {
     setWatch(null)
-    if (location.hash.includes('replay=')) history.replaceState(null, '', location.pathname)
+    showInUrl(null)
   }
   useEffect(() => store.set('hb.view', view), [view])
 
@@ -170,7 +181,7 @@ export default function Play() {
   )
 }
 
-function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch, sbSave, onSandbox, onSandboxResume }: { save: Save | null; view: View; onResume: () => void; onStart: (ids: string[], cpuIds: string[], level: Level) => void; onTutorial: (color: Tutor['color']) => void; onRoom: (p: Payload) => void; onWatch: (r: Replay) => void; sbSave: Save | null; onSandbox: (decks: DeckPick[]) => void; onSandboxResume: (decks: DeckPick[]) => void }) {
+function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch, sbSave, onSandbox, onSandboxResume }: { save: Save | null; view: View; onResume: () => void; onStart: (ids: string[], cpuIds: string[], level: Level) => void; onTutorial: (color: Tutor['color']) => void; onRoom: (p: Payload) => void; onWatch: (r: Loaded) => void; sbSave: Save | null; onSandbox: (decks: DeckPick[]) => void; onSandboxResume: (decks: DeckPick[]) => void }) {
   // Decks saved to the account load after the page opens, for players who are signed in.
   const [account, setAccount] = useState<CloudDeck[]>([])
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
@@ -193,7 +204,6 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch, sbS
   const [busy, setBusy] = useState('')
   const [problem, setProblem] = useState('')
   const lastRoom = store.get('hb.room', '')
-  const recent = useMemo(() => recentReplays(), [])
   const [tab, setTab] = useState<'cpu' | 'online' | 'learn' | 'recent' | 'sandbox'>('cpu')
   const phoneTip = useMemo(() => matchMedia('(pointer: coarse)').matches && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches, [])
   const online = async (what: 'create' | 'join' | 'rejoin' | 'find') => {
@@ -344,21 +354,7 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch, sbS
         </section>
         </div>
       </div>
-      {recent.length ? (
-        <section className="recent blk-recent">
-          <h2>Recent matches</h2>
-          <ul>
-            {recent.map((r, i) => (
-              <li key={i}>
-                <span className={`recent-result ${r.winner === 0 ? 'won' : r.winner === 1 ? 'lost' : ''}`}>{r.winner === 0 ? 'Won' : r.winner === 1 ? 'Lost' : 'Ended'}</span>
-                <span className="recent-vs">vs {r.vs}</span>
-                <span className="recent-when">{new Date(r.when).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-                <button className="ghost" onClick={() => onWatch(r)}>Watch</button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : <section className="recent blk-recent none"><h2>Recent matches</h2><p className="fine">Finished matches show up here so you can watch them again.</p></section>}
+      <RecentList game="horobeat" onWatch={onWatch} empty="Finished matches show up here so you can watch them again or share them." />
       {/* Phones only: keeps Start match in reach without scrolling to the bottom (Jeff 2026-12-13). */}
       <div className="startbar">
         <span><small>Your deck</small><b>{picked.label}</b></span>
@@ -424,7 +420,7 @@ function Room({ first, view, onExit, onWatch }: { first: Payload; view: View; on
     const r = m.replay
     if (!r) return
     const setup: Setup = { seed: r.seed, decks: r.decks, names: r.names, manualPay: r.manualPay }
-    keepReplay({ setup, answers: r.answers, when: Date.now(), winner: m.s.winner == null ? null : m.s.winner === m.side ? 0 : 1, vs: m.nm((1 - m.side) as Side) || 'Opponent' })
+    void saveMatch({ game: 'horobeat', setup, answers: r.answers, when: Date.now(), winner: m.s.winner ?? null, me: m.side, vs: m.nm((1 - m.side) as Side) || 'Opponent', level: 'online' })
     // Online matches are recorded once, from the winner's side.
     if (m.s.winner != null && m.s.winner === m.side) void recordGame('horobeat', `online winner=seat${m.s.winner} ${m.s.reason}`.slice(0, 300), { setup, answers: r.answers, winner: m.s.winner, online: true }).catch(() => {})
   }, [!!m.replay])
@@ -522,7 +518,7 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch, onLeave, onU
     keep()
     // A finished match (not a tutorial) is kept for watching back.
     if (m.s.phase === 'over' && !save.tutorial && !sb) {
-      keepReplay({ setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, vs: `CPU (${save.level})` })
+      void saveMatch({ game: 'horobeat', setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, me: 0, vs: `CPU (${save.level})`, level: save.level })
       // Matches against the Expert computer count toward deck stats.
       if (save.level === 'expert') reportExpert('horobeat', save.setup, [...m.answers])
       // Every finished match is recorded for study: the setup and every choice replay it with all cards open.
@@ -578,11 +574,12 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch, onLeave, onU
 
 /** Watching a finished match back. The match is played again from its setup, one recorded choice at a time.
  *  The controls work like the CookieRun replay (Jeff 2026-12-13): jump to any point, a round or a step back or on. */
-function ReplayTable({ replay, view, onExit }: { replay: Pick<Replay, 'setup' | 'answers'>; view: View; onExit: () => void }) {
+function ReplayTable({ replay, view, onExit }: { replay: Loaded; view: View; onExit: () => void }) {
+  const setup = replay.setup as Setup
   const total = replay.answers.length
   // The round each recorded choice was made in, for the round buttons.
   const starts = useMemo(() => {
-    const probe = new Match(replay.setup)
+    const probe = new Match(setup)
     const at: number[] = []
     for (const a of replay.answers) { at.push(probe.s.round); probe.answer(a) }
     return turnStarts(at)
@@ -592,7 +589,7 @@ function ReplayTable({ replay, view, onExit }: { replay: Pick<Replay, 'setup' | 
   const ref = useRef<{ m: Match; n: number } | null>(null)
   const next = useRef(0)
   if (!ref.current || ref.current.n !== jump.n) {
-    const m = Match.replay(replay.setup, replay.answers.slice(0, jump.at))
+    const m = Match.replay(setup, replay.answers.slice(0, jump.at))
     m.record = true
     ref.current = { m, n: jump.n }
     next.current = jump.at
@@ -608,24 +605,16 @@ function ReplayTable({ replay, view, onExit }: { replay: Pick<Replay, 'setup' | 
     return replay.answers[next.current++]
   }
   const go = (k: number) => { setPaused(true); setPos(k); setJump((j) => ({ at: Math.max(0, Math.min(total, k)), n: j.n + 1 })) }
-  const [copied, setCopied] = useState('')
-  const share = async () => {
-    try {
-      await navigator.clipboard.writeText(await replayLink(replay))
-      setCopied('Link copied')
-    } catch {
-      setCopied('Could not copy')
-    }
-  }
+  const { share, label } = useShareReplay(replay)
   return (
     <Table key={jump.n} m={m} me={0} view={view} version={nudge} spectate autoPick={pick}
       onAct={(i) => { m.answer(i); setPos(next.current) }}
       waitText={paused ? 'Replay paused.' : next.current >= total ? 'End of the recording.' : 'Replay'}
-      extra={<button className="ctl" onClick={share}>{copied || 'Share replay'}</button>}
+      extra={<button className="ctl" onClick={share}>{label === 'Copy replay link' ? 'Share replay' : label}</button>}
       dock={<ReplayDock pos={pos} total={total} starts={starts} unit="round" playing={!paused && pos < total}
         onPlay={() => { if (pos >= total) { go(0); setPaused(false) } else { setPaused(!paused); setNudge((n) => n + 1) } }}
         onGo={go} onStep={() => { once.current = true; setNudge((n) => n + 1) }} />}
-      after={<><button className="btn" onClick={onExit}>Close replay</button><button className="ghost" onClick={share}>{copied || 'Copy replay link'}</button></>} />
+      after={<><button className="btn" onClick={onExit}>Close replay</button><button className="ghost" onClick={share}>{label}</button></>} />
   )
 }
 
@@ -703,12 +692,9 @@ export function Table({ m, me: seat0, view, version, onAct, manualPay, onPay, cp
   const [copied, setCopied] = useState('')
   const shareReplay = async () => {
     if (!replay) return
-    try {
-      await navigator.clipboard.writeText(await replayLink(replay))
-      setCopied('Link copied')
-    } catch {
-      setCopied('Could not copy')
-    }
+    setCopied('Making link…')
+    const url = await linkFor({ game: 'horobeat', when: 0, winner: null, me: 0, vs: '', setup: replay.setup, answers: replay.answers })
+    setCopied(!url ? 'Try again' : (await copyText(url)) ? 'Link copied' : 'Link ready')
   }
 
   const spd = speed * CALM
