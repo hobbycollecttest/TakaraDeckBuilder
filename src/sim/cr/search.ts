@@ -284,7 +284,9 @@ export type TurnGame<M> = SearchGame<M> & {
   /** The turn the planning player is taking now (a label), or null when it is not that player's turn. */
   turn: (m: M) => string | null
   /** The options of the question waiting, best first by the rules (the first is what the habits would do). Options that must never be chosen are left out. */
-  rank: (m: M, rnd: () => number) => number[]
+  rank: (m: M, rnd: () => number, style?: string) => number[]
+  /** Kinds of whole turn worth writing a plan for each turn, besides the rules' own (Jeff, 2026-12-16: his list of options the player weighs every turn). `rank` with one of these puts the steps of that kind of turn first. */
+  styles?: string[]
   /** A description of option i that stays the same in any deal (what is played where, not its index or the card's slot number). */
   key: (m: M, i: number) => string
   /** The player planning. */
@@ -295,7 +297,9 @@ export type TurnGame<M> = SearchGame<M> & {
   history: number[]
 }
 /** Counts for the lab: turns planned, plans written, steps followed, plans made again after a surprise, choices left to one-at-a-time thinking, plans chosen that are not the rules' own turn. */
-export const planStats = { thought: 0, turns: 0, written: 0, followed: 0, replans: 0, fallback: 0, changed: 0 }
+export const planStats = { thought: 0, turns: 0, written: 0, followed: 0, replans: 0, fallback: 0, changed: 0, picked: {} as Record<string, number> }
+/** The kind of turn each written plan came from (its style, or 'rules'), by plan. */
+const planFrom = new WeakMap<string[], string>()
 type Plan = { keys: string[]; ptr: number; spent: number; sims: number; replans: number; at: number; sig: string }
 const sigOf = (h: number[], n: number) => h.slice(0, n).join(',')
 const plans = new Map<string, Plan>()
@@ -309,8 +313,8 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
   const max = e.planMax ?? 16, alt = e.planAlt ?? 3, dev = e.planDev ?? 2
   const out: string[][] = []
   const seen = new Set<string>()
-  type Cand = { path: number[]; keys: string[]; devs: number }
-  const queue: Cand[] = [{ path: [], keys: [], devs: 0 }]
+  type Cand = { path: number[]; keys: string[]; devs: number; style?: string }
+  const queue: Cand[] = [{ path: [], keys: [], devs: 0 }, ...(game.styles ?? []).map((style) => ({ path: [], keys: [], devs: 0, style }))]
   const luck = rng(seed + 1)
   const thought = new Map<string, number[]>()
   // Writing the plans may use at most half of the turn's time; after that the rules' order fills in.
@@ -329,15 +333,15 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
       for (let st = 0; game.open(m) && game.turn(m) === T && st < 200; st++) {
         const n = game.options(m)
         if (!game.mine!(m) || n <= 1) { const a = n <= 1 ? 0 : game.habit(m, luck); game.answer(m, a); path.push(a); continue }
-        let ranked = game.rank(m, luck)
+        let ranked = game.rank(m, luck, c.style)
         if (!ranked.length) break
-        if (e.planThink && ranked.length > 1 && (thought.has(path.join(',')) || now() < writeBy)) {
+        if (e.planThink && !c.style && ranked.length > 1 && (thought.has(path.join(',')) || now() < writeBy)) {
           const pk = path.join(',')
           let r = thought.get(pk)
           if (!r) { r = thinkRank(game, seed, path, ranked.slice(0, e.planWide ?? 4), e, luck); thought.set(pk, r) }
           ranked = r
         }
-        if (c.devs < dev) for (const b of ranked.slice(1, alt)) queue.push({ path: [...path, b], keys: [...keys, game.key(m, b)], devs: c.devs + 1 })
+        if (c.devs < dev && !c.style) for (const b of ranked.slice(1, alt)) queue.push({ path: [...path, b], keys: [...keys, game.key(m, b)], devs: c.devs + 1, style: c.style })
         keys.push(game.key(m, ranked[0]))
         game.answer(m, ranked[0])
         path.push(ranked[0])
@@ -346,6 +350,7 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
     const sig = keys.join('>')
     if (seen.has(sig)) continue
     seen.add(sig)
+    planFrom.set(keys, c.style ?? (c.devs ? 'variation' : 'rules'))
     out.push(keys)
   }
   return out
@@ -428,6 +433,8 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   }
   const keys = list[pick]
   if (pick) planStats.changed++
+  const from = planFrom.get(keys) ?? 'rules'
+  planStats.picked[from] = (planStats.picked[from] ?? 0) + 1
   const np: Plan = { keys, ptr: 0, spent: spent + (now() - t0), sims, replans: (p?.replans ?? -1) + 1, at: game.history.length, sig: sigOf(game.history, game.history.length) }
   remember(id, np)
   for (let i = 0; i < n; i++) if (game.key(real, i) === keys[0]) { np.ptr = 1; return i }

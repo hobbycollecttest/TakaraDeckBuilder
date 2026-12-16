@@ -11,7 +11,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 1, holdDmg: 0, idleSkill: 1, holdFaint: 1, boostFirst: 300, holdPlan: 1, faintPick: 4, planHold: 1, holdTwo: 0, trapEnd: 1, healSave: 1, fireStart: 1, extraWait: 1, lowStand: 1, lowWin: 1, lastBody: 1, yTen: 1, yTenHold: 1, yTenFlip: 1 }
+export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 1, holdDmg: 0, idleSkill: 1, holdFaint: 1, boostFirst: 300, holdPlan: 1, faintPick: 4, planHold: 1, holdTwo: 0, trapEnd: 1, healSave: 1, fireStart: 1, extraWait: 1, lowStand: 1, lowWin: 1, lastBody: 1, planStyles: 1, yTen: 1, yTenHold: 1, yTenFlip: 1 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -1671,7 +1671,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = JUDGE_
     id: `cr|${real.setup.seed}`,
     turn: (m) => (m.req && m.s.winner == null && m.s.active === me && !['mulligan', 'start', 'toss'].includes(m.req.kind) ? String(m.s.turn) : null),
     mine: (m) => !!m.req && m.req.p === me,
-    rank: (m, rnd) => withLines(m, () => {
+    rank: (m, rnd, style) => withLines(m, () => {
       playout = true
       try {
         const q = m.req!
@@ -1680,11 +1680,54 @@ export function turnGame(real: Match, free: boolean, turns: number, net = JUDGE_
         const v = q.opts.map((o, j) => score(m, o, j))
         // Jeff, 2026-12-16 (Expert played Timekeeper Cookie next to Hollyberry Cookie on turn 2): a Cookie his hold rule keeps in hand is not part of any whole-turn plan.
         const order = v.map((_, j) => j).filter((j) => j !== fav && !wasted(m, q.opts[j]) && !(W.holdPlan && v[j] === HOLD) && !(W.planHold && v[j] < 0 && planHeld(m, q.opts[j])) && !extraWait(m, q.opts[j]) && !(W.lowStand && q.opts[j].t === 'play' && q.opts[j].uid != null && lowStand(m, q.p, q.opts[j].uid!, j))).sort((a, b) => v[b] - v[a])
-        return [fav, ...order]
+        const list = [fav, ...order]
+        if (!style) return list
+        const b = list.map((j) => styleBias(m, q.opts[j], style))
+        return list.map((j, k) => [j, k]).sort((x, y) => b[y[1]] - b[x[1]] || x[1] - y[1]).map((x) => x[0])
       } finally { playout = false }
     }),
     key: planKey,
+    styles: W.planStyles ? PLAN_STYLES : undefined,
   }
+}
+/** Jeff, 2026-12-16: "that list is a list of options what the bot should do in its turn". Each turn Expert writes one whole-turn plan for each of these
+ * besides the rules' own and its variations, and weighs them all in sample games that play the turn out and the other player's answer turn
+ * (so whether they can kill mine, and whether I can punish next turn, is in every plan's result):
+ * focus: hit the Cookie that faints (or one already hit this turn); spread: hit a fresh Cookie for a double kill next turn;
+ * tuck: use the effects that tuck my Cookies; noTuck: leave them; trap: keep energy and cards for a Trap on their turn (place no Trap as support, use no Item or skill);
+ * one: end the turn with one Cookie out; two: put a second Cookie down. Steps the rules leave out (held Cookies, wasted cards) stay out in every plan. */
+const PLAN_STYLES = ['focus', 'spread', 'tuck', 'noTuck', 'trap', 'one', 'two']
+const tuckSteps = (x: unknown) => /"k":"toSupport"|"k":"ownCookie"|"who":"you","other":true/.test(JSON.stringify(x))
+function styleBias(m: Match, x: Opt, style: string): number {
+  const q = m.req!, p = q.p
+  const mine = m.cookies(p).length
+  const cookie = x.uid != null && (x.t === 'play' || x.t === 'extra') && (isCookie(m.def(x.uid)) || m.def(x.uid).type === 'Extra')
+  if (q.kind === 'main') {
+    if (x.t === 'attack' && x.uid != null && x.target != null && (style === 'focus' || style === 'spread')) {
+      const t = m.find(x.target)
+      if (!t) return 0
+      const kill = m.damage(x.uid, x.a!, x.target) >= t.c.hp.length, hit = t.c.lost === m.s.turn
+      return style === 'focus' ? (kill ? 2 : hit ? 1 : 0) : !kill && !hit ? 1 : 0
+    }
+    if (style === 'tuck' || style === 'noTuck') {
+      let t = false
+      if (x.uid != null && x.t === 'play') t = tucks(m, x.uid)
+      else if (x.uid != null && x.t === 'attack') t = tucksByAttack(m, x.uid) || tuckSteps(m.rl(x.uid).attacks[x.a!]?.then)
+      else if (x.uid != null && x.t === 'skill') t = tuckSteps(m.rl(x.uid).skills[x.a!]?.steps)
+      return t ? (style === 'tuck' ? 1 : -1) : 0
+    }
+    if (style === 'trap') return x.t === 'item' || x.t === 'skill' ? -1 : 0
+    if (style === 'one') return cookie && mine >= 1 ? -1 : 0
+    if (style === 'two') return cookie && mine === 1 ? 1 : 0
+    return 0
+  }
+  if (q.kind === 'support' && style === 'trap') return x.uid != null && m.def(x.uid).type === 'Trap' ? -1 : 0
+  if (q.kind === 'replace' && (style === 'one' || style === 'two')) {
+    const pick = x.uid != null
+    if (style === 'one') return mine >= 1 ? (pick ? -1 : 1) : 0
+    return mine === 1 && pick ? 1 : 0
+  }
+  return 0
 }
 /** Winning-turn finder (Jeff, 2026-12-15: "can I punish next turn", and his list: "focus damage for a kill vs spread", "whether I can punish").
  * In his 80 recorded wins Jeff ended the game on the spot in 27 turns where the bot, from the same position, did not (Hard found 5 of them, Expert 4):
