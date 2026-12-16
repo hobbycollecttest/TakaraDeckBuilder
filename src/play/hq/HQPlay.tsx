@@ -12,7 +12,9 @@ import { listDecks, type CloudDeck } from '../../cloud'
 import AccountChip from '../../AccountChip'
 import { GamesBar, SiteMenu, store, type View } from '../../game'
 import { EMOTES, claimTimeout, createRoom, findMatch, joinRoom, leaveRoom, sendChoice, sendEmote, watchRoom } from '../online'
-import { keepReplay, readReplayLink, recentReplays, replayLink, type Replay } from '../replay'
+import { readReplayLink, type Replay } from '../replay'
+import { copyText, linkFor, loadMatch, replayInUrl, saveMatch, showInUrl, type Loaded } from '../replays'
+import { RecentList, useShareReplay } from '../RecentList'
 import { reportExpert } from '../../stats'
 import { recordGame } from '../../cloud'
 import { HQRemote, type Payload } from './online'
@@ -76,18 +78,27 @@ export default function HQPlay() {
   const [matchId, setMatchId] = useState(0)
   const [room, setRoom] = useState<Payload | null>(null)
   // A replay opened from a shared link, or from the list of recent matches.
-  const [watch, setWatch] = useState<Pick<Replay, 'setup' | 'answers'> | null>(null)
+  const [watch, setWatch] = useState<Loaded | null>(null)
   const [watchId, setWatchId] = useState(0)
-  const openReplay = (r: Pick<Replay, 'setup' | 'answers'>) => { setWatch(r); setWatchId((n) => n + 1) }
+  const openReplay = (r: { setup: unknown; answers: number[] } & Partial<Loaded>) => {
+    const full: Loaded = { game: 'haikyu', when: Date.now(), winner: null, me: 0, vs: '', ...r }
+    setWatch(full)
+    setWatchId((n) => n + 1)
+    // The address bar shows the replay's own link while it is open (Jeff 2026-12-16).
+    if (full.id) showInUrl(full.id)
+  }
   useEffect(() => {
     const check = () => { if (location.hash.includes('replay=')) void readReplayLink(location.hash).then((r) => r && openReplay(r)) }
     check()
+    // A replay link: /replay/<id> lands here as ?replay=<id>.
+    const id = replayInUrl()
+    if (id) void loadMatch(id).then((r) => { if (r) openReplay(r); else { showInUrl(null); alert('This replay could not be found. The link may be wrong.') } })
     window.addEventListener('hashchange', check)
     return () => window.removeEventListener('hashchange', check)
   }, [])
   const closeReplay = () => {
     setWatch(null)
-    if (location.hash.includes('replay=')) history.replaceState(null, '', location.pathname)
+    showInUrl(null)
   }
   useEffect(() => store.set('haikyu.view', view), [view])
 
@@ -165,8 +176,7 @@ export default function HQPlay() {
   )
 }
 
-function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch, sbSave, onSandbox, onSandboxResume }: { save: Save | null; view: View; onResume: () => void; onStart: (ids: string[], cpuIds: string[], level: Level) => void; onTutorial: (team: Team) => void; onRoom: (p: Payload) => void; onWatch: (r: Replay) => void; sbSave: Save | null; onSandbox: (decks: DeckPick[]) => void; onSandboxResume: (decks: DeckPick[]) => void }) {
-  const recent = useMemo(() => recentReplays('haikyu'), [])
+function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch, sbSave, onSandbox, onSandboxResume }: { save: Save | null; view: View; onResume: () => void; onStart: (ids: string[], cpuIds: string[], level: Level) => void; onTutorial: (team: Team) => void; onRoom: (p: Payload) => void; onWatch: (r: Loaded) => void; sbSave: Save | null; onSandbox: (decks: DeckPick[]) => void; onSandboxResume: (decks: DeckPick[]) => void }) {
   const [tab, setTab] = useState<'cpu' | 'online' | 'learn' | 'recent' | 'sandbox'>('cpu')
   const [account, setAccount] = useState<CloudDeck[]>([])
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
@@ -326,21 +336,7 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch, sbS
         </section>
         </div>
       </div>
-      {recent.length ? (
-        <section className="recent blk-recent">
-          <h2>Recent matches</h2>
-          <ul>
-            {recent.map((r, i) => (
-              <li key={i}>
-                <span className={`recent-result ${r.winner === 0 ? 'won' : r.winner === 1 ? 'lost' : ''}`}>{r.winner === 0 ? 'Won' : r.winner === 1 ? 'Lost' : 'Ended'}</span>
-                <span className="recent-vs">vs {r.vs}</span>
-                <span className="recent-when">{new Date(r.when).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-                <button className="ghost" onClick={() => onWatch(r)}>Watch</button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : <section className="recent blk-recent none"><h2>Recent matches</h2><p className="fine">Finished matches show up here so you can watch them again.</p></section>}
+      <RecentList game="haikyu" onWatch={onWatch} empty="Finished matches show up here so you can watch them again or share them." />
       {/* Phones only: keeps Start match in reach without scrolling to the bottom (Jeff 2026-12-13). */}
       <div className="startbar">
         <span><small>Your deck</small><b>{picked.label}</b></span>
@@ -399,7 +395,7 @@ function Room({ first, view, onExit, onWatch }: { first: Payload; view: View; on
   useEffect(() => {
     const r = m.replay
     if (!r) return
-    keepReplay({ setup: { seed: r.seed, decks: r.decks, names: r.names }, answers: r.answers, when: Date.now(), winner: m.s.winner == null ? null : m.s.winner === m.side ? 0 : 1, vs: m.nm((1 - m.side) as Side) || 'Opponent' }, 'haikyu')
+    void saveMatch({ game: 'haikyu', setup: { seed: r.seed, decks: r.decks, names: r.names }, answers: r.answers, when: Date.now(), winner: m.s.winner ?? null, me: m.side, vs: m.nm((1 - m.side) as Side) || 'Opponent', level: 'online' })
     // Online matches are recorded once, from the winner's side.
     if (m.s.winner != null && m.s.winner === m.side) void recordGame('haikyu', `online winner=seat${m.s.winner} ${m.s.reason}`.slice(0, 300), { setup: { seed: r.seed, decks: r.decks, names: r.names }, answers: r.answers, winner: m.s.winner, online: true }).catch(() => {})
   }, [!!m.replay])
@@ -475,7 +471,7 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch, onRestart, o
     keep()
     // A finished match (not a tutorial) is kept for watching back, and Expert matches count toward deck stats.
     if (m.s.phase === 'over' && !save.tutorial && !sb) {
-      keepReplay({ setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, vs: `CPU (${save.level})` }, 'haikyu')
+      void saveMatch({ game: 'haikyu', setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, me: 0, vs: `CPU (${save.level})`, level: save.level })
       if (save.level === 'expert') reportExpert('haikyu', save.setup, [...m.answers])
       // Every finished match is recorded for study: the setup and every choice replay it with all cards open.
       if (m.s.winner != null) void recordGame('haikyu', `winner=${m.s.winner === 0 ? 'player' : 'cpu'} level=${save.level} ${m.s.reason}`.slice(0, 300), { setup: save.setup, answers: [...m.answers], level: save.level, winner: m.s.winner, me: 0 }).catch(() => {})
@@ -498,7 +494,7 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch, onRestart, o
     const probe = new HQ(save.setup)
     let back = -1
     m.answers.forEach((a, k) => {
-      if (probe.req && (both || probe.req.p === 0)) back = k
+      if (probe.req && (both || probe.req.p === 0) && !probe.req.many?.at) back = k
       probe.answer(a)
     })
     if (back < 0) return
@@ -523,11 +519,12 @@ function LocalTable({ save, view, onAgain, onSwap, onMenu, onWatch, onRestart, o
 
 /** Watching a finished match back. The match is played again from its setup, one recorded choice at a time.
  *  The controls work like the CookieRun replay (Jeff 2026-12-13): jump to any point, a turn or a step back or on. */
-function ReplayTable({ replay, view, onExit }: { replay: Pick<Replay, 'setup' | 'answers'>; view: View; onExit: () => void }) {
+function ReplayTable({ replay, view, onExit }: { replay: Loaded; view: View; onExit: () => void }) {
+  const setup = replay.setup as Setup
   const total = replay.answers.length
   // The turn each recorded choice was made in, for the turn buttons.
   const starts = useMemo(() => {
-    const probe = new HQ(replay.setup)
+    const probe = new HQ(setup)
     const at: number[] = []
     for (const a of replay.answers) { at.push(probe.s.turnNo); probe.answer(a) }
     return turnStarts(at)
@@ -537,7 +534,7 @@ function ReplayTable({ replay, view, onExit }: { replay: Pick<Replay, 'setup' | 
   const ref = useRef<{ m: HQ; n: number } | null>(null)
   const next = useRef(0)
   if (!ref.current || ref.current.n !== jump.n) {
-    const m = HQ.replay(replay.setup, replay.answers.slice(0, jump.at))
+    const m = HQ.replay(setup, replay.answers.slice(0, jump.at))
     m.record = true
     ref.current = { m, n: jump.n }
     next.current = jump.at
@@ -553,24 +550,16 @@ function ReplayTable({ replay, view, onExit }: { replay: Pick<Replay, 'setup' | 
     return replay.answers[next.current++]
   }
   const go = (k: number) => { setPaused(true); setPos(k); setJump((j) => ({ at: Math.max(0, Math.min(total, k)), n: j.n + 1 })) }
-  const [copied, setCopied] = useState('')
-  const share = async () => {
-    try {
-      await navigator.clipboard.writeText(await replayLink(replay, 'haikyu'))
-      setCopied('Link copied')
-    } catch {
-      setCopied('Could not copy')
-    }
-  }
+  const { share, label } = useShareReplay(replay)
   return (
     <Table key={jump.n} m={m} me={0} view={view} version={nudge} spectate autoPick={pick}
       onAct={(i) => { m.answer(i); setPos(next.current) }}
       waitText={paused ? 'Replay paused.' : next.current >= total ? 'End of the recording.' : 'Replay'}
-      extra={<button className="ctl" onClick={share}>{copied || 'Share replay'}</button>}
+      extra={<button className="ctl" onClick={share}>{label === 'Copy replay link' ? 'Share replay' : label}</button>}
       dock={<ReplayDock pos={pos} total={total} starts={starts} unit="turn" playing={!paused && pos < total}
         onPlay={() => { if (pos >= total) { go(0); setPaused(false) } else { setPaused(!paused); setNudge((n) => n + 1) } }}
         onGo={go} onStep={() => { once.current = true; setNudge((n) => n + 1) }} />}
-      after={<><button className="btn" onClick={onExit}>Close replay</button><button className="ghost" onClick={share}>{copied || 'Copy replay link'}</button></>} />
+      after={<><button className="btn" onClick={onExit}>Close replay</button><button className="ghost" onClick={share}>{label}</button></>} />
   )
 }
 
@@ -689,12 +678,9 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
   const [copied, setCopied] = useState('')
   const shareReplay = async () => {
     if (!replay) return
-    try {
-      await navigator.clipboard.writeText(await replayLink(replay, 'haikyu'))
-      setCopied('Link copied')
-    } catch {
-      setCopied('Could not copy')
-    }
+    setCopied('Making link…')
+    const url = await linkFor({ game: 'haikyu', when: 0, winner: null, me: 0, vs: '', setup: replay.setup, answers: replay.answers })
+    setCopied(!url ? 'Try again' : (await copyText(url)) ? 'Link copied' : 'Link ready')
   }
   // Full screen on phones that are not already running the page as an installed app.
   const canFull = typeof document !== 'undefined' && !!document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches
@@ -887,6 +873,19 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
   const gutsAsk = mine && mine.kind === 'pick' ? mine.text.match(/^Choose Guts to pay \((\d+) of (\d+)\)/) : null
   const gutsNeed = gutsAsk ? Math.min(+gutsAsk[2] - +gutsAsk[1] + 1, opts.filter((o) => o.t === 'card').length) : 0
   const gutsMany = gutsNeed >= 2 && !tutor
+  // Choosing a few cards in one go: tick them, then Confirm. Nothing goes through until Confirm.
+  const group = !tutor && !gutsMany && mine?.kind === 'pick' && mine.many ? mine.many : null
+  const groupCards = opts.filter((o) => o.t === 'card').length
+  const groupMax = group ? Math.min(group.n - group.at, groupCards) : 0
+  const groupNeed = group ? Math.min(group.min - group.at, groupMax) : 0
+  const confirmPicks = () => {
+    if (!group || !mine) return
+    const start = group.at
+    const same = (k: number) => !!m.req && m.req.p === mine.p && m.req.kind === mine.kind && m.req.many?.at === start + k
+    const steps = marked.map((u, k) => () => (same(k) ? m.req!.opts.findIndex((o) => o.t === 'card' && o.uid === u) : -1))
+    if (marked.length < groupMax) steps.push(() => (same(marked.length) ? m.req!.opts.findIndex((o) => o.t === 'no') : -1))
+    void actMany(steps)
+  }
   const toggle = (uid: number, max: number) => setMarked((list) => (list.includes(uid) ? list.filter((u) => u !== uid) : list.length < max ? [...list, uid] : list))
   const payMarked = () => actMany(marked.map((u) => optAt((o) => o.t === 'card' && o.uid === u)))
   const putBack = () => actMany([optAt((o) => o.t === 'pick'), ...marked.map((u) => optAt((o) => o.t === 'card' && o.uid === u)), optAt((o) => o.t === 'no')])
@@ -896,6 +895,7 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
     play('click')
     show(uid)
     if (gutsMany && cardOpts(uid).length) return toggle(uid, gutsNeed)
+    if (group && cardOpts(uid).length) return toggle(uid, groupMax)
     setSel(cardOpts(uid).length ? uid : null)
   }
   const nm = (side: Side) => m.nm(side)
@@ -917,9 +917,9 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
     const pick = top != null ? opts.find((o) => o.uid === top && o.t === 'card') : undefined
     const hinted = side === me && hintOpt && ((target && hintOpt.t === 'enter' && hintOpt.area === area && chosen === hintOpt.uid) || (pick && pick.i === hint))
     return (
-      <div key={key} data-label={LABEL[key]} className={`spot z-${key} ${live ? 'live' : ''} ${target ? 'target' : ''} ${pick ? 'pickable' : ''} ${hinted ? 'hint' : ''} ${fx} ${extra}`} style={boxStyle(key, side === me)}
+      <div key={key} data-label={LABEL[key]} className={`spot z-${key} ${live ? 'live' : ''} ${target ? 'target' : ''} ${pick ? 'pickable' : ''} ${group && top != null && marked.includes(top) ? 'marked' : ''} ${hinted ? 'hint' : ''} ${fx} ${extra}`} style={boxStyle(key, side === me)}
         data-drop={side === me && area ? (area === 'sides' ? 'center' : area) : undefined}
-        onClick={() => (pick ? act(pick.i) : top != null ? peek(top) : undefined)} role={pick || top != null ? 'button' : undefined}>
+        onClick={() => (pick && group ? toggle(top!, groupMax) : pick ? act(pick.i) : top != null ? peek(top) : undefined)} role={pick || top != null ? 'button' : undefined}>
         {top != null ? (
           <span key={top} className="pcard" data-uid={top} data-side={side} onMouseEnter={() => show(top)}>
             <img src={img(m.s.cards[top], view)} alt={nameOf(top)} draggable={false} />
@@ -1150,7 +1150,7 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
             return (
               <span key={u} className="hslot" data-uid={u} data-side={me} style={{ '--i': i, '--n': P0.hand.length } as React.CSSProperties}>
                 <button
-                  className={`hand-card ${cardOpts(u).length ? 'can' : ''} ${chosen === u ? 'sel' : ''} ${dragging === u ? 'lifted' : ''} ${hintOpt?.uid === u && chosen !== u ? 'hint' : ''}`}
+                  className={`hand-card ${cardOpts(u).length ? 'can' : ''} ${chosen === u ? 'sel' : ''} ${group && marked.includes(u) ? 'marked' : ''} ${dragging === u ? 'lifted' : ''} ${hintOpt?.uid === u && chosen !== u ? 'hint' : ''}`}
                   onClick={() => pickCard(u)}
                   onMouseEnter={() => show(u)}
                   onPointerDown={(e) => { if (cardOpts(u).length && e.button === 0) drag.current = { uid: u, x0: e.clientX, y0: e.clientY, on: false } }}
@@ -1185,14 +1185,14 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
         ) : (
           <>
             <div className="act-text">
-              <p>{problem ? <span className="problem">{problem} </span> : null}{gutsMany ? `Choose ${gutsNeed} Guts to pay (${marked.length} chosen).` : mine.text}{mine.kind === 'enter' ? <span className="hint"> Drag a card onto the sheet, or tap it.</span> : mine.kind === 'pick' && !tray.length && opts.some((o) => o.uid != null && onCourt(o.uid)) ? <span className="hint"> Tap a highlighted card on the sheet.</span> : null}</p>
+              <p>{problem ? <span className="problem">{problem} </span> : null}{gutsMany ? `Choose ${gutsNeed} Guts to pay (${marked.length} chosen).` : group ? `${mine.text.replace(/\s*\(\d+ of \d+\)\.?$/, '')} Tick ${groupNeed > 0 && groupNeed < groupMax ? `${groupNeed} to ${groupMax}` : groupNeed > 0 ? groupMax : `up to ${groupMax}`}, then Confirm (${marked.length} ticked).` : mine.text}{mine.kind === 'enter' ? <span className="hint"> Drag a card onto the sheet, or tap it.</span> : mine.kind === 'pick' && !tray.length && opts.some((o) => o.uid != null && onCourt(o.uid)) ? <span className="hint"> Tap a highlighted card on the sheet.</span> : null}</p>
               {tutor && hintOpt && mine.kind !== 'start' && mine.kind !== 'mulligan' ? (
                 <p className="tip">Suggested: {hqTipFor(hintOpt, nameOf)} <button className="linkish" onClick={() => act(hint!)}>Do this for me</button></p>
               ) : null}
               {tray.length ? (
                 <div className="tray">
                   {tray.map((u) => (
-                    <button key={u} className={`hand-card ${cardOpts(u).length ? 'can' : 'dim'} ${!gutsMany && chosen === u ? 'sel' : ''} ${gutsMany && marked.includes(u) ? 'marked' : ''} ${hintOpt?.uid === u && chosen !== u ? 'hint' : ''}`} onClick={() => pickCard(u)}>
+                    <button key={u} className={`hand-card ${cardOpts(u).length ? 'can' : 'dim'} ${!gutsMany && chosen === u ? 'sel' : ''} ${(gutsMany || group) && marked.includes(u) ? 'marked' : ''} ${hintOpt?.uid === u && chosen !== u ? 'hint' : ''}`} onClick={() => pickCard(u)}>
                       <img src={img(m.s.cards[u], view)} alt={m.name(u)} draggable={false} />
                       {gutsArea(u) ? <span className="tray-note">Guts: {gutsArea(u)}</span> : null}
                     </button>
@@ -1206,8 +1206,16 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
                   <button className="btn" disabled={marked.length !== gutsNeed} onClick={payMarked}>{marked.length === gutsNeed ? `Pay these ${gutsNeed} Guts` : `Choose ${gutsNeed - marked.length} more`}</button>
                   {marked.length ? <button className="ghost" onClick={() => setMarked([])}>Clear</button> : null}
                 </div>
+              ) : group ? (
+                <div className="choices">
+                  {!marked.length && groupNeed <= 0 && opts.some((o) => o.t === 'no')
+                    ? <button className="ghost" onClick={() => act(opts.find((o) => o.t === 'no')!.i)}>{opts.find((o) => o.t === 'no')!.label}</button>
+                    : <button className="btn" disabled={marked.length < Math.max(1, groupNeed)} onClick={confirmPicks}>Confirm</button>}
+                  {marked.length ? <button className="ghost" onClick={() => setMarked([])}>Clear</button> : null}
+                  {chosen != null ? <button className="ghost view" onClick={() => setZoom(true)}>View card</button> : null}
+                </div>
               ) : null}
-              <div className="choices" hidden={mine.kind === 'mulligan' || mine.kind === 'start' || mine.kind === 'rps' || !!mine.rps || gutsMany}>
+              <div className="choices" hidden={mine.kind === 'mulligan' || mine.kind === 'start' || mine.kind === 'rps' || !!mine.rps || gutsMany || !!group}>
                 {chosen != null ? <span className="chosen">{nameOf(chosen)}</span> : null}
                 {chosenOpts.map((o) => <button key={o.i} className={`btn ${o.i === hint ? 'hint' : ''}`} onClick={() => act(o.i)}>{shortLabel(o)}</button>)}
                 {chosen != null ? <button className="ghost view" onClick={() => setZoom(true)}>View card</button> : null}
@@ -1256,7 +1264,7 @@ function Table({ m, me: seat0, view, version = 0, onAct, cpu, waitText, after, e
       </aside>
 
       {lesson && lesson.key !== 'welcome' ? (
-        <aside className={`coach ${lesson.pause ? 'paused' : ''}`} role="dialog" aria-live="polite" aria-label={lesson.title}>
+        <aside className={`coach ${lesson.pause ? 'paused' : ''}`} role="dialog" aria-live="polite" aria-label={lesson.title} data-keys={lesson.pause ? 'top' : undefined}>
           <span className="coach-kicker">Tutorial</span>
           <h3>{lesson.title}</h3>
           {lesson.body.map((t, i) => <p key={i}>{t}</p>)}

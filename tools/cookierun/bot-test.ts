@@ -147,5 +147,18 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
     check(o.uid != null && m.def(o.uid).name === 'Millennial Tree Cookie', `game ${id}, turn ${turn}: Normal replaces with Millennial Tree Cookie (its On Play brings a Cookie back from my break area), not a LV.2 held in its place`)
   }
 }
+{
+  // Jeff (2026-12-16), game 1174, Red against Red: start with Fire Spirit Cookie; on turn 9 use Agar Agar Cookie's heal FLIP against Fire Spirit Cookie so it must spend more to
+  // finish the Cookie; on turn 15 use the Trap when the hit would end the game, since the last HP card may be a heal FLIP.
+  const recs = JSON.parse(readFileSync(new URL('./records/2026-12-16.json', import.meta.url), 'utf8')) as typeof rows
+  const r = recs.find((x) => x.id === 1174)!
+  const spot = (kind: string, turn?: number) => { const m = new Match(r.match.setup); for (const a of r.match.answers) { if (m.req!.p === 1 && m.req!.kind === kind && (turn == null || m.s.turn === turn)) return m; m.answer(a) } throw new Error(kind) }
+  const s = spot('start'); const so = s.req!.opts[habit(s, 'normal', rng(1))]
+  check(s.def(so.uid!).name === 'Fire Spirit Cookie', `game 1174: Normal starts with Fire Spirit Cookie (it chose: ${so.label})`)
+  const f = spot('flip', 9); const fo = f.req!.opts[habit(f, 'normal', rng(1))]
+  check(fo.t === 'yes', `game 1174, turn 9: Normal uses the heal FLIP against Fire Spirit Cookie (it chose: ${fo.label})`)
+  const t = spot('trap', 15); const to = t.req!.opts[habit(t, 'normal', rng(1))]
+  check(to.t === 'trap', `game 1174, turn 15: Normal uses the Trap when the hit would end the game (it chose: ${to.label})`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)

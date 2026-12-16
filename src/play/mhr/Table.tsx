@@ -2,6 +2,8 @@
 // right, the action bar along the bottom), laid out like the Battle Zones of the game: Front with a Wing on each side
 // and the Back behind it, BASE behind that, and the Rush Points each player has placed on their Timeline.
 // Every choice is made by tapping a glowing card or one of the buttons in the action bar.
+import { saveMatch, type Loaded } from '../replays'
+import { useShareReplay } from '../RecentList'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { DEFS, MHR, PHASE_LABEL, SLOT_NAME, rules, type Ev, type Opt, type Setup, type Side, type Slot, type View } from '../../sim/mhr/engine'
 import { cpuChoice, type Level } from '../../sim/mhr/ai'
@@ -83,10 +85,12 @@ export function MatchTable({ save, onSave, onAgain, onMenu, onLeave, record, onW
   }
   // A finished game is kept once, so it can be watched again and studied.
   const kept = useRef(false)
+  const { share: shareIt, label: shareLabel } = useShareReplay({ game: 'marvel', when: 0, winner: m.s.winner, me: 0, vs: '', setup: save.setup, answers: m.answers })
   useEffect(() => {
     if (!record || kept.current || m.s.phase !== 'over' || m.s.winner == null) return
     kept.current = true
-    store.set('marvel.last', { ...save, answers: [...m.answers] })
+    // Kept in Recent matches with its own link (Jeff 2026-12-16).
+    void saveMatch({ game: 'marvel', setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, me: 0, vs: `CPU (${save.level})`, level: save.level })
     const who = m.s.winner === 0 ? 'player' : 'cpu'
     recordGame('marvel', `winner=${who} level=${save.level} turns=${m.s.turnNo} ${m.s.reason}`.slice(0, 300), { setup: save.setup, answers: m.answers, level: save.level, winner: m.s.winner, me: 0, turn: m.s.turnNo }).catch(() => {})
   })
@@ -95,7 +99,7 @@ export function MatchTable({ save, onSave, onAgain, onMenu, onLeave, record, onW
     const probe = new MHR(save.setup)
     let back = -1
     m.answers.forEach((a, k) => {
-      if (probe.req && (both || probe.req.p === 0)) back = k
+      if (probe.req && (both || probe.req.p === 0) && !probe.req.many?.at) back = k
       probe.answer(a)
     })
     if (back < 0) return
@@ -115,12 +119,13 @@ export function MatchTable({ save, onSave, onAgain, onMenu, onLeave, record, onW
   }
   return (
     <Table key={nudge} m={m} me={0} onAct={send} cpu={both ? undefined : save.level} waitText="The CPU is thinking…" menu={menu} onUndo={undo} hotseat={both} peek={sb}
-      after={sb ? <><button className="btn" onClick={() => goBack(0)}>Play this setup again</button>{onEdit ? <button className="ghost" onClick={() => onEdit(m.board())}>Edit the board from here</button> : null}<button className="ghost" onClick={onMenu}>Close the sandbox match</button></> : <><button className="btn" onClick={onAgain}>Play again</button>{onWatch ? <button className="ghost" onClick={onWatch}>Watch replay</button> : null}<button className="ghost" onClick={onMenu}>Back to menu</button></>} />
+      after={sb ? <><button className="btn" onClick={() => goBack(0)}>Play this setup again</button>{onEdit ? <button className="ghost" onClick={() => onEdit(m.board())}>Edit the board from here</button> : null}<button className="ghost" onClick={onMenu}>Close the sandbox match</button></> : <><button className="btn" onClick={onAgain}>Play again</button>{onWatch ? <button className="ghost" onClick={onWatch}>Watch replay</button> : null}{record ? <button className="ghost" onClick={() => void shareIt()}>{shareLabel}</button> : null}<button className="ghost" onClick={onMenu}>Back to menu</button></>} />
   )
 }
 
 /** Watching a finished match back, one recorded choice at a time, with the same controls as the other games. */
-export function ReplayTable({ save, onExit }: { save: Save; onExit: () => void }) {
+export function ReplayTable({ save, full, onExit }: { save: Save; full?: Loaded | null; onExit: () => void }) {
+  const { share, label } = useShareReplay(full ?? { game: 'marvel', when: 0, winner: null, me: 0, vs: '', setup: save.setup, answers: save.answers })
   const total = save.answers.length
   const starts = useMemo(() => {
     const probe = new MHR(save.setup)
@@ -153,7 +158,8 @@ export function ReplayTable({ save, onExit }: { save: Save; onExit: () => void }
       dock={<ReplayDock pos={pos} total={total} starts={starts} unit="turn" playing={!paused && pos < total}
         onPlay={() => { if (pos >= total) { go(0); setPaused(false) } else { setPaused(!paused); setNudge((n) => n + 1) } }}
         onGo={go} onStep={() => { once.current = true; setNudge((n) => n + 1) }} />}
-      after={<button className="btn" onClick={onExit}>Close replay</button>} />
+      extra={<button className="ctl" onClick={() => void share()}>{label === 'Copy replay link' ? 'Share replay' : label}</button>}
+      after={<><button className="btn" onClick={onExit}>Close replay</button><button className="ghost" onClick={() => void share()}>{label}</button></>} />
   )
 }
 
@@ -267,6 +273,19 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
   const tray = mine ? [...new Set(opts.map(cardOf).filter((u): u is number => u != null && !onTable(u)))] : []
   const chosen = sel != null && tappable(sel) ? sel : null
   const chosenOpts = chosen != null ? optsOf(chosen) : []
+  // A pick of several, chosen all at once and then confirmed. Not in the step-by-step lessons.
+  const group = mine?.many && mine.kind !== 'mulligan' ? mine.many : null
+  const confirmPicks = () => {
+    const r0 = m.req
+    if (!r0?.many) return
+    const start = r0.many.at
+    const steps = [...marked, null].map((u, k) => () => {
+      const r = m.req
+      if (!r || !r.many || r.p !== r0.p || r.kind !== r0.kind || r.many.at !== start + k) return -1
+      return u != null ? r.opts.findIndex((o) => o.t === 'card' && o.uid === u) : r.opts.findIndex((o) => o.t === 'no')
+    })
+    actMany(steps)
+  }
   const spotOpts = opts.filter((o) => o.t === 'spot' || o.t === 'weak')
   const bigOpt = opts.find((o) => ['end', 'pass', 'done'].includes(o.t) && mine?.kind !== 'mulligan')
   const plain = opts.filter((o) => cardOf(o) == null && o !== bigOpt)
@@ -277,6 +296,11 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
     const os = optsOf(uid)
     if (!os.length) { if (window.innerWidth < 1000) setZoom(true); return }
     play('click')
+    // A pick of several: tapping ticks or unticks the card; the player confirms once they have them all (Jeff, 2026-12-16).
+    if (group && os.some((o) => o.t === 'card')) {
+      setMarked((l) => (l.includes(uid) ? l.filter((x) => x !== uid) : l.length < group.n - group.at ? [...l, uid] : l))
+      return
+    }
     // One clear choice for this card is made straight away; a card with several (or one in your turn's menu) opens its buttons.
     if (os.length === 1 && !isMain) { act(os[0].i); return }
     setSel(uid)
@@ -299,7 +323,7 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
     const fx = ev && ev.uid === uid ? `fx-${ev.t}` : ''
     const inFight = v.fight && (v.fight.att === uid || v.fight.target === uid)
     return (
-      <button key={uid} data-uid={uid} data-side={side} className={`mh-card ${cls} ${down ? 'down' : ''} ${lit ? 'can' : ''} ${chosen === uid ? 'sel' : ''} ${inFight ? 'fighting' : ''} ${fx}`}
+      <button key={uid} data-uid={uid} data-side={side} className={`mh-card ${cls} ${down ? 'down' : ''} ${lit ? 'can' : ''} ${chosen === uid || (group && marked.includes(uid)) ? 'sel' : ''} ${inFight ? 'fighting' : ''} ${fx}`}
         onClick={(e) => { e.stopPropagation(); if (hidden && !lit) return; tap(uid) }} onMouseEnter={() => { if (!hidden) show(uid) }}>
         {hidden ? <span className="mh-back"><img src={BACK} alt="Face-down set card" /></span> : <img src={pic(id(uid))} alt={nameOf(uid)} draggable={false} loading="lazy" />}
         {!down && pw != null ? <span className="mh-pw">{pw}</span> : null}
@@ -422,7 +446,7 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
         </div>
         <div className="mh-hand" aria-label="Your hand">
           {P0.hand.map((u) => (
-            <button key={u} data-uid={u} data-side={me} className={`mh-hcard ${tappable(u) ? 'can' : ''} ${chosen === u ? 'sel' : ''}`} onClick={() => tap(u)} onMouseEnter={() => show(u)}>
+            <button key={u} data-uid={u} data-side={me} className={`mh-hcard ${tappable(u) ? 'can' : ''} ${chosen === u || (group && marked.includes(u)) ? 'sel' : ''}`} onClick={() => tap(u)} onMouseEnter={() => show(u)}>
               <img src={pic(id(u))} alt={nameOf(u)} draggable={false} />
             </button>
           ))}
@@ -447,11 +471,11 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
           ) : (
             <>
               <div className="act-text">
-                <p>{youText(mine.text)}{opts.some((o) => cardOf(o) != null && onTable(o.uid!) && !tray.includes(o.uid!)) ? <span className="hint"> Tap a glowing card.</span> : null}</p>
+                <p>{youText(mine.text)}{group ? <span className="hint"> {marked.length < group.min - group.at ? `Tap ${group.min - group.at - marked.length} more, then Confirm.` : marked.length ? `${marked.length} chosen. Press Confirm.` : `Tap up to ${group.n - group.at}, then Confirm.`}</span> : null}{!group && opts.some((o) => cardOf(o) != null && onTable(o.uid!) && !tray.includes(o.uid!)) ? <span className="hint"> Tap a glowing card.</span> : null}</p>
                 {tray.length ? (
                   <div className="tray mh-tray">
                     {tray.map((u) => (
-                      <button key={u} className={`mh-hcard ${tappable(u) ? 'can' : ''} ${chosen === u ? 'sel' : ''}`} onClick={() => tap(u)} onMouseEnter={() => show(u)}>
+                      <button key={u} className={`mh-hcard ${tappable(u) ? 'can' : ''} ${chosen === u || (group && marked.includes(u)) ? 'sel' : ''}`} onClick={() => tap(u)} onMouseEnter={() => show(u)}>
                         <img src={pic(id(u))} alt={nameOf(u)} draggable={false} />
                       </button>
                     ))}
@@ -460,10 +484,15 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
               </div>
               <div className="act-btns" data-keys>
                 <div className="choices">
-                  {chosen != null ? <span className="chosen">{nameOf(chosen)}</span> : null}
-                  {chosenOpts.map((o) => <button key={o.i} className="btn" onClick={() => act(o.i)}>{o.label}</button>)}
-                  {chosen != null ? <button className="ghost" onClick={() => setSel(null)}>Back</button> : null}
-                  {chosen == null ? plain.map((o) => <button key={o.i} className={['yes', 'deploy', 'w1', 'w2'].includes(o.t) ? 'btn' : 'ghost'} onClick={() => act(o.i)}>{o.label}</button>) : null}
+                  {group ? (
+                    marked.length || group.min - group.at > 0
+                      ? <><button className="btn" disabled={marked.length < Math.max(1, group.min - group.at)} onClick={confirmPicks}>Confirm</button>{marked.length ? <button className="ghost" onClick={() => setMarked([])}>Clear</button> : null}</>
+                      : plain.filter((o) => o.t === 'no').map((o) => <button key={o.i} className="ghost" onClick={() => act(o.i)}>{o.label}</button>)
+                  ) : null}
+                  {!group && chosen != null ? <span className="chosen">{nameOf(chosen)}</span> : null}
+                  {!group ? chosenOpts.map((o) => <button key={o.i} className="btn" onClick={() => act(o.i)}>{o.label}</button>) : null}
+                  {!group && chosen != null ? <button className="ghost" onClick={() => setSel(null)}>Back</button> : null}
+                  {!group && chosen == null ? plain.map((o) => <button key={o.i} className={['yes', 'deploy', 'w1', 'w2'].includes(o.t) ? 'btn' : 'ghost'} onClick={() => act(o.i)}>{o.label}</button>) : null}
                 </div>
                 {bigOpt && chosen == null ? <div className="prompt-end"><button className="endbtn" onClick={() => act(bigOpt.i)}>{bigOpt.label}</button></div> : null}
               </div>

@@ -2,6 +2,8 @@
 // the phase tracker says where the turn is, and one line says what to do. Everything is done by clicking or dragging:
 // a card opens a small menu beside it, costs are paid by choosing the support cards to rest.
 // What happens between two decisions is played back one step at a time, with cards moving, hits, banners and sound.
+import { saveMatch, type Loaded } from '../replays'
+import { useShareReplay } from '../RecentList'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { DEFS, Match, isCookie, type Cookie, type Ev, type Opt, type Req, type Setup, type Side } from '../../sim/cr/engine'
 import { cpuChoice, deckPlan, type Level } from '../../sim/cr/ai'
@@ -78,7 +80,7 @@ const fresh = (setup: Setup, answers: number[]) => {
   return m
 }
 
-export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, watch, onWatch, tut, onEdit }: { save: Save; onSave: (s: Save) => void; onAgain: () => void; onMenu: () => void; onLeave: () => void; /** Record the finished game for study (off when an old report is being replayed). */ record?: boolean; /** Watch a finished game back, step by step (replays, Jeff 2026-12-11). */ watch?: boolean; onWatch?: () => void; /** A guided tutorial: the CPU follows the script and only the step it teaches can be taken. */ tut?: Tut; /** Sandbox: open the board as it stands now in the sandbox editor. */ onEdit?: (b: SbBoard) => void }) {
+export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, watch, onWatch, tut, onEdit, share }: { /** The match being watched, for its share link. */ share?: Loaded | null; save: Save; onSave: (s: Save) => void; onAgain: () => void; onMenu: () => void; onLeave: () => void; /** Record the finished game for study (off when an old report is being replayed). */ record?: boolean; /** Watch a finished game back, step by step (replays, Jeff 2026-12-11). */ watch?: boolean; onWatch?: () => void; /** A guided tutorial: the CPU follows the script and only the step it teaches can be taken. */ tut?: Tut; /** Sandbox: open the board as it stands now in the sandbox editor. */ onEdit?: (b: SbBoard) => void }) {
   const T = tut?.t
   const [m, setM] = useState(() => fresh(save.setup, save.answers))
   // Replay: every step of the finished game, the one on screen, and whether it plays by itself.
@@ -101,6 +103,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const [chosen, setChosen] = useState<number | null>(null)
   const [peek, setPeek] = useState(false)
   const [paid, setPaid] = useState<number[]>([])
+  // Cards ticked in a pick of several, sent together once the player confirms (Jeff, 2026-12-16).
+  const [sel, setSel] = useState<number[]>([])
   const [drag, setDrag] = useState<{ uid: number; x: number; y: number } | null>(null)
   const dragged = useRef(false)
   const [autoPay, setAutoPay] = useState(() => store.get('cookierun.autopay', false))
@@ -192,13 +196,17 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
 
   const act = (i: number) => {
     m.answer(i)
+    settle()
+  }
+  // After one or more answers: play what happened, clear the half-made choices and save.
+  const settle = () => {
     const evs = m.events.splice(0)
     if (prefsRef.current.anim !== 'off' && evs.length) {
       const idle = !queue.current.length && !frame
       queue.current.push(...evs)
       if (idle) pump()
     } else if (prefsRef.current.sound && evs.length) sfx(SOUND[evs[evs.length - 1].t] || '')
-    setMenu(null); setAim(null); setPaid([]); setPeek(false); setLook(null); setZoom(null); setNudge(0)
+    setMenu(null); setAim(null); setPaid([]); setSel([]); setPeek(false); setLook(null); setZoom(null); setNudge(0)
     onSave({ ...save, answers: [...m.answers] })
     setTick((n) => n + 1)
   }
@@ -217,7 +225,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     anchor.current = null
     queue.current = []
     clearTimeout(timer.current)
-    setFrame(null); setClash(null); setM(back); setPaid([]); setPeek(false); setMenu(null); setAim(null)
+    setFrame(null); setClash(null); setM(back); setPaid([]); setSel([]); setPeek(false); setMenu(null); setAim(null)
     onSave({ ...save, answers: [...back.answers] })
   }
   const rewind = () => { if (anchor.current != null) goBack(anchor.current) }
@@ -225,8 +233,23 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const undo = () => {
     for (let n = m.answers.length - 1; n >= 0 && n > m.answers.length - 40; n--) {
       const r = Match.replay(save.setup, m.answers.slice(0, n)).req
-      if (r && (both || r.p === me) && r.kind !== 'pay') { goBack(n); return }
+      if (r && (both || r.p === me) && r.kind !== 'pay' && !r.many?.at) { goBack(n); return }
     }
+  }
+
+  // Sends the ticked cards of a pick of several one by one, then stops the pick if fewer than the most were ticked.
+  const confirmPicks = (picked: number[]) => {
+    const r0 = m.req
+    if (!r0?.many) return
+    const start = r0.many.at
+    for (let k = 0; k <= picked.length; k++) {
+      const r = m.req
+      if (!r || !r.many || r.p !== r0.p || r.kind !== r0.kind || r.text !== r0.text || r.many.at !== start + k) break
+      const i = k < picked.length ? r.opts.findIndex((o) => o.t === 'pick' && o.uid === picked[k]) : r.opts.findIndex((o) => o.t === 'none')
+      if (i < 0) break
+      m.answer(i)
+    }
+    settle()
   }
 
   const busy = !!frame
@@ -266,7 +289,10 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
       if (!box) return
       if (e.key === 'Escape') { box.querySelector<HTMLElement>('[data-esc]')?.click(); return }
       if (!/^[1-9]$/.test(e.key)) return
-      const hit = [...box.querySelectorAll<HTMLButtonElement>(`[data-key="${e.key}"]`)].find((b) => b.offsetParent !== null && !b.disabled)
+      // A window over the table (a menu, the reader, the end of the match) wins over a button under it, such as the
+      // Continue of a card's pop-up (1 presses Continue, Jeff 2026-12-16).
+      const hits = [...box.querySelectorAll<HTMLButtonElement>(`[data-key="${e.key}"]`)].filter((b) => b.offsetParent !== null && !b.disabled)
+      const hit = hits.find((b) => b.closest('.veil, .result-pop')) ?? hits[0]
       if (hit) { e.preventDefault(); hit.click() }
     }
     window.addEventListener('keydown', onKey)
@@ -284,12 +310,15 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const name = (uid: number) => DEFS.get(id(uid))?.name || ''
   const P = m.P(me)
   const over = m.s.phase === 'over' && !busy
+  // Copy the match's link (Jeff 2026-12-16): the one being watched, or the one just finished.
+  const { share: shareIt, label: shareLabel } = useShareReplay(share ?? (watch ? null : { game: 'cookierun', when: 0, winner: null, me: 0, vs: '', setup: save.setup, answers: m.answers }))
   // A finished game is recorded once, so the winner's play can be studied later.
   const recorded = useRef(false)
   useEffect(() => {
     if (!record || recorded.current || m.s.phase !== 'over' || m.s.winner == null) return
     recorded.current = true
-    store.set('cookierun.last', { ...save, answers: [...m.answers] })
+    // Kept in Recent matches with its own link (Jeff 2026-12-16).
+    void saveMatch({ game: 'cookierun', setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, me, vs: `CPU (${save.level})`, level: save.level })
     const who = m.s.winner === me ? 'player' : 'cpu'
     recordGame('cookierun', `winner=${who} level=${save.level} turns=${m.s.turn} ${m.s.reason}`.slice(0, 300), { setup: save.setup, answers: m.answers, level: save.level, winner: m.s.winner, me, turn: m.s.turn }).catch(() => {})
   })
@@ -303,7 +332,9 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const isTrap = mine?.kind === 'trap'
   // A choice is made on the mat when every card in it can be seen there. Otherwise the cards are laid out in a dialog.
   const ask = !!mine && ['optional', 'flip', 'mode', 'payway', 'draw'].includes(mine.kind) && cardOpts.length <= 1
-  const onBoard = !!mine && !isPay && !ask && mine.kind !== 'mulligan' && (isMain || (cardOpts.length > 0 && cardOpts.every(({ o }) => onMat(o.uid!))))
+  // A pick of several is always laid out in a dialog, so the cards can be ticked and then confirmed.
+  const group = !T && mine?.many && cardOpts.length > 1 ? mine.many : null
+  const onBoard = !!mine && !isPay && !ask && !group && mine.kind !== 'mulligan' && (isMain || (cardOpts.length > 0 && cardOpts.every(({ o }) => onMat(o.uid!))))
   const inDialog = !!mine && !onBoard && !isPay
   const withMenu = isMain || ['support', 'start', 'replace'].includes(mine?.kind || '')
   const optsFor = (uid: number) => (onBoard ? all.filter(({ o }) => o.uid === uid) : [])
@@ -588,6 +619,30 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     )
   }
 
+  // A pick of several: tap cards to tick or untick them, then confirm.
+  const tick = (u: number) => {
+    const most = group ? group.n - group.at : 0
+    setSel(sel.includes(u) ? sel.filter((k) => k !== u) : sel.length < most ? [...sel, u] : sel)
+  }
+  const pickHint = (g: NonNullable<Req['many']>) => {
+    const need = g.min - g.at, most = g.n - g.at
+    if (sel.length < need) return `Choose ${need - sel.length} more, then confirm.`
+    return sel.length ? `${sel.length} chosen${most > sel.length ? ` (up to ${most})` : ''}. Confirm to use ${sel.length === 1 ? 'it' : 'them'}.` : `Tap up to ${most} card${most === 1 ? '' : 's'}, then confirm.`
+  }
+  const pickBtns = (g: NonNullable<Req['many']>, plain: { o: Req['opts'][number]; i: number }[]) => {
+    const need = g.min - g.at
+    const none = plain.find(({ o }) => o.t === 'none')
+    // Nothing ticked on an "up to" pick: 1 skips it. Otherwise 1 confirms the ticked cards.
+    if (!sel.length && need <= 0 && none) return <button className="dbtn alt" data-key="1" onClick={() => act(none.i)}><kbd>1</kbd>{none.o.label}</button>
+    const ok = sel.length >= need && sel.length > 0
+    return (
+      <>
+        <button className="dbtn" data-key={ok ? 1 : undefined} disabled={!ok} onClick={() => confirmPicks(sel)}>{ok ? <kbd>1</kbd> : null}Confirm</button>
+        {sel.length ? <button className="dbtn alt" data-key="2" onClick={() => setSel([])}><kbd>2</kbd>Clear</button> : null}
+      </>
+    )
+  }
+
   const dialog = () => {
     if (!mine) return null
     // Rock paper scissors at the start (Jeff, 2026-12-15): pick a throw; a tie shows both throws and asks again.
@@ -649,14 +704,16 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
             <div className="dbody">
               <div className="dmain">
                 {seen.length ? <div className="cards">{seen.map((u) => tile(u, u))}</div> : null}
-                {tiles.length ? <div className="cards">{tiles.map(({ o, i }) => tile(i, o.uid!, o.label, () => act(i)))}</div> : null}
+                {tiles.length ? <div className="cards">{tiles.map(({ o, i }) => group ? tile(i, o.uid!, o.label, () => tick(o.uid!), sel.includes(o.uid!) ? 'on' : '') : tile(i, o.uid!, o.label, () => act(i)))}</div> : null}
               </div>
               {preview(big)}
             </div>
           ) : null}
+          {group ? <p className="phint">{pickHint(group)}</p> : null}
           <div className="btns">
+            {group ? pickBtns(group, plain) : null}
             {single ? <button className="dbtn" data-key="1" onClick={() => { const keep = anchor.current; start(cardOpts[0].i); anchor.current = keep }}><kbd>1</kbd>{cardOpts[0].o.label}</button> : null}
-            {plain.map(({ o, i }, j) => { const k = j + (single ? 2 : 1); return <button key={i} data-key={k <= 9 ? k : undefined} className={`dbtn ${single || ['none', 'no', 'redraw'].includes(o.t) ? 'alt' : ''}`} onClick={() => act(i)}>{k <= 9 ? <kbd>{k}</kbd> : null}{o.label}</button> })}
+            {(group ? [] : plain).map(({ o, i }, j) => { const k = j + (single ? 2 : 1); return <button key={i} data-key={k <= 9 ? k : undefined} className={`dbtn ${single || ['none', 'no', 'redraw'].includes(o.t) ? 'alt' : ''}`} onClick={() => act(i)}>{k <= 9 ? <kbd>{k}</kbd> : null}{o.label}</button> })}
             <button className="dbtn alt see" onClick={() => setPeek(true)}>View board</button>
           </div>
         </div>
@@ -817,7 +874,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
       {banner ? (
         <div key={`b${logTo}`} className={`fxcard ${banner.p === me ? 'me' : 'them'}`}>
           <img src={pic(id(banner.uid!))} alt="" />
-          <div><small>{banner.p === me ? (both ? save.setup.names[me] : 'You') : foeName} · {BANNER[banner.t]}</small><b>{name(banner.uid!)}</b><p><Rich text={DEFS.get(id(banner.uid!))?.text || ''} /></p>{watch && playing ? null : <button className="dbtn" autoFocus onClick={pump}>Continue</button>}</div>
+          <div><small>{banner.p === me ? (both ? save.setup.names[me] : 'You') : foeName} · {BANNER[banner.t]}</small><b>{name(banner.uid!)}</b><p><Rich text={DEFS.get(id(banner.uid!))?.text || ''} /></p>{watch && playing ? null : <button className="dbtn" data-key="1" autoFocus onClick={pump}><kbd>1</kbd>Continue</button>}</div>
         </div>
       ) : null}
 
@@ -923,7 +980,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
         </div>
       ) : null}
 
-      <RpsResult lines={m.log.slice(0, logTo).map((l) => l.text)} me={me} names={save.setup.names} off={intro || !!watch} />
+      <RpsResult keys lines={m.log.slice(0, logTo).map((l) => l.text)} me={me} names={save.setup.names} off={intro || !!watch} />
       {intro ? (
         <div className="versus" onClick={() => setIntro(false)}>
           <div className="vs-side theirs"><span>CPU</span></div>
@@ -960,6 +1017,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
           <button className="tbtn" onClick={() => wGo(wTurns.find((i) => i > wi) ?? evs.length - 1)} title="The next turn">Next turn</button>
           <input type="range" min={0} max={Math.max(0, evs.length - 1)} value={wi} onChange={(e) => wGo(+e.target.value)} aria-label="Replay position" />
           <label className="rtoggle"><input type="checkbox" checked={openHand} onChange={(e) => setOpenHand(e.target.checked)} /> Show the CPU's hand</label>
+          <button className="tbtn" onClick={() => void shareIt()}>{shareLabel}</button>
           <button className="tbtn" onClick={onMenu}>Close replay</button>
         </div>
       ) : null}
@@ -1000,6 +1058,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
               {watch ? null : <button className="btn" data-key="1" onClick={onAgain}><kbd>1</kbd>{sb ? 'Play this setup again' : 'Play again'}</button>}
               {sb && onEdit ? <button className="ghost" onClick={() => onEdit(m.board())}>Edit the board from here</button> : null}
               {onWatch ? <button className="ghost" data-key="2" onClick={onWatch}><kbd>2</kbd>Watch replay</button> : null}
+              {watch || (record && !sb && !T) ? <button className="ghost" onClick={() => void shareIt()}>{shareLabel}</button> : null}
               <button className="ghost" onClick={onMenu}>{watch ? 'Close replay' : 'Back to menu'}</button>
               <button className="ghost" onClick={() => setPeek(true)}>View board</button>
             </div>
