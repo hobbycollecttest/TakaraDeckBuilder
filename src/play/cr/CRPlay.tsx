@@ -1,6 +1,6 @@
 // CookieRun: Braverse simulator: lobby and table. The rules live in src/sim/cr.
 import { useEffect, useMemo, useState } from 'react'
-import { DEFS, isCookie } from '../../sim/cr/engine'
+import { DEFS, isCookie, Match } from '../../sim/cr/engine'
 import { LEVELS, type Level } from '../../sim/cr/ai'
 import Table, { type Save } from './Table'
 import { tutorial, TUTORIALS, type Tutorial } from '../../sim/cr/tutorial'
@@ -13,7 +13,7 @@ import { GamesBar, SiteMenu, store } from '../../game'
 import { sbDecks, type SbBoard } from '../../sim/sandbox'
 import Editor, { type DeckPick, type SbOpts } from '../sandbox/Editor'
 import { crSandbox, crFromEngine, crToEngine } from '../sandbox/cr'
-import { loadMatch, replayInUrl, showInUrl, type Loaded } from '../replays'
+import { keepLeft, loadMatch, replayInUrl, showInUrl, type Loaded } from '../replays'
 import { RecentList } from '../RecentList'
 
 const SAVE_VERSION = 2
@@ -63,7 +63,14 @@ export default function CRPlay() {
     setMatchId((n) => n + 1)
     setPlaying(true)
   }
+  // A match against the computer that is given up or replaced before its end still goes into Recent matches (Jeff 2026-12-16).
+  const giveUp = () => {
+    if (!save || borrowed || save.answers.length < 6) return
+    try { if (Match.replay(save.setup, save.answers).s.phase === 'over') return } catch { return }
+    keepLeft({ game: 'cookierun', setup: save.setup, answers: save.answers, vs: `CPU (${save.level})`, level: save.level })
+  }
   const start = (mine: string[], theirs: string[], level: Level, extra: string[] = [], cpuExtra: string[] = []) => {
+    giveUp()
     keep({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [mine, theirs], extras: [extra, cpuExtra], names: ['You', 'CPU'], manualPay: [true, true], rps: true }, answers: [], level })
     setMatchId((n) => n + 1)
     setPlaying(true)
@@ -144,7 +151,7 @@ export default function CRPlay() {
           onAgain={() => { keepSb({ ...sbSave, answers: [] }); setMatchId((n) => n + 1) }}
           onMenu={() => { keepSb(null); setSbPlaying(false) }} onLeave={() => setSbPlaying(false)} />
       ) : inMatch ? (
-        <Table key={matchId} save={save!} onSave={keep} record={!borrowed} onWatch={() => openWatch({ game: 'cookierun', when: Date.now(), winner: null, me: 0, vs: '', setup: save!.setup, answers: save!.answers, level: save!.level })} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level, save!.setup.extras?.[0], save!.setup.extras?.[1])} onMenu={() => { if (borrowed) giveBack(); else { keep(null); setPlaying(false) } }} onLeave={giveBack} />
+        <Table key={matchId} save={save!} onSave={keep} record={!borrowed} onWatch={() => openWatch({ game: 'cookierun', when: Date.now(), winner: null, me: 0, vs: '', setup: save!.setup, answers: save!.answers, level: save!.level })} onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level, save!.setup.extras?.[0], save!.setup.extras?.[1])} onMenu={() => { if (borrowed) giveBack(); else { giveUp(); keep(null); setPlaying(false) } }} onLeave={giveBack} />
       ) : editor ? (
         <Editor ad={crSandbox} pic={pic} decks={editor.decks} levels={LEVELS} start={editor.start} onStart={startSandbox} onClose={() => setEditor(null)} />
       ) : (

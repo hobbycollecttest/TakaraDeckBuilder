@@ -1,6 +1,6 @@
 // MARVEL HERO RUSH simulator: lobby and table. The rules live in src/sim/mhr, the CPU's brain in src/sim/mhr/ai.ts.
 import { useEffect, useMemo, useState } from 'react'
-import { DEFS } from '../../sim/mhr/engine'
+import { DEFS, MHR } from '../../sim/mhr/engine'
 import { LEVELS, type Level } from '../../sim/mhr/ai'
 import { PRACTICE, expandDeck } from '../../sim/mhr/decks'
 import { MatchTable, ReplayTable, pic, type Save } from './Table'
@@ -12,7 +12,7 @@ import { GamesBar, SiteMenu, store } from '../../game'
 import { sbDecks, type SbBoard } from '../../sim/sandbox'
 import Editor, { type DeckPick, type SbOpts } from '../sandbox/Editor'
 import { mhrSandbox } from '../sandbox/mhr'
-import { loadMatch, replayInUrl, showInUrl, type Loaded } from '../replays'
+import { keepLeft, loadMatch, replayInUrl, showInUrl, type Loaded } from '../replays'
 import { RecentList } from '../RecentList'
 
 const SAVE_VERSION = 1
@@ -58,7 +58,14 @@ export default function MHRPlay() {
     setMatchId((n) => n + 1)
     setPlaying(true)
   }
+  // A match against the computer that is given up or replaced before its end still goes into Recent matches (Jeff 2026-12-16).
+  const giveUp = () => {
+    if (!save || borrowed || save.answers.length < 6) return
+    try { if (MHR.replay(save.setup, save.answers).s.phase === 'over') return } catch { return }
+    keepLeft({ game: 'marvel', setup: save.setup, answers: save.answers, vs: `CPU (${save.level})`, level: save.level })
+  }
   const start = (mine: string[], theirs: string[], level: Level) => {
+    giveUp()
     keep({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [mine, theirs], names: ['You', 'CPU'], rps: true }, answers: [], level })
     setMatchId((n) => n + 1)
     setPlaying(true)
@@ -121,7 +128,7 @@ export default function MHRPlay() {
         <MatchTable key={matchId} save={save!} onSave={keep} record={!borrowed}
           onWatch={() => openWatch({ game: 'marvel', when: Date.now(), winner: null, me: 0, vs: '', setup: save!.setup, answers: save!.answers, level: save!.level })}
           onAgain={() => start(save!.setup.decks[0], save!.setup.decks[1], save!.level)}
-          onMenu={() => { if (borrowed) giveBack(); else { keep(null); setPlaying(false) } }} onLeave={giveBack} />
+          onMenu={() => { if (borrowed) giveBack(); else { giveUp(); keep(null); setPlaying(false) } }} onLeave={giveBack} />
       ) : editor ? (
         <Editor ad={mhrSandbox} pic={pic} decks={editor.decks} levels={LEVELS} start={editor.start} onStart={startSandbox} onClose={() => setEditor(null)} />
       ) : (
