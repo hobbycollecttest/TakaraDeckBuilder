@@ -115,7 +115,7 @@ export const eventToDrop = (n: number, test: CP = ANY, upTo = false): Cost => ({
     c.paid = []
     for (let i = 0; i < n; i++) {
       const pool = g.P(c.p).event.filter((u) => test(g, u))
-      const uid = yield* g.pickCard(c.p, 'Choose a card from your Event Area to send to the Drop Area.', pool, upTo && i > 0, () => 1)
+      const uid = yield* g.pickCard(c.p, 'Choose a card from your Event Area to send to the Drop Area.', pool, upTo && i > 0, () => 1, undefined, { n, min: upTo ? 1 : n, at: i })
       if (uid == null) break
       g.toDrop(uid)
       c.paid.push(uid)
@@ -146,7 +146,7 @@ export const handToBottom = (n = 1): Cost => ({
   can: (g, c) => g.P(c.p).hand.filter((u) => u !== c.uid).length >= n,
   *pay(g, c) {
     for (let i = 0; i < n; i++) {
-      const uid = yield* g.pickCard(c.p, 'Choose a card to put on the bottom of your deck.', g.P(c.p).hand.filter((u) => u !== c.uid), false, (u) => 10 - g.worth(u))
+      const uid = yield* g.pickCard(c.p, 'Choose a card to put on the bottom of your deck.', g.P(c.p).hand.filter((u) => u !== c.uid), false, (u) => 10 - g.worth(u), undefined, { n, min: n, at: i })
       if (uid == null) return false
       g.lift(uid)
       g.P(c.p).deck.unshift(uid)
@@ -378,7 +378,7 @@ export const look = (n: number, test: CP, max = 1, rest: 'bottom' | 'either' = '
   const got: number[] = []
   for (let i = 0; i < max; i++) {
     const list = seen.filter((u) => !got.includes(u) && test(g, u))
-    const uid = yield* g.pickCard(c.p, `Top ${seen.length} cards of your deck. Choose one to add to your hand.`, list, true, (u) => g.worth(u), seen)
+    const uid = yield* g.pickCard(c.p, `Top ${seen.length} cards of your deck. Choose one to add to your hand.`, list, true, (u) => g.worth(u), seen, { n: max, min: 0, at: i })
     if (uid == null) break
     got.push(uid)
   }
@@ -434,7 +434,7 @@ export const oppEventToDrop = (n: number, test: CP = ANY): Eff => function* (g, 
   let k = 0
   for (let i = 0; i < n; i++) {
     const list = g.P(opp(c.p)).event.filter((u) => test(g, u))
-    const uid = yield* g.pickCard(c.p, "Choose a card in your opponent's Event Area to send to their Drop Area.", list, true, () => 1, list)
+    const uid = yield* g.pickCard(c.p, "Choose a card in your opponent's Event Area to send to their Drop Area.", list, true, () => 1, list, { n, min: 0, at: i })
     if (uid == null) break
     g.toDrop(uid)
     k++
@@ -444,7 +444,7 @@ export const oppEventToDrop = (n: number, test: CP = ANY): Eff => function* (g, 
 export const oppGutsToDrop = (n: number, areas?: Area[], test: CP = ANY): Eff => function* (g, c) {
   for (let i = 0; i < n; i++) {
     const list = g.allGuts(opp(c.p)).filter((x) => (!areas || areas.includes(x.area)) && test(g, x.uid)).map((x) => x.uid)
-    const uid = yield* g.pickCard(c.p, "Choose your opponent's Guts to send to their Drop Area.", list, true, () => 1, list)
+    const uid = yield* g.pickCard(c.p, "Choose your opponent's Guts to send to their Drop Area.", list, true, () => 1, list, { n, min: 0, at: i })
     if (uid == null) break
     g.toDrop(uid)
   }
@@ -453,7 +453,7 @@ export const oppGutsToDrop = (n: number, areas?: Area[], test: CP = ANY): Eff =>
 export const toBottom = (zone: Zone, test: CP, n = 1): Eff => function* (g, c) {
   for (let i = 0; i < n; i++) {
     const list = pool(g, c, zone, test)
-    const uid = yield* g.pickCard(c.p, 'Choose a card to put on the bottom of your deck.', list, true, () => 1, list)
+    const uid = yield* g.pickCard(c.p, 'Choose a card to put on the bottom of your deck.', list, true, () => 1, list, { n, min: 0, at: i })
     if (uid == null) break
     g.lift(uid)
     g.P(c.p).deck.unshift(uid)

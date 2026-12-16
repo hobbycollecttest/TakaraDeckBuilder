@@ -28,7 +28,8 @@ export type Def = {
 export const DEFS = new Map<string, Def>((raw as Def[]).map((c) => [c.id, c]))
 
 export type Opt = { t: string; label: string; uid?: number; area?: Area; side?: Side; param?: Param; n?: number; w?: number }
-export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: number[]; /** Rock paper scissors thrown so far (src/sim/rps.ts). */ rps?: Round[] }
+export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: number[]; /** Rock paper scissors thrown so far (src/sim/rps.ts). */ rps?: Round[]; /** One pick of several: the most cards, the fewest that must be chosen, and how many are already chosen. The table lets the player choose them all, then confirm. */ many?: Many }
+export type Many = { n: number; min: number; at: number }
 export type PS = {
   deck: number[] // the last card is the top of the deck
   hand: number[]; drop: number[]; event: number[]; score: number[]
@@ -355,7 +356,7 @@ export class HQ {
     const out: number[] = []
     for (let i = 0; i < n; i++) {
       const pool = this.P(p).hand.filter((u) => !pred || pred(u))
-      const uid = yield* this.pickCard(p, text || 'Choose a card from your hand to discard.', pool, false, (u) => 10 - this.worth(u))
+      const uid = yield* this.pickCard(p, text || 'Choose a card from your hand to discard.', pool, false, (u) => 10 - this.worth(u), undefined, { n, min: n, at: i })
       if (uid == null) break
       this.toDrop(uid, true)
       this.say(`${this.nm(p)} discards ${this.name(uid)}.`, { t: 'discard', p, uid })
@@ -402,20 +403,21 @@ export class HQ {
   }
 
   // ---------- asking ----------
-  *ask(p: Side, kind: string, text: string, opts: Opt[], show?: number[]): Gen<Opt> {
+  *ask(p: Side, kind: string, text: string, opts: Opt[], show?: number[], many?: Many): Gen<Opt> {
     if (!opts.length) throw new Error(`No options for ${kind}`)
-    const i = yield { p, kind, text, opts, show }
+    const i = yield many ? { p, kind, text, opts, show, many } : { p, kind, text, opts, show }
     return opts[i]
   }
   *yesNo(p: Side, text: string, w = 1, show?: number[]): Gen<boolean> {
     const o = yield* this.ask(p, 'confirm', text, [{ t: 'yes', label: 'Yes', w }, { t: 'no', label: 'No', w: 0 }], show)
     return o.t === 'yes'
   }
-  *pickCard(p: Side, text: string, uids: number[], optional: boolean, weight?: (uid: number) => number, show?: number[]): Gen<number | null> {
+  /** `many`: this pick is one of several in a row (see Req.many). */
+  *pickCard(p: Side, text: string, uids: number[], optional: boolean, weight?: (uid: number) => number, show?: number[], many?: Many): Gen<number | null> {
     if (!uids.length) return null
     const opts: Opt[] = uids.map((uid) => ({ t: 'card', uid, label: this.name(uid), w: weight ? weight(uid) : 1 }))
     if (optional) opts.push({ t: 'no', label: "Don't", w: 0.5 })
-    const o = yield* this.ask(p, 'pick', text, opts, show)
+    const o = yield* this.ask(p, 'pick', text, opts, show, many && many.n > 1 ? many : undefined)
     return o.t === 'card' ? o.uid! : null
   }
   /** Pick one character on a player's court. */

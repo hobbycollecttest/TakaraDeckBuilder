@@ -553,7 +553,7 @@ export const HQ_SCRIPTS: Record<string, HQScript> = {
     if (!list().length || !(yield* g.yesNo(c.p, `Use the skill of ${g.def(c.uid).name}? Send 1 or 2 Youth Event cards from your Event Area to the Drop Area.`, 1))) return
     let k = 0
     for (let i = 0; i < 2; i++) {
-      const uid = yield* g.pickCard(c.p, 'Choose a Youth Event card to send to the Drop Area.', list(), i > 0, () => 1)
+      const uid = yield* g.pickCard(c.p, 'Choose a Youth Event card to send to the Drop Area.', list(), i > 0, () => 1, undefined, { n: 2, min: 1, at: i })
       if (uid == null) break
       g.toDrop(uid)
       k++
@@ -618,7 +618,7 @@ function sameTeamGuts(n: number): Eff {
     const pick = choices[o.n ?? 0]
     const got: number[] = []
     for (let i = 0; i < n; i++) {
-      const uid = yield* g.pickCard(c.p, `Choose ${pick.team} Guts to add to your hand.`, pick.uids.filter((u) => !got.includes(u)), false, (u) => g.worth(u), pick.uids)
+      const uid = yield* g.pickCard(c.p, `Choose ${pick.team} Guts to add to your hand.`, pick.uids.filter((u) => !got.includes(u)), false, (u) => g.worth(u), pick.uids, { n, min: n, at: i })
       if (uid == null) break
       got.push(uid)
       yield* g.addByAbility(c.p, uid)
@@ -686,7 +686,7 @@ function syncAttack(team: string, n: number): Eff {
     const paid: number[] = []
     for (let i = 0; i < n; i++) {
       const list = pool()
-      const uid = yield* g.pickCard(c.p, 'Choose Guts to pay.', list, i > 0, (u) => (paid.some((x) => g.def(x).name === g.def(u).name) ? 0 : 2))
+      const uid = yield* g.pickCard(c.p, 'Choose Guts to pay.', list, i > 0, (u) => (paid.some((x) => g.def(x).name === g.def(u).name) ? 0 : 2), undefined, { n, min: 1, at: i })
       if (uid == null) break
       g.toDrop(uid, true)
       paid.push(uid)
