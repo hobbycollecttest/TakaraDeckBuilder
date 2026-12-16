@@ -1099,6 +1099,21 @@ The daily study ran on 2026-12-14 and 2026-12-15 but could not push or reach the
 - **Normal rules bot score:** 2,757 of 4,320 positions (63.8%), 7.1 given away. Biggest gaps: when to use the Waza Telepathy in battle (22 times too early, 19 times not at all), and which card to charge as Ena (Zoom, Here We Go, Jan! or Telepathy charged where a Horobeat was better).
 - **Why the daily study failed:** (1) the git proxy only gives a session the repositories attached to that session, and the routine has none attached (adding the repository to the channel does not reach a routine); (2) it asked Neon for the connection string, which is a password, and the safety check blocks that. The connection string is not needed: the Neon query tool can return every record (`string_agg` into one cell; a big answer is saved to a file the shell can read), checked with `md5(match::text)`.
 
+### 2026-12-16: HORO-BEAT study of games 1039 to 1158 (the daily study could not save them)
+
+The daily study ran on 2026-12-16 and read the games, but GitHub refused its push (the routine has no repository attached), so it paused itself and a task thread did the full study.
+- **Saved:** `tools/bot-lab/records/horobeat-2026-12-16.json`, 44 games (29 against Expert, 15 against Normal; no online games, no ids 1004 to 1038), ids 1039 to 1158. Every record matches its `md5(match::text)` and replays to its recorded winner on the current engine. No new HORO-BEAT review answers.
+- **Scored:** `tools/bot-lab/swing/horobeat_2026-12-16.jsonl`, 2,911 plays.
+- **Expert against Jeff:** 15 of 29. It won 11 of the first 13 after playstyles went live (Jeff on blue Tofu Kozo: lost to the CPU's green Balloon Jump 61a7db 7 of 10 and red Leo & Jin 5e43e6 3 of 3). Jeff then moved to red Leomaru/Raiju Leo (a3e5d7, 6e9085) and won 13 of the next 14 (blue Tofu Kozo e17798 5 of 5, green Shinazui 498e96 2 of 2), until Expert took the last three red mirrors (6c792e: CPU 4 of 6 in the mirror). Normal won 6 of 15. As before, the deck matchup decides most games: red Leomaru beats blue Tofu Kozo.
+- **The live Expert's own moves, judged one move at a time** (choice matters, best within 5 points): 78% (main 94 of 120, charge 58 of 108, battle 108 of 115, check 37 of 40). Charge is still the weakest; most misses were the green Balloon Jump deck charging Long Distance, Buried! / Thousand-Year Tree Spirit Kyodama / Balloon Jump where Clunker Car scored higher. The judge plays on with Normal habits; games decide.
+- **Winners' key plays:** 195; the Normal rules find 169. Jeff's best plays again: ending the Summon Phase instead of filling a line (1108, 1109), passing in battle to keep cards (1109, 1112, 1051). Expert's wins came from Waza at the deciding line (Thunder and Wind Raging Surge, Beat Burst: Thunder Cherry Blossom Lightning, Is It 1?! Is It 2?!) and passing on lost lines (1102, 1106, 1155).
+- **Tried against the live Expert (`expert:ts=6000:peek:gs=600:gmatch`) on 4 of today's deck pairs (a3e5d7/6c792e, a3e5d7/e17798, 7f30eb/61a7db, 81f8f9/5e43e6), 50 games each, both seats, seed 3:**
+  - battle search on top (`bs=2000`, which lines to fight for and which to give up): 23, 25, 22, 28 = 98 of 200 (49%). Not kept.
+  - more sample games for the whole-match playstyle pick (`gs=1500`): 22, 25, 22, 25 = 94 of 200 (47%). Not kept.
+  - `tscap=24`: not run; turns list about 22 plans, so the cap of 40 rarely binds.
+- **Expert unchanged.** Nothing on a preview.
+- **Routine repo access:** the routine (trig_014mHhePUzmKBUnXeSDh8aqs) lists no repository in its own settings, and the routine tools can set only name, schedule, prompt and on/off, not repositories. Reading games with run_sql works.
+
 ### 2026-12-15: card effects played properly (Jeff: "teach the bot how to play the cards' triggers/effects/cost properly"), branch claude/cr-effects-preview
 
 Measuring stick: made-up cards. A plain 60-card Red field deck; 8 copies of one test Cookie (LV.1 2/2/2, LV.2 4/3/3, LV.3 6/3/3) carry one effect line; Normal against Normal, both seats, 2,000 games per test and level. Points = win % minus the same test with an empty effect. 117 tests (draws, damage, shields, costs, triggers). Scripts: `/mnt/project-files/cookierun-scores/effect-tests/` and the task notes.
