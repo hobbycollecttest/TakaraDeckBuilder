@@ -85,6 +85,7 @@ export function MatchTable({ save, onSave, onAgain, onMenu, onLeave, record, onW
   }
   // A finished game is kept once, so it can be watched again and studied.
   const kept = useRef(false)
+  const { share: shareIt, label: shareLabel } = useShareReplay({ game: 'marvel', when: 0, winner: m.s.winner, me: 0, vs: '', setup: save.setup, answers: m.answers })
   useEffect(() => {
     if (!record || kept.current || m.s.phase !== 'over' || m.s.winner == null) return
     kept.current = true
@@ -118,7 +119,7 @@ export function MatchTable({ save, onSave, onAgain, onMenu, onLeave, record, onW
   }
   return (
     <Table key={nudge} m={m} me={0} onAct={send} cpu={both ? undefined : save.level} waitText="The CPU is thinking…" menu={menu} onUndo={undo} hotseat={both} peek={sb}
-      after={sb ? <><button className="btn" onClick={() => goBack(0)}>Play this setup again</button>{onEdit ? <button className="ghost" onClick={() => onEdit(m.board())}>Edit the board from here</button> : null}<button className="ghost" onClick={onMenu}>Close the sandbox match</button></> : <><button className="btn" onClick={onAgain}>Play again</button>{onWatch ? <button className="ghost" onClick={onWatch}>Watch replay</button> : null}<button className="ghost" onClick={onMenu}>Back to menu</button></>} />
+      after={sb ? <><button className="btn" onClick={() => goBack(0)}>Play this setup again</button>{onEdit ? <button className="ghost" onClick={() => onEdit(m.board())}>Edit the board from here</button> : null}<button className="ghost" onClick={onMenu}>Close the sandbox match</button></> : <><button className="btn" onClick={onAgain}>Play again</button>{onWatch ? <button className="ghost" onClick={onWatch}>Watch replay</button> : null}{record ? <button className="ghost" onClick={() => void shareIt()}>{shareLabel}</button> : null}<button className="ghost" onClick={onMenu}>Back to menu</button></>} />
   )
 }
 
