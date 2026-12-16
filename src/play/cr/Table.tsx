@@ -266,7 +266,10 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
       if (!box) return
       if (e.key === 'Escape') { box.querySelector<HTMLElement>('[data-esc]')?.click(); return }
       if (!/^[1-9]$/.test(e.key)) return
-      const hit = [...box.querySelectorAll<HTMLButtonElement>(`[data-key="${e.key}"]`)].find((b) => b.offsetParent !== null && !b.disabled)
+      // A window over the table (a menu, the reader, the end of the match) wins over a button under it, such as the
+      // Continue of a card's pop-up (1 presses Continue, Jeff 2026-12-16).
+      const hits = [...box.querySelectorAll<HTMLButtonElement>(`[data-key="${e.key}"]`)].filter((b) => b.offsetParent !== null && !b.disabled)
+      const hit = hits.find((b) => b.closest('.veil, .result-pop')) ?? hits[0]
       if (hit) { e.preventDefault(); hit.click() }
     }
     window.addEventListener('keydown', onKey)
@@ -817,7 +820,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
       {banner ? (
         <div key={`b${logTo}`} className={`fxcard ${banner.p === me ? 'me' : 'them'}`}>
           <img src={pic(id(banner.uid!))} alt="" />
-          <div><small>{banner.p === me ? (both ? save.setup.names[me] : 'You') : foeName} · {BANNER[banner.t]}</small><b>{name(banner.uid!)}</b><p><Rich text={DEFS.get(id(banner.uid!))?.text || ''} /></p>{watch && playing ? null : <button className="dbtn" autoFocus onClick={pump}>Continue</button>}</div>
+          <div><small>{banner.p === me ? (both ? save.setup.names[me] : 'You') : foeName} · {BANNER[banner.t]}</small><b>{name(banner.uid!)}</b><p><Rich text={DEFS.get(id(banner.uid!))?.text || ''} /></p>{watch && playing ? null : <button className="dbtn" data-key="1" autoFocus onClick={pump}><kbd>1</kbd>Continue</button>}</div>
         </div>
       ) : null}
 
@@ -923,7 +926,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
         </div>
       ) : null}
 
-      <RpsResult lines={m.log.slice(0, logTo).map((l) => l.text)} me={me} names={save.setup.names} off={intro || !!watch} />
+      <RpsResult keys lines={m.log.slice(0, logTo).map((l) => l.text)} me={me} names={save.setup.names} off={intro || !!watch} />
       {intro ? (
         <div className="versus" onClick={() => setIntro(false)}>
           <div className="vs-side theirs"><span>CPU</span></div>

@@ -52,7 +52,7 @@ const WON = /^Rock paper scissors: .+? throws? (Rock|Paper|Scissors), .+? throws
 const pick = (t: string) => THROWS.indexOf(t as (typeof THROWS)[number])
 
 /** `lines` are the match log lines on screen so far; the pop-up only looks at the last few, so a resumed match does not show it again. */
-export function RpsResult({ lines, me, names, off }: { lines: string[]; me: Side; names: [string, string]; off?: boolean }) {
+export function RpsResult({ lines, me, names, off, keys }: { lines: string[]; me: Side; names: [string, string]; off?: boolean; keys?: boolean }) {
   const [shown, setShown] = useState<{ key: string; round: Round; after: string } | null>(null)
   const [done, setDone] = useState<string[]>([])
   useEffect(() => {
@@ -76,11 +76,12 @@ export function RpsResult({ lines, me, names, off }: { lines: string[]; me: Side
     const after = lines.slice(i + 1, i + 3).find((l) => / chooses? to | serve first\.| the first serve/.test(l))
     if (after) setShown({ ...shown, after })
   }, [lines, shown])
-  // While it is up, number keys do not reach the choices underneath it; Enter or Escape closes it.
+  // While it is up, number keys do not reach the choices underneath it; 1, Enter or Escape closes it (1 as in every Continue, Jeff 2026-12-16).
   useEffect(() => {
     if (!shown || off) return
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setDone((d) => [...d, shown.key]); setShown(null) }
+      if ((e.target as HTMLElement | null)?.closest('input, textarea, select')) return
+      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ' || (e.key === '1' && !e.ctrlKey && !e.metaKey && !e.altKey)) { e.preventDefault(); e.stopPropagation(); setDone((d) => [...d, shown.key]); setShown(null) }
       else if (/^[0-9]$/.test(e.key)) { e.preventDefault(); e.stopPropagation() }
     }
     window.addEventListener('keydown', key, true)
@@ -90,11 +91,12 @@ export function RpsResult({ lines, me, names, off }: { lines: string[]; me: Side
   const close = () => { setDone((d) => [...d, shown.key]); setShown(null) }
   return (
     <div className="rps-result" role="dialog" aria-label="Rock paper scissors result" onClick={close}>
-      <div className="opening rps-pop rps-result-pop" onClick={(e) => e.stopPropagation()}>
+      {/* CookieRun numbers its own buttons with a key hint; the other games number the topmost data-keys window. */}
+      <div className="opening rps-pop rps-result-pop" data-keys={keys ? undefined : 'top'} onClick={(e) => e.stopPropagation()}>
         <h2>Rock paper scissors</h2>
         <RpsRound round={shown.round} me={me} names={names} />
         {shown.after ? <p>{shown.after}</p> : null}
-        <button className="btn rps-ok" onClick={close} autoFocus>OK</button>
+        <button className="btn rps-ok" data-key={keys ? 1 : undefined} onClick={close} autoFocus>{keys ? <kbd>1</kbd> : null}OK</button>
       </div>
     </div>
   )

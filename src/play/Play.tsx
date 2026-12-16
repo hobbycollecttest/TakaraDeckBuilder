@@ -1279,7 +1279,7 @@ export function Table({ m, me: seat0, view, version, onAct, manualPay, onPay, cp
       </aside>
 
       {lesson && lesson.key !== 'welcome' ? (
-        <aside className={`coach ${lesson.pause ? 'paused' : ''}`} role="dialog" aria-live="polite" aria-label={lesson.title}>
+        <aside className={`coach ${lesson.pause ? 'paused' : ''}`} role="dialog" aria-live="polite" aria-label={lesson.title} data-keys={lesson.pause ? 'top' : undefined}>
           <span className="coach-kicker">Tutorial</span>
           <h3>{lesson.title}</h3>
           {lesson.body.map((t, i) => <p key={i}>{t}</p>)}
