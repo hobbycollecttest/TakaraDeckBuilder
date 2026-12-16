@@ -160,5 +160,16 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   const t = spot('trap', 15); const to = t.req!.opts[habit(t, 'normal', rng(1))]
   check(to.t === 'trap', `game 1174, turn 15: Normal uses the Trap when the hit would end the game (it chose: ${to.label})`)
 }
+{
+  // Jeff (2026-12-15: "A lower sized cookie is okay as long as it can tuck immediately"), game 1096, turn 17: at break LV.8 with Dark Choco Cookie (LV.3) alone, the bot
+  // played Stardust Cookie (LV.2) and Jeff fainted it for exactly LV.10. Once Dark Choco Cookie has attacked, Normal keeps the LV.2 Cookies in hand.
+  const recs = JSON.parse(readFileSync(new URL('./records/2026-12-16.json', import.meta.url), 'utf8')) as typeof rows
+  const r = recs.find((x) => x.id === 1096)!
+  const m = new Match(r.match.setup); let k = 0
+  while (!(m.s.turn === 17 && m.req!.kind === 'main')) m.answer(r.match.answers[k++])
+  const rnd = rng(1); let played = ''
+  for (let n = 0; m.req && m.s.turn === 17 && n < 60; n++) { const q = m.req; const i = q.p === 1 ? habit(m, 'normal', rnd) : 0; const o = q.opts[i]; if (q.p === 1 && o.t === 'play' && m.def(o.uid!).lv === 2) played = o.label; m.answer(i) }
+  check(!played, `game 1096, turn 17: Normal does not put a LV.2 Cookie next to Dark Choco Cookie at break LV.8 (it chose: ${played || 'none'})`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
