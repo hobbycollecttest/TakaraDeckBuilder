@@ -1,7 +1,7 @@
 // Positions from recorded games where the bot once chose badly. Each must now be answered the right way.
 // Run: npx tsx tools/cookierun/bot-test.ts
 import { readFileSync } from 'node:fs'
-import { Match, type Setup } from '../../src/sim/cr/engine.js'
+import { Match, isCookie, type Setup } from '../../src/sim/cr/engine.js'
 import { cpuChoice, habit } from '../../src/sim/cr/ai.js'
 import { rng } from '../../src/sim/cr/search.js'
 import { W } from '../../src/sim/cr/ai.js'
@@ -170,6 +170,36 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   const rnd = rng(1); let played = ''
   for (let n = 0; m.req && m.s.turn === 17 && n < 60; n++) { const q = m.req; const i = q.p === 1 ? habit(m, 'normal', rnd) : 0; const o = q.opts[i]; if (q.p === 1 && o.t === 'play' && m.def(o.uid!).lv === 2) played = o.label; m.answer(i) }
   check(!played, `game 1096, turn 17: Normal does not put a LV.2 Cookie next to Dark Choco Cookie at break LV.8 (it chose: ${played || 'none'})`)
+}
+{
+  // Game 1189, turn 11 (Jeff beat Expert when it ran out of Cookies at break LV.8): with two FLIP bodies and a Trap in hand, Expert put a body in the support area.
+  // It keeps both bodies now: the Trap goes there.
+  const recs = JSON.parse(readFileSync(new URL('./records/2026-12-16.json', import.meta.url), 'utf8')) as typeof rows
+  const r = recs.find((x) => x.id === 1189)!
+  const m = new Match(r.match.setup); let k = 0
+  while (!(m.s.turn === 11 && m.req!.kind === 'support')) m.answer(r.match.answers[k++])
+  const picks = [1, 2, 3].map((s) => m.req!.opts[cpuChoice(m, 'expert', rng(s), { sims: 120, ms: 1e9, maxSteps: 500 })])
+  const bad = picks.find((o) => o.uid != null && isCookie(m.def(o.uid)))
+  check(!bad, `game 1189, turn 11: Expert keeps its last two Cookies in hand (it chose: ${picks.map((o) => o.label).join(', ')})`)
+}
+{
+  // Replay DPNUmdiZV (Jeff, 2026-12-16: "There are so many misplays here"). Expert played its Red Cake Hound deck and lost at break LV.11.
+  const recs = JSON.parse(readFileSync(new URL('./records/2026-12-16.json', import.meta.url), 'utf8')) as { id: number | string; match: { setup: Setup; answers: number[] } }[]
+  const r = recs.find((x) => x.id === 'DPNUmdiZV')!
+  // The CPU's own recorded choice at turn T whose label matches `took`, with the game at that point.
+  const at = (turn: number, kind: string, took: RegExp) => { const m = new Match(r.match.setup); for (const a of r.match.answers) { const q = m.req!; if (q.p === 1 && q.kind === kind && m.s.turn === turn && took.test(q.opts[a].label)) return m; m.answer(a) } throw new Error(`${turn} ${kind}`) }
+  // Turn 14: Burning Spice Cookie's skill makes one of my Cookies faint. Choco Cake Hound leaves the break area for the trash; Burning Spice Cookie (LV.2) took it from 6 to 8.
+  const d = at(14, 'discard', /Burning Spice/)
+  const dp = [1, 2].map((s) => d.req!.opts[cpuChoice(d, 'expert', rng(s), { sims: 120, ms: 1e9, maxSteps: 500 })].label)
+  check(dp.every((l) => /Cake Hound/.test(l)), `DPNUmdiZV, turn 14: Expert pays Burning Spice Cookie's skill with a Cake Hound, not with itself (it chose: ${dp.join(', ')})`)
+  // Turn 10: after Gnaw 1 on the 2 HP Cake Hound, Red Velvet Cookie's 3 goes on the 2 HP Pomegranate Cookie, not on the Cake Hound already on 1 HP.
+  const t = at(10, 'main', /Red Velvet Cookie attacks/)
+  const to = t.req!.opts[habit(t, 'normal', rng(1))]
+  check(/Pomegranate Cookie/.test(to.label), `DPNUmdiZV, turn 10: Normal knocks out the Cookie it has not hit yet (it chose: ${to.label})`)
+  // Turn 4: Cherry Cola Cookie can knock out Jeff's 2 HP Cake Hound, and he has no energy. Expert (as on the site, with its whole-turn plan) does not end the turn instead.
+  const e = at(4, 'main', /End turn/)
+  const eo = e.req!.opts[cpuChoice(e, 'expert', rng(1))]
+  check(eo.t !== 'end', `DPNUmdiZV, turn 4: Expert takes the knockout rather than ending its turn (it chose: ${eo.label})`)
 }
 {
   // Jeff (2026-12-16: "Now a smaller Cookie waits unless it can tuck the same turn or is the winning play"). Two self-play turns where the smaller Cookie wins
