@@ -160,5 +160,27 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   const t = spot('trap', 15); const to = t.req!.opts[habit(t, 'normal', rng(1))]
   check(to.t === 'trap', `game 1174, turn 15: Normal uses the Trap when the hit would end the game (it chose: ${to.label})`)
 }
+{
+  // Jeff (2026-12-15: "A lower sized cookie is okay as long as it can tuck immediately"), game 1096, turn 17: at break LV.8 with Dark Choco Cookie (LV.3) alone, the bot
+  // played Stardust Cookie (LV.2) and Jeff fainted it for exactly LV.10. Once Dark Choco Cookie has attacked, Normal keeps the LV.2 Cookies in hand.
+  const recs = JSON.parse(readFileSync(new URL('./records/2026-12-16.json', import.meta.url), 'utf8')) as typeof rows
+  const r = recs.find((x) => x.id === 1096)!
+  const m = new Match(r.match.setup); let k = 0
+  while (!(m.s.turn === 17 && m.req!.kind === 'main')) m.answer(r.match.answers[k++])
+  const rnd = rng(1); let played = ''
+  for (let n = 0; m.req && m.s.turn === 17 && n < 60; n++) { const q = m.req; const i = q.p === 1 ? habit(m, 'normal', rnd) : 0; const o = q.opts[i]; if (q.p === 1 && o.t === 'play' && m.def(o.uid!).lv === 2) played = o.label; m.answer(i) }
+  check(!played, `game 1096, turn 17: Normal does not put a LV.2 Cookie next to Dark Choco Cookie at break LV.8 (it chose: ${played || 'none'})`)
+}
+{
+  // Jeff (2026-12-16: "Now a smaller Cookie waits unless it can tuck the same turn or is the winning play"). Two self-play turns where the smaller Cookie wins
+  // the game that turn: Pomegranate Cookie's own attack finishes Yoga Cookie, and Skelecake Bomber brings back Mold Dough Cookie, which finishes Chocolate Bonbon.
+  const recs = JSON.parse(readFileSync(new URL('./records/lowwin.json', import.meta.url), 'utf8')) as { id: string; turn: number; p: 0 | 1; match: { setup: ConstructorParameters<typeof Match>[0]; answers: number[] } }[]
+  for (const r of recs) {
+    const m = new Match(r.match.setup); for (const a of r.match.answers) m.answer(a)
+    const rnd = rng(1)
+    for (let n = 0; m.req && m.s.turn === r.turn && m.s.winner == null && n < 300; n++) m.answer(habit(m, 'normal', rnd))
+    check(m.s.winner === r.p, `${r.id}, turn ${r.turn}: Normal plays the smaller Cookie when it is the winning play (${m.s.winner === r.p ? 'won' : 'did not win'})`)
+  }
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
