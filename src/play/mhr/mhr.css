@@ -105,7 +105,7 @@
 .mhr-t .mh-tray .mh-hcard { width: calc(var(--cw) * 0.7); }
 .mhr-t .mact { flex: none; }
 .mhr-t .mact .chosen { display: none; }
-.mhr-t .mact :is(.btn, .ghost) { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mhr-t .mact :is(.btn, .ghost) { max-width: min(360px, 100%); }
 
 /* card text in the reader and the zoom */
 .mh-text { margin-top: 8px; font-size: 13px; line-height: 1.45; }
