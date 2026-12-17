@@ -485,3 +485,20 @@
 .crt .atk > .costb.down { background: #8fe3a8; }
 .crt .cmenu button .cwhy { display: block; margin-top: 3px; font-style: normal; font-weight: 600; font-size: 12px; color: #ffb3a6; }
 .crt .dlg .note.cwhy { margin: 0 0 10px; color: #ffb3a6; font-weight: 600; }
+
+/* Turning HP cards face-down (Candied Yam Cookie): each Cookie's pile, like the face-up screen. */
+.crt .dlg.hpdown .hppile { margin: 10px 0 4px; }
+.crt .dlg.hpdown .hppile h3 { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 0; font-size: 15px; }
+.crt .dlg.hpdown .hppile h3 small { font-size: 12px; font-weight: 600; opacity: 0.75; }
+.crt .dlg.hpdown .hprow { margin: 8px 0 4px; flex-wrap: wrap; gap: 8px; }
+.crt .dlg.hpdown .hpc { width: 78px; }
+.crt .dlg.hpdown .hpc .cd, .crt .dlg.hpdown .hpc .cback { width: 78px; height: 109px; }
+.crt .dlg.hpdown .hpc.can .cd { outline: 2px solid var(--gold); outline-offset: 2px; }
+.crt .dlg.hpdown .hpc.can:hover .cd { filter: brightness(1.15); }
+.crt .dlg.hpdown .hpc.on .cd { filter: brightness(0.45); outline: 3px solid #8fe3a8; }
+.crt .dlg.hpdown .hpc .hpon { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); padding: 2px 6px; border-radius: 6px; background: #1f6b3a; color: #fff; font-size: 11px; font-weight: 800; white-space: nowrap; }
+@media (max-width: 600px) {
+  .crt .dlg.hpdown .hpc { width: 62px; }
+  .crt .dlg.hpdown .hpc .cd, .crt .dlg.hpdown .hpc .cback { width: 62px; height: 87px; }
+  .crt .dlg.hpdown .hpc .hpon { top: 34px; }
+}

@@ -52,7 +52,7 @@ export const isCookie = (d: Def) => d.type === 'Cookie' || d.type === 'FLIP'
 const isExtra = (d: Def) => d.type === 'Extra'
 
 export type Opt = { t: string; label: string; uid?: number; a?: number; target?: number; /** The support cards one way of paying would rest. */ uids?: number[] }
-export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: number[]; /** The energy being paid, as color letters. */ cost?: string; /** Rock paper scissors thrown so far (src/sim/rps.ts). */ rps?: Round[]; /** Where my own Cookies chosen to pay a cost go (faint, brk, trash, bottom, hand), so a player can weigh the break area. */ to?: string; /** One pick of several: the most cards, the fewest that must be chosen, and how many are already chosen. The table lets the player choose them all, then confirm. */ many?: { n: number; min: number; at: number } }
+export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: number[]; /** The energy being paid, as color letters. */ cost?: string; /** Rock paper scissors thrown so far (src/sim/rps.ts). */ rps?: Round[]; /** Where my own Cookies chosen to pay a cost go (faint, brk, trash, bottom, hand), so a player can weigh the break area. */ to?: string; /** One pick of several: the most cards, the fewest that must be chosen, and how many are already chosen. The table lets the player choose them all, then confirm. */ many?: { n: number; min: number; at: number }; /** An HP pick shown as the Cookies' HP piles (Jeff 2026-12-18: Candied Yam Cookie): these Cookies' piles are laid out like the face-up screen. */ hpOf?: number[] }
 export type HP = { uid: number; up: boolean }
 /** A Cookie in the battle area. The last HP card is the top one. */
 export type Cookie = { uid: number; rested: boolean; hp: HP[]; once: string[]; frozen?: boolean; /** HP count when last looked at, and the turn it last went down. */ seenHp?: number; lost?: number; /** The turn an effect last set it as active. */ woke?: number; /** The turn its attack last made an opposing Cookie faint, and a skill waiting for that to happen this turn (Tarte Tatin Cookie). */ slew?: number; armed?: { turn: number; steps: Step[] }; /** Where it was played from and on which turn, for Awaken conditions. */ from?: string; at?: number; /** The Cookie under an Awakened Cookie (4-9). */ under?: number[]; /** Cards the controller may discard at the Active Phase to set it active anyway. */ thaw?: number; /** The card equipped to it and what that gives (10-1-7). */ equip?: { uid: number; owner: Side; grant: Grant }; /** The turn its once-a-turn damage reduction was last used. */ shielded?: number; /** The turn it was played by an effect (BS13 Black). */ fxAt?: number }
@@ -797,7 +797,7 @@ export class Match {
     }
     return true
   }
-  private *choose(p: Side, kind: string, text: string, uids: number[], n: number, upto: boolean, to?: string, label?: (u: number) => string): Gen<number[]> {
+  private *choose(p: Side, kind: string, text: string, uids: number[], n: number, upto: boolean, to?: string, label?: (u: number) => string, extra?: Partial<Req>): Gen<number[]> {
     const out: number[] = []
     let left = [...uids]
     while (out.length < n && left.length) {
@@ -805,7 +805,7 @@ export class Match {
       const opts: Opt[] = left.map((u) => ({ t: 'pick', label: label ? label(u) : this.name(u), uid: u }))
       if (upto) opts.push({ t: 'none', label: out.length ? 'Done' : 'None' })
       const most = Math.min(n, uids.length)
-      const a = yield most > 1 ? { p, kind, text, opts, show: left, many: { n: most, min: upto ? 0 : most, at: out.length }, ...(to ? { to } : {}) } : { p, kind, text, opts, show: left, ...(to ? { to } : {}) }
+      const a = yield most > 1 ? { p, kind, text, opts, show: left, many: { n: most, min: upto ? 0 : most, at: out.length }, ...(to ? { to } : {}), ...extra } : { p, kind, text, opts, show: left, ...(to ? { to } : {}), ...extra }
       if (opts[a].t === 'none') break
       out.push(left[a])
       left = left.filter((_, i) => i !== a)
@@ -912,7 +912,8 @@ export class Match {
         const mine = this.cookies(x.p).filter((k) => !c.other || k.uid !== x.self)
         // Same order as before (bottom of each pile first), so saved games and replays play back the same.
         const pool = mine.flatMap((k) => k.hp.filter((h) => h.up).map((h) => h.uid))
-        const got = yield* this.choose(x.p, 'discard', `Turn ${c.n} face-up HP card${c.n === 1 ? '' : 's'} of your Cookies face-down to pay. Each card says which Cookie it belongs to.`, pool, c.n, false, undefined, (u) => this.hpLabel(x.p, u))
+        // The table lays out each Cookie's HP pile, top card first, like the face-up screen (Jeff 2026-12-18).
+        const got = yield* this.choose(x.p, 'discard', `Turn ${c.n} face-up HP card${c.n === 1 ? '' : 's'} of your Cookies face-down to pay.`, pool, c.n, false, undefined, (u) => this.hpLabel(x.p, u), { hpOf: mine.map((k) => k.uid) })
         const by = new Map<number, number>()
         for (const u of got) for (const k of this.cookies(x.p)) { const h = k.hp.find((v) => v.uid === u); if (h) { h.up = false; by.set(k.uid, (by.get(k.uid) ?? 0) + 1) } }
         const parts = [...by].map(([k, n]) => `${n} of ${this.hpOwner(x.p, k)}'s`)

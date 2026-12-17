@@ -594,7 +594,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   )
 
   /** One Cookie's HP cards from the top, the next one to go first. Face-up ones are shown; face-down ones stay hidden from both players (3-10-3). */
-  const hpCards = (uid: number, pick?: { a: number; i: number; k: number }[]) => {
+  const hpCards = (uid: number, pick?: { a: number; i: number; k: number }[], multi = false) => {
     const f = v.find(uid)
     if (!f) return null
     const list = [...f.c.hp].map((h, i) => ({ h, i })).reverse()
@@ -602,8 +602,11 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
       <div className="hprow">
         {list.map(({ h, i }, n) => {
           const p = pick?.find((x) => x.a === i)
-          const body = <>{h.up ? <img className="cd" src={pic(id(h.uid))} alt={name(h.uid)} onMouseEnter={() => setZoom(id(h.uid))} onMouseLeave={() => setZoom(null)} /> : <i className="cback" />}<span className="hpn">{p && p.k <= 9 ? <kbd>{p.k}</kbd> : n + 1}</span><small>{n === 0 ? 'Takes damage next' : i === 0 ? 'Bottom' : h.up ? 'Face-up' : ''}</small></>
-          return p ? <button key={h.uid} className="hpc can" data-key={p.k <= 9 ? p.k : undefined} onClick={() => act(p.i)}>{body}</button> : <div key={h.uid} className={`hpc ${h.up ? 'up' : ''}`}>{body}</div>
+          // A ticked card in a pick of several is about to turn face-down.
+          const on = multi && !!p && sel.includes(h.uid)
+          const key = !multi && p && p.k <= 9 ? p.k : undefined
+          const body = <>{h.up ? <img className="cd" src={pic(id(h.uid))} alt={name(h.uid)} onMouseEnter={() => setZoom(id(h.uid))} onMouseLeave={() => setZoom(null)} /> : <i className="cback" />}<span className="hpn">{key ? <kbd>{key}</kbd> : n + 1}</span>{on ? <span className="hpon">Face-down</span> : null}<small>{n === 0 ? 'Takes damage next' : i === 0 ? 'Bottom' : h.up ? 'Face-up' : ''}</small></>
+          return p ? <button key={h.uid} className={`hpc can ${on ? 'on' : ''}`} data-key={key} onClick={() => (multi ? tick(h.uid) : act(p.i))}>{body}</button> : <div key={h.uid} className={`hpc ${h.up ? 'up' : ''}`}>{body}</div>
         })}
       </div>
     )
@@ -677,6 +680,39 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
             {uid != null ? hpCards(uid, picks) : null}
             <div className="btns">
               {stop >= 0 ? <button className="dbtn alt" onClick={() => act(stop)}>{mine.opts[stop].label}</button> : null}
+              <button className="dbtn alt see" onClick={() => setPeek(true)}>View board</button>
+            </div>
+          </div>
+        </div>
+      )
+    }
+    // Turning face-up HP cards face-down to pay (Candied Yam Cookie): each Cookie's HP pile, top card first, like the face-up screen (Jeff 2026-12-18).
+    if (mine.hpOf?.length) {
+      const B = v.P(mine.p).battle
+      let k = 0
+      const piles = mine.hpOf.map((cu) => {
+        const f = v.find(cu)
+        const picks = f ? cardOpts.filter(({ o }) => f.c.hp.some((h) => h.uid === o.uid)).map(({ o, i }) => ({ a: f.c.hp.findIndex((h) => h.uid === o.uid), i, k: ++k })) : []
+        const side = B.findIndex((c) => c?.uid === cu)
+        const twin = side >= 0 && B[1 - side] && name(B[1 - side]!.uid) === name(cu)
+        return { cu, picks, label: twin ? `${name(cu)} (${side === 0 ? 'left' : 'right'})` : name(cu) }
+      })
+      const need = mine.many ? mine.many.n - mine.many.at : 1
+      return (
+        <div className="veil aside">
+          <div className="dlg hppick hpdown">
+            <h2>Turn HP cards face-down</h2>
+            <p><Rich text={mine.text} /></p>
+            <p className="note">{group ? `Tap ${need} face-up card${need === 1 ? '' : 's'}, then confirm.` : 'Tap the face-up card to turn face-down.'} Cards with a gold edge can be chosen.</p>
+            {piles.map(({ cu, picks, label }) => (
+              <section key={cu} className="hppile">
+                <h3>{label}<small>{picks.length} face-up</small></h3>
+                {hpCards(cu, picks, !!group)}
+              </section>
+            ))}
+            {group ? <p className="phint">{pickHint(group)}</p> : null}
+            <div className="btns">
+              {group ? pickBtns(group, all.filter(({ o }) => o.uid == null)) : null}
               <button className="dbtn alt see" onClick={() => setPeek(true)}>View board</button>
             </div>
           </div>

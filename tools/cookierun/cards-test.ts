@@ -656,7 +656,9 @@ for (const [no, lv] of [['BS7-051', 1], ['BS7-049', 2]] as const) {
   const t = new T({ a: ['BS13-037', 'BS13-037'], b: [PEP], supA: 'YYY' })
   for (const k of t.m.cookies(0)) for (const h of k.hp) h.up = true
   let labels: string[] = []
-  t.pick((o) => o.t === 'end').till('main', (r) => { if (r.kind === 'discard' && r.p === 0 && !labels.length) labels = r.opts.map((o) => o.label); return r.kind === 'optional' && r.p === 0 ? yes(r) : undefined })
+  let piles: number[] = []
+  t.pick((o) => o.t === 'end').till('main', (r) => { if (r.kind === 'discard' && r.p === 0 && !labels.length) { labels = r.opts.map((o) => o.label); piles = r.hpOf || [] } return r.kind === 'optional' && r.p === 0 ? yes(r) : undefined })
+  check(piles.length === 2 && piles.every((u) => t.m.cookies(0).some((k) => k.uid === u)), `BS13-037 Candied Yam Cookie: the pick shows both Cookies' HP piles as pictures (got ${piles.length})`)
   check(labels.includes('Candied Yam Cookie (left), top card') && labels.includes('Candied Yam Cookie (right), 6th from top') && labels[0] === 'Candied Yam Cookie (left), 6th from top' && labels.length === 12, `BS13-037 Candied Yam Cookie: each face-up HP card names its Cookie and place (got "${labels.slice(0, 3).join(' / ')}" ... ${labels.length})`)
   check(t.said(/turns 3 of Candied Yam Cookie \(left\)'s HP cards face-down/), 'BS13-037 Candied Yam Cookie: the log says whose HP cards were turned face-down')
 }
