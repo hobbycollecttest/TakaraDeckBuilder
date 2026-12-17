@@ -1217,3 +1217,12 @@ Jeff said yes to both questions from batch 2 (game 1012 turn 7: knock out Fire S
 - Not fixed: the plan still sometimes attacks with a 1 HP Cake Hound and leaves it on the board.
 - No-weaker check, both keys on against both off: Expert (200 ms plan) 128 of 240 (53.3%, margin about 6.5, seeds 91 to 93); Hard 118 of 240 (49.2%, margin about 6.5, seeds 94 and 95).
 - bot-test: records/review-b3.json (games 1012, 310, 390, 1180), 4 positions. Tests, tutorials and build pass.
+
+## 2026-12-17: Jeff's replay c3cpijfkF
+
+Jeff won on turn 14 (CPU break 10). He picked all 3 fixes, the first in his words: "Crown and similar costs: never faint a healthy LV.2 or LV.3 to pay. Use a 1 HP Hound, or a faint that wins."
+- payFaint (veto): no card or skill whose cost makes one of my Cookies faint is used while only healthy LV.2/LV.3 Cookies (2 HP or more) could pay; when choosing who pays, a healthy LV.2/LV.3 is never picked over another. Turn 13 (Cake Hound's Crown paid by Cake Monster Army, LV.2 on 5 HP, break 5 to 7): live bot did it in 2 of 4 tries, now 0 of 4. A line that wins this turn is never vetoed.
+- endTen (veto): all my board Cookies count together; no Cookie is played that makes my break plus all their levels exactly 10 (turn 13: Cake Wolf LV.1 then Cake Monster Army LV.2 at break 7), unless the new Cookie knocks out a Cookie this turn (keeps game 310 turn 12: Silent Salt next to Moonlight at break 4 knocks out Timekeeper, Jeff's yes).
+- houndSkill (veto): the turn does not end with a skill unused that brings back a 1 HP Cookie whose faint draws on my turn (Cake Monster Army + Pomegranate Cake Hound), deck over 5. Turn 11: now 2 of 2 (was 2 of 3, and the recorded game skipped it).
+- No-weaker check, all three on against all three off: Expert (200 ms plan) 131 of 240 (54.6%, margin about 6.5, seeds 101 to 103); Hard 64 of 120 (53.3%, margin about 9, seed 104).
+- bot-test: records/replay-c3cpijfkF.json, 3 positions. Tests, tutorials and build pass.
