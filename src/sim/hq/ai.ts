@@ -173,7 +173,7 @@ function planTurn(real: HQ, e: Effort, rnd: () => number): number | null {
 
 /** Haikyu for whole-turn planning: a player's turn is one turn of the rally. Plans branch on every option the rules allow (the habits' own choice first);
  * block or receive stays with the rules (ruleStart), and moves the bot was taught are never right are left out. */
-export function turnGame(real: HQ, flat: boolean): TurnGame<HQ> {
+export function turnGame(real: HQ, flat: boolean, lost = false): TurnGame<HQ> {
   const me = real.req!.p
   return {
     ...searchGame(real, flat),
@@ -185,7 +185,7 @@ export function turnGame(real: HQ, flat: boolean): TurnGame<HQ> {
     rank: (g, rnd) => {
       const fav = habit(g, 'normal', rnd)
       if (g.req!.kind === 'mulligan' || (g.req!.kind === 'start' && WEIGHTS.ruleStart > 0 && WEIGHTS.xRead < 1)) return [fav]
-      const ok = g.req!.opts.map((_, j) => j).filter((j) => j !== fav && g.req!.opts[j].t !== 'lost' && !MISTAKES.some((k) => k.forbid && k.is(g, g.req!.opts[j])))
+      const ok = g.req!.opts.map((_, j) => j).filter((j) => j !== fav && (lost || g.req!.opts[j].t !== 'lost') && !MISTAKES.some((k) => k.forbid && k.is(g, g.req!.opts[j])))
       return [fav, ...ok]
     },
     key: (g, i) => { const o = g.req!.opts[i]; return `${g.req!.kind}|${o.t}|${o.label}|${o.uid != null ? g.s.cards[o.uid] : ''}|${o.area ?? ''}|${o.side ?? ''}|${o.param ?? ''}|${o.n ?? ''}` },
@@ -210,7 +210,7 @@ export function cpuChoice(g: HQ, level: Level, rnd: () => number = Math.random, 
   // Whole-turn planning (Expert, Jeff 2026-12-11): its whole turn is weighed as one plan (search.ts turnChoice).
   const pe = level === 'expert' ? planEffort(e, !!effort, WEIGHTS.turnPlan > 0) : null
   if (pe) {
-    const t = turnChoice(g, turnGame(g, !e.lean), pe, rnd)
+    const t = turnChoice(g, turnGame(g, !e.lean, !!pe.planLost), pe, rnd)
     if (t != null) return t
   }
   if ((g.req!.kind === 'start' || g.req!.kind === 'enter') && e.plan) {

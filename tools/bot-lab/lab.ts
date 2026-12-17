@@ -87,6 +87,9 @@ export function seat(spec: string, gameName: string): Seat {
     // fresh: plan the turn again when a card the plan never knew about reaches the hand (Haikyu, 2026-12-16); nofresh: the site's setting off.
     else if (m === 'fresh') effort.planFresh = true
     else if (m === 'nofresh') effort.planFresh = false
+    // lost: the Haikyu planner also weighs Declare Lost (2026-12-17); nolost: off.
+    else if (m === 'lost') effort.planLost = true
+    else if (m === 'nolost') effort.planLost = false
     // climb=N: plan search (Haikyu, 2026-12-14): every choice of the rules' turn made differently, the best kept and changed again, N rounds; keep=K best kept, pcap=N most turns a round.
     else if (m.startsWith('climb=')) effort.planClimb = +m.slice(6)
     else if (m.startsWith('keep=')) effort.planKeep = +m.slice(5)
