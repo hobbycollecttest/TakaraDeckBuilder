@@ -237,5 +237,35 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   const mp = [1, 2].map((s) => m.req!.opts[cpuChoice(m, 'expert', rng(s), { sims: 120, ms: 1e9, maxSteps: 500 })].label)
   check(mp.every((l) => !/Mint Wafer Cookie attacks Xitang/.test(l)), `game 1060, turn 15: Mint Wafer Cookie does not waste its hit on the Cookie Madeleine knocks out alone (it chose: ${mp.join(', ')})`)
 }
+{
+  // Misplay review, batch 2 (older records) and Jeff's replays FcihEK7zE and eHN8JdUvB (2026-12-17: "watch both games and tell me the misplays", then fix them with batch 2).
+  const recs = JSON.parse(readFileSync(new URL('./records/review-b2.json', import.meta.url), 'utf8')) as { id: number | string; match: { setup: Setup; answers: number[] } }[]
+  const pass = (m: Match) => Math.max(0, m.req!.opts.findIndex((o) => /Do nothing|Skip|None|Place nothing/.test(o.label)))
+  const at = (id: number | string, i: number) => { const r = recs.find((x) => x.id === id)!; return Match.replay(r.match.setup, r.match.answers.slice(0, i)) }
+  // Plays the CPU's whole turn with Expert (site time) from index `from`; Jeff's side answers nothing.
+  const turn = (id: number | string, from: number, seed: number) => {
+    const m = at(id, from), T = m.s.turn, picks: string[] = []
+    for (let n = 0; m.req && m.s.turn === T && m.s.winner == null && n < 80; n++) { const q = m.req; const a = q.p === 1 ? cpuChoice(m, 'expert', rng(seed * 31 + n)) : pass(m); if (q.p === 1) picks.push(q.opts[a].label); m.answer(a) }
+    return { m, T, picks }
+  }
+  // Game 330, turn 16: two Cookies together knock out a Cookie neither knocks out alone.
+  const k = [1, 2, 3].filter((s) => { const { m, T } = turn(330, 191, s); return m.s.faintLog.some((f) => f.p === 0 && f.turn === T) }).length
+  check(k >= 2, `game 330, turn 16: Expert knocks out with two attacks together (${k} of 3 tries)`)
+  const lab = { sims: 120, ms: 1e9, maxSteps: 500 }
+  for (const [id, i, want, what] of [
+    ['FcihEK7zE', 31, /^Skip$/, 'turn 5: no break for 1 damage that knocks out nothing'],
+    ['eHN8JdUvB', 20, /^End turn$/, "turn 1: no Cake Hound's Crown with nothing in the trash"],
+    ['eHN8JdUvB', 54, /Nutmeg Tiger/, "turn 7: Cake Monster Army's damage goes on Nutmeg Tiger Cookie"],
+    ['eHN8JdUvB', 65, /Do not play/, 'turn 7: the empty place stays empty (hold rule)'],
+    ['eHN8JdUvB', 106, /Do not play/, 'turn 9: no 1 HP Cake Wolf put out to be knocked out'],
+    ['eHN8JdUvB', 134, /Cake Hound/, 'turn 11: the damage makes its own Cake Hound faint on its turn'],
+  ] as const) {
+    const m = at(id, i), got = [1, 2].map((s) => m.req!.opts[cpuChoice(m, 'expert', rng(s), lab)].label)
+    check(got.every((l) => want.test(l)), `replay ${id}, ${what} (it chose: ${got.join(', ')})`)
+  }
+  // Replay eHN8JdUvB, turn 13 (break 7): no Avatar of Ruin Cookie that takes the break to 10 when knocked out.
+  const av = [1, 2].map((s) => turn('eHN8JdUvB', 154, s).picks.some((l) => /Avatar of Ruin/.test(l)))
+  check(av.every((x) => !x), `replay eHN8JdUvB, turn 13: no Avatar of Ruin Cookie at break 7 (${av.filter(Boolean).length} of 2 played it)`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
