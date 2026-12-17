@@ -1140,7 +1140,7 @@ The daily study of 2026-12-17 read the games but GitHub refused its push again, 
 - **Found:** the whole-turn planner (`turnGame` rank in ai.ts) leaves out every Declare Lost option, so Expert gives up a point to keep its cards only when the Normal rules pick it. Jeff declared Lost 196 times in the scored games (best 149); in about 107 CPU spots Lost was best by 5+ points (10 by 12+). Game 1207: Expert served Kageyama (46%) where Declare Lost won 74%.
 - **Fix, `planLost`** (search.ts Effort flag, `lost` argument to turnGame, lab flags `lost` / `nolost`): the planner also weighs Declare Lost. In 1207 it now declares Lost.
 - **Against the live Expert at site strength** (`expert:turn=4000:climb=2:ms=900:tms=5000`, test decks), seeds 1 to 4, 76 games each: 40, 43, 36, 40 = 159 of 304 (52.3%, margin about 2.9). Not a clear win.
-- **Not in the code.** Under Jeff's new rule the fix stays out of the repository until he says yes (patch kept in the task notes). Expert unchanged, nothing on a preview.
+- **Jeff's answer (2026-12-17):** "1 yes, 2 yes": make the change, and save the games and notes to main. The change (`planLost: true` in `TURN_PLAN`) goes on a preview first and live only after he says so.
 
 ### 2026-12-15: card effects played properly (Jeff: "teach the bot how to play the cards' triggers/effects/cost properly"), branch claude/cr-effects-preview
 
