@@ -267,5 +267,24 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   const av = [1, 2].map((s) => turn('eHN8JdUvB', 154, s).picks.some((l) => /Avatar of Ruin/.test(l)))
   check(av.every((x) => !x), `replay eHN8JdUvB, turn 13: no Avatar of Ruin Cookie at break 7 (${av.filter(Boolean).length} of 2 played it)`)
 }
+{
+  // Misplay review, batch 3 (Jeff, 2026-12-17: yes to knocking out Fire Spirit Cookie over Snapdragon Cookie in game 1012 and Timekeeper Cookie over Cilantro
+  // Cobra Swordsman in game 310). Expert plays the CPU's turn itself with the site's time; Jeff's side answers nothing.
+  const recs = JSON.parse(readFileSync(new URL('./records/review-b3.json', import.meta.url), 'utf8')) as { id: number; match: { setup: Setup; answers: number[] } }[]
+  const pass = (m: Match) => Math.max(0, m.req!.opts.findIndex((o) => /Do nothing|Skip|None|Place nothing/.test(o.label)))
+  const turn = (id: number, from: number, seed: number) => {
+    const r = recs.find((x) => x.id === id)!
+    const m = Match.replay(r.match.setup, r.match.answers.slice(0, from)), T = m.s.turn
+    for (let n = 0; m.req && m.s.turn === T && m.s.winner == null && n < 80; n++) m.answer(m.req.p === 1 ? cpuChoice(m, 'expert', rng(seed * 31 + n)) : pass(m))
+    return m.s.faintLog.filter((f) => f.p === 0 && f.turn === T).map((f) => m.def(f.uid).name)
+  }
+  for (const [id, from, t, big] of [[1012, 41, 7, 'Fire Spirit Cookie'], [310, 96, 12, 'Timekeeper Cookie'], [1180, 33, 5, 'Fire Spirit Cookie']] as const) {
+    const k = [1, 2].map((s) => turn(id, from, s)).filter((x) => x.includes(big)).length
+    check(k === 2, `game ${id}, turn ${t}: Expert knocks out ${big}, the bigger Cookie (${k} of 2 tries)`)
+  }
+  // Game 390, turn 10: Madeleine Cookie on 1 HP after Muscle Cookie's hit; Red Panna Cotta Cookie finishes it instead of ending the turn.
+  const k = [1, 2, 3].map((s) => turn(390, 67, s)).filter((x) => x.length > 0).length
+  check(k === 3, `game 390, turn 10: Expert does not end its turn with a knockout open (${k} of 3 tries)`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)

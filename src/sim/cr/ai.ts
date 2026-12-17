@@ -11,7 +11,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 1, holdDmg: 0, idleSkill: 1, holdFaint: 1, boostFirst: 300, holdPlan: 1, faintPick: 4, planHold: 1, holdTwo: 0, trapEnd: 1, healSave: 1, fireStart: 1, extraWait: 1, lowStand: 1, lowWin: 1, lastBody: 1, planStyles: 1, ownPay: 2, splashLast: 1, passKill: 2, overkill: 2, passEnd: 1, bigKill: 1, chipSpare: 6, pairKill: 1, idlePay: 1, recoverPool: 1, hitAim: 1, repHold: 1, endBody: 1, houndFaint: 1, drawFaint: 1, emptyRecover: 1, yTen: 1, yTenHold: 1, yTenFlip: 1 }
+export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 1, holdDmg: 0, idleSkill: 1, holdFaint: 1, boostFirst: 300, holdPlan: 1, faintPick: 4, planHold: 1, holdTwo: 0, trapEnd: 1, healSave: 1, fireStart: 1, extraWait: 1, lowStand: 1, lowWin: 1, lastBody: 1, planStyles: 1, ownPay: 2, splashLast: 1, passKill: 2, overkill: 2, passEnd: 1, bigKill: 1, chipSpare: 6, bigVeto: 1, passVeto: 1, pairKill: 1, idlePay: 1, recoverPool: 1, hitAim: 1, repHold: 1, endBody: 1, houndFaint: 1, drawFaint: 1, emptyRecover: 1, yTen: 1, yTenHold: 1, yTenFlip: 1 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -1933,12 +1933,12 @@ function lethalChoice(m: Match, rnd: () => number, ms: number): number | null {
   lethalStats.followed++
   return i
 }
-export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number { return withLines(m, () => { const i = cpuChoiceRaw(m, level, rnd, effort); return level === 'hard' || level === 'expert' ? unveto(m, i) : i }) }
+export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number { return withLines(m, () => { onLethal = false; const i = cpuChoiceRaw(m, level, rnd, effort); return level === 'hard' || level === 'expert' ? unveto(m, i) : i }) }
 /** Batch 2 of the recorded-game review: two moves that the whole-turn plan can still pick after a surprise (a Trap, a FLIP), weighed out by the rules and taken back here.
  * idlePay (replay FcihEK7zE turn 5): making one of my own Cookies faint for 1 more damage that knocks out nothing, when none of my Cookies has a faint effect (Jeff, 2026-12-07:
  * "if the extra 1 damage won't kill the Cookie"). endBody (replay eHN8JdUvB turn 13, Avatar of Ruin at break LV.7): with a Cookie out whose faint does not end the game,
  * a Cookie whose faint would take my break area to 10 waits (Jeff: another big Cookie comes down when the one out would already end it). A winning turn is found before this. */
-function vetoed(m: Match, i: number): boolean {
+export function vetoed(m: Match, i: number): boolean {
   const r = m.req!, x = r.opts[i], p = r.p as 0 | 1
   if (!x) return false
   if (W.idlePay && r.kind === 'optional' && x.t === 'yes' && m.offer && m.offer.costs.some((c: any) => c.k === 'ownCookie' && c.to === 'faint') && idleChip(m, p, m.offer.costs, m.offer.steps) && !m.cookies(p).some((c) => m.rl(c.uid).onFaint.some((q) => q.yourTurn))) return true
@@ -1977,9 +1977,26 @@ function vetoed(m: Match, i: number): boolean {
       if (steps.every((st: any) => !(st.from === 'brk' ? P.brk : P.trash).some((u) => u !== x.uid && m.fits(u, st.f)))) return true
     }
   }
+  // bigVeto (Jeff, 2026-12-17, yes to both: game 1012 turn 7, Silent Salt Cookie knocked out Snapdragon Cookie (LV.1) where it could knock out Fire Spirit Cookie
+  // (LV.3); game 310 turn 12, the same with Cilantro Cobra Swordsman (LV.1) over Timekeeper Cookie). When the same attacker can knock out a bigger Cookie, it does,
+  // unless the smaller knockout wins the game or my other Cookies can still knock out the bigger one this turn.
+  if (W.bigVeto && r.kind === 'main' && m.s.active === p && weakerKill(m, i)) {
+    const tl = m.def(x.target!).lv, o = other(p)
+    if (m.breakLv(o) + tl < 10) {
+      const big = r.opts.filter((y) => y.t === 'attack' && y.uid === x.uid && y.target != null && (() => { const t = m.find(y.target!); return !!t && t.p !== p && m.damage(y.uid!, y.a!, y.target!) >= t.c.hp.length && m.def(y.target!).lv > tl })())
+      if (big.some((y) => hits(m, p, y.target!, false, x.uid!).reduce((a, b) => a + b, 0) < m.find(y.target!)!.c.hp.length)) return true
+    }
+  }
+  // passVeto (game 390 turn 10: Muscle Cookie took Madeleine Cookie to 1 HP and the turn ended with Red Panna Cotta Cookie ready to knock it out, 1 try in 3;
+  // the same kind of pass Jeff caught in replay DPNUmdiZV turn 4). The turn does not end while one of my ready Cookies can knock out one of theirs, unless that attack
+  // would empty my deck.
+  if (W.passVeto && r.kind === 'main' && m.s.active === p && x.t === 'end' && killAt(m) && m.P(p).deck.length > 5) return true
   return false
 }
+/** Set when the last pick came from a line that ends the game this turn: no veto overrides a winning line (game 1180 turn 13, Hollyberry Cookie at break 8 won). */
+let onLethal = false
 function unveto(m: Match, i: number): number {
+  if (onLethal) return i
   if (!vetoed(m, i)) return i
   const alt = explainChoice(m).find((e) => !vetoed(m, e.i))
   return alt ? alt.i : i
@@ -1994,7 +2011,7 @@ function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort
   if (!e) return fav
   // lethal: a line that ends the game this turn comes first (lethalChoice). Up to 1 s of looking at Hard, 2 s at Expert, only when a faint could end the game.
   const lt = lethalChoice(m, rnd, level === 'expert' ? 2000 : 1000)
-  if (lt != null) return lt
+  if (lt != null) { onLethal = true; return lt }
   if (W.faintPick && m.req!.kind === 'take' && faintTake(m, fav)) return fav
   if (trapEnd(m, fav) || healSave(m, fav) || lastBody(m, fav)) return fav
   // Whole-turn planning (Expert, Jeff 2026-12-11): at its own turn Expert weighs whole turns, not one choice at a time (search.ts turnChoice).
