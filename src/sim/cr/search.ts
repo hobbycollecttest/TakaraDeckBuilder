@@ -297,6 +297,9 @@ export type TurnGame<M> = SearchGame<M> & {
   /** Option i knocks out (or only hits) a smaller Cookie of theirs while another attack could knock out a bigger one (game 1043, Jeff's "kill Fire Spirit first").
    * Such a plan is weighed like any other but has to come out clearly ahead of the best plan without it. */
   weaker?: (m: M, i: number) => boolean
+  /** The turn ends giving something away for free (Jeff, 2026-12-18: a 1 HP Cake Hound left out next to another Cookie). Such a plan is weighed like any other
+   * but has to come out clearly ahead of the best plan that does not. */
+  leaves?: (m: M) => boolean
   /** Count an end of turn with nothing else left to do as a pass too. */
   passForced?: boolean
   /** A description of option i that stays the same in any deal (what is played where, not its index or the card's slot number). */
@@ -316,6 +319,8 @@ const planFrom = new WeakMap<string[], string>()
 const planPass = new WeakSet<string[]>()
 /** Plans that take a smaller knockout while a bigger one was open. */
 const planWeak = new WeakSet<string[]>()
+/** Plans that end the turn giving something away for free. */
+const planLeave = new WeakSet<string[]>()
 type Plan = { keys: string[]; ptr: number; spent: number; sims: number; replans: number; at: number; sig: string }
 const sigOf = (h: number[], n: number) => h.slice(0, n).join(',')
 const plans = new Map<string, Plan>()
@@ -336,14 +341,14 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
   // Writing the plans may use at most half of the turn's time; after that the rules' order fills in.
   const writeBy = now() + writeMs
   let tries = 0
-  while (queue.length && out.length < max && tries++ < max * 4) {
-    const c = queue.shift()!
+  const paths = new Map<string[], number[]>()
+  const write = (c: Cand) => {
     let m: M
     try {
       m = game.copy()
       game.hide(m, rng(seed))
       for (const a of c.path) game.answer(m, a)
-    } catch { continue }
+    } catch { return }
     const path = [...c.path], keys = [...c.keys]
     let passed = !!c.pass, open = !!c.open, weak = !!c.weak
     try {
@@ -371,14 +376,46 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
         game.answer(m, ranked[0])
         path.push(ranked[0])
       }
-    } catch { continue }
+    } catch { return }
     const sig = keys.join('>')
-    if (seen.has(sig)) continue
+    if (seen.has(sig)) return
     seen.add(sig)
     planFrom.set(keys, c.style ?? (c.devs ? 'variation' : 'rules'))
     if (passed) planPass.add(keys)
     if (weak) planWeak.add(keys)
+    try { if (game.leaves?.(m)) planLeave.add(keys) } catch { /* the position could not be read: nothing given away */ }
+    paths.set(keys, path)
     out.push(keys)
+  }
+  while (queue.length && out.length < max && tries++ < max * 4) write(queue.shift()!)
+  // Every plan gives something away (Jeff, 2026-12-18: a 1 HP Cake Hound left out, replay eHN8JdUvB turn 13): try each other choice at each step of
+  // the best plan, so there is a plan that does not for the leaving ones to beat (a self-hit that makes the Hound faint on our own turn, or stopping sooner).
+  if (game.leaves && out.length && out.every((k) => planLeave.has(k))) {
+    const base = paths.get(out[0])!, n0 = out.length
+    const alts: Cand[] = []
+    try {
+      const m = game.copy()
+      game.hide(m, rng(seed))
+      const keys: string[] = []
+      let passed = false, open = false, weak = false
+      for (let i = 0; i < base.length; i++) {
+        const a = base[i]
+        if (!(game.open(m) && game.turn(m) === T)) break
+        const n = game.options(m)
+        if (game.mine!(m) && n > 1) {
+          if (game.killOpen?.(m)) open = true
+          for (let b = 0; b < n; b++) if (b !== a) alts.push({ path: [...base.slice(0, i), b], keys: [...keys, game.key(m, b)], devs: dev, pass: passed || !!game.passes?.(m, b, open), open, weak: weak || !!game.weaker?.(m, b) })
+          if (game.passes?.(m, a, open)) passed = true
+          if (game.weaker?.(m, a)) weak = true
+          keys.push(game.key(m, a))
+        }
+        game.answer(m, a)
+      }
+    } catch { /* keep what was found */ }
+    for (const c of alts.slice(0, 40)) {
+      if (out.length - n0 >= 3 || out.filter((k) => !planLeave.has(k)).length >= 2) break
+      write(c)
+    }
   }
   return out
 }
@@ -408,7 +445,7 @@ function thinkRank<M>(game: TurnGame<M>, seed: number, path: number[], cand: num
 /** Which written plans must win clearly: those that pass a knockout or take a smaller one, when some plan does neither. When every plan passes
  * (a Trap in the imagined deal stopped the knockout in each), the smaller-knockout ones are still doubted among them. */
 function doubtOf(list: string[][]): ((i: number) => boolean) | undefined {
-  const bad = (k: string[]) => planPass.has(k) || planWeak.has(k)
+  const bad = (k: string[]) => planPass.has(k) || planWeak.has(k) || planLeave.has(k)
   if (list.some(bad) && list.some((k) => !bad(k))) return (i) => bad(list[i])
   if (list.some((k) => planWeak.has(k)) && list.some((k) => !planWeak.has(k))) return (i) => planWeak.has(list[i])
   return undefined
@@ -455,7 +492,13 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   // The whole turn, writing the plans, weighing them and any thinking after, keeps within the turn's time: writing may take up to 45% of what is left, weighing up to 85% in all.
   const left = p ? budget - spent : budget
   let list = writePlans(game, e, rnd, left * 0.45)
-  if (game.passDrop && list.some((k) => !planPass.has(k))) list = list.filter((k) => !planPass.has(k))
+  if (game.passDrop && list.some((k) => !planPass.has(k))) {
+    const keep = list.filter((k) => !planPass.has(k))
+    // When every plan that takes the knockout leaves a 1 HP Cake Hound out (Jeff, 2026-12-18, his change 1: replay eHN8JdUvB turn 13), the plans that
+    // let the knockout go without leaving one stay in, and the two are weighed against each other.
+    const clean = list.filter((k) => planPass.has(k) && !planLeave.has(k))
+    list = keep.every((k) => planLeave.has(k)) && clean.length ? [...keep, ...clean.slice(0, 3)] : keep
+  }
   if (!list.length) return null
   planStats.written += list.length
   let pick = 0

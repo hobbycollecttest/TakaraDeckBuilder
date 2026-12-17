@@ -302,6 +302,16 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(cam >= 0 && vetoed(at, cam), 'replay c3cpijfkF, turn 13: no Cake Monster Army (LV.2) next to Cake Wolf (LV.1) at break 7, which makes exactly 10')
   const sk = [1, 2].filter((s) => play(131, s).picks.includes('Cake Monster Army: skill')).length
   check(sk === 2, `replay c3cpijfkF, turn 11: spare energy goes to Cake Monster Army's skill and a Pomegranate Cake Hound draw (${sk} of 2)`)
+  // Jeff's changes 1 and 3 for the 1 HP Cake Hound (2026-12-18, he picked 1, 3 and 4): a Hound on its last HP next to another Cookie is made to faint on my own turn when I can,
+  // and a turn that leaves one out has to come out clearly ahead. Jeff's own turns 10 and 12 of this replay: he used Cake Hound's Crown on the Hound instead of ending.
+  for (const n of [118, 150]) {
+    const m = Match.replay(r.match.setup, r.match.answers.slice(0, n))
+    const end = m.req!.opts.findIndex((o) => o.t === 'end')
+    check(end >= 0 && vetoed(m, end), `replay c3cpijfkF, answer ${n}: ending the turn with a 1 HP Cake Hound out while Cake Hound's Crown can make it faint is out`)
+  }
+  const left = (m: Match) => m.cookies(1).length >= 2 && m.cookies(1).some((c) => c.hp.length === 1 && m.rl(c.uid).onFaint.some((q) => q.yourTurn))
+  const kept = [1, 3, 4].filter((s) => !left(play(159, s).m)).length
+  check(kept >= 2, `replay c3cpijfkF, turn 13: Expert does not end its turn with a 1 HP Cake Hound out next to Cake Monster Army (${kept} of 3 tries)`)
 }
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
