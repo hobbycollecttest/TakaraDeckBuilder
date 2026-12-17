@@ -648,7 +648,45 @@ for (const [no, lv] of [['BS7-051', 1], ['BS7-049', 2]] as const) {
   const t = new T({ a: ['BS12-034', 'P-110'], b: [PEP], handA: ['P-110'], supA: 'YYYY' })
   let words = ''
   t.attack('BS12-034', PEP).till('main', (r) => { if (r.kind === 'payway') words = r.opts.map((o) => o.label).join(' / '); return r.kind === 'optional' || r.kind === 'payway' ? 0 : undefined })
-  check(words === 'Place 1 Cookie from your hand in the break area / Place 1 Cookie from your battle area in the break area', `BS12-034 Madeleine Cookie: the two ways to pay say hand and battle area (got "${words}")`)
+  check(words === 'From your hand / From your battle area', `BS12-034 Madeleine Cookie: the two ways to pay say hand and battle area (got "${words}")`)
+}
+
+// ---- Turning HP cards face-down names whose HP each card is (Jeff 2026-12-18: Candied Yam Cookie gave a list with no Cookie names) ----
+{
+  const t = new T({ a: ['BS13-037', 'BS13-037'], b: [PEP], supA: 'YYY' })
+  for (const k of t.m.cookies(0)) for (const h of k.hp) h.up = true
+  let labels: string[] = []
+  let piles: number[] = []
+  t.pick((o) => o.t === 'end').till('main', (r) => { if (r.kind === 'discard' && r.p === 0 && !labels.length) { labels = r.opts.map((o) => o.label); piles = r.hpOf || [] } return r.kind === 'optional' && r.p === 0 ? yes(r) : undefined })
+  check(piles.length === 2 && piles.every((u) => t.m.cookies(0).some((k) => k.uid === u)), `BS13-037 Candied Yam Cookie: the pick shows both Cookies' HP piles as pictures (got ${piles.length})`)
+  check(labels.includes('Candied Yam Cookie (left), top card') && labels.includes('Candied Yam Cookie (right), 6th from top') && labels[0] === 'Candied Yam Cookie (left), 6th from top' && labels.length === 12, `BS13-037 Candied Yam Cookie: each face-up HP card names its Cookie and place (got "${labels.slice(0, 3).join(' / ')}" ... ${labels.length})`)
+  check(t.said(/turns 3 of Candied Yam Cookie \(left\)'s HP cards face-down/), 'BS13-037 Candied Yam Cookie: the log says whose HP cards were turned face-down')
+}
+{
+  const t = new T({ a: ['BS13-037', R1], b: [PEP], supA: 'YYY' })
+  for (const k of t.m.cookies(0)) for (const h of k.hp) h.up = true
+  let labels: string[] = []
+  t.pick((o) => o.t === 'end').till('main', (r) => { if (r.kind === 'discard' && r.p === 0 && !labels.length) labels = r.opts.map((o) => o.label); return r.kind === 'optional' && r.p === 0 ? yes(r) : undefined })
+  check(labels[5] === 'Candied Yam Cookie, top card' && labels.some((l) => !l.startsWith('Candied') && l.endsWith(' Cookie, top card')), `BS13-037 Candied Yam Cookie: with two different Cookies no left or right is needed (got "${labels.join(' / ')}")`)
+}
+
+// ---- A raised attack cost says which card raised it (Jeff 2026-12-18: Eternal Sugar Cookie raised costs without a word) ----
+{
+  const t = new T({ a: ['BS12-034'], b: ['BS10-049'], brkB: ['BS13-037', 'BS13-037'], supA: 'YYYY' })
+  const mad = t.uid('BS12-034', 0)
+  const w = t.m.costWords(0, mad)
+  check(w.join() === '+1 [N] from Eternal Sugar Cookie', `BS10-049 Eternal Sugar Cookie: the raise is named (got "${w.join()}")`)
+  t.attack('BS12-034', 'BS10-049').till('main', (r) => (r.kind === 'optional' || r.kind === 'payway' ? 0 : undefined))
+  check(t.said(/^Eternal Sugar Cookie raises the attack cost of Madeleine Cookie by 1 \[N\]\.$/), 'BS10-049 Eternal Sugar Cookie: the log says it raised the attack cost')
+  const u = new T({ a: ['BS12-034'], b: ['BS10-049'], supA: 'YYYY' })
+  check(!u.m.costWords(0, u.uid('BS12-034', 0)).length, 'BS10-049 Eternal Sugar Cookie: no raise is named while its break area is under LV.5')
+}
+{
+  const t = new T({ a: ['BS11-036'], b: ['BS12-034'], supB: 'YYYY', turn: 0 })
+  const es = t.uid('BS11-036', 0)
+  t.pick((o) => o.t === 'skill' && o.uid === es).till('main', (r) => (r.kind === 'optional' ? yes(r) : undefined))
+  const w = t.m.costWords(1, t.uid('BS12-034', 1))
+  check(w.join() === '+1 [N] from Eternal Sugar Cookie', `BS11-036 Eternal Sugar Cookie: the raise from its skill is named (got "${w.join()}")`)
 }
 
 // ---- Every card: a sentence about "that Cookie" or "those Cookies" chosen inside an If stays inside that If (2026-12-08 card audit: 26 cards) ----

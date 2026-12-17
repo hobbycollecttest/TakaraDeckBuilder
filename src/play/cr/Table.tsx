@@ -340,8 +340,11 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const optsFor = (uid: number) => (onBoard ? all.filter(({ o }) => o.uid === uid) : [])
   const hot = (uid: number) => (aim ? aim.picks.some((k) => k.target === uid) : optsFor(uid).length > 0)
   const pips = (c: string) => [...c].map((l) => `[${l}]`).join('')
-  const energy = (uid: number, a: number) => { const c = m.rl(uid).attacks[a].costs.find((k) => k.k === 'energy'); return c && c.k === 'energy' ? pips(c.c) : '' }
-  const attackLabel = (uid: number, o: Opt) => { const at = m.rl(uid).attacks[o.a!]; return <>Attack{at.name ? `: ${at.name}` : ''} ({m.damage(uid, o.a!, o.target!)}) <small><Rich text={energy(uid, o.a!)} /></small></> }
+  // The cost as it stands now, with what raised or lowered it (Jeff 2026-12-18: Eternal Sugar Cookie raised costs with no sign of it).
+  const owner = (uid: number): Side => (m.find(uid)?.p ?? me) as Side
+  const energy = (uid: number, a: number) => { const c = m.atkCosts(owner(uid), uid, a).find((k) => k.k === 'energy'); return c && c.k === 'energy' ? pips(c.c) : '' }
+  const costWhy = (uid: number) => m.costWords(owner(uid), uid).join(', ')
+  const attackLabel = (uid: number, o: Opt) => { const at = m.rl(uid).attacks[o.a!]; const w = costWhy(uid); return <>Attack{at.name ? `: ${at.name}` : ''} ({m.damage(uid, o.a!, o.target!)}) <small><Rich text={energy(uid, o.a!)} /></small>{w ? <em className="cwhy"><Rich text={`Cost ${w}`} /></em> : null}</> }
 
   const items = (uid: number): Item[] => {
     const os = optsFor(uid)
@@ -368,8 +371,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     const r = m.rl(uid)
     if (f) {
       if (f.c.rested) return 'This Cookie is rested. It becomes active again at the start of your turn.'
-      const cost = r.attacks.map((a) => a.costs.find((k) => k.k === 'energy')).find((k) => k && k.k === 'energy')
-      if (cost && cost.k === 'energy' && cost.c.length > ready) return short(cost.c)
+      const cost = r.attacks.map((_, a) => m.atkCosts(me, uid, a).find((k) => k.k === 'energy')).find((k) => k && k.k === 'energy')
+      if (cost && cost.k === 'energy' && cost.c.length > ready) { const w = costWhy(uid); return short(cost.c) + (w ? ` The cost is ${w}.` : '') }
       return m.s.turn <= 1 && m.s.first === me ? 'The first player cannot attack on the first turn.' : 'This Cookie cannot attack right now.'
     }
     const d = DEFS.get(id(uid))
@@ -442,13 +445,14 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     // Before the first turn both starting Cookies lie face down.
     const hidden = !!c && v.s.turn === 0 && p !== me
     const atk = c ? v.s.mods.filter((k) => k.k === 'atk' && k.on === c.uid).reduce((n, k) => n + k.n, 0) : 0
+    const costN = c && !hidden ? v.costNotes(p, c.uid).reduce((n, k) => n + k.n, 0) : 0
     const max = c ? Math.max(DEFS.get(id(c.uid))?.hp || 0, c.hp.length) : 0
     const ups = c ? c.hp.filter((h) => h.up).length : 0
     const hp = <div className="zn hpz" onMouseEnter={(e) => { if (!c || hidden) return; const r = e.currentTarget.getBoundingClientRect(); setHpLook({ uid: c.uid, x: r.left + r.width / 2, y: p === me ? r.top : r.bottom, up: p === me }) }} onMouseLeave={() => setHpLook(null)}><label>HP</label>{c ? <><div className="hpp">{c.hp.slice(0, 8).map((h, i) => (h.up ? <img key={h.uid} data-uid={h.uid} className={`cd tiny ${frame?.t === 'hpshow' && frame.target === h.uid ? 'turned' : ''}`} src={pic(id(h.uid))} alt="" style={{ top: i * 4 }} /> : <i key={h.uid} data-uid={h.uid} className="cback" style={{ top: i * 4 }} />))}</div><div className="heart" data-hp={c.uid}>{c.hp.length}<small>/{max}</small></div>{ups ? <div className="upcount" title="Face-up HP cards">{ups} face-up</div> : null}</> : null}</div>
     const fighting = !!c && !!clash && (clash.att === c.uid || clash.target === c.uid)
     const card = (
       <div className={`zn cz ${c?.rested ? 'rested' : ''} ${fighting ? 'fighting' : ''} ${c && drag && optsFor(drag.uid).some((k) => k.o.t === 'attack' && k.o.target === c.uid) ? 'lit' : ''}`} data-drop={c ? `c:${c.uid}` : undefined}>
-        {c ? <>{hidden ? <i className="cback" data-uid={c.uid} /> : face(c.uid)}{c.rested ? <em>Rested</em> : v.s.turn === 0 && p === me ? <em>Face down</em> : null}{c.equip ? <button className="eq" onClick={() => setRead(id(c.equip!.uid))}>{name(c.equip.uid)}</button> : null}{atk ? <div className="atk">ATK {atk > 0 ? '+' : ''}{atk}</div> : null}</> : null}
+        {c ? <>{hidden ? <i className="cback" data-uid={c.uid} /> : face(c.uid)}{c.rested ? <em>Rested</em> : v.s.turn === 0 && p === me ? <em>Face down</em> : null}{c.equip ? <button className="eq" onClick={() => setRead(id(c.equip!.uid))}>{name(c.equip.uid)}</button> : null}{atk || costN ? <div className="atk">{atk ? <span>ATK {atk > 0 ? '+' : ''}{atk}</span> : null}{costN ? <span className={`costb ${costN > 0 ? 'up' : 'down'}`} title={`Attack cost ${v.costWords(p, c.uid).join(', ').replace(/\[(.)\]/g, (_, l: string) => COLOR[l] || l)}`}>COST {costN > 0 ? '+' : ''}{costN}</span> : null}</div> : null}</> : null}
       </div>
     )
     return <div className="cookie" key={key}>{flip ? <>{card}{hp}</> : <>{hp}{card}</>}</div>
@@ -590,7 +594,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   )
 
   /** One Cookie's HP cards from the top, the next one to go first. Face-up ones are shown; face-down ones stay hidden from both players (3-10-3). */
-  const hpCards = (uid: number, pick?: { a: number; i: number; k: number }[]) => {
+  const hpCards = (uid: number, pick?: { a: number; i: number; k: number }[], multi = false) => {
     const f = v.find(uid)
     if (!f) return null
     const list = [...f.c.hp].map((h, i) => ({ h, i })).reverse()
@@ -598,8 +602,11 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
       <div className="hprow">
         {list.map(({ h, i }, n) => {
           const p = pick?.find((x) => x.a === i)
-          const body = <>{h.up ? <img className="cd" src={pic(id(h.uid))} alt={name(h.uid)} onMouseEnter={() => setZoom(id(h.uid))} onMouseLeave={() => setZoom(null)} /> : <i className="cback" />}<span className="hpn">{p && p.k <= 9 ? <kbd>{p.k}</kbd> : n + 1}</span><small>{n === 0 ? 'Takes damage next' : i === 0 ? 'Bottom' : h.up ? 'Face-up' : ''}</small></>
-          return p ? <button key={h.uid} className="hpc can" data-key={p.k <= 9 ? p.k : undefined} onClick={() => act(p.i)}>{body}</button> : <div key={h.uid} className={`hpc ${h.up ? 'up' : ''}`}>{body}</div>
+          // A ticked card in a pick of several is about to turn face-down.
+          const on = multi && !!p && sel.includes(h.uid)
+          const key = !multi && p && p.k <= 9 ? p.k : undefined
+          const body = <>{h.up ? <img className="cd" src={pic(id(h.uid))} alt={name(h.uid)} onMouseEnter={() => setZoom(id(h.uid))} onMouseLeave={() => setZoom(null)} /> : <i className="cback" />}<span className="hpn">{key ? <kbd>{key}</kbd> : n + 1}</span>{on ? <span className="hpon">Face-down</span> : null}<small>{n === 0 ? 'Takes damage next' : i === 0 ? 'Bottom' : h.up ? 'Face-up' : ''}</small></>
+          return p ? <button key={h.uid} className={`hpc can ${on ? 'on' : ''}`} data-key={key} onClick={() => (multi ? tick(h.uid) : act(p.i))}>{body}</button> : <div key={h.uid} className={`hpc ${h.up ? 'up' : ''}`}>{body}</div>
         })}
       </div>
     )
@@ -679,6 +686,39 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
         </div>
       )
     }
+    // Turning face-up HP cards face-down to pay (Candied Yam Cookie): each Cookie's HP pile, top card first, like the face-up screen (Jeff 2026-12-18).
+    if (mine.hpOf?.length) {
+      const B = v.P(mine.p).battle
+      let k = 0
+      const piles = mine.hpOf.map((cu) => {
+        const f = v.find(cu)
+        const picks = f ? cardOpts.filter(({ o }) => f.c.hp.some((h) => h.uid === o.uid)).map(({ o, i }) => ({ a: f.c.hp.findIndex((h) => h.uid === o.uid), i, k: ++k })) : []
+        const side = B.findIndex((c) => c?.uid === cu)
+        const twin = side >= 0 && B[1 - side] && name(B[1 - side]!.uid) === name(cu)
+        return { cu, picks, label: twin ? `${name(cu)} (${side === 0 ? 'left' : 'right'})` : name(cu) }
+      })
+      const need = mine.many ? mine.many.n - mine.many.at : 1
+      return (
+        <div className="veil aside">
+          <div className="dlg hppick hpdown">
+            <h2>Turn HP cards face-down</h2>
+            <p><Rich text={mine.text} /></p>
+            <p className="note">{group ? `Tap ${need} face-up card${need === 1 ? '' : 's'}, then confirm.` : 'Tap the face-up card to turn face-down.'} Cards with a gold edge can be chosen.</p>
+            {piles.map(({ cu, picks, label }) => (
+              <section key={cu} className="hppile">
+                <h3>{label}<small>{picks.length} face-up</small></h3>
+                {hpCards(cu, picks, !!group)}
+              </section>
+            ))}
+            {group ? <p className="phint">{pickHint(group)}</p> : null}
+            <div className="btns">
+              {group ? pickBtns(group, all.filter(({ o }) => o.uid == null)) : null}
+              <button className="dbtn alt see" onClick={() => setPeek(true)}>View board</button>
+            </div>
+          </div>
+        </div>
+      )
+    }
     const seen = shown(mine)
     const plain = all.filter(({ o }) => o.uid == null)
     // One card with a yes or no question (a FLIP, an optional effect): the card is the subject, not a choice among cards.
@@ -713,7 +753,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
           <div className="btns">
             {group ? pickBtns(group, plain) : null}
             {single ? <button className="dbtn" data-key="1" onClick={() => { const keep = anchor.current; start(cardOpts[0].i); anchor.current = keep }}><kbd>1</kbd>{cardOpts[0].o.label}</button> : null}
-            {(group ? [] : plain).map(({ o, i }, j) => { const k = j + (single ? 2 : 1); return <button key={i} data-key={k <= 9 ? k : undefined} className={`dbtn ${single || ['none', 'no', 'redraw'].includes(o.t) ? 'alt' : ''}`} onClick={() => act(i)}>{k <= 9 ? <kbd>{k}</kbd> : null}{o.label}</button> })}
+            {(group ? [] : plain).map(({ o, i }, j) => { const k = j + (single ? 2 : 1); return <button key={i} data-key={k <= 9 ? k : undefined} className={`dbtn ${single || ['none', 'no', 'redraw'].includes(o.t) ? 'alt' : ''} ${o.label.length > 24 ? 'long' : ''}`} onClick={() => act(i)}>{k <= 9 ? <kbd>{k}</kbd> : null}{o.label}</button> })}
             <button className="dbtn alt see" onClick={() => setPeek(true)}>View board</button>
           </div>
         </div>
@@ -744,6 +784,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
           <h2>Choose Support Cards to Rest</h2>
           {deed.current ? <p className="sub">{deed.current.target != null ? `${name(deed.current.uid)} attacks ${name(deed.current.target)} for ${deed.current.dmg}` : deed.current.what === 'Skill' ? `${name(deed.current.uid)} uses its skill` : `Play ${name(deed.current.uid)}`}</p> : null}
           {deed.current ? strip(deed.current.uid, deed.current.target, deed.current.dmg, deed.current.what) : <p>Select {need} active support card{need === 1 ? '' : 's'} to pay for {doing.current || (mine.show?.length ? name(mine.show[0]) : 'this')}.</p>}
+          {deed.current?.what === 'Attack' && costWhy(deed.current.uid) ? <p className="note cwhy"><Rich text={`Attack cost ${costWhy(deed.current.uid)}.`} /></p> : null}
           <div className="payhead">
             <span>Cost {parts.map(({ l, n }) => <b key={l} className="costchip"><i className={`epip epip-${l}`} /> {n} {COLOR[l]}</b>)}</span>
             <span><b>{paid.length} / {need}</b> selected</span>
