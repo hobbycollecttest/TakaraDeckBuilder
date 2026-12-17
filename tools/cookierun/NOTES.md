@@ -1226,3 +1226,14 @@ Jeff won on turn 14 (CPU break 10). He picked all 3 fixes, the first in his word
 - houndSkill (veto): the turn does not end with a skill unused that brings back a 1 HP Cookie whose faint draws on my turn (Cake Monster Army + Pomegranate Cake Hound), deck over 5. Turn 11: now 2 of 2 (was 2 of 3, and the recorded game skipped it).
 - No-weaker check, all three on against all three off: Expert (200 ms plan) 131 of 240 (54.6%, margin about 6.5, seeds 101 to 103); Hard 64 of 120 (53.3%, margin about 9, seed 104).
 - bot-test: records/replay-c3cpijfkF.json, 3 positions. Tests, tutorials and build pass.
+
+## 2026-12-18: 1 HP Cake Hound (Jeff's changes 1, 3 and 4)
+
+Jeff said yes to fixing the 1 HP Cake Hound and picked changes 1, 3 and 4 of four (not 2, "a Hound comes out only to knock out").
+- houndLeft (change 1, planner): a whole-turn plan that ends with a 1 HP Cookie whose faint effect works only on my turn (the Cake Hounds) next to another Cookie is marked as giving the opponent a free knockout. Such a plan has to win clearly against one that does not. When every plan that takes an open knockout leaves a Hound out, the plans that let the knockout go without leaving one stay in and are weighed against them (passDrop no longer drops them). When every plan leaves one, each other choice at each step of the best plan is tried, so there is a clean plan to compare.
+- houndFirst (change 3, veto): no End turn while such a Hound is out next to another Cookie and a card or skill could still make it faint on my turn (a "make 1 of your Cookies faint" cost that it can pay, or damage I can aim at my own Cookie).
+- reviveTen (change 4, veto): no skill or card that brings a Cookie back from the trash when every Cookie it could bring back makes my break plus all my board levels exactly 10, unless the one brought back can knock out a Cookie this turn.
+- Replays: c3cpijfkF turn 13 now keeps the Hound off the board in 3 of 3 tries (3 of 3 left it before; the recorded game too). eHN8JdUvB turn 11 fixed. eHN8JdUvB turn 13 still brings a Hound out to knock out Red Velvet Cookie (LV.2) in 3 of 4: the plan that lets the knockout go is now weighed and loses in the sample games. Change 2, which Jeff did not pick, is what would forbid that.
+- DPNUmdiZV turn 10 fixed (2 of 4 before). The early turns with a Hound next to another LV.1 Cookie and nothing that can make it faint play as before.
+- No-weaker check, all three on against all three off: Expert (200 ms plan) 191 of 400 (47.8%, margin about 5, seeds 111, 112, 113, 115, 116); Hard 61 of 120 (50.8%, margin about 9, seed 114). houndLeft alone against off: Expert 117 of 240 (48.8%, margin about 6.5, seeds 121 to 123). No measurable difference either way.
+- bot-test: 3 positions from records/replay-c3cpijfkF.json (answers 118 and 150, turn 13). Tests, tutorials and build pass.
