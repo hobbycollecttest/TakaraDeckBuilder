@@ -488,8 +488,8 @@
 
 /* Turning HP cards face-down (Candied Yam Cookie): each Cookie's pile, like the face-up screen. */
 .crt .dlg.hpdown .hppile { margin: 10px 0 4px; }
-.crt .dlg.hpdown .hppile h3 { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 0; font-size: 15px; }
-.crt .dlg.hpdown .hppile h3 small { font-size: 12px; font-weight: 600; opacity: 0.75; }
+.crt .dlg.hpdown .hppile h3 { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 0; font-size: 15px; flex-wrap: wrap; }
+.crt .dlg.hpdown .hppile h3 small { font-size: 12px; font-weight: 600; opacity: 0.75; white-space: nowrap; }
 .crt .dlg.hpdown .hprow { margin: 8px 0 4px; flex-wrap: wrap; gap: 8px; }
 .crt .dlg.hpdown .hpc { width: 78px; }
 .crt .dlg.hpdown .hpc .cd, .crt .dlg.hpdown .hpc .cback { width: 78px; height: 109px; }
