@@ -1129,6 +1129,19 @@ The daily studies of 2026-12-14, 15 and 16 read the games but GitHub refused the
 - **Routine repo access:** same cause as HORO-BEAT: the Haikyu routine (trig_0196kqD4ePQqY6qLyaUVZaao) lists no repository in its own settings, so the git proxy refuses its push. Reading games with run_sql works.
 - `npm run bot:check`: separate.ts fails on main too (cr, hq and mhr engines import `../sandbox` and `../rps`); the known-mistakes check (check.ts) passes.
 
+### 2026-12-17: Haikyu study of games 1182 to 1275 (the daily study could not save them)
+
+The daily study of 2026-12-17 read the games but GitHub refused its push again, so a task thread saved the records and did the study. New rule from Jeff the same morning: tell him each proposed change in plain words before coding it; no preview.
+- **Saved:** `tools/bot-lab/records/haikyu-2026-12-17.json`, 38 games, ids 1182 to 1275 (1275 came in after the count of 37). Online games 1173 and 1176 left out. All 38 match their `md5(match::text)`.
+- **Scored:** `tools/bot-lab/swing/haikyu_2026-12-17.jsonl`, 4,108 plays (all 38 games). Rock paper scissors left out.
+- **Expert against Jeff:** 15 of 27. Normal won 8 of 10, Hard lost its 1 game.
+- **The live Expert's own moves** (choice matters, best within 5 points): 826 of 932 (88.6%, 1.3 given away a choice; Jeff 748 of 1,031, 3.7). Enter 467 of 541, pick 64 of 73, confirm 48 of 56, start 75 of 79, free 159 of 168. Big misplays (12+ points) only 5 (games 1207, 1208, 1212, 1216 twice).
+- **Normal rules:** 1,514 of 1,980 (76.5%); winners' key plays 337, the rules find 301. `dearUse` checked on the swing files of 12-13, 12-16 and 12-17: on 7,293 of 9,451, off 7,269 (confirm 417 against 393 of 459). Kept.
+- **Found:** the whole-turn planner (`turnGame` rank in ai.ts) leaves out every Declare Lost option, so Expert gives up a point to keep its cards only when the Normal rules pick it. Jeff declared Lost 196 times in the scored games (best 149); in about 107 CPU spots Lost was best by 5+ points (10 by 12+). Game 1207: Expert served Kageyama (46%) where Declare Lost won 74%.
+- **Fix, `planLost`** (search.ts Effort flag, `lost` argument to turnGame, lab flags `lost` / `nolost`): the planner also weighs Declare Lost. In 1207 it now declares Lost.
+- **Against the live Expert at site strength** (`expert:turn=4000:climb=2:ms=900:tms=5000`, test decks), seeds 1 to 4, 76 games each: 40, 43, 36, 40 = 159 of 304 (52.3%, margin about 2.9). Not a clear win.
+- **Not in the code.** Under Jeff's new rule the fix stays out of the repository until he says yes (patch kept in the task notes). Expert unchanged, nothing on a preview.
+
 ### 2026-12-15: card effects played properly (Jeff: "teach the bot how to play the cards' triggers/effects/cost properly"), branch claude/cr-effects-preview
 
 Measuring stick: made-up cards. A plain 60-card Red field deck; 8 copies of one test Cookie (LV.1 2/2/2, LV.2 4/3/3, LV.3 6/3/3) carry one effect line; Normal against Normal, both seats, 2,000 games per test and level. Points = win % minus the same test with an empty effect. 117 tests (draws, damage, shields, costs, triggers). Scripts: `/mnt/project-files/cookierun-scores/effect-tests/` and the task notes.
