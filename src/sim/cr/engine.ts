@@ -56,7 +56,7 @@ export type Req = { p: Side; kind: string; text: string; opts: Opt[]; show?: num
 export type HP = { uid: number; up: boolean }
 /** A Cookie in the battle area. The last HP card is the top one. */
 export type Cookie = { uid: number; rested: boolean; hp: HP[]; once: string[]; frozen?: boolean; /** HP count when last looked at, and the turn it last went down. */ seenHp?: number; lost?: number; /** The turn an effect last set it as active. */ woke?: number; /** The turn its attack last made an opposing Cookie faint, and a skill waiting for that to happen this turn (Tarte Tatin Cookie). */ slew?: number; armed?: { turn: number; steps: Step[] }; /** Where it was played from and on which turn, for Awaken conditions. */ from?: string; at?: number; /** The Cookie under an Awakened Cookie (4-9). */ under?: number[]; /** Cards the controller may discard at the Active Phase to set it active anyway. */ thaw?: number; /** The card equipped to it and what that gives (10-1-7). */ equip?: { uid: number; owner: Side; grant: Grant }; /** The turn its once-a-turn damage reduction was last used. */ shielded?: number; /** The turn it was played by an effect (BS13 Black). */ fxAt?: number }
-export type Mod = { steps?: Step[]; text?: string; /** Lasts until the end of this turn number, whoever's turn it is. */ until?: number; on: number; k: 'atk' | 'def' | 'floor' | 'cost' | 'wardFx' | 'wardCap' | 'noFlip' | 'defFx' | 'capAtk' | 'noHeal' | 'noAttack' | 'noOnPlay' | 'costAny' | 'onPlaySwap' | 'lv' | 'skillPrice'; n: number; dur: Dur; by: Side; color?: string; min?: number; f?: Filt; /** Only these Cookies are covered (Hollyberry's shield: those in the battle area when it was used). */ uids?: number[] }
+export type Mod = { steps?: Step[]; text?: string; /** Lasts until the end of this turn number, whoever's turn it is. */ until?: number; on: number; k: 'atk' | 'def' | 'floor' | 'cost' | 'wardFx' | 'wardCap' | 'noFlip' | 'defFx' | 'capAtk' | 'noHeal' | 'noAttack' | 'noOnPlay' | 'costAny' | 'onPlaySwap' | 'lv' | 'skillPrice'; n: number; dur: Dur; by: Side; color?: string; min?: number; f?: Filt; /** The card whose effect made this change. */ from?: number; /** Only these Cookies are covered (Hollyberry's shield: those in the battle area when it was used). */ uids?: number[] }
 export type PlayerState = {
   deck: number[] // the last card is the top of the deck
   hand: number[]
@@ -797,12 +797,12 @@ export class Match {
     }
     return true
   }
-  private *choose(p: Side, kind: string, text: string, uids: number[], n: number, upto: boolean, to?: string): Gen<number[]> {
+  private *choose(p: Side, kind: string, text: string, uids: number[], n: number, upto: boolean, to?: string, label?: (u: number) => string): Gen<number[]> {
     const out: number[] = []
     let left = [...uids]
     while (out.length < n && left.length) {
       if (!upto && left.length <= n - out.length) { out.push(...left); break }
-      const opts: Opt[] = left.map((u) => ({ t: 'pick', label: this.name(u), uid: u }))
+      const opts: Opt[] = left.map((u) => ({ t: 'pick', label: label ? label(u) : this.name(u), uid: u }))
       if (upto) opts.push({ t: 'none', label: out.length ? 'Done' : 'None' })
       const most = Math.min(n, uids.length)
       const a = yield most > 1 ? { p, kind, text, opts, show: left, many: { n: most, min: upto ? 0 : most, at: out.length }, ...(to ? { to } : {}) } : { p, kind, text, opts, show: left, ...(to ? { to } : {}) }
@@ -811,6 +811,21 @@ export class Match {
       left = left.filter((_, i) => i !== a)
     }
     return out
+  }
+  /** A Cookie's name, with its side of the battle area when both of the player's Cookies share a name. */
+  private hpOwner(p: Side, uid: number) {
+    const B = this.P(p).battle
+    const i = B.findIndex((k) => k?.uid === uid)
+    const twin = i >= 0 && B[1 - i] && this.name(B[1 - i]!.uid) === this.name(uid)
+    return twin ? `${this.name(uid)} (${i === 0 ? 'left' : 'right'})` : this.name(uid)
+  }
+  /** An HP card as a choice: whose HP it is and where it sits in the pile, counted from the top. */
+  private hpLabel(p: Side, u: number) {
+    for (const k of this.cookies(p)) {
+      const i = k.hp.findIndex((h) => h.uid === u)
+      if (i >= 0) { const n = k.hp.length - i; return `${this.hpOwner(p, k.uid)}, ${n === 1 ? 'top card' : `${n}${n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'} from top`}` }
+    }
+    return this.name(u)
   }
   /** The player puts cards in an order of their choice; the first one picked is the first in the list. */
   private *arrange(p: Side, cards: number[], text: string): Gen<number[]> {
@@ -835,7 +850,13 @@ export class Match {
       if (c.k === 'either') {
         // Two ways to pay: the player picks one they can afford.
         const okA = this.canPay([c.a], x), okB = this.canPay([c.b], x)
-        const a = okA && okB ? yield { p: x.p, kind: 'payway', text: `${this.name(x.self)}: choose how to pay.`, opts: [{ t: 'a', label: payWords(c.a) }, { t: 'b', label: payWords(c.b) }] } : okA ? 0 : 1
+        // Both ways move a card to the same place (Madeleine Cookie BS12-034: hand or battle area into the break area): ask only where it comes from, so the buttons stay short (Jeff 2026-12-18: the long buttons were cut off).
+        const way = (k: Cost): [string, string, number] | null => k.k === 'handToBreak' ? ['your hand', 'break area', k.n] : k.k === 'trashToBreak' ? ['your trash', 'break area', k.n] : k.k === 'ownCookie' && k.to === 'brk' ? ['your battle area', 'break area', k.n] : k.k === 'moveToSupport' ? [`your ${k.from}`, 'support area', 1] : null
+        const wa = way(c.a), wb = way(c.b)
+        const short = wa && wb && wa[1] === wb[1] && wa[2] === wb[2] ? wa : null
+        const what = short ? (short[1] === 'support area' ? '1 card' : short[2] === 1 ? '1 Cookie' : `${short[2]} Cookies`) : ''
+        const text = short ? `${this.name(x.self)}: to pay, place ${what} in your ${short[1]}. Where from?` : `${this.name(x.self)}: choose how to pay.`
+        const a = okA && okB ? yield { p: x.p, kind: 'payway', text, opts: [{ t: 'a', label: short ? `From ${wa![0]}` : payWords(c.a) }, { t: 'b', label: short ? `From ${wb![0]}` : payWords(c.b) }] } : okA ? 0 : 1
         c = a === 0 ? c.a : c.b
         if (c.k === 'either') continue
       }
@@ -887,10 +908,15 @@ export class Match {
         yield* this.turnUp(x.p, this.find(x.self)!.c, c.n, x.self)
       } else if (c.k === 'hpDown') {
         // Face-up HP cards are public, so the player picks which ones.
-        const pool = this.cookies(x.p).filter((k) => !c.other || k.uid !== x.self).flatMap((k) => k.hp.filter((h) => h.up).map((h) => h.uid))
-        const got = yield* this.choose(x.p, 'discard', `Turn ${c.n} face-up HP card${c.n === 1 ? '' : 's'} of your Cookies face-down to pay.`, pool, c.n, false)
-        for (const u of got) for (const k of this.cookies(x.p)) { const h = k.hp.find((v) => v.uid === u); if (h) h.up = false }
-        this.say(`${this.sv(x.p, 'turns')} ${got.length} HP card${got.length === 1 ? '' : 's'} face-down.`, { t: 'note', p: x.p })
+        // Each choice names the Cookie the HP card belongs to and its place in the pile (Jeff 2026-12-18: Candied Yam Cookie showed a list of HP cards with no Cookie names).
+        const mine = this.cookies(x.p).filter((k) => !c.other || k.uid !== x.self)
+        // Same order as before (bottom of each pile first), so saved games and replays play back the same.
+        const pool = mine.flatMap((k) => k.hp.filter((h) => h.up).map((h) => h.uid))
+        const got = yield* this.choose(x.p, 'discard', `Turn ${c.n} face-up HP card${c.n === 1 ? '' : 's'} of your Cookies face-down to pay. Each card says which Cookie it belongs to.`, pool, c.n, false, undefined, (u) => this.hpLabel(x.p, u))
+        const by = new Map<number, number>()
+        for (const u of got) for (const k of this.cookies(x.p)) { const h = k.hp.find((v) => v.uid === u); if (h) { h.up = false; by.set(k.uid, (by.get(k.uid) ?? 0) + 1) } }
+        const parts = [...by].map(([k, n]) => `${n} of ${this.hpOwner(x.p, k)}'s`)
+        this.say(`${this.sv(x.p, 'turns')} ${parts.join(' and ')} HP cards face-down.`, { t: 'note', p: x.p })
       } else if (c.k === 'hpTop') {
         const f = this.find(x.self)!
         x.shown = []
@@ -1645,7 +1671,7 @@ export class Match {
           if (got.length) this.say(st.all ? `${this.sv(x.p, 'returns')} the whole trash (${got.length} cards) to the deck and shuffles it.` : `${this.sv(x.p, 'returns')} ${got.map((u) => this.name(u)).join(', ')} from the trash to the ${st.to === 'shuffle' ? 'deck' : 'bottom of the deck'}.`, { t: 'recover', p: x.p })
           break
         }
-        case 'cost': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'cost', n: st.n, dur: st.dur, by: x.p, color: st.color }); break
+        case 'cost': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'cost', n: st.n, dur: st.dur, by: x.p, color: st.color, from: x.self }); break
         case 'oppRestSupport': {
           // "Your opponent rests": the opponent chooses which cards.
           const o = other(x.p)
@@ -2340,15 +2366,34 @@ export class Match {
     yield* this.settle()
   }
   /** What an attack costs right now, after effects that make attacks cheaper or dearer. A reduction only removes a color that is in the cost (official FAQ, Choco Drizzle Cookie). */
+  /** What changes an attack's cost right now, and which card does it: shown on the attack and in the log (Jeff 2026-12-18: Eternal Sugar Cookie raised costs without a word). */
+  costChanges(p: Side, att: number): { n: number; color: string; from: number | null }[] {
+    const x: Ctx = { p, self: att, sel: [] }
+    const out: { n: number; color: string; from: number | null }[] = []
+    for (const st of this.rl(att).statics) if (st.k === 'costSelf' && (!st.c || this.holds(st.c, x))) out.push({ n: st.n, color: st.color, from: att })
+    for (const k of this.cookies(other(p))) for (const st of this.rl(k.uid).statics) if (st.k === 'costOpp' && (!st.c || this.holds(st.c, { p: other(p), self: k.uid, sel: [] }))) out.push({ n: st.n, color: 'N', from: k.uid })
+    for (const m of this.s.mods) if (m.k === 'cost' && m.on === att) out.push({ n: m.n, color: m.color || 'N', from: m.from ?? null })
+    const stage = this.P(p).stage
+    if (stage) for (const st of this.rl(stage.uid).statics) if (st.k === 'costAura' && this.def(att).name === st.name && this.holds(st.c, { p, self: stage.uid, sel: [] })) out.push({ n: -st.n, color: st.color, from: stage.uid })
+    for (const q of [p, other(p)]) { const sg = this.P(q).stage; if (sg) for (const st of this.rl(sg.uid).statics) if (st.k === 'costTaxBig' && this.P(p).support.length >= st.min) out.push({ n: st.n, color: 'N', from: sg.uid }) }
+    return out
+  }
+  /** The cost changes added up per card, then in words, such as "+1 [N] from Eternal Sugar Cookie". */
+  costNotes(p: Side, att: number): { n: number; color: string; from: number | null }[] {
+    const by = new Map<string, { n: number; color: string; from: number | null }>()
+    for (const c of this.costChanges(p, att)) {
+      const key = `${c.from}:${c.color}`
+      const was = by.get(key)
+      if (was) was.n += c.n; else by.set(key, { ...c })
+    }
+    return [...by.values()].filter((c) => c.n)
+  }
+  costWords(p: Side, att: number): string[] {
+    return this.costNotes(p, att).map((c) => `${c.n > 0 ? '+' : '-'}${Math.abs(c.n)} [${c.color}] from ${c.from == null ? 'an effect' : c.from === att ? 'its own skill' : this.name(c.from)}`)
+  }
   atkCosts(p: Side, att: number, a: number): Cost[] {
     const x: Ctx = { p, self: att, sel: [] }
-    const changes: [number, string][] = []
-    for (const st of this.rl(att).statics) if (st.k === 'costSelf' && (!st.c || this.holds(st.c, x))) changes.push([st.n, st.color])
-    for (const k of this.cookies(other(p))) for (const st of this.rl(k.uid).statics) if (st.k === 'costOpp' && (!st.c || this.holds(st.c, { p: other(p), self: k.uid, sel: [] }))) changes.push([st.n, 'N'])
-    for (const m of this.s.mods) if (m.k === 'cost' && m.on === att) changes.push([m.n, m.color || 'N'])
-    const stage = this.P(p).stage
-    if (stage) for (const st of this.rl(stage.uid).statics) if (st.k === 'costAura' && this.def(att).name === st.name && this.holds(st.c, { p, self: stage.uid, sel: [] })) changes.push([-st.n, st.color])
-    for (const q of [p, other(p)]) { const sg = this.P(q).stage; if (sg) for (const st of this.rl(sg.uid).statics) if (st.k === 'costTaxBig' && this.P(p).support.length >= st.min) changes.push([st.n, 'N']) }
+    const changes: [number, string][] = this.costChanges(p, att).map((c) => [c.n, c.color])
     const any = this.rl(att).statics.some((st) => st.k === 'costAny' && this.holds(st.c, x)) || this.s.mods.some((m) => m.k === 'costAny' && m.on === att)
     if (!changes.length && !any) return this.rl(att).attacks[a].costs
     return this.rl(att).attacks[a].costs.map((c, i) => {
@@ -2472,6 +2517,10 @@ export class Match {
       for (const u of got) { P.hand.splice(P.hand.indexOf(u), 1); this.toTrash(u, p) }
     }
     this.find(att)!.c.rested = true
+    for (const c of this.costNotes(p, att)) {
+      const who = c.from == null ? 'An effect' : c.from === att ? `${this.name(att)}'s own skill` : this.name(c.from)
+      this.say(`${who} ${c.n > 0 ? 'raises' : 'lowers'} the attack cost of ${this.name(att)} by ${Math.abs(c.n)} [${c.color}].`, { t: 'note', p })
+    }
     yield* this.pay(this.atkCosts(p, att, a), x)
     this.fight = { att, target, p, a }
     this.say(`${this.name(att)} attacks ${this.name(target)}${at.name ? ` with ${at.name}` : ''}.`, { t: 'attack', p, uid: att, target })

@@ -475,3 +475,13 @@
 .crt .ctile { position: relative; }
 .crt .ctile.on::after { content: '\2713'; position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--gold); color: #1c0f2c; font-weight: 800; font-size: 15px; box-shadow: 0 0 0 2px #1c0f2c; }
 .crt .ctile.on .cd { box-shadow: 0 0 0 3px var(--gold); }
+
+/* A choice with long words (an effect's modes, a way to pay) takes the whole row and wraps, so no button is cut off in the side pop-up or on a phone (Jeff 2026-12-18). */
+:root[data-game] .crt.mt .dlg .btns .dbtn.long { flex: 1 1 100%; max-width: 100%; white-space: normal; text-align: left; justify-content: flex-start; line-height: 1.3; }
+/* A Cookie whose attack cost is changed by another card wears a COST badge, and the attack menu and pay pop-up say which card did it (Jeff 2026-12-18). */
+.crt .atk { display: flex; gap: 0; padding: 0; overflow: hidden; }
+.crt .atk > span { padding: 1px 7px; }
+.crt .atk > .costb.up { background: #ff8f7d; }
+.crt .atk > .costb.down { background: #8fe3a8; }
+.crt .cmenu button .cwhy { display: block; margin-top: 3px; font-style: normal; font-weight: 600; font-size: 12px; color: #ffb3a6; }
+.crt .dlg .note.cwhy { margin: 0 0 10px; color: #ffb3a6; font-weight: 600; }
