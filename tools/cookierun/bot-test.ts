@@ -2,7 +2,7 @@
 // Run: npx tsx tools/cookierun/bot-test.ts
 import { readFileSync } from 'node:fs'
 import { Match, isCookie, type Setup } from '../../src/sim/cr/engine.js'
-import { cpuChoice, habit } from '../../src/sim/cr/ai.js'
+import { cpuChoice, habit, vetoed } from '../../src/sim/cr/ai.js'
 import { rng } from '../../src/sim/cr/search.js'
 import { W } from '../../src/sim/cr/ai.js'
 for (const kv of process.argv.find((a) => a.startsWith('--w='))?.slice(4).split(',') ?? []) { const [k, v] = kv.split(':'); W[k] = Number(v) }
@@ -285,6 +285,23 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   // Game 390, turn 10: Madeleine Cookie on 1 HP after Muscle Cookie's hit; Red Panna Cotta Cookie finishes it instead of ending the turn.
   const k = [1, 2, 3].map((s) => turn(390, 67, s)).filter((x) => x.length > 0).length
   check(k === 3, `game 390, turn 10: Expert does not end its turn with a knockout open (${k} of 3 tries)`)
+}
+{
+  // Jeff's replay c3cpijfkF (2026-12-17; he picked all 3 fixes, the first in his words: "Crown and similar costs: never faint a healthy LV.2 or LV.3 to pay. Use a 1 HP Hound, or a faint that wins.")
+  const r = JSON.parse(readFileSync(new URL('./records/replay-c3cpijfkF.json', import.meta.url), 'utf8'))[0] as { match: { setup: Setup; answers: number[] } }
+  const pass = (m: Match) => Math.max(0, m.req!.opts.findIndex((o) => /Do nothing|Skip|None|Place nothing/.test(o.label)))
+  const play = (from: number, seed: number) => {
+    const m = Match.replay(r.match.setup, r.match.answers.slice(0, from)), T = m.s.turn, picks: string[] = []
+    for (let n = 0; m.req && m.s.turn === T && m.s.winner == null && n < 80; n++) { const q = m.req; const a = q.p === 1 ? cpuChoice(m, 'expert', rng(seed * 31 + n)) : pass(m); if (q.p === 1 && q.kind === 'main') picks.push(q.opts[a].label); m.answer(a) }
+    return { m, picks }
+  }
+  const crown = [1, 2].filter((s) => { const { m } = play(165, s); return m.cookies(1).some((c) => m.def(c.uid).name === 'Cake Monster Army' && c.hp.length >= 2) }).length
+  check(crown === 2, `replay c3cpijfkF, turn 13: Cake Monster Army (LV.2, 5 HP) is not made to faint to pay for Cake Hound's Crown (${crown} of 2 kept it)`)
+  const at = Match.replay(r.match.setup, r.match.answers.slice(0, 177))
+  const cam = at.req!.opts.findIndex((o) => o.label === 'Play Cake Monster Army')
+  check(cam >= 0 && vetoed(at, cam), 'replay c3cpijfkF, turn 13: no Cake Monster Army (LV.2) next to Cake Wolf (LV.1) at break 7, which makes exactly 10')
+  const sk = [1, 2].filter((s) => play(131, s).picks.includes('Cake Monster Army: skill')).length
+  check(sk === 2, `replay c3cpijfkF, turn 11: spare energy goes to Cake Monster Army's skill and a Pomegranate Cake Hound draw (${sk} of 2)`)
 }
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
