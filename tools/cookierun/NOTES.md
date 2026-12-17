@@ -1191,4 +1191,5 @@ Jeff sent two replays ("watch both games and tell me the misplays"), then chose 
 - Vetoes run after the whole-turn plan (unveto in cpuChoice) because the plan, not the rules, made most of these picks.
 - Not fully fixed: in the eHN8JdUvB turn runs the plan still sometimes plays a 1 HP Cake Hound as an attacker that knocks out Red Velvet and stays on the board.
 - Not checked yet: games 390 and 426 turn 10, and the CPU-win games 1090, 1091, 1179, 1180, 1197, 1198, 1202. Questions to Jeff: game 1012 turn 7 (Fire Spirit vs Snapdragon), game 310 turn 12 (Timekeeper vs Cilantro).
+- No-weaker check, all new keys on against all off: Expert (200 ms plan) 166 of 320 (51.9%, margin about 5.5); Hard 230 of 480 (47.9%, margin about 4.5). Hard with one key off at a time (120 games each): endBody 56, hitAim 56, pairKill 57, repHold 58; no single key stands out.
 - bot-test: records/review-b2.json (game 330 and both replays), 8 positions. Tests, tutorials and build pass.
