@@ -173,6 +173,10 @@
 :root[data-game='haikyu'] .mt :is(.btn, .endbtn, .endturn, .dbtn, button.ghost) { padding-left: 28px; padding-right: 28px; }
 :root[data-game='haikyu'] .mt :is(button.ghost, .dbtn.alt) { box-shadow: none; background: rgba(255, 255, 255, 0.12); }
 :root[data-game='haikyu'] .mt :is(button.ghost, .dbtn.alt):hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+/* a choice button never cuts its words: when it can't fit, it wraps onto a second line */
+:root[data-game] .mt :is(.act-btns, .dlg .btns, .trapbox) :is(.btn, .endbtn, .dbtn, button.ghost) { min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+.mt :where(.act-btns, .dlg .btns, .trapbox) :where(.btn, .endbtn, .dbtn, button.ghost) { max-width: 100%; }
+.mt .act-btns { max-width: 100%; }
 /* the big "end this part of the turn" button stands out a little more */
 :root[data-game] .mt :is(.endbtn, .endturn) { min-height: 44px; padding: 10px 26px; font-size: 15px; box-shadow: var(--g-ring), var(--g-press), 0 0 22px -6px var(--m-glow); }
 :root[data-game] .mt .mact.go :is(.endbtn, .endturn) { animation: m-beckon 2.2s ease-in-out infinite; }
