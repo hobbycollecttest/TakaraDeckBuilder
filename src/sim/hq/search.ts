@@ -74,6 +74,8 @@ export type Effort = {
   /** Plan again when a card the plan could not know about reaches the hand (Haikyu Expert, 2026-12-16): the turn is planned at block or receive,
    *  before the Draw Phase, so the card drawn was never part of the plan, and following the plan could pass over a better card just drawn. */
   planFresh?: boolean
+  /** Haikyu: the planner also weighs Declare Lost (give up the point and keep the cards), which it otherwise leaves to the rules (2026-12-17, lab flag `lost`). */
+  planLost?: boolean
   /** Game styles (HORO-BEAT Expert, 2026-12-13): sample games for choosing how to play one phase (0 or left out: off). `styleTrust`: a style other than the usual one must be clearly ahead. */
   styleSims?: number; styleTrust?: boolean; stylePhase?: 'summon' | 'battle'; chargeHabit?: number
   /**
@@ -104,7 +106,9 @@ export const EFFORT: Partial<Record<Level, Effort>> = {
 // planClimb 2 (2026-12-14, Jeff: "plan whole turn is better"): Haikyu Expert's plans come from plan search (climbPlans), every option at every choice of its turn.
 // planFresh (2026-12-16, lab flag `fresh`): plan again when a card drawn after the plan reaches the hand. Against Expert without it at site strength:
 // 264 of 504 games (52.4%, margin about 2.2; first 304 games 54.3%, next 200 49.5%). Not a clear win: built, left off.
-export const TURN_PLAN: Partial<Effort> = { turnSims: 4000, turnMs: 5000, planClimb: 2 }
+// planLost (2026-12-17, lab flag `lost`): the planner also weighs Declare Lost (give up the point, keep the cards). Against Expert without it at site strength:
+// 159 of 304 games (52.3%, margin about 2.9). Jeff: "1 yes": on for the site.
+export const TURN_PLAN: Partial<Effort> = { turnSims: 4000, turnMs: 5000, planClimb: 2, planLost: true }
 export function planEffort(e: Effort, given: boolean, on: boolean, site: Partial<Effort> = {}): Effort | null {
   if (given) return e.turnSims ? e : null
   return on ? { ...e, ...TURN_PLAN, ...site } : null
