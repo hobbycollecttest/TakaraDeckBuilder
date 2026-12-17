@@ -1193,3 +1193,14 @@ Jeff sent two replays ("watch both games and tell me the misplays"), then chose 
 - Not checked yet: games 390 and 426 turn 10, and the CPU-win games 1090, 1091, 1179, 1180, 1197, 1198, 1202. Questions to Jeff: game 1012 turn 7 (Fire Spirit vs Snapdragon), game 310 turn 12 (Timekeeper vs Cilantro).
 - No-weaker check, all new keys on against all off: Expert (200 ms plan) 166 of 320 (51.9%, margin about 5.5); Hard 230 of 480 (47.9%, margin about 4.5). Hard with one key off at a time (120 games each): endBody 56, hitAim 56, pairKill 57, repHold 58; no single key stands out.
 - bot-test: records/review-b2.json (game 330 and both replays), 8 positions. Tests, tutorials and build pass.
+
+## 2026-12-17: misplay review batch 3
+
+Jeff said yes to both questions from batch 2 (game 1012 turn 7: knock out Fire Spirit Cookie, not Snapdragon; game 310 turn 12: knock out Timekeeper Cookie, not Cilantro).
+- bigVeto (veto): on my own turn, no knockout of a smaller Cookie when the same attacker can knock out a bigger one instead and my other attacks could not finish that bigger one, unless the smaller knockout ends the game (break below 10 after it). In 1012 and 310 the rules already preferred the bigger knockout; the whole-turn plan overrode them. Also fixes game 1180 turn 5 (Timekeeper attacked Snapdragon with Fire Spirit open).
+- passVeto (veto): no End turn while a knockout is open and my deck has more than 5 cards (game 390 turn 10: ended with Madeleine on 1 HP and Red Panna Cotta ready; same kind as replay DPNUmdiZV turn 4).
+- Lethal guard: when the pick comes from a line that wins this turn, no veto overrides it (game 1180 turn 13: Hollyberry Cookie at break 8 won the game, which endBody would have blocked).
+- Game 426 turn 10 looked fine. CPU-win games 1090, 1091, 1179, 1180, 1197, 1198, 1202 replay exactly; a scan of all recorded CPU moves against the vetoes flagged 332, 461, 566, 720, 759, 1008, 1009, 1012, 1180, and the current bot handles each of those turns well (wins, double attacks, two knockouts, no break-7 Cookie).
+- Not fixed: the plan still sometimes attacks with a 1 HP Cake Hound and leaves it on the board.
+- No-weaker check, both keys on against both off: Expert (200 ms plan) 128 of 240 (53.3%, margin about 6.5, seeds 91 to 93); Hard 118 of 240 (49.2%, margin about 6.5, seeds 94 and 95).
+- bot-test: records/review-b3.json (games 1012, 310, 390, 1180), 4 positions. Tests, tutorials and build pass.
