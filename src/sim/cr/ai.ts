@@ -11,7 +11,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 1, holdDmg: 0, idleSkill: 1, holdFaint: 1, boostFirst: 300, holdPlan: 1, faintPick: 4, planHold: 1, holdTwo: 0, trapEnd: 1, healSave: 1, fireStart: 1, extraWait: 1, lowStand: 1, lowWin: 1, lastBody: 1, planStyles: 1, ownPay: 2, splashLast: 1, passKill: 2, overkill: 2, passEnd: 1, bigKill: 1, chipSpare: 6, bigVeto: 1, passVeto: 1, payFaint: 1, endTen: 1, houndSkill: 1, houndLeft: 1, houndFirst: 1, reviveTen: 1, pairKill: 1, idlePay: 1, recoverPool: 1, hitAim: 1, repHold: 1, endBody: 1, houndFaint: 1, drawFaint: 1, emptyRecover: 1, yTen: 1, yTenHold: 1, yTenFlip: 1, hSac: 1, hRep: 1, hStart: 1, cRise: 1, fSwap: 2, fAgain: 1, fMode: 1, rSwarm: 1, eHeal: 1, eTax: 1, yUp: 1, hAnc: 1 }
+export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 1, holdDmg: 0, idleSkill: 1, holdFaint: 1, boostFirst: 300, holdPlan: 1, faintPick: 4, planHold: 1, holdTwo: 0, trapEnd: 1, healSave: 1, fireStart: 1, extraWait: 1, lowStand: 1, lowWin: 1, lastBody: 1, planStyles: 1, ownPay: 2, splashLast: 1, passKill: 2, overkill: 2, passEnd: 1, bigKill: 1, chipSpare: 6, bigVeto: 1, passVeto: 1, payFaint: 1, endTen: 1, houndSkill: 1, houndLeft: 1, houndFirst: 1, seeAll: 1, seeNoise: 4, oppLines: 1, reviveTen: 1, pairKill: 1, idlePay: 1, recoverPool: 1, hitAim: 1, repHold: 1, endBody: 1, houndFaint: 1, drawFaint: 1, emptyRecover: 1, yTen: 1, yTenHold: 1, yTenFlip: 1, hSac: 1, hRep: 1, hStart: 1, cRise: 1, fSwap: 2, fAgain: 1, fMode: 1, rSwarm: 1, eHeal: 1, eTax: 1, yUp: 1, hAnc: 1 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -296,11 +296,30 @@ export const PLAN_LINES: Record<string, Record<string, number>> = {
   'Special Play bodies': { riskPlay: 60 },
   'Special Play boss': { riskPlay: 60 },
 }
+/** Matchups (Jeff, 2026-12-18: "dont we have gameplans for each deck? and each opponent deck?"). The opponent's deck is read like my own (plan.ts), and
+ * sorted into a few kinds by what it does to my damage and my board. Each kind brings lines that change how I play against it, on top of my own plan's
+ * lines (my own plan wins where both set the same thing). Every line was chosen in Normal games against decks of that kind, 100 games a test
+ * (tools/cookierun/matchup.ts; NOTES.md, 2026-12-18). `oppLines` 0 turns this off. */
+export type OppKind = 'wipe' | 'rush' | 'wall' | 'slow'
+export function oppKinds(m: Match, p: Side): OppKind[] {
+  const o = deckPlan(m, other(p)), k: OppKind[] = []
+  // wipe: it takes my damage away (tucks, plays Cookies out of its support area for fresh HP, heals a lot).
+  if (o.tuck >= 6 || o.fromSupport.length > 0 || o.sustain.length >= 6 || o.styles.includes('Heal engine')) k.push('wipe')
+  // rush: it deals as much damage as it can, early (Red decks, LV.1 swarms, Cake Hounds).
+  if (o.color === 'Red' || o.styles.some((s) => s === 'All-out damage' || s === 'LV.1 swarm' || s === 'Cake Hound sacrifice')) k.push('rush')
+  // wall: Blockers.
+  if (o.blockers >= 4) k.push('wall')
+  // slow: it needs set-up before it is dangerous (break-area engines, Special Plays, sacrifices).
+  if (o.styles.some((s) => /break area|Break-area|Special Play|Sacrifice/.test(s))) k.push('slow')
+  return k
+}
+export const OPP_LINES: Record<OppKind, Record<string, number>> = { wipe: {}, rush: {}, wall: {}, slow: {} }
 function withLines<T>(m: Match, f: () => T): T {
   if (!W.planLines || !m.req) return f()
   const pl = deckPlan(m, m.req.p)
-  // Every style the deck fits brings its lines; where two disagree, the main style's line wins.
+  // Every style the deck fits brings its lines; where two disagree, the main style's line wins. The opponent's kind comes first, so my own plan wins over it.
   let o: Record<string, number> | undefined
+  if (W.oppLines) for (const k of oppKinds(m, m.req.p)) if (Object.keys(OPP_LINES[k]).length) o = { ...o, ...OPP_LINES[k] }
   for (const st of W.multiStyle ? [...pl.styles].reverse() : [pl.name]) if (PLAN_LINES[st]) o = { ...o, ...PLAN_LINES[st] }
   if (!o) return f()
   const was: Record<string, number> = {}
@@ -1728,13 +1747,16 @@ function score(m: Match, x: Opt, i: number): number {
 
 /** True while the habits play a sample game on to its end (inside Hard and Expert's thinking, and the swing tools' playouts). */
 let playout = false
+let rollNoise = 0
 export function habit(m: Match, level: Level, rnd: () => number): number { return withLines(m, () => habitRaw(m, level, rnd)) }
 function habitRaw(m: Match, level: Level, rnd: () => number): number {
   const opts = m.req!.opts
   if (opts.length <= 1) return 0
   // Beginner plays at random half the time; Easy misjudges a little.
   if (level === 'beginner' && rnd() < 0.5) return Math.floor(rnd() * opts.length)
-  const noise = level === 'beginner' ? 30 : level === 'easy' ? 12 : 0.01
+  // rollNoise: inside Expert's sample games when it sees every card (seeAll), the habits wobble a little so its sample games differ
+  // (with nothing dealt again, plain habits would play the same game every time).
+  const noise = level === 'beginner' ? 30 : level === 'easy' ? 12 : Math.max(0.01, rollNoise)
   let best = 0
   let top = -Infinity
   opts.forEach((x, i) => {
@@ -1750,6 +1772,7 @@ let deep = false
 /** The hiding step of searchGame on its own (oppThink deals the same imagined cards again from a seed). */
 function searchGameHide(real: Match, me: Side, shown: Set<number>) {
   return (m: Match, rnd: () => number) => {
+    if (sighted) return
     m.rand = rnd
     for (const side of [0, 1] as Side[]) {
       const P = m.P(side)
@@ -1814,6 +1837,8 @@ export function searchGame(real: Match, free = false, turns = 0, net = JUDGE_NET
     hide: (m, rnd) => {
       // oppThink: the imagined deal is remembered (a seed for the dice), so the opponent can look ahead inside it.
       if (W.oppThink) { const seed = Math.floor(rnd() * 2 ** 31); dealSeed.set(m, seed); rnd = rng(seed) }
+      // Expert sees every card: the real match, nothing dealt again (cpuChoice, seeAll).
+      if (sighted) return
       m.rand = rnd
       for (const side of [0, 1] as Side[]) {
         const P = m.P(side)
@@ -1871,6 +1896,7 @@ export function searchGame(real: Match, free = false, turns = 0, net = JUDGE_NET
         if (W.oppThink && !deep && m.req!.p !== me && m.req!.kind === 'main' && m.s.active !== me && (thought.get(m) ?? 0) < W.oppThink) return oppLook(m, rnd)
         // planGuide: the rest of the planning player's own turn follows the whole-turn plan; anything the plan did not foresee goes by habit.
         if (guideNow && guideNow.me === me && m.req!.p === me && m.s.active === me && m.s.turn === guideNow.turn && !RULED.has(m.req!.kind)) { const i = guided(m); if (i >= 0) return i }
+        if (sighted) { rollNoise = W.seeNoise; try { return habit(m, 'normal', rnd) } finally { rollNoise = 0 } }
         return habit(m, 'normal', rnd)
       } finally { playout = false }
     },
@@ -2137,7 +2163,16 @@ function lethalChoice(m: Match, rnd: () => number, ms: number): number | null {
   lethalStats.followed++
   return i
 }
-export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number { return withLines(m, () => { onLethal = false; const i = cpuChoiceRaw(m, level, rnd, effort); return level === 'hard' || level === 'expert' ? unveto(m, i) : i }) }
+/** Expert sees every card (Jeff, 2026-12-18: "the bot should no longer guess, instead the bot now knows all the hidden cards"; Expert only, deck order too).
+ * While Expert thinks, its sample games start from the real match as it is: the other player's hand, both decks in their real order and every face-down
+ * HP card, with the match's own dice for later shuffles. Nothing is dealt again. `seeAll` 0 brings back the guessing. Hard still guesses. */
+let sighted = false
+export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
+  const was = sighted
+  sighted = !!W.seeAll && level === 'expert'
+  try { return withLines(m, () => { onLethal = false; const i = cpuChoiceRaw(m, level, rnd, effort); return level === 'hard' || level === 'expert' ? unveto(m, i) : i }) }
+  finally { sighted = was }
+}
 /** Batch 2 of the recorded-game review: two moves that the whole-turn plan can still pick after a surprise (a Trap, a FLIP), weighed out by the rules and taken back here.
  * idlePay (replay FcihEK7zE turn 5): making one of my own Cookies faint for 1 more damage that knocks out nothing, when none of my Cookies has a faint effect (Jeff, 2026-12-07:
  * "if the extra 1 damage won't kill the Cookie"). endBody (replay eHN8JdUvB turn 13, Avatar of Ruin at break LV.7): with a Cookie out whose faint does not end the game,

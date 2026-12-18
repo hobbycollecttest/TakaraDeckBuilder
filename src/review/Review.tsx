@@ -5,8 +5,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { accessToken, currentAccount, signInWithGoogle, type Account } from '../auth'
 import { ADAPTERS, GAME_NAMES, optionLabel, optionPic, positionAt, steps, type CardPic, type GameId, type Rules, type Step, type Thinking } from './games'
 
-type Rec = { id: number; note: string; match: { setup: unknown; answers: number[]; me?: number; level?: string; winner?: number }; createdAt: string }
-type Saved = { id: number; review: { record: number; step: number; agree?: boolean | null; jeff?: number; reason?: string }; createdAt: string }
+type Rec = { id: number | string; note: string; match: { setup: unknown; answers: number[]; me?: number; level?: string; winner?: number }; createdAt: string }
+type Saved = { id: number; review: { record: number | string; step: number; agree?: boolean | null; jeff?: number; reason?: string }; createdAt: string }
 
 async function api<T>(query: string, body?: unknown): Promise<T> {
   const token = await accessToken()

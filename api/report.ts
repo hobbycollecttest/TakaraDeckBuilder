@@ -5,7 +5,6 @@ import { cleanLabel, gameOf, isAdmin, signedIn, sql, withTable } from '../lib/se
 // (the setup and the list of choices), which is enough to replay it step by step. No account is needed.
 const MAX_BYTES = 60_000
 const MAX_OPEN = 3000
-const MAX_RECORDS = 4000
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store')
@@ -15,12 +14,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const user = await signedIn(req.headers.authorization)
     if (!isAdmin(user)) return res.status(200).json({ admin: false })
     try {
-      // The review page: recorded games of one game, and the site owner's reviews of them.
+      // The review page: the finished matches of one game, read from the saved replays (Jeff 2026-12-18: the separate recorded games are gone,
+      // the replays already hold every finished match). Online matches are left out. The id is the replay's link id.
       if (req.method === 'GET' && typeof req.query.records === 'string') {
         const g = gameOf(req.query.records)
         if (!g) return res.status(400).json({ error: 'Unknown game.' })
-        const rows = await withTable(() => sql!`SELECT id, note, match, created_at FROM takaradecks_reports WHERE game = ${g} AND note LIKE '[record]%' AND note NOT LIKE '%online%' ORDER BY id DESC LIMIT 300`)
-        return res.status(200).json({ admin: true, records: rows.map((r) => ({ id: Number(r.id), note: r.note, match: r.match, createdAt: r.created_at })) })
+        const rows = await withTable(() => sql!`SELECT id, data, created_at FROM takaradecks_replays WHERE game = ${g} AND coalesce(data->>'level', '') <> 'online' ORDER BY created_at DESC LIMIT 300`)
+        return res.status(200).json({ admin: true, records: rows.map((r) => {
+          const d = (r.data || {}) as { setup?: unknown; answers?: number[]; winner?: number | null; me?: number; level?: string; ended?: string }
+          const me = d.me === 1 ? 1 : 0
+          const who = d.winner == null ? 'none' : d.winner === me ? 'player' : 'cpu'
+          const note = `winner=${who} level=${d.level || ''}${d.ended ? ` ${d.ended}` : ''}`
+          return { id: r.id, note, match: { setup: d.setup, answers: d.answers || [], me, level: d.level || '', winner: d.winner ?? null }, createdAt: r.created_at }
+        }) })
       }
       if (req.method === 'GET' && typeof req.query.reviews === 'string') {
         const g = gameOf(req.query.reviews)
@@ -54,7 +60,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const user = await signedIn(req.headers.authorization)
     if (!isAdmin(user)) return res.status(403).json({ error: 'Only the site owner can save reviews.' })
     const r = body.review as Record<string, unknown>
-    if (!game || !Number.isInteger(r.record) || !Number.isInteger(r.step)) return res.status(400).json({ error: 'The review is not complete.' })
+    if (!game || !(Number.isInteger(r.record) || (typeof r.record === 'string' && /^[A-Za-z0-9]{6,16}$/.test(r.record))) || !Number.isInteger(r.step)) return res.status(400).json({ error: 'The review is not complete.' })
     const json = JSON.stringify(r)
     if (json.length > 20_000) return res.status(413).json({ error: 'This review is too long.' })
     try {
@@ -70,19 +76,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!game || !note || !match || typeof match.setup !== 'object' || !Array.isArray(match.answers) || !match.answers.every((a) => Number.isInteger(a))) return res.status(400).json({ error: 'The report is not complete.' })
   const json = JSON.stringify(match)
   if (json.length > MAX_BYTES) return res.status(413).json({ error: 'This match is too long to send.' })
-  // A finished game recorded for study, from any player. It holds the setup and every choice, so the whole game can be replayed with all cards open.
-  // Saved as already handled so it never shows up as a problem, and the oldest records make room once there are MAX_RECORDS of them.
-  if (body.record === true) {
-    try {
-      const rows = await withTable(() => sql!`INSERT INTO takaradecks_reports (game, note, match, build, done) VALUES (${game}, ${'[record] ' + note.replace(/^\[record\]\s*/, '')}, ${json}::jsonb, ${cleanLabel(body.build, 40)}, true) RETURNING id`)
-      const id = Number(rows[0].id)
-      if (id % 50 === 0) await sql!`DELETE FROM takaradecks_reports WHERE note LIKE '[record]%' AND id NOT IN (SELECT id FROM takaradecks_reports WHERE note LIKE '[record]%' ORDER BY id DESC LIMIT ${MAX_RECORDS})`
-      return res.status(200).json({ recorded: true, id })
-    } catch (err) {
-      console.error(err)
-      return res.status(500).json({ error: 'The game could not be recorded.' })
-    }
-  }
+  // Recorded games are gone (Jeff 2026-12-18): finished matches are read from the replays. A page still open from before may send one; it is dropped, not kept as a problem report.
+  if (body.record === true) return res.status(200).json({ recorded: false })
   try {
     // A ceiling on unread reports keeps the table small if someone sends rubbish.
     const open = await withTable(() => sql!`SELECT count(*)::int AS n FROM takaradecks_reports WHERE NOT done`)
