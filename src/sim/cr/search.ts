@@ -34,6 +34,8 @@ export type SearchGame<M> = {
    * to the ordinary choice.
    */
   doubt?: (choice: number) => boolean
+  /** Points added to every sample game of a choice (Jeff, 2026-12-18: the skills Expert weighs for each whole-turn plan), in the same units as `result`. */
+  prior?: (choice: number) => number
 }
 /** `sims` is how many sample games one choice may use in all, `ms` the longest it may take. `plain` keeps the first, simpler way of sharing them out (for comparisons). `lean` and `plan` switch on two experiments that have not yet beaten the standard player in testing: leaning the guess about the other player's hand, and weighing whole turns instead of one choice at a time. */
 export type Effort = {
@@ -181,7 +183,7 @@ export function searchChoice<M>(game: SearchGame<M>, count: number, favourite: n
           game.answer(m, a)
         }
       }
-      total[choice] += game.result(m)
+      total[choice] += game.result(m) + (game.prior ? game.prior(choice) : 0)
       runs[choice]++
     } catch {
       // A guess that could not be played out (a card the engine expected elsewhere) is skipped.
@@ -300,6 +302,9 @@ export type TurnGame<M> = SearchGame<M> & {
   /** The turn ends giving something away for free (Jeff, 2026-12-18: a 1 HP Cake Hound left out next to another Cookie). Such a plan is weighed like any other
    * but has to come out clearly ahead of the best plan that does not. */
   leaves?: (m: M) => boolean
+  /** Jeff's skills (2026-12-18: "each skill gets considered while choosing what to do"): what a whole turn, played from the real position by these answers,
+   * is worth on top of the sample games (focus, spread, Traps kept, their counter attack, my next turn, the gameplans, habits, tuck-aware targets, draining). */
+  skills?: (real: M, path: number[]) => number
   /** Count an end of turn with nothing else left to do as a pass too. */
   passForced?: boolean
   /** A description of option i that stays the same in any deal (what is played where, not its index or the card's slot number). */
@@ -321,6 +326,8 @@ const planPass = new WeakSet<string[]>()
 const planWeak = new WeakSet<string[]>()
 /** Plans that end the turn giving something away for free. */
 const planLeave = new WeakSet<string[]>()
+/** The answers that play each written plan from the position it was written at. */
+const planPath = new WeakMap<string[], number[]>()
 type Plan = { keys: string[]; ptr: number; spent: number; sims: number; replans: number; at: number; sig: string }
 const sigOf = (h: number[], n: number) => h.slice(0, n).join(',')
 const plans = new Map<string, Plan>()
@@ -385,6 +392,7 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
     if (weak) planWeak.add(keys)
     try { if (game.leaves?.(m)) planLeave.add(keys) } catch { /* the position could not be read: nothing given away */ }
     paths.set(keys, path)
+    planPath.set(keys, path)
     out.push(keys)
   }
   while (queue.length && out.length < max && tries++ < max * 4) write(queue.shift()!)
@@ -418,6 +426,11 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
     }
   }
   return out
+}
+
+/** The plans Expert would weigh at this position, with the answers that play each (for the skill study, tools/cookierun/skill-data.ts). */
+export function planList<M>(game: TurnGame<M>, e: Effort, rnd: () => number): { keys: string[]; path: number[]; pass: boolean; weak: boolean; leave: boolean }[] {
+  return writePlans(game, e, rnd).map((k) => ({ keys: k, path: planPath.get(k) ?? [], pass: planPass.has(k), weak: planWeak.has(k), leave: planLeave.has(k) }))
 }
 
 /** Expert's own order of the candidate moves at one step of a plan being written: each is played out in sample games from that step of the imagined deal. */
@@ -512,6 +525,10 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
       options: (m) => (fresh.has(m as object) ? list.length : game.options(m)),
       skip: undefined,
       doubt: e.planTrust ? (i) => i !== 0 : doubtOf(list),
+    }
+    if (game.skills) {
+      const bonus = list.map((k) => { const pp = planPath.get(k); if (!pp) return 0; try { return game.skills!(real, pp) } catch { return 0 } })
+      if (bonus.some((b) => b !== 0)) sg.prior = (i) => (i < bonus.length ? bonus[i] : 0)
     }
     pick = searchChoice(sg, list.length, 0, { ...e, sims, ms: Math.max(50, left * (p ? 0.8 : 0.85) - (now() - t0)) }, rnd)
   }
