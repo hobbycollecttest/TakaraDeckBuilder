@@ -7,7 +7,7 @@
 // A choice is first measured with K sample games per option (default 40); when the move made and the best one differ by 12 points or more,
 // it is measured again with 100 new sample games per option. 100 is the most ever used for one comparison.
 // Each line of output: the position, every option with its win chance, the move made, the Normal rules' move, and the card each option uses.
-// Run: npx tsx tools/cookierun/swing.ts <records.json> <ids,comma> [K]  > swing_<ids>.jsonl      then: python3 tools/cookierun/swing-sum.py swing_*.jsonl
+// Run: npx tsx tools/cookierun/swing.ts <replays.json> <ids,comma | all> [K]  > swing_<ids>.jsonl      then: python3 tools/cookierun/swing-sum.py swing_*.jsonl
 // A record only replays on the engine it was played on (see shadow-all.sh).
 import { readFileSync } from 'node:fs'
 import { Match, type Side } from '../../src/sim/cr/engine.js'
@@ -15,7 +15,10 @@ import { habit, searchGame, deckPlan } from '../../src/sim/cr/ai.js'
 import { rng } from '../../src/sim/cr/search.js'
 
 const rows = JSON.parse(readFileSync(process.argv[2], 'utf8'))
-const ids = process.argv[3].split(',').map(Number)
+// Ids: the replay link ids (Jeff 2026-12-18: the study reads the saved replays), or the old numbered records. "all": every game in the file.
+const ids: (string | number)[] = process.argv[3] === 'all' ? rows.map((r: { id: string | number }) => r.id) : process.argv[3].split(',').map((x) => (/^\d+$/.test(x) ? Number(x) : x))
+/** A number for the sample games' dice from a game's id (a replay id is letters and digits). */
+const idNum = (id: string | number) => (typeof id === 'number' ? id : [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 1000003, 7))
 const K = Math.min(100, Number(process.argv[4] || 40))
 const CONFIRM = 100, GAP = 0.12
 
@@ -52,7 +55,7 @@ for (const r of rows) {
       const label = (o: any) => (o.t === 'attack' ? `attack with ${m.def(o.uid).name}${o.target != null ? ` on ${m.def(o.target).name}` : ''}` : o.uid != null ? `${o.t} ${m.def(o.uid).name}` : `${o.t} ${o.label ?? ''}`.trim())
       let bot = -1
       try { bot = habit(m, 'normal', rng(7)) } catch { bot = -1 }
-      const seed = r.id * 1000003 + m.answers.length * 131
+      const seed = idNum(r.id) * 1000003 + m.answers.length * 131
       let vals = values(m, K, seed)
       let k = K
       const best = vals.indexOf(Math.max(...vals))

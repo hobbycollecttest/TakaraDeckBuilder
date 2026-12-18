@@ -5,6 +5,10 @@ import { Match, isCookie, type Setup } from '../../src/sim/cr/engine.js'
 import { cpuChoice, habit, vetoed } from '../../src/sim/cr/ai.js'
 import { rng } from '../../src/sim/cr/search.js'
 import { W } from '../../src/sim/cr/ai.js'
+// These positions check the rules and vetoes Jeff gave for a player who cannot see the other side's hidden cards. Since 2026-12-18 Expert sees every card
+// (seeAll), and in some of them it rightly plays otherwise (game 1012 turn 7: all three of Fire Spirit Cookie's face-down HP cards are heal FLIPs, so the
+// knockout cannot work). So they run with seeAll off; the check at the end runs with it on.
+W.seeAll = 0
 for (const kv of process.argv.find((a) => a.startsWith('--w='))?.slice(4).split(',') ?? []) { const [k, v] = kv.split(':'); W[k] = Number(v) }
 const rows = JSON.parse(readFileSync(new URL('./records/2026-12-06.json', import.meta.url), 'utf8')) as { id: number; match: { setup: Setup; answers: number[] } }[]
 let failed = 0
@@ -312,6 +316,22 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   const left = (m: Match) => m.cookies(1).length >= 2 && m.cookies(1).some((c) => c.hp.length === 1 && m.rl(c.uid).onFaint.some((q) => q.yourTurn))
   const kept = [1, 3, 4].filter((s) => !left(play(159, s).m)).length
   check(kept >= 2, `replay c3cpijfkF, turn 13: Expert does not end its turn with a 1 HP Cake Hound out next to Cake Monster Army (${kept} of 3 tries)`)
+}
+{
+  // Expert sees every card (Jeff, 2026-12-18). Game 1012, turn 7: Fire Spirit Cookie's three face-down HP cards are Carrot, Raspberry Mousse and Agar Agar
+  // Cookie, all FLIP cards, so hitting it does not knock it out; Snapdragon Cookie (2 HP, two plain Cookies as HP) does fall. Seeing that, Expert takes the sure knockout.
+  const was = W.seeAll
+  W.seeAll = 1
+  const recs = JSON.parse(readFileSync(new URL('./records/review-b3.json', import.meta.url), 'utf8')) as { id: number; match: { setup: Setup; answers: number[] } }[]
+  const pass = (m: Match) => Math.max(0, m.req!.opts.findIndex((o) => /Do nothing|Skip|None|Place nothing/.test(o.label)))
+  const r = recs.find((x) => x.id === 1012)!
+  const k = [1, 2].filter((seed) => {
+    const m = Match.replay(r.match.setup, r.match.answers.slice(0, 41)), T = m.s.turn
+    for (let n = 0; m.req && m.s.turn === T && m.s.winner == null && n < 80; n++) m.answer(m.req.p === 1 ? cpuChoice(m, 'expert', rng(seed * 31 + n)) : pass(m))
+    return m.s.faintLog.some((f) => f.p === 0 && f.turn === T)
+  }).length
+  check(k === 2, `game 1012, turn 7, seeing every card: Expert knocks out a Cookie (${k} of 2 tries)`)
+  W.seeAll = was
 }
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)

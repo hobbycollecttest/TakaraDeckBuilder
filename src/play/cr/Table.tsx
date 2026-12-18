@@ -9,7 +9,6 @@ import { DEFS, Match, isCookie, type Cookie, type Ev, type Opt, type Req, type S
 import { cpuChoice, deckPlan, type Level } from '../../sim/cr/ai'
 import { cpuAsync } from '../../sim/cpu-async'
 import { RpsPick, RpsResult, RpsRound, lastRound } from '../Rps'
-import { recordGame } from '../../cloud'
 import { store } from '../../game'
 import { sfx } from './sfx'
 import { LangMenu } from '../../LangPicker'
@@ -312,15 +311,13 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const over = m.s.phase === 'over' && !busy
   // Copy the match's link (Jeff 2026-12-16): the one being watched, or the one just finished.
   const { share: shareIt, label: shareLabel } = useShareReplay(share ?? (watch ? null : { game: 'cookierun', when: 0, winner: null, me: 0, vs: '', setup: save.setup, answers: m.answers }))
-  // A finished game is recorded once, so the winner's play can be studied later.
+  // A finished game is saved once as a replay; the bot study reads the replays (Jeff 2026-12-18: the separate recorded games are gone).
   const recorded = useRef(false)
   useEffect(() => {
     if (!record || recorded.current || m.s.phase !== 'over' || m.s.winner == null) return
     recorded.current = true
     // Kept in Recent matches with its own link (Jeff 2026-12-16).
     void saveMatch({ game: 'cookierun', setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, me, vs: `CPU (${save.level})`, level: save.level })
-    const who = m.s.winner === me ? 'player' : 'cpu'
-    recordGame('cookierun', `winner=${who} level=${save.level} turns=${m.s.turn} ${m.s.reason}`.slice(0, 300), { setup: save.setup, answers: m.answers, level: save.level, winner: m.s.winner, me, turn: m.s.turn }).catch(() => {})
   })
   const all = mine ? mine.opts.map((o, i) => ({ o, i })).filter(({ i }) => !okIdx || okIdx.has(i)) : []
 

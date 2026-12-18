@@ -1,10 +1,11 @@
 // Reads recorded games and shows what the WINNER did, with every card open (a record holds the setup and every choice, so the whole game replays).
-// Run: npx tsx tools/cookierun/study.ts <records.json> [game number]   (records.json: a list of { id, note, match } rows from the takaradecks_reports table)
+// Run: npx tsx tools/cookierun/study.ts <replays.json> [game id]   (replays.json: a list of { id, note, match } rows; since 2026-12-18 made from the takaradecks_replays table,
+// see tools/cookierun/REPLAYS.md for the query)
 import { readFileSync } from 'node:fs'
 import { Match, type Setup, type Side } from '../../src/sim/cr/engine.js'
-type Row = { id: number; note: string; match: { setup: Setup; answers: number[]; level?: string; winner?: Side; me?: Side } }
+type Row = { id: number | string; note: string; match: { setup: Setup; answers: number[]; level?: string; winner?: Side; me?: Side } }
 const rows = JSON.parse(readFileSync(process.argv[2], 'utf8')) as Row[]
-const only = process.argv[3] ? Number(process.argv[3]) : null
+const only = process.argv[3] ? (/^\d+$/.test(process.argv[3]) ? Number(process.argv[3]) : process.argv[3]) : null
 const names = (m: Match, l: number[]) => l.map((u) => m.def(u).name).join(', ') || 'nothing'
 for (const r of rows) {
   if (only != null && r.id !== only) continue

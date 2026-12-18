@@ -9,7 +9,6 @@ import { DEFS, MHR, PHASE_LABEL, SLOT_NAME, rules, type Ev, type Opt, type Setup
 import { cpuChoice, type Level } from '../../sim/mhr/ai'
 import { cpuAsync } from '../../sim/cpu-async'
 import { PIC_HOST } from '../../games/marvel'
-import { recordGame } from '../../cloud'
 import { store } from '../../game'
 import { LangMenu } from '../../LangPicker'
 import { play, setSound, unlockSound } from '../sound'
@@ -91,8 +90,6 @@ export function MatchTable({ save, onSave, onAgain, onMenu, onLeave, record, onW
     kept.current = true
     // Kept in Recent matches with its own link (Jeff 2026-12-16).
     void saveMatch({ game: 'marvel', setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, me: 0, vs: `CPU (${save.level})`, level: save.level })
-    const who = m.s.winner === 0 ? 'player' : 'cpu'
-    recordGame('marvel', `winner=${who} level=${save.level} turns=${m.s.turnNo} ${m.s.reason}`.slice(0, 300), { setup: save.setup, answers: m.answers, level: save.level, winner: m.s.winner, me: 0, turn: m.s.turnNo }).catch(() => {})
   })
   // Undo, as on the other boards: back to your previous decision. The match is played again up to that point.
   const undo = () => {
