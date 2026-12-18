@@ -11,7 +11,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 1, holdDmg: 0, idleSkill: 1, holdFaint: 1, boostFirst: 300, holdPlan: 1, faintPick: 4, planHold: 1, holdTwo: 0, trapEnd: 1, healSave: 1, fireStart: 1, extraWait: 1, lowStand: 1, lowWin: 1, lastBody: 1, planStyles: 1, ownPay: 2, splashLast: 1, passKill: 2, overkill: 2, passEnd: 1, bigKill: 1, chipSpare: 6, bigVeto: 1, passVeto: 1, payFaint: 1, endTen: 1, houndSkill: 1, houndLeft: 1, houndFirst: 1, reviveTen: 1, pairKill: 1, idlePay: 1, recoverPool: 1, hitAim: 1, repHold: 1, endBody: 1, houndFaint: 1, drawFaint: 1, emptyRecover: 1, yTen: 1, yTenHold: 1, yTenFlip: 1 }
+export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 1, holdDmg: 0, idleSkill: 1, holdFaint: 1, boostFirst: 300, holdPlan: 1, faintPick: 4, planHold: 1, holdTwo: 0, trapEnd: 1, healSave: 1, fireStart: 1, extraWait: 1, lowStand: 1, lowWin: 1, lastBody: 1, planStyles: 1, ownPay: 2, splashLast: 1, passKill: 2, overkill: 2, passEnd: 1, bigKill: 1, chipSpare: 6, bigVeto: 1, passVeto: 1, payFaint: 1, endTen: 1, houndSkill: 1, houndLeft: 1, houndFirst: 1, reviveTen: 1, pairKill: 1, idlePay: 1, recoverPool: 1, hitAim: 1, repHold: 1, endBody: 1, houndFaint: 1, drawFaint: 1, emptyRecover: 1, yTen: 1, yTenHold: 1, yTenFlip: 1, hSac: 1, hRep: 1, hStart: 1, cRise: 1, fSwap: 2, fAgain: 1, fMode: 1, rSwarm: 1, eHeal: 1, eTax: 1, yUp: 1, hAnc: 1 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -869,6 +869,7 @@ function planLine(m: Match, x: Opt, i: number): number | null {
   const is = (style: string) => fits(m, p, style)
   const st = stageOf(m, p)
   const actSteps = (u: number) => (x.t === 'item' ? m.rl(u).play?.steps : x.t === 'skill' ? m.rl(u).skills[x.a!]?.steps : undefined) ?? []
+  { const v = bs13Line(m, x, i); if (v != null) return v }
   if (r.kind === 'main') {
     // All-out damage (Red Arena). rTwo: two Cookies on the table is the normal ("the one deck where two Cookies is the normal").
     if (is('All-out damage') && W.rTwo && (W.rTwo < 2 || st !== 'early') && x.t === 'play' && m.cookies(p).length === 1 && m.def(x.uid!).type === 'Cookie' && m.def(x.uid!).lv <= 2 && m.fits(x.uid!, { tag: 'Arena' } as Filt))
@@ -974,6 +975,200 @@ function planLine(m: Match, x: Opt, i: number): number | null {
     const c = m.find(x.uid)!.c
     const hurt = m.def(x.uid).hp - c.hp.length
     return say(hurt ? 6 + hurt : 0.3, hurt ? 'Game plan (Purple Arena): Chocolate Bonbon Cookie trashes my hurt Cookie.' : 'Game plan (Purple Arena): not a healthy Cookie.')
+  }
+  return null
+}
+// ---- Gameplans for EcoEco's BS13 decks (Jeff, 2026-12-18: "make gameplans for each deck"; he picked all 9). Each one checked against the same deck without it. ----
+const houndC = (m: Match, u: number) => isCookie(m.def(u)) && m.def(u).type !== 'FLIP' && m.def(u).hp <= 1 && m.rl(u).onFaint.some((q) => q.yourTurn)
+const faintCost = (costs?: Cost[]) => !!costs?.some((c) => c.k === 'ownCookie' && c.to === 'faint')
+/** An option this turn that makes one of my own Cookies faint on purpose (Burning Spice Cookie's skill, Cake Hound's Crown, an attack that makes my Cookie faint). */
+function faintWay(m: Match, x: Opt): boolean {
+  if (x.uid == null) return false
+  const rl = m.rl(x.uid)
+  if (x.t === 'skill') return faintCost(rl.skills[x.a!]?.costs)
+  if (x.t === 'item') return faintCost(rl.play?.costs)
+  if (x.t === 'attack') { const at = rl.attacks[x.a!]; return !!at && /"to":"faint"|"k":"faint"/.test(JSON.stringify(at.then)) }
+  return false
+}
+/** A skill that puts this Cookie (and a Cookie from hand) in my break area, then plays a named Cookie from my break area (Burnt Cheese Cookie, Smoked Cheese Cookie).
+ * What the whole move adds to my break level, or null when it brings nothing back or could take my break area to 10 on the way. */
+function riseCost(m: Match, p: Side, uid: number, steps?: Step[]): number | null {
+  const js = JSON.stringify(steps ?? [])
+  if (!/"k":"thisToBreak"/.test(js) || !/"k":"revive"[^\]]*"from":"brk"/.test(js)) return null
+  const name = /"k":"revive","n":\d+,"f":\{[^}]*"name":"([^"]+)"/.exec(js)?.[1]
+  const fs = /"k":"handToBreak","n":\d+,"f":(\{[^}]*\})/.exec(js)?.[1]
+  if (!name || !fs) return null
+  const P = m.P(p)
+  if (!P.brk.some((u) => isCookie(m.def(u)))) return null
+  const f = JSON.parse(fs) as Filt
+  const pay = P.hand.filter((u) => u !== uid && isCookie(m.def(u)) && m.fits(u, f))
+  if (!pay.length) return null
+  const lv = m.def(uid).lv
+  // Best: the Cookie paid from hand is the one played back out (net: only this Cookie's level). Else one is already in the break area, and the cheapest hand Cookie pays.
+  const back = pay.some((u) => m.def(u).name === name) || P.brk.some((u) => m.def(u).name === name)
+  if (!back) return null
+  const payLv = pay.some((u) => m.def(u).name === name) ? Math.max(...pay.filter((u) => m.def(u).name === name).map((u) => m.def(u).lv)) : Math.min(...pay.map((u) => m.def(u).lv))
+  // On the way the break area holds this Cookie and the paid one at once (checked before the Cookie comes back out).
+  if (m.breakLv(p) + lv + payLv >= 10) return null
+  return lv + (pay.some((u) => m.def(u).name === name) ? 0 : payLv)
+}
+/** FLIP flood (BS13 Bamboo): how many FLIP cards a move would add to the opponent's support area for good (a FLIP card from their trash, for a rested card
+ * of the same color there that is not a FLIP card). */
+function swapGain(m: Match, p: Side): number {
+  const O = m.P(other(p))
+  const cols = new Map<string, number>()
+  for (const v of O.support) if (v.rested && m.def(v.uid).type !== 'FLIP') { const c = m.def(v.uid).color; cols.set(c, (cols.get(c) || 0) + 1) }
+  let n = 0
+  for (const [c, k] of cols) n += Math.min(k, O.trash.filter((u) => m.def(u).type === 'FLIP' && m.def(u).color === c).length)
+  return n
+}
+const oppFlips = (m: Match, p: Side) => m.P(other(p)).support.filter((v) => m.def(v.uid).type === 'FLIP').length
+function bs13Line(m: Match, x: Opt, i: number): number | null {
+  const r = m.req!
+  const p = r.p, o = other(p)
+  const is = (style: string) => fits(m, p, style)
+  if (is('Play from break area') && W.cRise) {
+    // cRise (BS13 Cheese): Burnt Cheese Cookie and Smoked Cheese Cookie put themselves and a Golden Cheese Cookie from hand in the break area, then play Golden Cheese Cookie
+    // (LV.3) from there: a big Cookie for the price of a small one. Done whenever the break area stays clear of 10 (a coming Refresh counted).
+    if (r.kind === 'main' && x.t === 'skill' && x.uid != null) {
+      const add = riseCost(m, p, x.uid, m.rl(x.uid).skills[x.a!]?.steps)
+      const big = m.cookies(p).some((c) => c.uid !== x.uid && m.def(c.uid).lv >= 3)
+      const hurt = (() => { const c = m.find(x.uid!)?.c; return !!c && c.hp.length < m.def(x.uid!).hp })()
+      const gate = W.cRise === 1 || (W.cRise === 2 && !big) || (W.cRise === 3 && !big && (hurt || m.breakLv(p) >= 5)) || (W.cRise === 4 && !big && add === 1)
+      if (add != null && gate && brkSoon(m, p) + add < 10 && m.breakLv(p) + add <= 8) return say(105 - add * 5, 'Game plan (Cheese): put this Cookie in the break area and play Golden Cheese Cookie from there.')
+    }
+    if (r.kind === 'optional' && x.t === 'yes' && m.offer?.costs.some((c) => c.k === 'both' && (c as any).a?.k === 'thisToBreak')) {
+      const self = m.offer && m.req && (m as any).asking
+      void self
+      const js = JSON.stringify(m.offer.costs) + JSON.stringify(m.offer.steps)
+      if (/"k":"revive"[^\]]*"from":"brk"/.test(js)) {
+        const src = m.cookies(p).map((c) => c.uid).find((u) => m.rl(u).skills.some((ab) => JSON.stringify(ab.steps).includes(JSON.stringify(m.offer!.steps))))
+        const add = src != null ? riseCost(m, p, src, m.rl(src).skills.find((ab) => JSON.stringify(ab.steps).includes(JSON.stringify(m.offer!.steps)))?.steps) : null
+        return say(add != null && brkSoon(m, p) + add < 10 ? 15 : -1, 'Game plan (Cheese): pay with Golden Cheese Cookie, then play it back out of the break area.')
+      }
+    }
+    // The Cookie paid from hand is a Golden Cheese Cookie, so the same card comes back out.
+    if (r.kind === 'discard' && x.uid != null && /from your hand into your break area to pay/.test(r.text) && m.s.active === p) {
+      const gold = (u: number) => m.def(u).name === 'Golden Cheese Cookie' && isCookie(m.def(u))
+      if (r.opts.some((y) => y.uid != null && gold(y.uid))) return say(gold(x.uid) ? 50 + m.def(x.uid).hp : 5 - m.def(x.uid).lv, 'Game plan (Cheese): Golden Cheese Cookie goes in, to come straight back out.')
+    }
+    // City of Eternal Gold heals the LV.3 played from the break area this turn.
+    if (r.kind === 'main' && x.t === 'skill' && x.uid != null && m.P(p).stage?.uid === x.uid && /"fromBrk":true/.test(JSON.stringify(m.rl(x.uid).skills[x.a!]?.steps)) && m.cookies(p).some((c) => c.from === 'brk' && c.at === m.s.turn && m.def(c.uid).lv === 3))
+      return say(70, 'Game plan (Cheese): City of Eternal Gold heals the Golden Cheese Cookie that just came out of the break area.')
+  }
+  if (is('Cake Hound sacrifice') && W.hSac) {
+    const mineH = m.cookies(p).filter((c) => houndC(m, c.uid))
+    if (r.kind === 'main' && m.s.active === p) {
+      // hSac: a Cake Hound comes down on my turn only when something can make it faint this turn (its effect, and it leaves the break area for the trash).
+      if (x.t === 'play' && x.uid != null && houndC(m, x.uid) && m.cookies(p).length) {
+        const way = r.opts.some((y) => y !== x && faintWay(m, y))
+        return say(way ? 95 : -4, way ? 'Game plan (Cake Hound): a Cake Hound comes down to be made to faint this turn, for its effect.' : 'Game plan (Cake Hound): nothing can make it faint this turn, so the Cake Hound waits in hand (on 1 HP it is a free knockout).')
+      }
+      // A skill or item that makes my own Cookie faint is used on a Cake Hound.
+      if ((x.t === 'skill' || x.t === 'item') && faintWay(m, x) && mineH.length) {
+        if (x.t === 'item' && /"k":"recover"/.test(JSON.stringify(m.rl(x.uid!).play?.steps)) && !m.P(p).trash.some((u) => m.def(u).type === 'Cookie' && m.def(u).lv === 1)) return null
+        return say(110, 'Game plan (Cake Hound): make a Cake Hound faint on my turn, for this effect and its own.')
+      }
+    }
+    // hStart: the first Cookie is not a Cake Hound (on 1 HP it faints in the opponent's first turn, for nothing).
+    if (W.hStart && r.kind === 'start' && x.uid != null && r.opts.some((y) => y.uid != null && isCookie(m.def(y.uid)) && m.def(y.uid).type !== 'FLIP' && !houndC(m, y.uid))) {
+      const d = m.def(x.uid)
+      if (houndC(m, x.uid) || d.type === 'FLIP' || d.lv >= 3) return say(-10, 'Game plan (Cake Hound): a Cake Hound does not start.')
+      return say(W.hStart >= 2 ? 20 + d.hp * 3 : 20 + (d.lv === 1 ? 10 : 0) + d.hp, `Game plan (Cake Hound): ${d.name} starts and takes the early hits.`)
+    }
+    // hRep: in the opponent's turn, a fainted Cookie's place goes to a Cookie that is not a Cake Hound (one on 1 HP there is their free knockout, its effect wasted).
+    if (W.hRep && r.kind === 'replace' && m.s.active !== p && x.uid != null && houndC(m, x.uid) && r.opts.some((y) => y.uid != null && isCookie(m.def(y.uid)) && !houndC(m, y.uid)))
+      return say(-40, 'Game plan (Cake Hound): not a Cake Hound in the opponent\'s turn; it would faint there for nothing.')
+    // The extra cost of an attack (make one of my Cookies faint) is paid with a Cake Hound.
+    if (r.kind === 'optional' && x.t === 'yes' && m.s.active === p && faintCost(m.offer?.costs) && mineH.length) return say(12, 'Game plan (Cake Hound): a Cake Hound pays, and its faint effect works on my turn.')
+  }
+  if (is('LV.1 swarm') && W.rSwarm) {
+    const P = m.P(p)
+    const act = P.support.filter((v) => !v.rested).length
+    if (r.kind === 'main' && m.s.active === p) {
+      // Shadow Milk Cookie comes out as soon as it can (two LV.1 Cookies fainted in the opponent's turn): it takes a card from their hand as HP.
+      if (x.t === 'extra' && x.uid != null && /"k":"prevFainted"/.test(JSON.stringify(m.rl(x.uid).extra ?? null)) && m.breakLv(p) + m.def(x.uid).lv < 10)
+        return say(90, 'Game plan (LV.1 swarm): Shadow Milk Cookie comes out after two LV.1 Cookies fainted.')
+      // Atelier of Lies: +1 attack damage to two Cookies once one of mine holds an opponent's card as HP, when an attack can still be paid after it.
+      if (W.rSwarm >= 1 && x.t === 'skill' && x.uid != null && P.stage?.uid === x.uid) {
+        const ab = m.rl(x.uid).skills[x.a!]
+        const st = ab?.steps[0]
+        if (st?.k === 'if' && st.c.k === 'stolenHp' && m.holds(st.c, { p, self: x.uid, sel: [] } as any)) {
+          const left = act - energy(ab.costs)
+          const can = m.cookies(p).some((c) => !c.rested && m.rl(c.uid).attacks.some((_, a) => energy(m.atkCosts(p, c.uid, a)) <= left))
+          if (can && m.cookies(o).length) return say(95, 'Game plan (LV.1 swarm): Atelier of Lies adds 1 damage before attacking.')
+        }
+      }
+    }
+  }
+  // eTax: Eternal Sugar Cookie BS11 raises an opposing Cookie's attack cost for their next turn, for free (it was never used: 0 of 2,640 chances in BS13 Yam Time).
+  if (W.eTax && r.kind === 'main' && m.s.active === p && x.t === 'skill' && x.uid != null && m.cookies(o).length) {
+    const ab = m.rl(x.uid).skills[x.a!]
+    if (ab && !ab.costs.length && /"k":"cost","t":"that","n":1,"color":"N","dur":"oppTurn"/.test(JSON.stringify(ab.steps))) {
+      const st = ab.steps[0]
+      if (st.k !== 'if' || m.holds(st.c, { p, self: x.uid, sel: [] } as any)) return say(85, 'Eternal Sugar Cookie makes the opponent\'s attack cost 1 more next turn, for free.')
+    }
+  }
+  if (is('Face-up HP') && W.yUp && r.kind === 'main' && m.s.active === p) {
+    // yUp (BS13 Yam Time): The Halite Monastery turns an HP card face-up for free; Candied Yam Cookie, Kaymak Cookie and Halite Gauntlet Cookie spend them.
+    const down = m.cookies(p).some((c) => c.hp.some((h) => !h.up))
+    if (x.t === 'skill' && x.uid != null && m.P(p).stage?.uid === x.uid && down) {
+      const ab = m.rl(x.uid).skills[x.a!]
+      if (ab && !ab.costs.some((c) => c.k === 'energy') && /"k":"hpUp"/.test(JSON.stringify(ab.steps))) return say(88, 'Game plan (Face-up HP): The Halite Monastery turns an HP card face-up.')
+    }
+    if (x.t === 'extra' && x.uid != null && /"k":"faceUp"/.test(JSON.stringify(m.rl(x.uid).extra ?? null)) && m.breakLv(p) + m.def(x.uid).lv < 10)
+      return say(88, 'Game plan (Face-up HP): Halite Gauntlet Cookie comes out once 3 HP cards are face-up.')
+  }
+  if (is('Heal engine') && W.eHeal && r.kind === 'main' && m.s.active === p) {
+    // eHeal (BS13 ESC): Sugar Paradise trades an HP card for a fresh one, which counts as HP added this turn and switches on Cream Ferret Cookie (+2 damage),
+    // Sugarfly Cookie (draw), Wedding Cake Cookie (+1 HP) and Warden of the Heart (extra, break area LV.5 or higher).
+    const healed = m.holds({ k: 'turn', what: 'healed' } as any, { p, self: x.uid ?? -1, sel: [] } as any)
+    const payoff = (y: Opt) => y.t === 'skill' && y.uid != null && /"k":"turn","what":"healed"/.test(JSON.stringify(m.rl(y.uid).skills[y.a!]?.steps ?? []))
+    const ab = x.t === 'skill' && x.uid != null ? m.rl(x.uid).skills[x.a!] : undefined
+    if (ab && !healed && ab.costs.some((c) => c.k === 'hpTopAny') && m.cookies(p).some((c) => c.hp.length >= 2 && m.def(c.uid).color === 'Yellow')) {
+      const warden = m.P(p).extra.some((u) => /"what":"healed"/.test(JSON.stringify(m.rl(u).extra ?? null))) && m.breakLv(p) >= 5 && m.cookies(p).length < 2
+      if (r.opts.some((y) => y !== x && payoff(y)) || warden) return say(92, 'Game plan (Heal engine): Sugar Paradise adds HP, to switch on the Cookies that need it.')
+    }
+    if (healed && payoff(x)) return say(93, 'Game plan (Heal engine): HP was added this turn, so this skill works now.')
+  }
+  if (W.hAnc && r.kind === 'main' && m.s.active === p && x.t === 'play' && x.uid != null && m.def(x.uid).type !== 'FLIP' && isCookie(m.def(x.uid))) {
+    // hAnc (BS13 Hollyberry): a second Ancient Cookie joins the first when a Hollyberry Cookie on the table or in play gets +2 damage for it
+    // (Passion's Protection BS9, Song of the Aegis BS11): the synergy Jeff's hold rule allows.
+    const anc = (u: number) => m.fits(u, { tag: 'Ancient' } as Filt)
+    const two = (u: number) => /"k":"has","who":"you","other":true,"f":\{"tag":"Ancient"\}/.test(JSON.stringify(m.rl(u)))
+    const mine = m.cookies(p)
+    if (anc(x.uid) && mine.length === 1 && anc(mine[0].uid) && (two(x.uid) || two(mine[0].uid)) && brkSoon(m, p) + m.def(x.uid).lv < 10 && m.breakLv(p) + m.def(x.uid).lv < 10)
+      return say(85, 'Game plan (Ancients): a second Ancient Cookie, for the Hollyberry Cookie +2 damage.')
+  }
+  if (is('FLIP flood') && W.fSwap) {
+    const P = m.P(p)
+    const act = P.support.filter((v) => !v.rested).length
+    // fSwap: Leek Cookie and Mystical Bamboo Forest move FLIP cards into the opponent's support area before attacking (Herb Cookie, Bamboo Blade, the traps
+    // and Bamboo Blade Cookie's extra all count them; Bamboo Blade Cookie's attack hits every opponent Cookie once a card went in this turn).
+    if (r.kind === 'main' && m.s.active === p && x.t === 'skill' && x.uid != null) {
+      const ab = m.rl(x.uid).skills[x.a!]
+      const g = swapGain(m, p)
+      if (ab && /"k":"flipSwap"/.test(JSON.stringify(ab.steps)) && g > 0) {
+        const pay = energy(ab.costs)
+        const attacker = m.cookies(p).some((c) => !c.rested)
+        if (!pay) return say(100, 'Game plan (FLIP flood): move a FLIP card into the opponent\'s support area before attacking.')
+        if (W.fSwap === 1 || act - pay >= 3 || !attacker) return say(96, 'Game plan (FLIP flood): Mystical Bamboo Forest moves FLIP cards into the opponent\'s support area.')
+      }
+      // fAgain: Bamboo Blade Cookie sets itself active after attacking, to attack again.
+      if (W.fAgain && ab && ab.steps.length === 1 && ab.steps[0].k === 'active' && (ab.steps[0] as any).t === 'this' && m.find(x.uid)?.c.rested && act >= 3 && m.cookies(other(p)).length)
+        return say(90, 'Game plan (FLIP flood): Bamboo Blade Cookie stands back up to attack again.')
+    }
+    if (r.kind === 'take' && x.uid != null && /FLIP in your opponent's trash to place in their support area/.test(r.text)) {
+      const O = m.P(o), c = m.def(x.uid).color
+      return say(O.support.some((v) => v.rested && m.def(v.uid).type !== 'FLIP' && m.def(v.uid).color === c) ? 10 : -5, 'Game plan (FLIP flood): a FLIP card of a color that can push out a normal card.')
+    }
+    if (r.kind === 'target' && x.uid != null && /rested card of the same color as .* in your opponent's support area to place in their trash/.test(r.text))
+      return say(m.def(x.uid).type === 'FLIP' ? -10 : 10, 'Game plan (FLIP flood): the card that goes is not a FLIP card, so the FLIP count grows.')
+    // fMode: Bamboo Blade deals 2 damage once the opponent has 4 FLIP cards in support; until then it rests a card.
+    if (W.fMode && r.kind === 'mode' && /: choose one\.$/.test(r.text) && r.opts.length === 2 && /Rest that card/.test(r.opts[0].label ?? '') && /receives 2 damage/.test(r.opts[1].label ?? '')) {
+      const dmg = oppFlips(m, p) >= 4 && act >= 1 && m.cookies(o).length > 0
+      return say((i === 1) === dmg ? 5 : 0, dmg ? 'Game plan (FLIP flood): Bamboo Blade deals 2 damage.' : 'Game plan (FLIP flood): Bamboo Blade rests a card (the damage needs 4 FLIP cards).')
+    }
   }
   return null
 }
@@ -2331,7 +2526,9 @@ export function judgeFeatures(m: Match, p: Side): number[] {
       const k = cardKind(m, uid)
       for (let i = 0; i < 5; i++) left[i] += k[i]
     }
-    const plan = deckPlan(m, q).name
+    // The judge was trained on the first nine styles; a newer style reads as the old one it grew out of (Play from break area was a Break-area engine).
+    const dp = deckPlan(m, q)
+    const plan = dp.styles.find((n) => PLANS.includes(n)) ?? (dp.styles.includes('Play from break area') ? 'Break-area engine' : 'Fair fight')
     return [brk, brk >= 6 ? 1 : 0, brk >= 8 ? 1 : 0, brk >= 9 ? 1 : 0, mine.length, hp, lv, maxHp, atk, ready, kills, next, nextKills,
       Q.support.length, m.active(q).length, Q.stage ? 1 : 0, Q.hand.length, cookies, flips, others, Q.deck.length / 10, Q.trash.length / 10,
       Q.extraPlayed ? 0 : Q.extra.length, Q.deck.length <= 5 ? 1 : 0, ...left, ...PLANS.map((n) => (n === plan ? 1 : 0))]
