@@ -19,7 +19,7 @@ def gap(e, i): return e['vals'][best(e)] - e['vals'][i] if i >= 0 else 1
 print("1. EACH GAME: win chance given away over the game (sum of 'best minus played'), and misplays of 12 points or more")
 games = C.defaultdict(list)
 for e in ev: games[e['g']].append(e)
-for g, es in sorted(games.items()):
+for g, es in sorted(games.items(), key=lambda x: str(x[0])):
     row = []
     for seat in (0, 1):
         mine = [e for e in es if e['seat'] == seat]

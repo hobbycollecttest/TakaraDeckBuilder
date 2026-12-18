@@ -1249,3 +1249,26 @@ Jeff: "The bot should no longer guess, instead the bot now knows all the hidden 
 - **Recorded games removed, all games**: the game pages no longer send `[record]` rows (CookieRun, HORO-BEAT, Haikyu, Marvel); every finished match is already a replay (`takaradecks_replays`). /api/report: `?records=` (the review page) now lists replays (online ones left out), a review's `record` may be a replay id, and an old page that still sends a record is answered and dropped. Old `[record]` rows stay in the table. swing.ts and study.ts take replay ids (or `all`). How to read replays for a study: tools/cookierun/REPLAYS.md. The daily studies' prompts must read replays once this is live.
 - **Matchup lines** (`oppKinds`, `OPP_LINES`, `oppLines` in ai.ts; tools/cookierun/matchup.ts): the opponent's deck is sorted into kinds: wipe (tucks, support-area loop, heals 6+: Arena Blue, Arena Green, Arena Yellow, BS13 Cheese, BS13 ESC), rush (Red, LV.1 swarm, Cake Hounds), wall (4+ Blockers), slow (break-area engines, Special Play, sacrifice). Each kind can carry its own lines, on top of my own plan's lines. Tried: 31 weight changes against each kind (focus, tgtHp, tgtLv, lvKill, dmg, atkCost, trapSave, trapKeep, endHold, takeKill, riskPlay, soloReplace, chipSkip, expose, atkThreat, supPay, trapDies, each up or down), Normal, 100 games each, seed 1: mean 48.7%, best 55% (wipe expose 30, wall trapKeep 8). The top six again on seeds 2 and 3: 53/50, 48/46, 52/49, 51/52, 53/51, 51/43. None kept: no line is clearly better, so `OPP_LINES` is empty and the bot plays as before. With seeAll, Expert's sample games are played against the opponent's real deck and hand, which is where matchup knowledge shows today.
 - Checks: rules-test, cards-test (249), cards-play-test (101), bot-test, tutorials (fire T17 LV.12, moon T17 LV.11), tsc, build pass. `npm run bot:check` fails on main too (separate.ts: cr/hq/mhr engines import ../sandbox and ../rps); tools/bot-lab/check.ts alone passes.
+
+## 2026-12-18: Jeff's skills, weighed on every whole-turn plan
+
+Jeff's list (focus, spread, save for Traps, their counter attack, next turn, both gameplans, habits, tuck-aware targets, draining) first went in as seven
+separate changes (oppThink, exposeTwo, tuckRisk, holdWeigh, endOpen, a 100-input judge). Each one marked or cut whole plans, like a rule. Jeff: "I think you
+are trying to teach absolute moves ... each skill (turn gameplan) gets considered while choosing what to do ... only 1 move is ideal." They stay in the code, off.
+- Lab results for the seven (Expert 48 sample games, plan 800 ms, seeds 41 to 44, 26 games each): oppThink 50, exposeTwo 43, tuckRisk 44, holdWeigh 49, endOpen 42 of 104.
+  The new judge (86.0% right on held-out positions against 74.3% for the old one on the same positions) won 43 of 104 against the old one; saved in the project files, not used.
+- **The test itself**: the same bot on both sides won 17, 7, 10, 10 of 26 on seeds 41 to 44 (44 of 104) and 9, 9, 14, 13 on seeds 45 to 48 (45 of 104).
+  ab.ts results must be compared with that baseline on the same seeds, not with 50%. Most of the "worse" above was the deal.
+- **skills** (W.skills, ai.ts SKILLS, skillRead, skillScore; search.ts TurnGame.skills and SearchGame.prior): every plan Expert writes is played from the real
+  position (Expert sees every card) to the end of the turn and read for 14 skills: break LV taken (koLv), most damage on one Cookie (focus), Cookies hit (spread),
+  a Trap in hand with energy to pay (trapReady), my Cookies they can knock out next turn (counter), theirs I can (nextKo), damage into a deck that takes it away
+  (dmgWipe), counter against a rush deck (counterRush), a knockout passed (pass), a smaller knockout taken (weak), turn ended with a Cookie play open (endOpen),
+  a 1 HP Cake Hound left out (leave), damage on a Cookie they can tuck (tuckWaste), their Traps and heal FLIPs used up (drain). The weighted sum is added to
+  each of the plan's sample games, so no skill decides alone.
+- **Weights** (src/sim/cr/skill-weights.ts): learned from 931 turns Jeff played in the 120 EcoEco games (tools/cookierun/skill-data.ts, skill-fit.py): at each
+  turn, Jeff's real turn against the plans Expert would weigh there. Jeff: "each learning is its own ... it applies to all but mostly the deck and deck archetype
+  it was seen in": one weight everywhere plus one per deck (colour|archetype), per archetype and per opponent archetype, held near 0 unless that deck's turns
+  show otherwise. Held-out turns: Jeff's turn picked first 29.2% (judge alone 24.2%). Jeff's turn was one of Expert's own plans only 85 of 931 times.
+- Strength (W.skills) against skills off, seeds 41 to 44: 0.05 46, 0.15 51, 0.4 40 of 104 (baseline 44). 0.15 on seeds 45 to 48: 47 of 104 (baseline 45).
+  Together 98 of 208 (47.1%) against 89 of 208 (42.8%) for the same bot: a small gain, inside the margin (about 7). Lab strength, not the site's 10 s turns.
+- Checks: rules-test, cards-test (249), cards-play-test (101), bot-test, tutorials, tsc, build pass.
