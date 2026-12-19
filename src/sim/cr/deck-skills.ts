@@ -66,6 +66,9 @@ const myTurn = (m: Match, p: Side) => m.s.active === p
 const usefulOnPlay = (m: Match, u: number, p: Side) => m.rl(u).onPlay.some((ab) => !ab.from && (!ab.yourTurn || myTurn(m, p)))
 const attackLeft = (m: Match) => m.req!.opts.some((y) => y.t === 'attack')
 
+/** Jeff, 2026-12-19: Yellow Shadow Milk may come out before break LV.6 to close out a game, when the opponent's break area is at LV.6 or higher. */
+const shadowClose = (m: Match, p: Side) => m.breakLv((1 - p) as Side) >= 6
+
 export const DECK_SKILLS: DeckSkill[] = [
   // ---- Every deck ----
   { id: 'fillOnMyTurn', deck: '*', why: 'A Cookie fainted on the other player\'s turn and one of mine is still out: the gap is filled on my own turn, not now, unless the new Cookie\'s On Play does something right away (Jeff, 2026-12-19; RULEBOOK "almost never replace it right away"). In the replays Jeff said no 285 times of 506, Expert said yes 235 times, 134 of them with no On Play.',
@@ -83,8 +86,15 @@ export const DECK_SKILLS: DeckSkill[] = [
     pts: (m, x) => (kind(m) !== 'main' ? 0 : x.t === 'awaken' && /Golden Cheese/.test(nm(m, x.uid)) ? 0.06 : x.t === 'skill' && nm(m, x.uid) === 'City of Eternal Gold' ? 0.04 : x.t === 'brkSwap' && /Golden Cheese/.test(nm(m, x.uid)) ? 0.03 : 0) },
   { id: 'cheeseGodOfRiches', deck: 'BS13 Cheese', why: 'Golden Cheese Cookie BS9: yes to the extra 1 damage (an HP card back to hand), then Golden Shield to heal it back.',
     pts: (m, x) => (no(m, x.uid) === 'BS9-024' && ((kind(m) === 'optional' && x.t === 'yes') || (kind(m) === 'main' && x.t === 'skill')) ? 0.05 : 0) },
-  { id: 'cheeseShadowMilkLate', deck: 'BS13 Cheese', why: 'Yellow Shadow Milk Cookie from the Extra Deck only when the break area is LV.6 or higher (Jeff).',
-    pts: (m, x, p) => (kind(m) === 'main' && x.t === 'extra' && no(m, x.uid) === 'BS9-030' ? (m.breakLv(p) >= 6 ? 0.03 : -0.06) : 0) },
+  { id: 'cheeseShadowMilkLate', deck: 'BS13 Cheese', why: 'Yellow Shadow Milk Cookie from the Extra Deck when the break area is LV.6 or higher (Jeff), or earlier when it helps close out a game (the opponent\'s break area at LV.6 or higher; Jeff, 2026-12-19).',
+    pts: (m, x, p) => (kind(m) === 'main' && x.t === 'extra' && no(m, x.uid) === 'BS9-030' ? (m.breakLv(p) >= 6 ? 0.03 : shadowClose(m, p) ? 0.02 : -0.06) : 0) },
+  { id: 'cheeseShadowFirst', deck: 'BS13 Cheese', why: 'Jeff, 2026-12-19 (replay 9tACj6BzB turn 14: 66% against 3%): when Yellow Shadow Milk Cookie is coming out this turn, it comes out before any attack.',
+    pts: (m, x, p) => (kind(m) === 'main' && x.t === 'attack' && myTurn(m, p) && m.req!.opts.some((y) => y.t === 'extra' && no(m, y.uid) === 'BS9-030') && (m.breakLv(p) >= 6 || shadowClose(m, p)) ? -0.06 : 0) },
+  { id: 'cheeseSmokedFirst', deck: 'BS13 Cheese', why: 'Jeff, 2026-12-19: "smoked cheese attacking and then using the effect to bring back golden cheese from break: should have used the skill first and attacked with Golden Cheese for more damage."',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p) || !m.req!.opts.some((y) => y.t === 'skill' && nm(m, y.uid) === 'Smoked Cheese Cookie')) return 0
+      return x.t === 'attack' ? -0.06 : x.t === 'skill' && nm(m, x.uid) === 'Smoked Cheese Cookie' ? 0.03 : 0
+    } },
   { id: 'cheeseNoSmallLeft', deck: 'BS13 Cheese', why: 'Jeff, 2026-12-19: a LV.1 or LV.2 Cookie is never left on the board when my turn ends. Burnt or Smoked Cheese may come down only to use its skill at once (or when the battle area is empty on the other player\'s turn, to tuck it on my turn and bring Golden Cheese back).',
     pts: (m, x, p) => {
       if (kind(m) !== 'main' || !myTurn(m, p)) return 0
@@ -148,6 +158,10 @@ export const DECK_SKILLS: DeckSkill[] = [
   // ---- BS13 Yam Time ----
   { id: 'yamCandied', deck: 'BS13 Yam Time', why: 'Candied Yam Cookie out early with the Halite Monastery; Halite Gauntlet is kept for when it matters.',
     pts: (m, x) => (kind(m) !== 'main' ? 0 : x.t === 'play' && nm(m, x.uid) === 'Candied Yam Cookie' ? 0.04 : x.t === 'stage' && nm(m, x.uid) === 'The Halite Monastery' ? 0.02 : x.t === 'item' && nm(m, x.uid) === 'Halite Gauntlet' ? -0.02 : 0) },
+  { id: 'yamStageKept', deck: 'BS13 Yam Time', why: 'Jeff, 2026-12-19 (replay kEBoqHauf turn 3, 68% against 52%): with no Stage out yet, The Halite Monastery is kept in hand and Broken Signpost goes to the support area instead.',
+    pts: (m, x, p) => (kind(m) === 'support' && x.uid != null && nm(m, x.uid) === 'The Halite Monastery' && !m.P(p).stage ? -0.03 : 0) },
+  { id: 'yamManggaeLate', deck: 'BS13 Yam Time', why: 'Jeff, 2026-12-19 ("questionable depending on the situation"): Manggae Rice Cake Cookie\'s +1 HP FLIP costs a card, so it is weighed down a little when cards are short (deck empty or two cards or fewer in hand).',
+    pts: (m, x, p) => (kind(m) === 'flip' && x.t === 'yes' && no(m, x.uid) === 'BS13-023' && (m.P(p).deck.length === 0 || m.P(p).hand.length <= 2) ? -0.02 : 0) },
   // ---- BS13 Millennial Tree / ESC ----
   { id: 'mtCombo', deck: 'BS13 Millennial Tree', why: 'Millennial Tree Cookie brings a Cookie back out of the break area; Elder Faerie Cookie then trashes a LV.1 there (Jeff\'s combo).',
     pts: (m, x, p) => (kind(m) !== 'main' || x.t !== 'play' ? 0 : nm(m, x.uid) === 'Millennial Tree Cookie' && inBrk(m, p, (u) => isCookie(m.def(u)) && m.def(u).lv <= 2) ? 0.04
