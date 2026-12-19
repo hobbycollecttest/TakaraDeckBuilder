@@ -9,6 +9,11 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 
 ## Every deck
 - **fillOnMyTurn**: A Cookie fainted on the other player's turn and one of mine is still out: the gap is filled on my own turn, not now, unless the new Cookie's On Play does something right away (Jeff, 2026-12-19; RULEBOOK "almost never replace it right away"). In the replays Jeff said no 285 times of 506, Expert said yes 235 times, 134 of them with no On Play.
+- **refillOnPlayNow**: Jeff, 2026-12-19 (replay UVHxduRbC, his turn 5): when the battle area is empty on the other player's turn and a Cookie must come down, it is one whose On Play hits right away (Mala Longxia Cookie on his LV.1), not one that does nothing (Timekeeper Cookie).
+- **skillBeforeAttack**: Jeff, 2026-12-19 (replay UVHxduRbC, turn 10): a free skill that deals damage (Xitang Cookie: 1 damage to a Cookie with 4 or more HP) is used before attacking, while its target still qualifies.
+- **keepTrapPay**: Jeff, 2026-12-19 (replay UVHxduRbC, turns 8 and 10): "you used all your support, you should have saved for a Trap since the opponent can severely punish you; you didn't even get any advantage since you didn't kill any Cookie." Spending the support a Trap in hand needs, on a move that makes no Cookie faint, is weighed down.
+- **redFlipToSupport**: Jeff, 2026-12-19 (replay UVHxduRbC, turn 8): in Red a FLIP card goes to the support area before a Trap ("in red you barely refresh your deck"); the Trap stays in hand.
+- **snapdragonLast**: Jeff, 2026-12-19 (replay UVHxduRbC, turn 8): Snapdragon Cookie (BS3-006) gives my LV.2+ Red Cookies +1 just by being out, so the bigger Cookie attacks first, and Snapdragon's own 1 damage attack comes last or not at all.
 - **sugarLv3Late**: Jeff, 2026-12-19, every Yellow deck: the LV.3 Eternal Sugar Cookie (BS10-049) waits until my break area is LV.5 or higher, where its effect works.
 
 ## BS13 Cheese
