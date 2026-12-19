@@ -1285,3 +1285,18 @@ are trying to teach absolute moves ... each skill (turn gameplan) gets considere
 - Strength (W.skills) against skills off, seeds 41 to 44: 0.05 46, 0.15 51, 0.4 40 of 104 (baseline 44). 0.15 on seeds 45 to 48: 47 of 104 (baseline 45).
   Together 98 of 208 (47.1%) against 89 of 208 (42.8%) for the same bot: a small gain, inside the margin (about 7). Lab strength, not the site's 10 s turns.
 - Checks: rules-test, cards-test (249), cards-play-test (101), bot-test, tutorials, tsc, build pass.
+
+## 2026-12-19: Deck skills, one set per EcoEco deck
+
+Jeff: "each deck gameplan now has its own set of skills but some skills will have effect on other decks just for general learning and overall growth, but it will mostly affect the deck it is for."
+- **Deck recognition** (deck-skills.ts `ecoDeck`): the 19 EcoEco decks as saved on the site, matched by card numbers (60% or more). BS13 Flour and BS13 Green Shadow Milk added to tools/bot-lab/decks/cookierun.
+  The old study had tagged Flour and Green Shadow Milk games as Bamboo; the study now tags by exact list.
+- **29 skills** (tools/cookierun/DECK-SKILLS.md): from Jeff's game plans and the replays (Jeff's good plays, Expert's misplays with the same deck). Each one gives an option
+  a few win-chance points (0.02 to 0.08). Full for the player's own deck, `W.skillSpill` (0.25) for a skill learned on another deck, full for '*' skills.
+- **Where they count** (Expert, seeing every card): added to each sample game of a one-choice search (`SearchGame.prior` in choose), summed over a whole-turn plan's choices
+  (skillRead's new 'deck' reading, skillScore), and `W.skillRank` (400) points per win chance in the plan writer's order, so plans that use a skill get written.
+- **Fill the gap on my own turn** ('*', Jeff 2026-12-19, also RULEBOOK): on the other player's turn, with a Cookie still out, a new Cookie with no On Play that works now is -0.06.
+  In the replays Jeff said no to that prompt 285 of 506 times; Expert said yes 235 of 494, 134 of them with no On Play.
+- Lab (ab.ts expert, 48 sample games, plan 24, seeds 41 to 48, 30 games each, all 19 decks): deckSkills 1 against 0 won 112 of 240; the same bot against itself on the same seeds 111 of 240.
+  No harm, no clear gain in bot-against-bot (the skills copy Jeff's play; the lab cannot show that). Kept on (Jeff's rules win unless testing shows a clear loss).
+- Checks: rules-test, cards-test (249), cards-play-test (101), tsc pass. bot-test: replay c3cpijfkF turn 13 (Cake Hound left out) fails 1 of 3 here and 0 of 3 on main: not new.

@@ -1,0 +1,73 @@
+# CookieRun deck skills
+
+Each EcoEco deck has its own skills (Jeff, 2026-12-19). A skill counts in full for its own deck and a quarter for other decks; '*' skills count everywhere.
+Code: src/sim/cr/deck-skills.ts. A skill adds win-chance points to an option and to any whole-turn plan that makes that choice; the sample games still decide.
+
+Sources: Jeff's own game plans (project notes), and 126 recorded games against Expert sorted by exact deck list (Jeff's good plays, Expert's misplays, scored by sample games).
+
+
+## Every deck
+- **fillOnMyTurn**: A Cookie fainted on the other player's turn and one of mine is still out: the gap is filled on my own turn, not now, unless the new Cookie's On Play does something right away (Jeff, 2026-12-19; RULEBOOK "almost never replace it right away"). In the replays Jeff said no 285 times of 506, Expert said yes 235 times, 134 of them with no On Play.
+
+## BS13 Cheese
+- **cheeseTakeBack**: Smoked Cheese / Burnt Cheese: say yes, and take Golden Cheese Cookie back out of the break area (Expert said no in 4 of Jeff's 7 games).
+- **cheesePayJunk**: Paying Smoked/Burnt Cheese from hand: a junk card when a Golden Cheese Cookie is already in the break area, so the Golden Cheese in hand is kept.
+- **cheeseSetUpFirst**: Before attacking: City of Eternal Gold on the Golden Cheese just played from the break area, then Awaken it, then attack (Jeff's order in every Cheese game).
+- **cheeseGodOfRiches**: Golden Cheese Cookie BS9: yes to the extra 1 damage (an HP card back to hand), then Golden Shield to heal it back.
+- **cheeseShadowMilkLate**: Yellow Shadow Milk Cookie from the Extra Deck only when the break area is LV.6 or higher (Jeff).
+
+## BS13 Hound Deck
+- **houndBodies**: The Cookie that comes down is a Cake Hound (its faint effect is the plan), not Red Velvet Cookie.
+- **houndNotVelvet**: My own Cookie made to faint is a Cake Hound, never Red Velvet Cookie (Jeff left the target empty 3 times rather than pick it).
+- **houndSpiceIdle**: Burning Spice Cookie's "make a Cookie faint" only when a Cake Hound is the one to faint (Expert said yes twice where no was better).
+
+## BS13 Standard Red
+- **redKeepPressure**: Early pressure (Jeff): the turn does not end while a Cookie or the Blooming Dancheong Extra can still come down (Expert's biggest leak with this deck).
+
+## BS13 Hollyberry
+- **hollyPair**: Two Hollyberry Cookies together: the one that comes down is a Hollyberry when another is out.
+- **hollyJamFirst**: Soul Jam: Light of Passion before the attacks, not after.
+- **hollyTigerLess**: Nutmeg Tiger Cookie attacks less: Hollyberry or Fire Spirit usually did more (Expert's misplays).
+
+## BS13 Red Shadow Milk
+- **rsmLv1Bodies**: Red LV.1 Cookies come down (they feed Red Shadow Milk when they faint on the other player's turn), not Timekeeper Cookie.
+- **rsmShadowMilk**: Red Shadow Milk Cookie comes out of the Extra Deck as soon as it can (Jeff's plan).
+
+## BS13 Bamboo
+- **flourSkillFirst**: Mystic Flour Cookie uses its skill before it attacks.
+- **bambooOneFlour**: Elder Faerie, Gim or Herb Cookie before a second Mystic Flour Cookie.
+- **bambooHoldBlade**: Bamboo Blade is kept for a turn where it matters (Jeff ended turns holding it).
+
+## BS13 Flour
+- **flourEarly**: Peach Blossom and Oyster Cookie early; Awakening Ancient Forest goes in the support area; the skills are used before the turn ends.
+
+## BS13 Green Shadow Milk
+- **gsmWindArcher**: Yes to Wind Archer Cookie's effect, every time; Roguefort Cookie comes down and uses its skill.
+
+## Arena Yellow
+- **ayEarlyBodies**: Madeleine and Sour Belt Cookie early, the Clotted Cream Extra when it can come out, Sugarfly Cookie around break LV.5 (Jeff).
+- **ayMadeleineLate**: Late in the game (break LV.6+) Madeleine Cookie's cost of a Cookie into the break area is skipped (Jeff, twice).
+
+## BS13 Yam Time
+- **yamCandied**: Candied Yam Cookie out early with the Halite Monastery; Halite Gauntlet is kept for when it matters.
+
+## BS13 Millennial Tree
+- **mtCombo**: Millennial Tree Cookie brings a Cookie back out of the break area; Elder Faerie Cookie then trashes a LV.1 there (Jeff's combo).
+
+## BS13 ESC
+- **escTimekeeper**: Timekeeper Cookie comes down to clear a fainted LV.2 out of the break area; Eternal Sugar's skill is used; yes to Wedding Cake Cookie's heal.
+
+## Red Arena
+- **raActiveAgain**: Red Arena synergy: Strawberry Mochi, Bacon Roll and Limited Edition Record set an Arena Cookie active again for another attack.
+
+## Arena Blue
+- **abPeppermint**: Yes to Peppermint Cookie's FLIP (Jeff, 3 times; Expert skipped it).
+
+## Purple
+- **purpleSilentSalt**: Silent Salt Cookie is the big play when it can come down.
+
+## Black Arena
+- **baSupport**: Blueberry Cake Hound and Licorice Cookie go in the support area; the Poison Mushroom Extra comes out.
+
+## Arena Green
+- **agGreenTea**: Green Tea Mousse Cookie comes down (Expert passed on it where it was best).
