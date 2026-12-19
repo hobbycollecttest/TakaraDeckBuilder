@@ -4,7 +4,7 @@ import {
   col, dig, discardN, enter, field, fromBattle, fromField, hand, handOne, hasAuto, hasTrig, hostAura, lostFight, lvOf, modOne, myEnd, myStart, nm, o, one, oppStart, otherTargets,
   placeInto, placeOne, pruneOne, pwOf, ret, retreatFromField, retreatOne, success, sum, toBottomInOrder, tr, upTo, voidOf, where, win, wings, anyEnd, discardedByEffect, weaknessAttacked,
   type App, type MHR, type Side, type Slot, type Stat,
-} from './fx-kit'
+} from './fx-kit.js'
 
 add({
   'BP01-001': [T(call, function* (m, s, p, c) { yield* pruneOne(m, p, s, where(field(m, o(p)), (u) => m.lv(u) <= (c.paid ?? 0))) })],

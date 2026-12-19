@@ -1,8 +1,12 @@
 // CookieRun: Braverse simulator: lobby and table. The rules live in src/sim/cr.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { DEFS, isCookie, Match } from '../../sim/cr/engine'
 import { LEVELS, type Level } from '../../sim/cr/ai'
 import Table, { type Save } from './Table'
+import { OnlineBar, OnlinePanel, ShadowRemote, WaitingRoom, useShadowRoom, type ShadowPayload } from '../shadow-room'
+import { crRefresh, crShadow } from './online'
+import { RankChip, RankedResult } from '../Ranked'
+import { DeckGrid, DeckSide, type DeckArt } from '../Lobby'
 import { tutorial, TUTORIALS, type Tutorial } from '../../sim/cr/tutorial'
 import { STARTERS, expandDeck } from '../../sim/cr/decks'
 import { authReady, currentAccount } from '../../auth'
@@ -41,7 +45,16 @@ function deckChoices(account: CloudDeck[]): Choice[] {
   for (const st of STARTERS) out.push({ key: `starter:${st.key}`, label: st.name, note: st.error, ids: st.ids, extra: st.extra, error: st.error })
   return out
 }
+const CR_HEX: Record<string, string> = { Red: '#e23a2e', Yellow: '#e8a800', Green: '#2e9e4b', Blue: '#1c7fe6', Purple: '#8a3fd1', Black: '#33313a' }
+/** The main color of a deck: the color most of its cards are. */
+const mainColor = (ids: string[]) => {
+  const n = new Map<string, number>()
+  for (const id of ids) { const c = DEFS.get(id)?.color; if (c && CR_HEX[c]) n.set(c, (n.get(c) || 0) + 1) }
+  return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+}
 const face = (ids: string[]) => [...new Set(ids)].filter((id) => isCookie(DEFS.get(id)!)).sort((a, b) => DEFS.get(b)!.lv - DEFS.get(a)!.lv || DEFS.get(b)!.hp - DEFS.get(a)!.hp)[0] || ids[0]
+/** How a deck looks in the deck picker (Jeff 2026-12-19: like Public decks). Traps and FLIP cards are never fanned out. */
+const ART: DeckArt = { pic, face, tint: (ids) => CR_HEX[mainColor(ids) || ''], skip: (id) => ['Trap', 'FLIP'].includes(DEFS.get(id)?.type || '') }
 
 export default function CRPlay() {
   const [save, setSave] = useState<Save | null>(() => {
@@ -127,7 +140,9 @@ export default function CRPlay() {
     setEditor({ decks: sbDeckList, start: { board: crFromEngine(b), opts: { both: !!sbSave?.sb?.both, level: sbSave?.level || 'normal' } } })
     setSbPlaying(false)
   }
-  const inMatch = (playing && !!save) || !!watching || !!tut || (sbPlaying && !!sbSave)
+  // An online match (Jeff 2026-12-19): random or with a friend's room code.
+  const [room, setRoom] = useState<ShadowPayload | null>(null)
+  const inMatch = (playing && !!save) || !!watching || !!tut || (sbPlaying && !!sbSave) || (!!room && room.status !== 'waiting')
   return (
     <div className={`app play cr ${inMatch ? 'in-match' : ''}`}>
       {inMatch ? null : <GamesBar current="cookierun" />}
@@ -137,10 +152,12 @@ export default function CRPlay() {
           <span className="brand-tool">Play</span>
         </a>
         <LangMenu />
-        {inMatch ? <button className="signin" onClick={() => { setPlaying(false); setSbPlaying(false) }}>Menu</button> : <AccountChip />}
+        {room && inMatch ? null : inMatch ? <button className="signin" onClick={() => { setPlaying(false); setSbPlaying(false) }}>Menu</button> : <AccountChip />}
       </header>
       {inMatch ? null : <SiteMenu game="cookierun" current="/cookierun/play" />}
-      {tut ? (
+      {room && !watching ? (
+        <Room key={room.code} first={room} onWatch={openWatch} onExit={() => setRoom(null)} onLive={() => setRoom((x) => (x && x.status === 'waiting' ? { ...x, status: 'playing' } : x))} />
+      ) : tut ? (
         <Table key={`t${matchId}`} save={tut.save} onSave={(s) => { store.set(TUT_KEY, { key: tut.t.key, save: s }); setTut({ ...tut, save: s }) }}
           tut={{ t: tut.t, onOther: () => goTutorial(tut.t.key === 'fire' ? 'moon' : 'fire', true), onCpu: () => { store.set(TUT_KEY, null); goTutorial(null) } }}
           onAgain={() => goTutorial(tut.t.key, true)} onMenu={() => { store.set(TUT_KEY, null); goTutorial(null) }} onLeave={() => goTutorial(null)} />
@@ -155,7 +172,7 @@ export default function CRPlay() {
       ) : editor ? (
         <Editor ad={crSandbox} pic={pic} decks={editor.decks} levels={LEVELS} start={editor.start} onStart={startSandbox} onClose={() => setEditor(null)} />
       ) : (
-        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatch={openWatch} onTutorial={(k) => goTutorial(k, true)}
+        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatch={openWatch} onTutorial={(k) => goTutorial(k, true)} onRoom={setRoom}
           sbSave={sbSave} onSandbox={(decks) => { setSbDeckList(decks); setEditor({ decks, start: null }) }} onSandboxResume={(decks) => { setSbDeckList(decks); setSbPlaying(true) }} />
       )}
     </div>
@@ -169,9 +186,9 @@ function openTutorial(t: Tutorial): { t: Tutorial; save: Save } {
   return { t, save: { v: SAVE_VERSION, setup: t.setup, answers: [], level: 'normal' } }
 }
 
-function Lobby({ save, onResume, onStart, onReport, onWatch, onTutorial, sbSave, onSandbox, onSandboxResume }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void; onReport: (r: Report) => void; onWatch: (r: Loaded) => void; onTutorial: (key: string) => void; sbSave: Save | null; onSandbox: (decks: DeckPick[]) => void; onSandboxResume: (decks: DeckPick[]) => void }) {
-  // The same tabs as the other games' lobbies (Jeff 2026-12-13). CookieRun has no online play yet.
-  const [tab, setTab] = useState<'cpu' | 'learn' | 'recent' | 'sandbox'>('cpu')
+function Lobby({ save, onResume, onStart, onReport, onWatch, onTutorial, sbSave, onSandbox, onSandboxResume, onRoom }: { onRoom: (p: ShadowPayload) => void; save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void; onReport: (r: Report) => void; onWatch: (r: Loaded) => void; onTutorial: (key: string) => void; sbSave: Save | null; onSandbox: (decks: DeckPick[]) => void; onSandboxResume: (decks: DeckPick[]) => void }) {
+  // The same tabs as the other games' lobbies (Jeff 2026-12-13). An invite link (#room=CODE) opens the online tab.
+  const [tab, setTab] = useState<'cpu' | 'online' | 'recent' | 'sandbox'>(() => (/room=|online/.test(location.hash) ? 'online' : 'cpu'))
   const [account, setAccount] = useState<CloudDeck[]>([])
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
   // Problem reports, for the site owner only. Null means this account is not an admin, so nothing is shown.
@@ -211,7 +228,10 @@ function Lobby({ save, onResume, onStart, onReport, onWatch, onTutorial, sbSave,
   }
   return (
     <main className="lobby" data-lob="2" data-tab={tab}>
-      <h1>Play CookieRun: Braverse</h1>
+      <div className="lobby-head">
+        <h1>Play CookieRun: Braverse</h1>
+        <RankChip game="cookierun" />
+      </div>
       {save ? (
         <div className="resume">
           <span>You have a match in progress.</span>
@@ -219,23 +239,10 @@ function Lobby({ save, onResume, onStart, onReport, onWatch, onTutorial, sbSave,
         </div>
       ) : null}
       <div className="modes" role="tablist" aria-label="How do you want to play?">
-        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['learn', 'Learn by playing', 'A guided match with a coach'], ['recent', 'Recent matches', 'Watch and share your games'], ['sandbox', 'Sandbox', 'Set up any board and test it']] as const).map(([k, title, note]) => (
+        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['online', 'Play online', 'Casual, ranked or a room code'], ['recent', 'Recent matches', 'Watch and share your games'], ['sandbox', 'Sandbox', 'Set up any board and test it']] as const).map(([k, title, note]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><b>{title}</b><span>{note}</span></button>
         ))}
       </div>
-      <section className="learn blk-learn">
-        <div className="learn-decks" aria-hidden="true">
-          {TUTORIALS.map((t) => <img key={t.key} src={pic(t.coach)} alt="" />)}
-        </div>
-        <div className="learn-text">
-          <h2>Learn by playing</h2>
-          <p>New to CookieRun: Braverse? Play a guided match with a starter deck. A coach walks you through every step, from your first Cookie to the winning hit.</p>
-          <div className="learn-actions">
-            {TUTORIALS.map((t) => <button key={t.key} className="btn" onClick={() => onTutorial(t.key)}>Play as {t.you}</button>)}
-          </div>
-          <p className="fine">Flames of Immortality against Glorious Moonlight. The computer plays the other deck. The full rules are on <a href="/cookierun/learn-to-play">Learn to play</a>.</p>
-        </div>
-      </section>
       <section className="sandbox blk-sandbox">
         <h2>Sandbox</h2>
         <p>Put any cards anywhere on both sides, choose whose turn it is, then play it out. Good for checking how a card or ruling works.</p>
@@ -246,27 +253,13 @@ function Lobby({ save, onResume, onStart, onReport, onWatch, onTutorial, sbSave,
         <p className="fine">Play against the computer, or play both sides yourself. Save setups to use again later. Sandbox games are not added to Recent matches.</p>
       </section>
       <div className="lobby-cols">
-        <section className="blk-decks">
-          <h2>Your deck</h2>
-          <ul className="deck-list">
-            {choices.map((c) => (
-              <li key={c.key}>
-                <button className={`deck-pick ${c.key === picked.key ? 'on' : ''}`} disabled={!!c.error} onClick={() => setMine(c.key)} title={c.error}>
-                  <img src={pic(face(c.ids))} alt="" loading="lazy" />
-                  <span className="deck-pick-name">{c.label}</span>
-                  <span className="deck-pick-note">{c.note}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="fine">
-            {signedIn === false && authReady
-              ? <>Your saved decks appear here once you sign in. </>
-              : <>Decks from your account and from the <a href="/cookierun">deck builder</a> show up here. </>}
-            The simulator is new: a deck can be played when every card in it has been taught to the simulator.
-          </p>
-        </section>
-        <div className="lobby-right">
+        <DeckGrid choices={choices} picked={picked.key} onPick={setMine} art={ART} note={<>
+          {signedIn === false && authReady
+            ? <>Your saved decks appear here once you sign in. </>
+            : <>Decks from your account and from the <a href="/cookierun">deck builder</a> show up here. </>}
+          The simulator is new: a deck can be played when every card in it has been taught to the simulator.
+        </>} />
+        <DeckSide choice={picked} art={ART}>
           <section className="blk-cpu">
             <h2>Play the computer</h2>
             <div className="field-row">
@@ -289,7 +282,8 @@ function Lobby({ save, onResume, onStart, onReport, onWatch, onTutorial, sbSave,
             <button className="btn start" onClick={go}>Start match</button>
             <p className="fine">The CPU follows the same rules you do. It never sees your hand, the HP cards or the order of either deck. On Hard and Expert it thinks ahead by playing each choice out, so it takes a moment longer.</p>
           </section>
-        </div>
+          <OnlinePanel game="cookierun" deck={picked && !picked.error ? { ids: picked.ids, extra: picked.extra } : null} onRoom={onRoom} />
+        </DeckSide>
       </div>
       <RecentList game="cookierun" onWatch={onWatch} empty="Finished games show up here so you can watch them again or share them." />
       {reports ? (
@@ -314,5 +308,32 @@ function Lobby({ save, onResume, onStart, onReport, onWatch, onTutorial, sbSave,
         <button className="btn start" onClick={go}>Start match</button>
       </div>
     </main>
+  )
+}
+
+/** An online match, kept on the server: waiting for the other player, then the same table as against the computer. */
+function Room({ first, onExit, onWatch, onLive }: { first: ShadowPayload; onExit: () => void; onWatch: (r: Loaded) => void; onLive: () => void }) {
+  const ref = useRef<ShadowRemote<Match> | null>(null)
+  if (!ref.current) ref.current = new ShadowRemote<Match>(first, crShadow, crRefresh)
+  const r = ref.current
+  const setupOf = (rp: NonNullable<ShadowPayload['replay']>) => {
+    const [a, b] = rp.decks as { ids: string[]; extra: string[] }[]
+    return { seed: rp.seed, decks: [a.ids, b.ids], extras: [a.extra, b.extra], names: rp.names, manualPay: [true, true], rps: true }
+  }
+  const room = useShadowRoom(r, 'cookierun', setupOf)
+  const hook = useRef<{ changed: (() => void) | null }>({ changed: null })
+  r.changed = () => hook.current.changed?.()
+  useEffect(() => { if (r.status !== 'waiting') onLive() }, [r.status]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (r.status === 'waiting' || !r.m) return <WaitingRoom r={r} ranked={!!r.ranked} path="/cookierun/play" paused={room.paused} onLeave={() => void room.leave(onExit)} />
+  const over = r.status === 'over'
+  const save: Save = { v: SAVE_VERSION, setup: { seed: 0, decks: [[], []], names: r.names, rps: true }, answers: [], level: 'normal' }
+  const watchIt = r.replay ? () => onWatch({ game: 'cookierun', when: Date.now(), winner: r.m!.s.winner, me: r.side, vs: r.names[(1 - r.side) as 0 | 1], setup: setupOf(r.replay!), answers: r.replay!.answers, level: 'online' }) : undefined
+  return (
+    <>
+    {over ? <RankedResult result={r.ranked?.result} side={r.side} /> : null}
+    <Table save={save} onSave={() => {}} record={false} onAgain={() => {}} onLeave={() => void room.leave(onExit)} onMenu={() => (over ? onExit() : void room.leave(onExit))}
+      online={{ m: r.m, side: r.side, names: r.names, send: (i) => void room.act(i), steps: (l) => void room.steps(l), hook: hook.current, onWatch: watchIt,
+        bar: <OnlineBar names={r.names} side={r.side} clock={room.clock} bubble={room.bubble} onEmote={room.emote} over={over} onLeave={() => void room.leave(onExit)} problem={room.problem} paused={room.paused} /> }} />
+    </>
   )
 }

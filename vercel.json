@@ -29,6 +29,10 @@
     {
       "source": "/replay/:id",
       "destination": "/api/replay?go=:id"
+    },
+    {
+      "source": "/:game(horobeat|cookierun|haikyu|marvel)/leaderboard",
+      "destination": "/leaderboard"
     }
   ],
   "cleanUrls": true

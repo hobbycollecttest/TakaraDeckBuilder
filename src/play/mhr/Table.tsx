@@ -66,6 +66,8 @@ type TableProps = {
   spectate?: boolean; autoPick?: () => number | null; menu?: MenuActs; onUndo?: () => void; dock?: ReactNode; extra?: ReactNode
   /** Sandbox (Jeff 2026-12-15): one person plays both sides, so the table turns to whoever decides next; `peek` lets the other hand be shown. */
   hotseat?: boolean; peek?: boolean
+  /** Online (Jeff 2026-12-19): several answers in a row go to the server together, as card steps. */
+  onSteps?: (steps: { t: string; uid?: number }[]) => void
 }
 
 /** A match against the computer, kept in the browser after every choice. */
@@ -163,7 +165,7 @@ export function ReplayTable({ save, full, onExit }: { save: Save; full?: Loaded 
 /** Which card an option is about, when that card can be tapped. */
 const cardOf = (o: Opt) => (o.uid != null && ['call', 'move', 'acti', 'card', 'ccall', 'block', 'atk', 'air'].includes(o.t) ? o.uid : null)
 
-function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectate, autoPick, menu, onUndo, dock, extra, hotseat, peek }: TableProps) {
+export function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectate, autoPick, menu, onUndo, dock, extra, hotseat, peek, onSteps }: TableProps) {
   const [seat, setSeat] = useState<Side>(() => (hotseat && m.req ? m.req.p : seat0))
   const me: Side = hotseat ? seat : seat0
   const foe = (1 - me) as Side
@@ -276,6 +278,7 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
     const r0 = m.req
     if (!r0?.many) return
     const start = r0.many.at
+    if (onSteps) { onSteps([...marked.map((uid) => ({ t: 'card', uid })), { t: 'no' }]); setMarked([]); setSel(null); return }
     const steps = [...marked, null].map((u, k) => () => {
       const r = m.req
       if (!r || !r.many || r.p !== r0.p || r.kind !== r0.kind || r.many.at !== start + k) return -1
@@ -562,7 +565,7 @@ function Table({ m, me: seat0, version = 0, onAct, cpu, waitText, after, spectat
             <div className="opening-actions">
               {marked.length ? (
                 <>
-                  <button className="btn" onClick={() => actMany([...marked.map((u) => optAt((o) => o.t === 'card' && o.uid === u)), optAt((o) => o.t === 'done')])}>Put back {marked.length} and draw {marked.length}</button>
+                  <button className="btn" onClick={() => { if (onSteps) { onSteps([...marked.map((uid) => ({ t: 'card', uid })), { t: 'done' }]); setMarked([]); return } actMany([...marked.map((u) => optAt((o) => o.t === 'card' && o.uid === u)), optAt((o) => o.t === 'done')]) }}>Put back {marked.length} and draw {marked.length}</button>
                   <button className="ghost" onClick={() => setMarked([])}>Clear</button>
                 </>
               ) : <button className="btn" onClick={() => act(opts.find((o) => o.t === 'done')!.i)}>Keep this hand</button>}

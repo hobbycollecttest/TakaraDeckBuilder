@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { OnlineBlock, RankChip, RankedResult } from './Ranked'
+import { DeckGrid, DeckSide, type DeckArt } from './Lobby'
 import { LangMenu } from '../LangPicker'
 import { DEFS, Match, type Def, type Ev, type Opt, type Req, type Setup, type Side } from '../sim/engine'
 import { play, setSound, unlockSound } from './sound'
@@ -210,13 +212,21 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch, sbS
   const [mine, setMine] = useState(() => (choices.find((c) => !c.error) || choices[0]).key)
   // Playing a friend.
   const [name, setName] = useState(() => store.get('hb.pname', ''))
-  const [code, setCode] = useState(() => (new URLSearchParams(location.hash.slice(1)).get('room') || '').toUpperCase().slice(0, 5))
   const [busy, setBusy] = useState('')
   const [problem, setProblem] = useState('')
   const lastRoom = store.get('hb.room', '')
-  const [tab, setTab] = useState<'cpu' | 'online' | 'learn' | 'recent' | 'sandbox'>('cpu')
+  const [tab, setTab] = useState<'cpu' | 'online' | 'recent' | 'sandbox'>(() => (/room=|online/.test(location.hash) ? 'online' : 'cpu'))
+  // A tutorial link from Learn to play (/play?tutorial=Red) starts that tutorial straight away (Jeff 2026-12-19).
+  useEffect(() => {
+    const t = new URLSearchParams(location.search).get('tutorial')
+    if (t !== 'Red' && t !== 'Green') return
+    const url = new URL(location.href)
+    url.searchParams.delete('tutorial')
+    history.replaceState(null, '', url)
+    onTutorial(t)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const phoneTip = useMemo(() => matchMedia('(pointer: coarse)').matches && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches, [])
-  const online = async (what: 'create' | 'join' | 'rejoin' | 'find') => {
+  const online = async (what: 'create' | 'join' | 'rejoin' | 'find', code = '') => {
     setProblem('')
     setBusy(what)
     store.set('hb.pname', name.trim())
@@ -245,6 +255,8 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch, sbS
     ids.forEach((id) => count.set(id, (count.get(id) || 0) + 1))
     return [...count.keys()].sort((a, b) => DEFS.get(b)!.cost - DEFS.get(a)!.cost)[0]
   }
+  // How a deck looks in the deck picker (Jeff 2026-12-19: like Public decks).
+  const art: DeckArt = { pic: (id) => img(id, view), face, tint: (ids) => HB_HEX[deckColors(ids).split(' / ')[0]] }
   // The player's own playable decks, which the CPU can also be given.
   const own = choices.filter((c) => !c.key.startsWith('practice:') && !c.error)
   const go = () => {
@@ -254,7 +266,10 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch, sbS
 
   return (
     <main className="lobby" data-lob="2" data-tab={tab}>
-      <h1>Play HORO-BEAT</h1>
+      <div className="lobby-head">
+        <h1>Play HORO-BEAT</h1>
+        <RankChip game="horobeat" />
+      </div>
       <p className="lede">A full match with the official rules, right in your browser. Practice against the computer, find a match online, or play a friend with a room code.</p>
       {phoneTip ? <p className="fine app-tip">On your phone? Add this page to your home screen to play full screen like an app: on iPhone tap Share, then Add to Home Screen. On Android tap the menu, then Install app.</p> : null}
       {canResume ? (
@@ -264,25 +279,10 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch, sbS
         </div>
       ) : null}
       <div className="modes" role="tablist" aria-label="How do you want to play?">
-        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['online', 'Play online', 'Find a match or use a room code'], ['learn', 'Learn by playing', 'A guided match with tips'], ['recent', 'Recent matches', 'Watch your games again'], ['sandbox', 'Sandbox', 'Set up any board and test it']] as const).map(([k, title, note]) => (
+        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['online', 'Play online', 'Casual, ranked or a room code'], ['recent', 'Recent matches', 'Watch your games again'], ['sandbox', 'Sandbox', 'Set up any board and test it']] as const).map(([k, title, note]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><b>{title}</b><span>{note}</span></button>
         ))}
       </div>
-      <section className="learn blk-learn">
-        <div className="learn-decks" aria-hidden="true">
-          <img src={img(tutorialDecks('Red').mine.ids.find((id) => id.startsWith('hd01-017'))!, view)} alt="" />
-          <img src={img(tutorialDecks('Green').mine.ids.find((id) => id.startsWith('hd02-017'))!, view)} alt="" />
-        </div>
-        <div className="learn-text">
-          <h2>Learn by playing</h2>
-          <p>New to HORO-BEAT? Play a guided match with the two Start Decks. Short tips explain each part of the game the first time it comes up, and the next good move is pointed out for you.</p>
-          <div className="learn-actions">
-            <button className="btn" onClick={() => onTutorial('Red')}>Play as Red</button>
-            <button className="btn" onClick={() => onTutorial('Green')}>Play as Green</button>
-          </div>
-          <p className="fine">Red Start Deck: Leojin against Green Start Deck: Shinazui. The computer plays the other deck.</p>
-        </div>
-      </section>
       <section className="sandbox blk-sandbox">
         <h2>Sandbox</h2>
         <p>Put any cards anywhere on both sides, choose whose turn it is, then play it out. Good for checking how a card or ruling works.</p>
@@ -293,26 +293,12 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch, sbS
         <p className="fine">Play against the computer, or play both sides yourself. Save setups to use again later. Sandbox games are not added to Recent matches or deck stats.</p>
       </section>
       <div className="lobby-cols">
-        <section className="blk-decks">
-          <h2>Your deck</h2>
-          <ul className="deck-list">
-            {choices.map((c) => (
-              <li key={c.key}>
-                <button className={`deck-pick ${c.key === mine ? 'on' : ''}`} disabled={!!c.error} onClick={() => setMine(c.key)} title={c.error}>
-                  <img src={img(face(c.ids), view)} alt="" loading="lazy" />
-                  <span className="deck-pick-name">{c.label}</span>
-                  <span className="deck-pick-note">{c.note || deckColors(c.ids)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="fine">
+        <DeckGrid choices={choices.map((c) => ({ ...c, note: c.note || deckColors(c.ids) }))} picked={mine} onPick={setMine} art={art} note={<>
             {signedIn === false && authReady
               ? <>Your saved decks appear here once you <a href="/horobeat">sign in on the deck builder</a>. Decks need exactly 50 cards to be played.</>
               : <>Decks from your account and from the <a href="/horobeat">deck builder</a> show up here once they have 50 cards.</>}
-          </p>
-        </section>
-        <div className="lobby-right">
+        </>} />
+        <DeckSide choice={{ ...picked, note: picked.note || deckColors(picked.ids) }} art={art}>
         <section className="blk-cpu">
           <h2>Play the computer</h2>
           <div className="field-row">
@@ -339,30 +325,12 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch, sbS
           </div>
           <button className="btn start" onClick={go} disabled={!!picked.error}>Start match</button>
           <p className="fine">The CPU follows the same rules you do. It never sees your hand or the order of either deck. On Hard and Expert it thinks ahead by imagining the cards you might be holding and playing each choice out, so it takes a moment longer.</p>
-          <p className="fine">New to the game? Read <a href="/how-to-play">How to play</a> first. It takes about five minutes.</p>
+          <p className="fine">New to the game? <a href="/how-to-play">Learn to play</a> has a guided tutorial match and a five minute guide.</p>
 
         </section>
-        <section className="blk-online">
-          <h2 className="friend-title">Play online</h2>
-          <div className="field-row">
-            <label htmlFor="pname">Your name</label>
-            <input id="pname" className="text" value={name} maxLength={16} placeholder="Player" onChange={(e) => setName(e.target.value)} />
-          </div>
-          <div className="friend-actions">
-            <button className="btn" onClick={() => online('find')} disabled={!!picked.error || !!busy}>{busy === 'find' ? 'Starting…' : 'Find a match'}</button>
-            <span className="fine">Play whoever else is looking right now.</span>
-          </div>
-          <div className="friend-actions">
-            <button className="btn" onClick={() => online('create')} disabled={!!picked.error || !!busy}>{busy === 'create' ? 'Making room…' : 'Create a room'}</button>
-            <span>or</span>
-            <input className="text code" value={code} maxLength={5} placeholder="CODE" aria-label="Room code" onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
-            <button className="btn" onClick={() => online('join')} disabled={!!picked.error || !!busy || code.length !== 5}>{busy === 'join' ? 'Joining…' : 'Join'}</button>
-          </div>
-          {lastRoom ? <p className="fine">You were in room {lastRoom}. <button className="linkish" onClick={() => online('rejoin')} disabled={!!busy}>Go back to it</button></p> : null}
-          {problem ? <p className="fine problem">{problem}</p> : null}
-          <p className="fine">Or create a room and send the code to a friend. They pick a deck, type the code and join. You play with the deck selected on the left. Each choice has a 90 second clock.</p>
-        </section>
-        </div>
+        <OnlineBlock game="horobeat" name={name} setName={setName} busy={busy} problem={problem} lastRoom={lastRoom} disabled={!!picked.error} onAct={(what, code) => void online(what, code)}
+          ranked={{ deck: picked.error ? null : picked.ids, manualPay: savedPay(), onRoom: (p) => onRoom(p as Payload) }} />
+        </DeckSide>
       </div>
       <RecentList game="horobeat" onWatch={onWatch} empty="Finished matches show up here so you can watch them again or share them." />
       {/* Phones only: keeps Start match in reach without scrolling to the bottom (Jeff 2026-12-13). */}
@@ -374,6 +342,7 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch, sbS
   )
 }
 
+const HB_HEX: Record<string, string> = { Red: '#d2332a', Green: '#2f9144', Blue: '#1f79c9' }
 function deckColors(ids: string[]) {
   const n = new Map<string, number>()
   ids.forEach((id) => n.set(DEFS.get(id)!.color, (n.get(DEFS.get(id)!.color) || 0) + 1))
@@ -398,7 +367,7 @@ function Room({ first, view, onExit, onWatch }: { first: Payload; view: View; on
     return w.stop
   }, [])
 
-  // The turn clock: whoever has to move has 90 seconds. When the other player runs out, this player's
+  // The turn clock: whoever has to move has 1 minute 45 seconds. When the other player runs out, this player's
   // screen asks the server to move for them (it checks the time itself).
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -459,7 +428,7 @@ function Room({ first, view, onExit, onWatch }: { first: Payload; view: View; on
   if (m.status === 'waiting' && m.open) {
     return (
       <main className="lobby waiting">
-        <h1>Finding a match</h1>
+        <h1>{m.ranked ? 'Finding a ranked match' : 'Finding a match'}</h1>
         <p className="searching" aria-hidden="true"><i /><i /><i /></p>
         <p className="lede">Looking for someone else who wants to play right now. Keep this page open.</p>
         <div className="friend-actions">
@@ -485,6 +454,8 @@ function Room({ first, view, onExit, onWatch }: { first: Payload; view: View; on
   }
   const foe = (1 - m.side) as Side
   return (
+    <>
+    {m.status === 'over' ? <RankedResult result={m.ranked?.result} side={m.side} /> : null}
     <Table m={m} me={m.side} view={view} version={version} onAct={act} manualPay={m.manualPay} onPay={pay} waitText={paused ? 'Paused. Tap anywhere to check again.' : `Waiting for ${m.nm(foe)}…`}
       clock={deadline ? { left: Math.max(0, Math.ceil((deadline - now) / 1000)), mine: m.turn === m.side, strikes: m.clock!.strikes[m.side], max: m.clock!.max } : undefined}
       emotes={m.status === 'playing' ? { send: emote, bubble } : undefined}
@@ -492,6 +463,7 @@ function Room({ first, view, onExit, onWatch }: { first: Payload; view: View; on
       onWatch={onWatch}
       after={<button className="btn" onClick={onExit}>Back to menu</button>}
       extra={m.status === 'over' ? null : <button className="ctl" onClick={() => (sure ? leave() : setSure(true))} onBlur={() => setSure(false)}>{sure ? 'Leave and lose?' : `Room ${m.code}`}</button>} />
+    </>
   )
 }
 

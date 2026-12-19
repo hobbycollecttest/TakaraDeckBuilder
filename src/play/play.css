@@ -696,3 +696,25 @@ button.under:hover, button.under:focus-visible { background: var(--cream); color
   .lobby .startbar b { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
   .lobby .startbar .btn.start { flex: none; margin: 0; padding: 12px 22px; }
 }
+
+/* ---------- online match bar (CookieRun and Marvel, Jeff 2026-12-19) ---------- */
+.online-bar { position: relative; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 14px; background: #17171a; color: #f3efe6; font-size: 13.5px; }
+.online-bar .ob-vs { opacity: 0.85; }
+.online-bar .ob-clock b { font-variant-numeric: tabular-nums; margin-left: 4px; }
+.online-bar .ob-clock b.low { color: #ff8b80; }
+.online-bar .ob-clock small { margin-left: 8px; opacity: 0.7; }
+.online-bar .ob-problem { color: #ff8b80; font-weight: 600; }
+.online-bar .ob-acts { display: flex; gap: 8px; margin-left: auto; }
+.online-bar .ob-btn { padding: 4px 12px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 999px; background: none; color: inherit; font: inherit; }
+.online-bar .ob-emotes { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.online-bar .ob-emotes button { padding: 4px 10px; border: 0; border-radius: 999px; background: #fff; color: #111; font: inherit; }
+.online-bar .ob-bubble { position: absolute; right: 14px; top: calc(100% + 8px); padding: 8px 14px; border-radius: 14px; background: #fff; color: #111; font-weight: 600; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); animation: bubble 4s ease forwards; pointer-events: none; }
+.online-bar .ob-bubble.mine { background: #ffe9a8; }
+.crt > .online-bar { align-self: stretch; flex: none; }
+.online-bar + .table { height: calc(100vh - 52px - 34px); }
+@media (max-width: 900px) { .online-bar + .table { height: auto; } }
+
+/* ---------- ranked (Jeff 2026-12-19) ---------- */
+.rk-result { position: fixed; z-index: 80; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-radius: 999px; background: #fff; color: #111; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); font-size: 15px; animation: bubble 9s ease forwards; pointer-events: none; }
+.rk-result b.up { color: #1d8a3a; }
+.rk-result b.down { color: #c0261c; }

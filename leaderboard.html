@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" data-game="cookierun">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ranked Leaderboard | TCGsimu</title>
+    <meta name="description" content="The ranked leaderboard for this season: the top players from Egg to Dragon." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#17171a" />
+    <!-- One page serves /<game>/leaderboard for every game: the game comes from the address. -->
+    <script>(function () { var g = location.pathname.split('/')[1]; if (/^(horobeat|cookierun|haikyu|marvel)$/.test(g)) document.documentElement.setAttribute('data-game', g) })()</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Cinzel:wght@600;700&family=Barlow+Condensed:ital,wght@0,700;1,700;1,800&family=Bebas+Neue&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Montserrat:ital,wght@1,600;1,800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/tokens.css" />
+    <script src="/i18n/i18n.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/play/leaderboard-main.tsx"></script>
+  </body>
+</html>

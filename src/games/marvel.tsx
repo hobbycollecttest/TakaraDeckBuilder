@@ -41,7 +41,7 @@ const game: Game = {
   title: 'Marvel Hero Rush',
   fullName: 'MARVEL HERO RUSH',
   path: '/marvel',
-  links: [{ label: 'Play', href: '/marvel/play' }, { label: 'Learn to play', href: '/marvel/learn-to-play' }, { label: 'Rules', href: '/marvel/rules' }],
+  links: [{ label: 'Play', href: '/marvel/play' }, { label: 'Learn to play', href: '/marvel/learn-to-play' }, { label: 'Leaderboard', href: '/marvel/leaderboard' }, { label: 'Rules', href: '/marvel/rules' }],
   cards: CARDS,
   deckSize: 50,
   maxCopies: 3,

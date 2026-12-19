@@ -3,7 +3,7 @@ import {
   A, NO, R, SL, T, add, at, attachFromHand, attachSelf, attack, base, battle, bbMoved, call, canPlace, col, discardN, discardedByEffect, enter, field, fromBattle, hand,
   hostAura, lose, lostOrOppEffect, nm, o, one, placeInto, placeOne, ret, same, sum, tr, upTo, voidOf, where, win,
   type App, type MHR, type Side,
-} from './fx-kit'
+} from './fx-kit.js'
 
 /** Player p's battle characters. */
 const lvSum = (m: MHR, list: number[]) => sum(list.map((u) => m.def(u).lv))

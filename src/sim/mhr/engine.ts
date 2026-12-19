@@ -16,10 +16,10 @@
 // The whole match is a generator: each yield is a question for one player (`req`), answered by index.
 // All randomness comes from the setup's seed, so a match replays exactly from its answers.
 import raw from '../../marvel.json' with { type: 'json' }
-import { parse, type Filt, type Line, type Num, type Rules, type Sel, type Stat, type Step, type Tgt, type Zone } from './text'
-import { scriptFor, type Script } from './fx'
-import { sbCards, sbFlag, type SbBoard, type SbCard, type SbSide } from '../sandbox'
-import { rockPaperScissors, wonLine, type Round } from '../rps'
+import { parse, type Filt, type Line, type Num, type Rules, type Sel, type Stat, type Step, type Tgt, type Zone } from './text.js'
+import { scriptFor, type Script } from './fx.js'
+import { sbCards, sbFlag, type SbBoard, type SbCard, type SbSide } from '../sandbox.js'
+import { rockPaperScissors, wonLine, type Round } from '../rps.js'
 
 export type Side = 0 | 1
 export type Slot = 'front' | 'wing1' | 'wing2' | 'back'

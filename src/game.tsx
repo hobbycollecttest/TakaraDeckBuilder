@@ -96,19 +96,19 @@ export function GamesBar({ current }: { current: string }) {
 export const MENUS: Record<string, { label: string; href: string }[]> = {
   horobeat: [
     { label: 'Deck builder', href: '/horobeat' }, { label: 'Public decks', href: '/horobeat?show=decks' }, { label: 'This week', href: '/horobeat?show=week' },
-    { label: 'Play', href: '/play' }, { label: 'How to play', href: '/how-to-play' }, { label: 'Rules', href: '/rules' }, { label: 'FAQ', href: '/faq' },
+    { label: 'Play', href: '/play' }, { label: 'Learn to play', href: '/how-to-play' }, { label: 'Leaderboard', href: '/horobeat/leaderboard' }, { label: 'Rules', href: '/rules' },
   ],
   cookierun: [
     { label: 'Deck builder', href: '/cookierun' }, { label: 'Public decks', href: '/cookierun?show=decks' }, { label: 'Play', href: '/cookierun/play' },
-    { label: 'Learn to play', href: '/cookierun/learn-to-play' }, { label: 'Rules', href: '/cookierun/rules' }, { label: 'Comprehensive rules', href: '/cookierun/comprehensive-rules' }, { label: 'FAQ', href: '/cookierun/faq' },
+    { label: 'Learn to play', href: '/cookierun/learn-to-play' }, { label: 'Leaderboard', href: '/cookierun/leaderboard' }, { label: 'Rules', href: '/cookierun/rules' },
   ],
   haikyu: [
     { label: 'Deck builder', href: '/haikyu' }, { label: 'Public decks', href: '/haikyu?show=decks' }, { label: 'This week', href: '/haikyu?show=week' },
-    { label: 'Play', href: '/haikyu/play' }, { label: 'Rules', href: '/haikyu/rules' }, { label: 'FAQ', href: '/haikyu/faq' },
+    { label: 'Play', href: '/haikyu/play' }, { label: 'Learn to play', href: '/haikyu/learn-to-play' }, { label: 'Leaderboard', href: '/haikyu/leaderboard' }, { label: 'Rules', href: '/haikyu/rules' },
   ],
   marvel: [
     { label: 'Deck builder', href: '/marvel' }, { label: 'Public decks', href: '/marvel?show=decks' }, { label: 'Play', href: '/marvel/play' },
-    { label: 'Learn to play', href: '/marvel/learn-to-play' }, { label: 'Rules', href: '/marvel/rules' },
+    { label: 'Learn to play', href: '/marvel/learn-to-play' }, { label: 'Leaderboard', href: '/marvel/leaderboard' }, { label: 'Rules', href: '/marvel/rules' },
   ],
 }
 export function SiteMenu({ game, current }: { game: string; current: string }) {

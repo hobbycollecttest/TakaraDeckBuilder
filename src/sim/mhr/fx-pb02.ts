@@ -1,5 +1,5 @@
 // Card effects for PB02 (Premium Booster 2) that the text reader cannot read on its own.
-import { A, R, SL, T, add, at, attack, battle, call, canPlace, col, enter, field, hand, nm, o, one, placeInto, ret, sum, tr, where, type App, type MHR, type Side } from './fx-kit'
+import { A, R, SL, T, add, at, attack, battle, call, canPlace, col, enter, field, hand, nm, o, one, placeInto, ret, sum, tr, where, type App, type MHR, type Side } from './fx-kit.js'
 
 const gotg = (m: MHR, u: number) => tr(m, u, 'GOTG')
 /** "You prune 1 of your characters in RETREAT" as a cost inside an effect. */

@@ -34,6 +34,11 @@ type Menu = { x: number; y: number; title: string; cardId: string; items: Item[]
 type Aim = { uid: number; picks: { target: number; i: number }[] }
 /** A guided tutorial battle: the script, and where its end screen leads. */
 export type Tut = { t: Tutorial; onOther: () => void; onCpu: () => void }
+/**
+ * An online match (Jeff 2026-12-19). `m` is the server's match with hidden cards blanked out; it is changed in
+ * place when news arrives, and `hook.changed` is then called so the table plays it out. Choices go to the server.
+ */
+export type Online = { m: Match; side: Side; names: [string, string]; send: (i: number) => void; steps: (list: { t: string; uid?: number }[]) => void; hook: { changed: (() => void) | null }; bar: ReactNode; onWatch?: () => void }
 type Marks = { float?: { x: number; y: number; text: string; good: boolean; k: number; kind?: string } }
 
 /** Card text with the energy letters drawn as colored dots. */
@@ -79,9 +84,9 @@ const fresh = (setup: Setup, answers: number[]) => {
   return m
 }
 
-export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, watch, onWatch, tut, onEdit, share }: { /** The match being watched, for its share link. */ share?: Loaded | null; save: Save; onSave: (s: Save) => void; onAgain: () => void; onMenu: () => void; onLeave: () => void; /** Record the finished game for study (off when an old report is being replayed). */ record?: boolean; /** Watch a finished game back, step by step (replays, Jeff 2026-12-11). */ watch?: boolean; onWatch?: () => void; /** A guided tutorial: the CPU follows the script and only the step it teaches can be taken. */ tut?: Tut; /** Sandbox: open the board as it stands now in the sandbox editor. */ onEdit?: (b: SbBoard) => void }) {
+export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, watch, onWatch, tut, onEdit, share, online }: { online?: Online; /** The match being watched, for its share link. */ share?: Loaded | null; save: Save; onSave: (s: Save) => void; onAgain: () => void; onMenu: () => void; onLeave: () => void; /** Record the finished game for study (off when an old report is being replayed). */ record?: boolean; /** Watch a finished game back, step by step (replays, Jeff 2026-12-11). */ watch?: boolean; onWatch?: () => void; /** A guided tutorial: the CPU follows the script and only the step it teaches can be taken. */ tut?: Tut; /** Sandbox: open the board as it stands now in the sandbox editor. */ onEdit?: (b: SbBoard) => void }) {
   const T = tut?.t
-  const [m, setM] = useState(() => fresh(save.setup, save.answers))
+  const [m, setM] = useState(() => online ? online.m : fresh(save.setup, save.answers))
   // Replay: every step of the finished game, the one on screen, and whether it plays by itself.
   const evs = useMemo(() => (watch ? Match.watch(save.setup, save.answers).events : []), [watch]) // eslint-disable-line react-hooks/exhaustive-deps
   const [wi, setWi] = useState(0)
@@ -144,14 +149,14 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const sb = !!save.sb
   const both = !!save.sb?.both
   const [seat, setSeat] = useState<Side>(() => (both && m.req ? m.req.p : 0))
-  const me: Side = both ? seat : 0
+  const me: Side = online ? online.side : both ? seat : 0
   const foe = (1 - me) as Side
-  const foeName = both ? save.setup.names[foe] : 'CPU'
+  const foeName = online ? online.names[foe] : both ? save.setup.names[foe] : 'CPU'
   // The CPU reads its deck before the game and plays the plan its cards ask for (src/sim/cr/plan.ts). The player can read that plan from the game log corner.
-  const cpuPlan = useMemo(() => deckPlan(m, 1), [m])
+  const cpuPlan = useMemo(() => (online ? { styles: [] as string[], lines: [] as string[] } : deckPlan(m, 1)), [m]) // eslint-disable-line react-hooks/exhaustive-deps
   const [planOpen, setPlanOpen] = useState(false)
   // A new match opens with a short face-off, like the other games.
-  const [intro, setIntro] = useState(() => !watch && !save.sb && save.answers.length === 0)
+  const [intro, setIntro] = useState(() => !watch && !save.sb && (online ? m.answers.length < 4 : save.answers.length === 0))
   useEffect(() => {
     if (!intro) return
     if (prefsRef.current.sound) sfx('turn')
@@ -194,9 +199,16 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const wGo = (i: number) => { setPlaying(false); setWi(Math.max(0, Math.min(evs.length - 1, i))) }
 
   const act = (i: number) => {
+    if (online) { online.send(i); return }
     m.answer(i)
     settle()
   }
+  // Online: news from the server is played out like a move made here.
+  useEffect(() => {
+    if (!online) return
+    online.hook.changed = () => settle()
+    return () => { online.hook.changed = null }
+  })
   // After one or more answers: play what happened, clear the half-made choices and save.
   const settle = () => {
     const evs = m.events.splice(0)
@@ -206,7 +218,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
       if (idle) pump()
     } else if (prefsRef.current.sound && evs.length) sfx(SOUND[evs[evs.length - 1].t] || '')
     setMenu(null); setAim(null); setPaid([]); setSel([]); setPeek(false); setLook(null); setZoom(null); setNudge(0)
-    onSave({ ...save, answers: [...m.answers] })
+    if (!online) onSave({ ...save, answers: [...m.answers] })
     setTick((n) => n + 1)
   }
   // What the player is in the middle of doing, so the payment box can say what is being paid for.
@@ -216,7 +228,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     const o = m.req?.opts[i]
     doing.current = !o || o.uid == null ? '' : o.t === 'attack' && o.target != null ? `${DEFS.get(m.s.cards[o.uid])?.name}'s attack on ${DEFS.get(m.s.cards[o.target])?.name}` : o.t === 'skill' ? `${DEFS.get(m.s.cards[o.uid])?.name}'s skill` : DEFS.get(m.s.cards[o.uid])?.name || ''
     deed.current = !o || o.uid == null ? null : o.t === 'attack' && o.target != null ? { uid: o.uid, target: o.target, dmg: m.damage(o.uid, o.a!, o.target), what: 'Attack' } : { uid: o.uid, what: o.t === 'skill' ? 'Skill' : ['support', 'start', 'replace'].includes(m.req?.kind || '') ? '' : 'Play' }
-    anchor.current = m.answers.length
+    anchor.current = online ? null : m.answers.length
     act(i)
   }
   const goBack = (n: number) => {
@@ -240,6 +252,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const confirmPicks = (picked: number[]) => {
     const r0 = m.req
     if (!r0?.many) return
+    if (online) { online.steps([...picked.map((uid) => ({ t: 'pick', uid })), { t: 'none' }]); return }
     const start = r0.many.at
     for (let k = 0; k <= picked.length; k++) {
       const r = m.req
@@ -257,7 +270,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   useEffect(() => {
     if (!req || busy || watch) return
     if (req.p !== me) {
-      if (both) return
+      if (both || online) return
       if (note || noteNext.current) return
       // Expert thinks in a background worker (it may plan a whole turn for up to 5 seconds); the page stays responsive meanwhile.
       let gone = false
@@ -555,11 +568,11 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   }, [frame, clash]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const phase = over ? -1 : v.s.phase === 'support' ? 2 : v.s.phase === 'main' || v.s.phase === 'battle' ? 3 : v.s.phase === 'end' ? 4 : -1
-  const status = over ? 'Match over' : busy ? 'Resolving' : !req ? '' : mine ? 'Your decision' : 'CPU is thinking'
+  const status = over ? 'Match over' : busy ? 'Resolving' : !req ? '' : mine ? 'Your decision' : online ? `${foeName} is choosing` : 'CPU is thinking'
   const about = onBoard && !withMenu && !isTrap && deed.current ? deed.current.uid : null
   // While the CPU decides, say what it is deciding (CookieRift: "Waiting for Bot to choose a support card").
   const WAIT: Record<string, string> = { main: 'to play its turn', support: 'to choose a support card', trap: 'to answer your attack with a Trap or Blocker, or pass', target: 'to choose a target', discard: 'to choose cards', take: 'to choose cards', mulligan: 'to keep or redraw its hand', start: 'to choose its first Cookie', replace: 'to bring out a Cookie', flip: 'to use a FLIP', optional: 'to decide on an effect', toss: 'to choose first or second', rps: 'to throw rock, paper or scissors', hpPick: 'to turn HP cards face-up', order: 'to choose an order', draw: 'to choose how many to draw', mode: 'to choose an effect' }
-  const waiting = !over && !busy && req && !mine ? `Waiting for the CPU ${WAIT[req.kind] || 'to decide'}...` : ''
+  const waiting = !over && !busy && req && !mine ? `Waiting for ${online ? foeName : 'the CPU'} ${WAIT[req.kind] || 'to decide'}...` : ''
   const line = over || busy ? '' : waiting ? waiting : aim ? `Choose a target for ${name(aim.uid)}'s attack.` : mine ? (isMain ? (cardOpts.length ? 'Click or drag a glowing card to play it, or a glowing Cookie to attack. End your turn when you are done.' : 'Nothing else can be played and no Cookie can attack right now. End your turn.') : isTrap ? 'Trap step: use a glowing Trap or Blocker, or pass.' : onBoard ? mine.text : '') : ''
   const shown = (r: Req) => (r.show || []).filter((u) => !r.opts.some((o) => o.uid === u))
 
@@ -836,7 +849,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   const reader = zoom || lastZoom
   // The coach's line: a note on the CPU's move, the step to take now, or what is going on. The last line stays while moves play out.
   const said = useRef('')
-  const live = note || (mine && beat?.say) || (!busy && req && req.p !== me ? (both ? '' : "The CPU is making its move. Watch what it does.") : '')
+  const live = note || (mine && beat?.say) || (!busy && req && req.p !== me ? (both ? '' : online ? `${foeName} is making a move.` : "The CPU is making its move. Watch what it does.") : '')
   if (live) said.current = live
   const learn = lesson && beat?.learn ? beat.learn : null
   const lessonCard = learn ? learn[Math.min(page, learn.length - 1)] : null
@@ -853,6 +866,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
   ) : null
   return (
     <main ref={root} className={`crt mt ${T ? 'tut' : ''} ${turnCls} ${sided ? 'sided' : ''} ${drag ? 'dragging' : ''} ${busy ? 'busy' : ''} ${prefs.preview === 'large' ? 'bigzoom' : ''} ${aim || (onBoard && !isMain && !isTrap && mine?.kind !== 'support') ? 'picking' : ''}`}>
+      {online?.bar}
       <header className="crt-top mbar">
         <div className="mbar-l track" aria-live="polite">
           <span className="mbar-game">CookieRun: Braverse</span>
@@ -868,7 +882,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
             <button className={prefs.anim === 'fast' ? 'on' : ''} onClick={() => pref({ anim: 'fast' })}>2×</button>
           </div>
           <button className="tbtn ctl" aria-pressed={prefs.sound} onClick={() => { pref({ sound: !prefs.sound }); if (!prefs.sound) sfx('tick') }}>Sound {prefs.sound ? 'on' : 'off'}</button>
-          {watch || T ? null : <button className="tbtn ctl" disabled={!mine || m.answers.length === 0} onClick={undo} title="Go back to your previous decision">Undo</button>}
+          {watch || T || online ? null : <button className="tbtn ctl" disabled={!mine || m.answers.length === 0} onClick={undo} title="Go back to your previous decision">Undo</button>}
           <LangMenu />
           <button className="tbtn ctl mbar-menu" onClick={() => setPanel(!panel)}>Menu</button>
         </div>
@@ -924,7 +938,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
         {planOpen ? <div className="crt-plan"><b>The CPU read its deck: {cpuPlan.styles.join(" + ")}</b><ul>{cpuPlan.lines.map((l, i) => <li key={i}>{l}</li>)}</ul></div> : null}
         <div className="crt-logbtns">
           <button className="tbtn" onClick={() => setLogOpen(!logOpen)}>{logOpen ? 'Hide game log' : 'Game log'}</button>
-          {T || both ? null : <button className="tbtn" onClick={() => setPlanOpen(!planOpen)} title="The game plan the CPU chose after reading its deck">{planOpen ? 'Hide CPU plan' : `CPU plan: ${cpuPlan.styles.join(' + ')}`}</button>}
+          {T || both || online ? null : <button className="tbtn" onClick={() => setPlanOpen(!planOpen)} title="The game plan the CPU chose after reading its deck">{planOpen ? 'Hide CPU plan' : `CPU plan: ${cpuPlan.styles.join(' + ')}`}</button>}
         </div>
       </div>
       </aside>
@@ -952,8 +966,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
             <label>Auto-pay costs {seg(autoPay ? 'on' : 'off', [['on', 'On'], ['off', 'Off']], (x) => { store.set('cookierun.autopay', x === 'on'); setAutoPay(x === 'on') })}</label>
             <label>Card preview {seg(prefs.preview, [['standard', 'Standard'], ['large', 'Large']], (x) => pref({ preview: x }))}</label>
             <button onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.() }}>Full screen on or off</button>
-            <button onClick={() => { setPanel(false); setReport({ note: '', state: 'write' }) }}>Report a problem</button>
-            {T ? <>
+            {online ? null : <button onClick={() => { setPanel(false); setReport({ note: '', state: 'write' }) }}>Report a problem</button>}
+            {online ? <button className="warn" onClick={() => { setPanel(false); onMenu() }}>Leave the match (you lose)</button> : T ? <>
               <button onClick={() => { setPanel(false); onAgain() }}>Restart the tutorial</button>
               <button onClick={onMenu}>Leave the tutorial</button>
             </> : sb ? <>
@@ -1021,7 +1035,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
       <RpsResult keys lines={m.log.slice(0, logTo).map((l) => l.text)} me={me} names={save.setup.names} off={intro || !!watch} />
       {intro ? (
         <div className="versus" onClick={() => setIntro(false)}>
-          <div className="vs-side theirs"><span>CPU</span></div>
+          <div className="vs-side theirs"><span>{online ? foeName : 'CPU'}</span></div>
           <b>VS</b>
           <div className="vs-side mine"><span>You</span></div>
           <small>Tap to skip</small>
@@ -1093,9 +1107,9 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
               <div><dt>{foeName} break area</dt><dd>{m.breakLv(foe)}/10</dd></div>
             </dl>
             <div className="opening-actions">
-              {watch ? null : <button className="btn" data-key="1" onClick={onAgain}><kbd>1</kbd>{sb ? 'Play this setup again' : 'Play again'}</button>}
+              {watch || online ? null : <button className="btn" data-key="1" onClick={onAgain}><kbd>1</kbd>{sb ? 'Play this setup again' : 'Play again'}</button>}
               {sb && onEdit ? <button className="ghost" onClick={() => onEdit(m.board())}>Edit the board from here</button> : null}
-              {onWatch ? <button className="ghost" data-key="2" onClick={onWatch}><kbd>2</kbd>Watch replay</button> : null}
+              {onWatch || online?.onWatch ? <button className="ghost" data-key="2" onClick={onWatch || online?.onWatch}><kbd>2</kbd>Watch replay</button> : null}
               {watch || (record && !sb && !T) ? <button className="ghost" onClick={() => void shareIt()}>{shareLabel}</button> : null}
               <button className="ghost" onClick={onMenu}>{watch ? 'Close replay' : 'Back to menu'}</button>
               <button className="ghost" onClick={() => setPeek(true)}>View board</button>
