@@ -1311,3 +1311,8 @@ Redraw a hand with no Golden Cheese; start with any Golden Cheese but BS3. And f
   sugarLv3Late ('*': BS10-049 played below break LV.5 -0.06).
 - Check (BS13 Cheese against the other 18 decks, Expert 24 sample games, 10 games, same seeds): live version started with Golden Cheese 0 of 10, ended 39 of 64 turns
   with a LV.1/2 out, won 3; this change 10 of 10, 3 of 77, won 7.
+
+## 2026-12-19: Broken Signpost (W.signpost 15)
+
+Jeff: "it redirects hits, so mostly you save your best Cookie and redirect damage to a lesser Cookie, or a 3 damage attack onto a Cookie with 1 HP so the attack is wasted." Before, Broken Signpost was used whenever the attacked Cookie would faint (flat Trap score), and the redirect target used the general "help" rule, which favours the highest level Cookie. Now (ai.ts hitLoss/isRedirect): the Trap is weighed like a Blocker, by what the attacked Cookie loses against the cheapest other Cookie (threshold W.signpost), and the hit goes to the Cookie that loses the least. Jeff on Cheese (Golden Cheese wants to faint early): case by case, so no special rule.
+Check (tools/cookierun/signpost-check.ts, Hard 12 sims, 120 games, Signpost decks vs EcoEco decks): off: used 55, hit moved to lower LV 9, higher LV 11, wasted damage 5, won 64/120. On: used 38, lower LV 14, higher LV 4 (each saved a faint: the higher Cookie lived), wasted 7, won 64/120.
