@@ -95,7 +95,7 @@ export function GamesBar({ current }: { current: string }) {
 /** The menu under the header. The deck builder shows it as buttons for its own sections; other pages link to them. */
 export const MENUS: Record<string, { label: string; href: string }[]> = {
   horobeat: [
-    { label: 'Deck builder', href: '/horobeat' }, { label: 'Public decks', href: '/horobeat?show=decks' }, { label: 'This week', href: '/horobeat?show=week' },
+    { label: 'Deck builder', href: '/horobeat' }, { label: 'Public decks', href: '/horobeat?show=decks' }, { label: 'Matchups', href: '/horobeat?show=matchups' },
     { label: 'Play', href: '/play' }, { label: 'Learn to play', href: '/how-to-play' }, { label: 'Leaderboard', href: '/horobeat/leaderboard' }, { label: 'Rules', href: '/rules' },
   ],
   cookierun: [
@@ -103,7 +103,7 @@ export const MENUS: Record<string, { label: string; href: string }[]> = {
     { label: 'Learn to play', href: '/cookierun/learn-to-play' }, { label: 'Leaderboard', href: '/cookierun/leaderboard' }, { label: 'Rules', href: '/cookierun/rules' },
   ],
   haikyu: [
-    { label: 'Deck builder', href: '/haikyu' }, { label: 'Public decks', href: '/haikyu?show=decks' }, { label: 'This week', href: '/haikyu?show=week' },
+    { label: 'Deck builder', href: '/haikyu' }, { label: 'Public decks', href: '/haikyu?show=decks' }, { label: 'Matchups', href: '/haikyu?show=matchups' },
     { label: 'Play', href: '/haikyu/play' }, { label: 'Learn to play', href: '/haikyu/learn-to-play' }, { label: 'Leaderboard', href: '/haikyu/leaderboard' }, { label: 'Rules', href: '/haikyu/rules' },
   ],
   marvel: [

@@ -1,7 +1,7 @@
 // Deck stats from real games: online matches and matches against the Expert computer.
-import { MIN_GAMES, type DeckStats, type WeekStats } from './deckKey'
+import { MIN_GAMES, type DeckStats, type MatchupStats } from './deckKey'
 
-export { deckKey, deckKeyOf, MIN_GAMES, type DeckStats, type WeekStats } from './deckKey'
+export { deckKey, deckKeyOf, MIN_GAMES, type DeckStats, type MatchupStats } from './deckKey'
 
 /** All-time numbers for these decks, by key. Decks with no games are left out. */
 export async function deckStats(game: string, keys: string[]): Promise<Record<string, DeckStats>> {
@@ -15,10 +15,10 @@ export async function deckStats(game: string, keys: string[]): Promise<Record<st
   return out
 }
 
-export async function weekStats(game: string): Promise<WeekStats> {
-  const res = await fetch(`/api/stats?game=${game}&week=1`)
-  if (!res.ok) throw new Error('This week could not be loaded. Please try again.')
-  return (await res.json()) as WeekStats
+export async function matchupStats(game: string): Promise<MatchupStats> {
+  const res = await fetch(`/api/stats?game=${game}&matchups=1`)
+  if (!res.ok) throw new Error('Matchups could not be loaded. Please try again.')
+  return (await res.json()) as MatchupStats
 }
 
 /** Sends a finished match against the Expert computer. The server plays it back before counting it. */
