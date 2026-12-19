@@ -1300,3 +1300,14 @@ Jeff: "each deck gameplan now has its own set of skills but some skills will hav
 - Lab (ab.ts expert, 48 sample games, plan 24, seeds 41 to 48, 30 games each, all 19 decks): deckSkills 1 against 0 won 112 of 240; the same bot against itself on the same seeds 111 of 240.
   No harm, no clear gain in bot-against-bot (the skills copy Jeff's play; the lab cannot show that). Kept on (Jeff's rules win unless testing shows a clear loss).
 - Checks: rules-test, cards-test (249), cards-play-test (101), tsc pass. bot-test: replay c3cpijfkF turn 13 (Cake Hound left out) fails 1 of 3 here and 0 of 3 on main: not new.
+
+## 2026-12-19: Cheese starts with Golden Cheese; LV.3 Eternal Sugar waits
+
+Jeff: "The Golden Cheese gameplan is wrong, we aim to always start with golden cheese so it goes out early, dont play the Level 1s and 2s." Burnt or Smoked Cheese may come
+down only to use its skill (or into an empty battle area on the other player's turn, to tuck it on my turn); "the Level 1 and 2 should never be on your board when you pass your turn."
+Redraw a hand with no Golden Cheese; start with any Golden Cheese but BS3. And for every Yellow deck: "dont play Level 3 Eternal Sugar too early when it doesnt have much effects yet."
+- `deckRule` (deck-skills.ts, W.deckRules, every level): BS13 Cheese mulligan keeps only a hand with a Golden Cheese Cookie that is not BS3-025; the first Cookie is such a Golden Cheese (most HP).
+- Skills: cheeseNoSmallLeft (end of turn with a LV.1/2 out -0.12; playing a LV.1/2 that cannot use Burnt/Smoked Cheese's skill at once -0.08), cheeseGoldEarly (+0.04 to turn 6),
+  sugarLv3Late ('*': BS10-049 played below break LV.5 -0.06).
+- Check (BS13 Cheese against the other 18 decks, Expert 24 sample games, 10 games, same seeds): live version started with Golden Cheese 0 of 10, ended 39 of 64 turns
+  with a LV.1/2 out, won 3; this change 10 of 10, 3 of 77, won 7.
