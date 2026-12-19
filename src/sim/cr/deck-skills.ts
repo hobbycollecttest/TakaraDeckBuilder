@@ -75,7 +75,16 @@ const energyOf = (costs: readonly unknown[]) => costs.reduce((n: number, c) => {
 /** The support a Trap in hand needs (the cheapest one), 0 with no Trap. */
 const trapCost = (m: Match, p: Side) => { const cs = m.P(p).hand.filter((u) => m.def(u).type === 'Trap').map((u) => energyOf(m.rl(u).play?.costs ?? [])); return cs.length ? Math.max(1, Math.min(...cs)) : 0 }
 /** A skill with no cost that deals damage. */
-const freeHit = (m: Match, u: number, a: number) => { const ab = m.rl(u).skills[a]; return !!ab && !(ab.costs ?? []).length && /"k":"dmg"/.test(JSON.stringify(ab.steps)) }
+/** Jeff, 2026-12-19: "only use the skill when it is able to actually do something." Steps that would do nothing now: the first choice of Cookies has nothing to choose, or every step waits on a condition that is not met. */
+function idleSteps(m: Match, u: number, steps: readonly unknown[]): boolean {
+  const x = { p: m.own(u) as Side, self: u, sel: [] as number[] }
+  const st = steps as { k: string; sel?: never; c?: never }[]
+  if (!st.length) return false
+  const first = st.find((s) => s.k === 'select')
+  if (first && first.sel) { try { if (!m.targets(first.sel, x as never).length) return true } catch { /* unknown shape: not idle */ } }
+  try { return st.every((s) => s.k === 'if' && s.c && !m.holds(s.c, x as never)) } catch { return false }
+}
+const freeHit = (m: Match, u: number, a: number) => { const ab = m.rl(u).skills[a]; return !!ab && !(ab.costs ?? []).length && /"k":"dmg"/.test(JSON.stringify(ab.steps)) && !idleSteps(m, u, ab.steps) }
 
 export const DECK_SKILLS: DeckSkill[] = [
   // ---- Every deck ----
@@ -89,6 +98,13 @@ export const DECK_SKILLS: DeckSkill[] = [
       const free = m.req!.opts.filter((y) => y.t === 'skill' && y.uid != null && y.a != null && m.find(y.uid)?.p === p && freeHit(m, y.uid, y.a))
       if (!free.length) return 0
       return x.t === 'attack' ? -0.05 : free.includes(x) ? 0.03 : 0
+    } },
+  { id: 'noIdleUse', deck: '*', why: 'Jeff, 2026-12-19: "only use the skill when it is able to actually do something, not just use it blindly; you use a lot of skills or cards that don\'t do anything." A skill or Item whose choice has nothing to choose, or whose condition is not met, is weighed down (a consideration, not a ban).',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || x.uid == null || !myTurn(m, p)) return 0
+      if (x.t === 'skill' && x.a != null) { const ab = m.rl(x.uid).skills[x.a]; return ab && idleSteps(m, x.uid, ab.steps) ? -0.08 : 0 }
+      if (x.t === 'item') { const pl = m.rl(x.uid).play; return pl && idleSteps(m, x.uid, pl.steps) ? -0.08 : 0 }
+      return 0
     } },
   { id: 'keepTrapPay', deck: '*', why: 'Jeff, 2026-12-19 (replay UVHxduRbC, turns 8 and 10): "you used all your support, you should have saved for a Trap since the opponent can severely punish you; you didn\'t even get any advantage since you didn\'t kill any Cookie." Spending the support a Trap in hand needs, on a move that makes no Cookie faint, is weighed down.',
     pts: (m, x, p) => {
