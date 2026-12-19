@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { gameOf, sql } from '../lib/server.js'
 import { addResult, playBack, withResults, type Setup } from '../lib/stats.js'
-import type { DeckStats, WeekStats } from '../src/deckKey.js'
+import type { DeckStats, MatchupStats } from '../src/deckKey.js'
 
 const one = (v: unknown) => (Array.isArray(v) ? v[0] : v)
 const isKey = (v: string) => /^[0-9a-f]{16}$/.test(v)
@@ -35,17 +35,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     const game = gameOf(one(req.query.game)) || 'horobeat'
 
-    // This week: the most played decks, and how each main color or school does against the others.
-    if (one(req.query.week)) {
-      const decks = await withResults(() => sql!`
-        SELECT deck AS key, max(tag) AS tag, count(*)::int AS g, sum(won::int)::int AS w FROM takaradecks_results
-        WHERE game = ${game} AND created_at > now() - interval '7 days' GROUP BY deck ORDER BY g DESC, w DESC LIMIT 30`)
-      const tags = await sql!`
-        SELECT tag, opp_tag AS opp, count(*)::int AS g, sum(won::int)::int AS w FROM takaradecks_results
-        WHERE game = ${game} AND created_at > now() - interval '7 days' AND tag <> '' AND opp_tag <> '' GROUP BY tag, opp_tag`
-      const total = await sql!`SELECT count(*)::int AS n FROM takaradecks_results WHERE game = ${game} AND created_at > now() - interval '7 days'`
-      const out: WeekStats = { decks: decks as WeekStats['decks'], tags: tags as WeekStats['tags'], total: total[0].n }
-      res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600')
+    // Matchups: how each archetype (a deck's main color or school) does against each other archetype, all games so far.
+    if (one(req.query.matchups) || one(req.query.week)) {
+      const rows = await withResults(() => sql!`
+        SELECT tag, opp_tag AS opp, count(*)::int AS g, sum(won::int)::int AS w, sum(CASE WHEN mode = 'online' THEN 1 ELSE 2 END)::int AS h FROM takaradecks_results
+        WHERE game = ${game} AND tag <> '' AND opp_tag <> '' GROUP BY tag, opp_tag`)
+      // An online game has a row for each player, an Expert game one row: h counts half-games so the total is real games.
+      const out: MatchupStats = { pairs: rows.map((r) => ({ tag: r.tag, opp: r.opp, g: r.g, w: r.w })), total: Math.round(rows.reduce((n, r) => n + (r.h as number), 0) / 2) }
+      res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=86400')
       return res.status(200).json(out)
     }
 

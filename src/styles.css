@@ -293,6 +293,9 @@ select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); backgroun
 .matrix td.good { background: rgba(47, 145, 68, 0.14); }
 .matrix td.bad { background: rgba(210, 51, 42, 0.12); }
 .matrix td.none { color: var(--ink-3); font: 400 12px/1 var(--sans); }
+.matrix td small { display: block; margin-top: 3px; color: var(--ink-3); font: 400 11px/1 var(--sans); }
+.matrix td.mirror { color: var(--ink-3); background: var(--line-2); font: 400 11px/1 var(--sans); }
+.matrix th.all, .matrix tr > td:nth-child(2) { border-right: 2px solid var(--line); }
 @media (max-width: 700px) {
   .week { padding: 14px 16px 32px; }
   .week-decks li { grid-template-columns: 18px 10px minmax(0, 1fr) 48px; }

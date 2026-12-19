@@ -31,11 +31,11 @@ PAGES = {
 GAMES = {
     'horobeat': dict(name='HORO-BEAT', home='/horobeat', theme='#c8201a',
                      font='Cinzel:wght@600;700;800',
-                     menu=[('Deck builder', '/horobeat'), ('Public decks', '/horobeat?show=decks'), ('This week', '/horobeat?show=week'), ('Play', '/play'), ('Learn to play', '/how-to-play'), ('Leaderboard', '/horobeat/leaderboard'), ('Rules', '/rules')],
+                     menu=[('Deck builder', '/horobeat'), ('Public decks', '/horobeat?show=decks'), ('Matchups', '/horobeat?show=matchups'), ('Play', '/play'), ('Learn to play', '/how-to-play'), ('Leaderboard', '/horobeat/leaderboard'), ('Rules', '/rules')],
                      rules=[('Comprehensive rules', '/rules'), ('FAQ', '/faq')]),
     'haikyu': dict(name='HAIKYU!!', home='/haikyu', theme='#ffffff',
                    font='Barlow+Condensed:ital,wght@0,700;1,700;1,800',
-                   menu=[('Deck builder', '/haikyu'), ('Public decks', '/haikyu?show=decks'), ('This week', '/haikyu?show=week'), ('Play', '/haikyu/play'), ('Learn to play', '/haikyu/learn-to-play'), ('Leaderboard', '/haikyu/leaderboard'), ('Rules', '/haikyu/rules')],
+                   menu=[('Deck builder', '/haikyu'), ('Public decks', '/haikyu?show=decks'), ('Matchups', '/haikyu?show=matchups'), ('Play', '/haikyu/play'), ('Learn to play', '/haikyu/learn-to-play'), ('Leaderboard', '/haikyu/leaderboard'), ('Rules', '/haikyu/rules')],
                    rules=[('Rules', '/haikyu/rules'), ('Comprehensive rules', '/haikyu/comprehensive-rules'), ('FAQ', '/haikyu/faq')]),
     'cookierun': dict(name='CookieRun', home='/cookierun', theme='#f47b00',
                       font='Fredoka:wght@500;600;700',

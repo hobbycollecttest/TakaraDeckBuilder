@@ -36,8 +36,8 @@ export type DeckStats = {
   vs: Record<string, { g: number; w: number }>
   online: number
 }
-export type WeekStats = {
-  decks: { key: string; tag: string; g: number; w: number }[]
-  tags: { tag: string; opp: string; g: number; w: number }[]
+/** Every archetype pairing: `tag` against `opp`, games and wins for `tag`. Each game shows up once from each side. */
+export type MatchupStats = {
+  pairs: { tag: string; opp: string; g: number; w: number }[]
   total: number
 }

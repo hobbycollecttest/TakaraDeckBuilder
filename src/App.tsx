@@ -6,7 +6,7 @@ import { ApiError, deleteDeck, likeDeck, listDecks, listLiked, listPublicDecks, 
 import { importList } from './importList'
 import { PubSide, PubTable } from './PublicDecks'
 import { GamesBar, store, type Card, type Deck, type Game, type View } from './game'
-import { deckKeyOf, deckStats, MIN_GAMES, weekStats, winRate, type DeckStats, type WeekStats } from './stats'
+import { deckKeyOf, deckStats, MIN_GAMES, matchupStats, winRate, type DeckStats, type MatchupStats } from './stats'
 
 type Saved = { id: string; name: string; deck: Deck; at: number; cover?: string }
 type Picked = Record<string, Set<string>>
@@ -90,11 +90,11 @@ export default function App({ game }: { game: Game }) {
   const [pq, setPq] = useState('')
   const [pColors, setPColors] = useState(new Set<string>())
   const [pSort, setPSort] = useState('newest')
-  const [mode, setMode] = useState<'build' | 'browse' | 'week'>(() => { const s = new URLSearchParams(location.search).get('show'); return s === 'decks' ? 'browse' : s === 'week' && !game.noSim ? 'week' : 'build' })
+  const [mode, setMode] = useState<'build' | 'browse' | 'matchups'>(() => { const s = new URLSearchParams(location.search).get('show'); return s === 'decks' ? 'browse' : (s === 'matchups' || s === 'week') && !game.noSim ? 'matchups' : 'build' })
   // Win/loss records from online and Expert games, by deck key.
   const [results, setResults] = useState<Record<string, DeckStats>>({})
-  const [week, setWeek] = useState<WeekStats | null>(null)
-  const [weekError, setWeekError] = useState('')
+  const [matchups, setMatchups] = useState<MatchupStats | null>(null)
+  const [matchupsError, setMatchupsError] = useState('')
   const [publicDecks, setPublicDecks] = useState<PublicDeck[] | null>(null)
   const [publicError, setPublicError] = useState('')
   const [liked, setLiked] = useState<Record<string, number>>({})
@@ -143,9 +143,9 @@ export default function App({ game }: { game: Game }) {
     deckStats(game.key, publicDecks.map((d) => deckKeyOf(d.cards))).then((r) => setResults((all) => ({ ...all, ...r }))).catch(() => {})
   }, [publicDecks])
   useEffect(() => {
-    if (mode !== 'week') return
-    setWeekError('')
-    weekStats(game.key).then(setWeek).catch((e: Error) => setWeekError(e.message))
+    if (mode !== 'matchups' || matchups) return
+    setMatchupsError('')
+    matchupStats(game.key).then(setMatchups).catch((e: Error) => setMatchupsError(e.message))
   }, [mode])
   useEffect(() => {
     if (!account) return setLiked({})
@@ -591,7 +591,7 @@ export default function App({ game }: { game: Game }) {
       <nav className="tabs" aria-label="Sections">
         <button className={mode === 'build' ? 'on' : ''} onClick={() => setMode('build')}>Deck builder</button>
         <button className={mode === 'browse' ? 'on' : ''} onClick={() => setMode('browse')}>Public decks</button>
-        {game.noSim ? null : <button className={mode === 'week' ? 'on' : ''} onClick={() => setMode('week')}>This week</button>}
+        {game.noSim ? null : <button className={mode === 'matchups' ? 'on' : ''} onClick={() => setMode('matchups')}>Matchups</button>}
         {game.links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
       </nav>
 
@@ -689,8 +689,8 @@ export default function App({ game }: { game: Game }) {
         </main>
 
         <main className="pool pubview">
-          {mode === 'week' ? (
-            <WeekView game={game} week={week} error={weekError} decks={publicDecks} onOpen={openPublic} />
+          {mode === 'matchups' ? (
+            <MatchupView game={game} data={matchups} error={matchupsError} />
           ) : publicError ? (
             <p className="empty">{publicError}</p>
           ) : !publicDecks ? (
@@ -1073,65 +1073,53 @@ function DeckResults({ r, game }: { r?: DeckStats; game: Game }) {
   )
 }
 
-/** The week in numbers: most played decks and how each color or school does against the others. */
-function WeekView({ game, week, error, decks, onOpen }: { game: Game; week: WeekStats | null; error: string; decks: PublicDeck[] | null; onOpen: (d: PublicDeck) => void }) {
-  const named = useMemo(() => {
-    const out = new Map<string, PublicDeck>()
-    for (const d of decks || []) out.set(deckKeyOf(d.cards), d)
-    return out
-  }, [decks])
+/** Win rates of each deck archetype (main color or school) against each other archetype, from every counted game. */
+function MatchupView({ game, data, error }: { game: Game; data: MatchupStats | null; error: string }) {
   if (error) return <p className="empty">{error}</p>
-  if (!week) return <p className="empty">Loading this week</p>
-  const tags = [...new Set(week.tags.flatMap((t) => [t.tag, t.opp]))].sort()
-  const cell = (a: string, b: string) => week.tags.find((t) => t.tag === a && t.opp === b)
+  if (!data) return <p className="empty">Loading matchups</p>
   const label = game.key === 'haikyu' ? 'school' : 'color'
+  const pair = new Map(data.pairs.map((p) => [`${p.tag}|${p.opp}`, p]))
+  const all = new Map<string, { g: number; w: number }>()
+  for (const p of data.pairs) {
+    const t = all.get(p.tag) || { g: 0, w: 0 }
+    if (p.tag !== p.opp) { t.g += p.g; t.w += p.w }
+    all.set(p.tag, t)
+  }
+  // Most played first, so the busiest part of the table is top left.
+  const played = (t: string) => data.pairs.filter((p) => p.tag === t).reduce((n, p) => n + p.g, 0)
+  const tags = [...all.keys()].sort((a, b) => played(b) - played(a) || a.localeCompare(b))
+  const rateCell = (c: { g: number; w: number } | undefined, key: string) => {
+    const rate = c && c.g >= MATCHUP_MIN ? c.w / c.g : null
+    return (
+      <td key={key} className={rate == null ? 'none' : rate >= 0.55 ? 'good' : rate <= 0.45 ? 'bad' : ''} title={c ? `${c.w} wins in ${games(c.g)}` : 'No games yet'}>
+        {rate == null ? (c ? <small>{games(c.g)}</small> : '') : <>{Math.round(rate * 100)}%<small>{games(c!.g)}</small></>}
+      </td>
+    )
+  }
   return (
     <div className="week">
-      <h2>The last 7 days</h2>
-      <p className="fine">{games(week.total)} played online and against the Expert computer. Win rates show once a deck has {MIN_GAMES} games.</p>
-      {!week.total ? <p className="empty">No games yet this week. Play online or against Expert and the numbers start here.</p> : (
+      <h2>Matchups</h2>
+      <p className="fine">How each deck {label} does against every other {label}, from {games(data.total)} played online and against the Expert computer. A deck counts as the {label} most of its cards are.</p>
+      {tags.length < 2 ? <p className="empty">Not enough games yet. Play online or against Expert and the table fills in here.</p> : (
         <>
-          <h3>Most played decks</h3>
-          <ol className="week-decks">
-            {week.decks.slice(0, 15).map((d) => {
-              const pub = named.get(d.key)
-              return (
-                <li key={d.key}>
-                  <i className="dot" style={hue(game.tagHex[d.tag] || 'transparent')} title={d.tag} />
-                  {pub ? <button className="row-name" onClick={() => onOpen(pub)}>{pub.name}<small>by {pub.author}</small></button>
-                    : <span className="row-name">Unlisted {d.tag} deck<small>Not a public deck</small></span>}
-                  <span className="week-n">{games(d.g)}</span>
-                  <span className="week-rate">{winRate(d) || ''}</span>
-                </li>
-              )
-            })}
-          </ol>
-          {tags.length > 1 ? (
-            <>
-              <h3>Each {label} against the others</h3>
-              <p className="fine">Read across: how the {label} on the left does against the one on top. Shown once a pairing has 5 games.</p>
-              <div className="matrix-wrap">
-                <table className="matrix">
-                  <thead><tr><th /> {tags.map((t) => <th key={t} scope="col">{t}</th>)}</tr></thead>
-                  <tbody>
-                    {tags.map((a) => (
-                      <tr key={a}>
-                        <th scope="row">{game.tagHex[a] ? <i className="dot" style={hue(game.tagHex[a])} /> : null}{a}</th>
-                        {tags.map((b) => {
-                          const c = cell(a, b)
-                          const rate = c && c.g >= 5 ? c.w / c.g : null
-                          return <td key={b} className={rate == null ? 'none' : rate >= 0.55 ? 'good' : rate <= 0.45 ? 'bad' : ''} title={c ? `${c.w} wins in ${games(c.g)}` : 'No games'}>{rate == null ? (c ? games(c.g) : '') : `${Math.round(rate * 100)}%`}</td>
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          ) : null}
+          <p className="fine">Read across: the win rate of the {label} on the left against the one on top. Green is good for the left side, red is bad. A box shows a number once it has {MATCHUP_MIN} games.</p>
+          <div className="matrix-wrap">
+            <table className="matrix">
+              <thead><tr><th /><th scope="col" className="all">Overall</th>{tags.map((t) => <th key={t} scope="col">{game.tagHex[t] ? <i className="dot" style={hue(game.tagHex[t])} /> : null}{t}</th>)}</tr></thead>
+              <tbody>
+                {tags.map((a) => (
+                  <tr key={a}>
+                    <th scope="row">{game.tagHex[a] ? <i className="dot" style={hue(game.tagHex[a])} /> : null}{a}</th>
+                    {rateCell(all.get(a), 'all')}
+                    {tags.map((b) => (a === b ? <td key={b} className="mirror" title="Same against same always ends 50%">Mirror</td> : rateCell(pair.get(`${a}|${b}`), b)))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </div>
   )
 }
-
+const MATCHUP_MIN = 5
