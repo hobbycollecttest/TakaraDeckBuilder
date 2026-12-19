@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { RankedPanel, RankedResult } from './Ranked'
 import { LangMenu } from '../LangPicker'
 import { DEFS, Match, type Def, type Ev, type Opt, type Req, type Setup, type Side } from '../sim/engine'
 import { play, setSound, unlockSound } from './sound'
@@ -360,8 +361,9 @@ function Lobby({ save, view, onResume, onStart, onTutorial, onRoom, onWatch, sbS
           </div>
           {lastRoom ? <p className="fine">You were in room {lastRoom}. <button className="linkish" onClick={() => online('rejoin')} disabled={!!busy}>Go back to it</button></p> : null}
           {problem ? <p className="fine problem">{problem}</p> : null}
-          <p className="fine">Or create a room and send the code to a friend. They pick a deck, type the code and join. You play with the deck selected on the left. Each choice has a 90 second clock.</p>
+          <p className="fine">Or create a room and send the code to a friend. They pick a deck, type the code and join. You play with the deck selected on the left. Each choice has a 1 minute 45 second clock.</p>
         </section>
+        <RankedPanel game="horobeat" active={tab === 'online'} deck={picked.error ? null : picked.ids} manualPay={savedPay()} onRoom={(p) => onRoom(p as Payload)} />
         </div>
       </div>
       <RecentList game="horobeat" onWatch={onWatch} empty="Finished matches show up here so you can watch them again or share them." />
@@ -398,7 +400,7 @@ function Room({ first, view, onExit, onWatch }: { first: Payload; view: View; on
     return w.stop
   }, [])
 
-  // The turn clock: whoever has to move has 90 seconds. When the other player runs out, this player's
+  // The turn clock: whoever has to move has 1 minute 45 seconds. When the other player runs out, this player's
   // screen asks the server to move for them (it checks the time itself).
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -459,7 +461,7 @@ function Room({ first, view, onExit, onWatch }: { first: Payload; view: View; on
   if (m.status === 'waiting' && m.open) {
     return (
       <main className="lobby waiting">
-        <h1>Finding a match</h1>
+        <h1>{m.ranked ? 'Finding a ranked match' : 'Finding a match'}</h1>
         <p className="searching" aria-hidden="true"><i /><i /><i /></p>
         <p className="lede">Looking for someone else who wants to play right now. Keep this page open.</p>
         <div className="friend-actions">
@@ -485,6 +487,8 @@ function Room({ first, view, onExit, onWatch }: { first: Payload; view: View; on
   }
   const foe = (1 - m.side) as Side
   return (
+    <>
+    {m.status === 'over' ? <RankedResult result={m.ranked?.result} side={m.side} /> : null}
     <Table m={m} me={m.side} view={view} version={version} onAct={act} manualPay={m.manualPay} onPay={pay} waitText={paused ? 'Paused. Tap anywhere to check again.' : `Waiting for ${m.nm(foe)}…`}
       clock={deadline ? { left: Math.max(0, Math.ceil((deadline - now) / 1000)), mine: m.turn === m.side, strikes: m.clock!.strikes[m.side], max: m.clock!.max } : undefined}
       emotes={m.status === 'playing' ? { send: emote, bubble } : undefined}
@@ -492,6 +496,7 @@ function Room({ first, view, onExit, onWatch }: { first: Payload; view: View; on
       onWatch={onWatch}
       after={<button className="btn" onClick={onExit}>Back to menu</button>}
       extra={m.status === 'over' ? null : <button className="ctl" onClick={() => (sure ? leave() : setSure(true))} onBlur={() => setSure(false)}>{sure ? 'Leave and lose?' : `Room ${m.code}`}</button>} />
+    </>
   )
 }
 

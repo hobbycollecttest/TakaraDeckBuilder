@@ -34,6 +34,7 @@ export class HQRemote {
   emote: Payload['emote'] | null = null
   eseq = -1
   replay: Payload['replay'] | null = null
+  ranked: Payload['ranked'] | null = null
   private view: View = EMPTY
 
   constructor(first: Payload) { this.apply(first) }
@@ -46,6 +47,7 @@ export class HQRemote {
     this.names = p.names
     this.status = p.status
     this.open = !!p.open
+    if (p.ranked) this.ranked = p.ranked
     if (p.status === 'waiting' || !p.view) return true
     this.rev = p.rev
     if (p.events?.length) this.events.push(...p.events)

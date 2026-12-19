@@ -1,8 +1,11 @@
 // CookieRun: Braverse simulator: lobby and table. The rules live in src/sim/cr.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { DEFS, isCookie, Match } from '../../sim/cr/engine'
 import { LEVELS, type Level } from '../../sim/cr/ai'
 import Table, { type Save } from './Table'
+import { OnlineBar, OnlinePanel, ShadowRemote, WaitingRoom, useShadowRoom, type ShadowPayload } from '../shadow-room'
+import { crRefresh, crShadow } from './online'
+import { RankedPanel, RankedResult } from '../Ranked'
 import { tutorial, TUTORIALS, type Tutorial } from '../../sim/cr/tutorial'
 import { STARTERS, expandDeck } from '../../sim/cr/decks'
 import { authReady, currentAccount } from '../../auth'
@@ -127,7 +130,9 @@ export default function CRPlay() {
     setEditor({ decks: sbDeckList, start: { board: crFromEngine(b), opts: { both: !!sbSave?.sb?.both, level: sbSave?.level || 'normal' } } })
     setSbPlaying(false)
   }
-  const inMatch = (playing && !!save) || !!watching || !!tut || (sbPlaying && !!sbSave)
+  // An online match (Jeff 2026-12-19): random or with a friend's room code.
+  const [room, setRoom] = useState<ShadowPayload | null>(null)
+  const inMatch = (playing && !!save) || !!watching || !!tut || (sbPlaying && !!sbSave) || (!!room && room.status !== 'waiting')
   return (
     <div className={`app play cr ${inMatch ? 'in-match' : ''}`}>
       {inMatch ? null : <GamesBar current="cookierun" />}
@@ -137,10 +142,12 @@ export default function CRPlay() {
           <span className="brand-tool">Play</span>
         </a>
         <LangMenu />
-        {inMatch ? <button className="signin" onClick={() => { setPlaying(false); setSbPlaying(false) }}>Menu</button> : <AccountChip />}
+        {room && inMatch ? null : inMatch ? <button className="signin" onClick={() => { setPlaying(false); setSbPlaying(false) }}>Menu</button> : <AccountChip />}
       </header>
       {inMatch ? null : <SiteMenu game="cookierun" current="/cookierun/play" />}
-      {tut ? (
+      {room && !watching ? (
+        <Room key={room.code} first={room} onWatch={openWatch} onExit={() => setRoom(null)} onLive={() => setRoom((x) => (x && x.status === 'waiting' ? { ...x, status: 'playing' } : x))} />
+      ) : tut ? (
         <Table key={`t${matchId}`} save={tut.save} onSave={(s) => { store.set(TUT_KEY, { key: tut.t.key, save: s }); setTut({ ...tut, save: s }) }}
           tut={{ t: tut.t, onOther: () => goTutorial(tut.t.key === 'fire' ? 'moon' : 'fire', true), onCpu: () => { store.set(TUT_KEY, null); goTutorial(null) } }}
           onAgain={() => goTutorial(tut.t.key, true)} onMenu={() => { store.set(TUT_KEY, null); goTutorial(null) }} onLeave={() => goTutorial(null)} />
@@ -155,7 +162,7 @@ export default function CRPlay() {
       ) : editor ? (
         <Editor ad={crSandbox} pic={pic} decks={editor.decks} levels={LEVELS} start={editor.start} onStart={startSandbox} onClose={() => setEditor(null)} />
       ) : (
-        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatch={openWatch} onTutorial={(k) => goTutorial(k, true)}
+        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatch={openWatch} onTutorial={(k) => goTutorial(k, true)} onRoom={setRoom}
           sbSave={sbSave} onSandbox={(decks) => { setSbDeckList(decks); setEditor({ decks, start: null }) }} onSandboxResume={(decks) => { setSbDeckList(decks); setSbPlaying(true) }} />
       )}
     </div>
@@ -169,9 +176,9 @@ function openTutorial(t: Tutorial): { t: Tutorial; save: Save } {
   return { t, save: { v: SAVE_VERSION, setup: t.setup, answers: [], level: 'normal' } }
 }
 
-function Lobby({ save, onResume, onStart, onReport, onWatch, onTutorial, sbSave, onSandbox, onSandboxResume }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void; onReport: (r: Report) => void; onWatch: (r: Loaded) => void; onTutorial: (key: string) => void; sbSave: Save | null; onSandbox: (decks: DeckPick[]) => void; onSandboxResume: (decks: DeckPick[]) => void }) {
-  // The same tabs as the other games' lobbies (Jeff 2026-12-13). CookieRun has no online play yet.
-  const [tab, setTab] = useState<'cpu' | 'learn' | 'recent' | 'sandbox'>('cpu')
+function Lobby({ save, onResume, onStart, onReport, onWatch, onTutorial, sbSave, onSandbox, onSandboxResume, onRoom }: { onRoom: (p: ShadowPayload) => void; save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level, extra: string[], cpuExtra: string[]) => void; onReport: (r: Report) => void; onWatch: (r: Loaded) => void; onTutorial: (key: string) => void; sbSave: Save | null; onSandbox: (decks: DeckPick[]) => void; onSandboxResume: (decks: DeckPick[]) => void }) {
+  // The same tabs as the other games' lobbies (Jeff 2026-12-13). An invite link (#room=CODE) opens the online tab.
+  const [tab, setTab] = useState<'cpu' | 'online' | 'learn' | 'recent' | 'sandbox'>(() => (/room=/.test(location.hash) ? 'online' : 'cpu'))
   const [account, setAccount] = useState<CloudDeck[]>([])
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
   // Problem reports, for the site owner only. Null means this account is not an admin, so nothing is shown.
@@ -219,7 +226,7 @@ function Lobby({ save, onResume, onStart, onReport, onWatch, onTutorial, sbSave,
         </div>
       ) : null}
       <div className="modes" role="tablist" aria-label="How do you want to play?">
-        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['learn', 'Learn by playing', 'A guided match with a coach'], ['recent', 'Recent matches', 'Watch and share your games'], ['sandbox', 'Sandbox', 'Set up any board and test it']] as const).map(([k, title, note]) => (
+        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['online', 'Play online', 'Find a match or use a room code'], ['learn', 'Learn by playing', 'A guided match with a coach'], ['recent', 'Recent matches', 'Watch and share your games'], ['sandbox', 'Sandbox', 'Set up any board and test it']] as const).map(([k, title, note]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><b>{title}</b><span>{note}</span></button>
         ))}
       </div>
@@ -289,6 +296,8 @@ function Lobby({ save, onResume, onStart, onReport, onWatch, onTutorial, sbSave,
             <button className="btn start" onClick={go}>Start match</button>
             <p className="fine">The CPU follows the same rules you do. It never sees your hand, the HP cards or the order of either deck. On Hard and Expert it thinks ahead by playing each choice out, so it takes a moment longer.</p>
           </section>
+          <OnlinePanel game="cookierun" deck={picked && !picked.error ? { ids: picked.ids, extra: picked.extra } : null} onRoom={onRoom} />
+          <RankedPanel game="cookierun" active={tab === 'online'} deck={picked && !picked.error ? { ids: picked.ids, extra: picked.extra } : null} onRoom={(p) => onRoom(p as ShadowPayload)} />
         </div>
       </div>
       <RecentList game="cookierun" onWatch={onWatch} empty="Finished games show up here so you can watch them again or share them." />
@@ -314,5 +323,32 @@ function Lobby({ save, onResume, onStart, onReport, onWatch, onTutorial, sbSave,
         <button className="btn start" onClick={go}>Start match</button>
       </div>
     </main>
+  )
+}
+
+/** An online match, kept on the server: waiting for the other player, then the same table as against the computer. */
+function Room({ first, onExit, onWatch, onLive }: { first: ShadowPayload; onExit: () => void; onWatch: (r: Loaded) => void; onLive: () => void }) {
+  const ref = useRef<ShadowRemote<Match> | null>(null)
+  if (!ref.current) ref.current = new ShadowRemote<Match>(first, crShadow, crRefresh)
+  const r = ref.current
+  const setupOf = (rp: NonNullable<ShadowPayload['replay']>) => {
+    const [a, b] = rp.decks as { ids: string[]; extra: string[] }[]
+    return { seed: rp.seed, decks: [a.ids, b.ids], extras: [a.extra, b.extra], names: rp.names, manualPay: [true, true], rps: true }
+  }
+  const room = useShadowRoom(r, 'cookierun', setupOf)
+  const hook = useRef<{ changed: (() => void) | null }>({ changed: null })
+  r.changed = () => hook.current.changed?.()
+  useEffect(() => { if (r.status !== 'waiting') onLive() }, [r.status]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (r.status === 'waiting' || !r.m) return <WaitingRoom r={r} ranked={!!r.ranked} path="/cookierun/play" paused={room.paused} onLeave={() => void room.leave(onExit)} />
+  const over = r.status === 'over'
+  const save: Save = { v: SAVE_VERSION, setup: { seed: 0, decks: [[], []], names: r.names, rps: true }, answers: [], level: 'normal' }
+  const watchIt = r.replay ? () => onWatch({ game: 'cookierun', when: Date.now(), winner: r.m!.s.winner, me: r.side, vs: r.names[(1 - r.side) as 0 | 1], setup: setupOf(r.replay!), answers: r.replay!.answers, level: 'online' }) : undefined
+  return (
+    <>
+    {over ? <RankedResult result={r.ranked?.result} side={r.side} /> : null}
+    <Table save={save} onSave={() => {}} record={false} onAgain={() => {}} onLeave={() => void room.leave(onExit)} onMenu={() => (over ? onExit() : void room.leave(onExit))}
+      online={{ m: r.m, side: r.side, names: r.names, send: (i) => void room.act(i), steps: (l) => void room.steps(l), hook: hook.current, onWatch: watchIt,
+        bar: <OnlineBar names={r.names} side={r.side} clock={room.clock} bubble={room.bubble} onEmote={room.emote} over={over} onLeave={() => void room.leave(onExit)} problem={room.problem} paused={room.paused} /> }} />
+    </>
   )
 }

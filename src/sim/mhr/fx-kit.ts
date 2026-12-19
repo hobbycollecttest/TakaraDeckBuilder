@@ -5,7 +5,7 @@
 // Every script follows the card's printed English text and the Comprehensive Rules V1.04.
 //
 // Nothing here may use engine values at load time (the engine imports this through fx.ts), only inside functions.
-import type { App, Ctx, Eff, GE, Gen, MHR, Side, Slot, Stat } from './engine'
+import type { App, Ctx, Eff, GE, Gen, MHR, Side, Slot, Stat } from './engine.js'
 
 export type Script = Partial<Omit<Eff, 'key' | 'text' | 'line'>> & { ok?: boolean }
 export type Run = (m: MHR, s: number, p: Side, c: Ctx) => Gen<unknown>

@@ -10,6 +10,8 @@ export type Payload = {
   log?: { round: number; text: string }[]; cards?: Record<number, string>; phase?: string; winner?: Side | null; reason?: string
   manualPay?: boolean
   open?: boolean
+  /** A ranked match, and once it is over, how both ratings moved. */
+  ranked?: { result: { before: [number, number]; after: [number, number]; counted: boolean } | null }
   /** When the player to move last moved, by the server's clock, and how long each choice may take. */
   clock?: { moveAt: number; now: number; limit: number; strikes: [number, number]; max: number }
   emote?: { seq: number; by: Side | null; text: string }
@@ -37,11 +39,16 @@ async function read(res: Response): Promise<Payload> {
 const post = (body: Record<string, unknown>) =>
   fetch('/api/match', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, seat: seat() }) }).then(read)
 
-export const createRoom = (name: string, deck: string[], game = 'horobeat', manualPay = false) => post({ op: 'create', name, deck, game, manualPay })
-export const joinRoom = (code: string, name: string, deck?: string[], game = 'horobeat', manualPay = false) => post({ op: 'join', code, name, deck, game, manualPay })
+export const createRoom = (name: string, deck: unknown, game = 'horobeat', manualPay = false) => post({ op: 'create', name, deck, game, manualPay })
+export const joinRoom = (code: string, name: string, deck?: unknown, game = 'horobeat', manualPay = false) => post({ op: 'join', code, name, deck, game, manualPay })
 export const sendChoice = (code: string, rev: number, i: number) => post({ op: 'act', code, rev, i })
 export const setRoomPay = (code: string, rev: number, manual: boolean) => post({ op: 'pay', code, rev, manual })
-export const findMatch = (name: string, deck: string[], game = 'horobeat', manualPay = false) => post({ op: 'find', name, deck, game, manualPay })
+export const findMatch = (name: string, deck: unknown, game = 'horobeat', manualPay = false) => post({ op: 'find', name, deck, game, manualPay })
+/** A ranked random match (Jeff 2026-12-19): sent with the player's sign-in, since ratings belong to accounts. */
+export const findRanked = (name: string, deck: unknown, game: string, token: string, manualPay = false) =>
+  fetch('/api/match', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ op: 'find', ranked: true, name, deck, game, manualPay, seat: seat() }) }).then(read)
+/** CookieRun and Marvel: several answers in a row (cards ticked in a pick of several, cards put back in the opening hand). */
+export const sendSteps = (code: string, rev: number, steps: { t: string; uid?: number }[]) => post({ op: 'steps', code, rev, steps })
 export const claimTimeout = (code: string, rev: number) => post({ op: 'timeout', code, rev })
 export const sendEmote = (code: string, text: string) =>
   fetch('/api/match', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'emote', code, text, seat: seat() }) }).then((r) => r.json() as Promise<{ ok: boolean; seq: number }>)
@@ -132,6 +139,7 @@ export class RemoteMatch {
   emote: Payload['emote'] | null = null
   eseq = -1
   replay: Payload['replay'] | null = null
+  ranked: Payload['ranked'] | null = null
   private view: View = EMPTY
 
   constructor(first: Payload) { this.apply(first) }
@@ -144,6 +152,7 @@ export class RemoteMatch {
     this.names = p.names
     this.status = p.status
     this.open = !!p.open
+    if (p.ranked) this.ranked = p.ranked
     if (p.status === 'waiting' || !p.view) return true
     this.rev = p.rev
     if (p.events?.length) this.events.push(...p.events)

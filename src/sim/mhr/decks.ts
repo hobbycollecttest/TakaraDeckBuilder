@@ -1,6 +1,6 @@
 // Practice decks for the MARVEL HERO RUSH simulator: one per color, built from the cards of that color whose text
 // the simulator carries out in full first. These are practice decks, not the official starter deck lists.
-import { DEFS, playable, type Def } from './engine'
+import { DEFS, playable, type Def } from './engine.js'
 
 export type DeckList = { key: string; name: string; color: string; ids: string[] }
 const THEMES: [string, string][] = [['Red', 'Reality'], ['Yellow', 'Mind'], ['Blue', 'Space'], ['Green', 'Time'], ['Orange', 'Orange'], ['Purple', 'Purple']]

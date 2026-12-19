@@ -1,9 +1,12 @@
 // MARVEL HERO RUSH simulator: lobby and table. The rules live in src/sim/mhr, the CPU's brain in src/sim/mhr/ai.ts.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { DEFS, MHR } from '../../sim/mhr/engine'
 import { LEVELS, type Level } from '../../sim/mhr/ai'
 import { PRACTICE, expandDeck } from '../../sim/mhr/decks'
-import { MatchTable, ReplayTable, pic, type Save } from './Table'
+import { MatchTable, ReplayTable, Table, pic, type Save } from './Table'
+import { OnlineBar, OnlinePanel, ShadowRemote, WaitingRoom, useShadowRoom, type ShadowPayload } from '../shadow-room'
+import { mhrRefresh, mhrShadow } from './online'
+import { RankedPanel, RankedResult } from '../Ranked'
 import { authReady, currentAccount } from '../../auth'
 import { listDecks, listPublicDecks, listReports, markReport, type CloudDeck, type PublicDeck, type Report } from '../../cloud'
 import AccountChip from '../../AccountChip'
@@ -105,7 +108,9 @@ export default function MHRPlay() {
     setEditor({ decks: sbDeckList, start: { board: b, opts: { both: !!sbSave?.sb?.both, level: sbSave?.level || 'normal' } } })
     setSbPlaying(false)
   }
-  const inMatch = (playing && !!save) || !!watching || (sbPlaying && !!sbSave)
+  // An online match (Jeff 2026-12-19): random or with a friend's room code.
+  const [room, setRoom] = useState<ShadowPayload | null>(null)
+  const inMatch = (playing && !!save) || !!watching || (sbPlaying && !!sbSave) || (!!room && room.status !== 'waiting')
   return (
     <div className={`app play mhr ${inMatch ? 'in-match' : ''}`}>
       {inMatch ? null : <GamesBar current="marvel" />}
@@ -115,10 +120,12 @@ export default function MHRPlay() {
           <span className="brand-tool">Play</span>
         </a>
         <LangMenu />
-        {inMatch ? <button className="signin" onClick={() => { setPlaying(false); setSbPlaying(false) }}>Menu</button> : <AccountChip />}
+        {room && inMatch ? null : inMatch ? <button className="signin" onClick={() => { setPlaying(false); setSbPlaying(false) }}>Menu</button> : <AccountChip />}
       </header>
       {inMatch ? null : <SiteMenu game="marvel" current="/marvel/play" />}
-      {watching ? (
+      {room && !watching ? (
+        <Room key={room.code} first={room} onWatch={openWatch} onExit={() => setRoom(null)} onLive={() => setRoom((x) => (x && x.status === 'waiting' ? { ...x, status: 'playing' } : x))} />
+      ) : watching ? (
         <ReplayTable key={`w${matchId}`} save={watching} full={watchFull} onExit={closeWatch} />
       ) : sbPlaying && sbSave ? (
         <MatchTable key={`s${matchId}`} save={sbSave} onSave={keepSb} record={false} onEdit={editFrom}
@@ -132,16 +139,16 @@ export default function MHRPlay() {
       ) : editor ? (
         <Editor ad={mhrSandbox} pic={pic} decks={editor.decks} levels={LEVELS} start={editor.start} onStart={startSandbox} onClose={() => setEditor(null)} />
       ) : (
-        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatch={openWatch}
+        <Lobby save={save} onResume={() => setPlaying(true)} onStart={start} onReport={openReport} onWatch={openWatch} onRoom={setRoom}
           sbSave={sbSave} onSandbox={(decks) => { setSbDeckList(decks); setEditor({ decks, start: null }) }} onSandboxResume={(decks) => { setSbDeckList(decks); setSbPlaying(true) }} />
       )}
     </div>
   )
 }
 
-function Lobby({ save, onResume, onStart, onReport, onWatch, sbSave, onSandbox, onSandboxResume }: { save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level) => void; onReport: (r: Report) => void; onWatch: (r: Loaded) => void; sbSave: Save | null; onSandbox: (decks: DeckPick[]) => void; onSandboxResume: (decks: DeckPick[]) => void }) {
-  // The same tabs as the other games' lobbies. Marvel Hero Rush has no guided match or online play yet.
-  const [tab, setTab] = useState<'cpu' | 'learn' | 'recent' | 'sandbox'>('cpu')
+function Lobby({ save, onResume, onStart, onReport, onWatch, sbSave, onSandbox, onSandboxResume, onRoom }: { onRoom: (p: ShadowPayload) => void; save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level) => void; onReport: (r: Report) => void; onWatch: (r: Loaded) => void; sbSave: Save | null; onSandbox: (decks: DeckPick[]) => void; onSandboxResume: (decks: DeckPick[]) => void }) {
+  // The same tabs as the other games' lobbies. An invite link (#room=CODE) opens the online tab.
+  const [tab, setTab] = useState<'cpu' | 'online' | 'learn' | 'recent' | 'sandbox'>(() => (/room=/.test(location.hash) ? 'online' : 'cpu'))
   const [account, setAccount] = useState<CloudDeck[]>([])
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
   const [reports, setReports] = useState<Report[] | null>(null)
@@ -184,7 +191,7 @@ function Lobby({ save, onResume, onStart, onReport, onWatch, sbSave, onSandbox, 
         </div>
       ) : null}
       <div className="modes" role="tablist" aria-label="How do you want to play?">
-        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['learn', 'Learn the rules', 'How a turn works, step by step'], ['recent', 'Recent matches', 'Watch and share your games'], ['sandbox', 'Sandbox', 'Set up any board and test it']] as const).map(([k, title, note]) => (
+        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['online', 'Play online', 'Find a match or use a room code'], ['learn', 'Learn the rules', 'How a turn works, step by step'], ['recent', 'Recent matches', 'Watch and share your games'], ['sandbox', 'Sandbox', 'Set up any board and test it']] as const).map(([k, title, note]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><b>{title}</b><span>{note}</span></button>
         ))}
       </div>
@@ -255,6 +262,8 @@ function Lobby({ save, onResume, onStart, onReport, onWatch, sbSave, onSandbox, 
             <button className="btn start" onClick={go}>Start match</button>
             <p className="fine">The CPU has its own Marvel Hero Rush brain and follows the same rules you do. It never sees your hand, your face-down set cards or the order of either deck. On Hard and Expert it thinks ahead by playing each choice out, so it takes a moment longer.</p>
           </section>
+          <OnlinePanel game="marvel" deck={picked && !picked.error ? { ids: picked.ids } : null} onRoom={onRoom} />
+          <RankedPanel game="marvel" active={tab === 'online'} deck={picked && !picked.error ? picked.ids : null} onRoom={(p) => onRoom(p as ShadowPayload)} />
         </div>
       </div>
       <RecentList game="marvel" onWatch={onWatch} empty="Finished games show up here so you can watch them again or share them." />
@@ -280,5 +289,28 @@ function Lobby({ save, onResume, onStart, onReport, onWatch, sbSave, onSandbox, 
         <button className="btn start" onClick={go}>Start match</button>
       </div>
     </main>
+  )
+}
+
+/** An online match, kept on the server: waiting for the other player, then the same table as against the computer. */
+function Room({ first, onExit, onWatch, onLive }: { first: ShadowPayload; onExit: () => void; onWatch: (r: Loaded) => void; onLive: () => void }) {
+  const ref = useRef<ShadowRemote<MHR> | null>(null)
+  if (!ref.current) ref.current = new ShadowRemote<MHR>(first, mhrShadow, mhrRefresh)
+  const r = ref.current
+  const setupOf = (rp: NonNullable<ShadowPayload['replay']>) => ({ seed: rp.seed, decks: rp.decks as [string[], string[]], names: rp.names, rps: true, turnAttacks: true })
+  const room = useShadowRoom(r, 'marvel', setupOf)
+  useEffect(() => { if (r.status !== 'waiting') onLive() }, [r.status]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (r.status === 'waiting' || !r.m) return <WaitingRoom r={r} ranked={!!r.ranked} path="/marvel/play" paused={room.paused} onLeave={() => void room.leave(onExit)} />
+  const over = r.status === 'over'
+  const foe = (1 - r.side) as 0 | 1
+  const watchIt = () => { if (r.replay) onWatch({ game: 'marvel', when: Date.now(), winner: r.m!.s.winner, me: r.side, vs: r.names[foe], setup: setupOf(r.replay), answers: r.replay.answers, level: 'online' }) }
+  return (
+    <>
+      {over ? <RankedResult result={r.ranked?.result} side={r.side} /> : null}
+      <OnlineBar names={r.names} side={r.side} clock={room.clock} bubble={room.bubble} onEmote={room.emote} over={over} onLeave={() => void room.leave(onExit)} problem={room.problem} paused={room.paused} />
+      <Table m={r.m} me={r.side} version={room.version} onAct={(i) => void room.act(i)} onSteps={(l) => void room.steps(l)}
+        waitText={room.paused ? 'Paused. Tap anywhere to check again.' : `Waiting for ${r.names[foe]}…`}
+        after={<>{r.replay ? <button className="btn" onClick={watchIt}>Watch replay</button> : null}<button className={r.replay ? 'ghost' : 'btn'} onClick={onExit}>Back to menu</button></>} />
+    </>
   )
 }

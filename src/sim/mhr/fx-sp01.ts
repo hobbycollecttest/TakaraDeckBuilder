@@ -4,7 +4,7 @@ import {
   A, R, SL, T, WINGS, add, at, attacked, battle, base, bbMoved, call, col, discardN, enter, field, hand, handOne, hostAura, lostFight,
   modOne, myEnd, myStart, nm, o, one, oppStart, placeInto, placeOne, ret, same, tr, voidOf, where, win,
   type App, type GE, type Gen, type MHR, type Side, type Slot,
-} from './fx-kit'
+} from './fx-kit.js'
 
 const web = (m: MHR, u: number) => tr(m, u, 'Web')
 const human = (m: MHR, u: number) => tr(m, u, 'Human')

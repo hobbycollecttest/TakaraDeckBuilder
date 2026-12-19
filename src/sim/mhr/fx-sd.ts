@@ -3,7 +3,7 @@
 import {
   A, R, SL, T, add, at, attack, battle, base, call, canPlace, col, discardN, discardedByEffect, enter, field, hand, hostAura, nm, o, one, placeInto, placeOne, ret, sum, tr, upTo, voidOf, where,
   type App, type GE, type MHR, type Side,
-} from './fx-kit'
+} from './fx-kit.js'
 
 const fromFieldE = (e: GE) => e.from === 'base' || e.from === 'att' || SL.includes(e.from as never)
 const orange = (m: MHR, u: number) => col(m, u, 'Orange')
