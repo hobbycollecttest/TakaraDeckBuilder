@@ -85,6 +85,22 @@ export const DECK_SKILLS: DeckSkill[] = [
     pts: (m, x) => (no(m, x.uid) === 'BS9-024' && ((kind(m) === 'optional' && x.t === 'yes') || (kind(m) === 'main' && x.t === 'skill')) ? 0.05 : 0) },
   { id: 'cheeseShadowMilkLate', deck: 'BS13 Cheese', why: 'Yellow Shadow Milk Cookie from the Extra Deck only when the break area is LV.6 or higher (Jeff).',
     pts: (m, x, p) => (kind(m) === 'main' && x.t === 'extra' && no(m, x.uid) === 'BS9-030' ? (m.breakLv(p) >= 6 ? 0.03 : -0.06) : 0) },
+  { id: 'cheeseNoSmallLeft', deck: 'BS13 Cheese', why: 'Jeff, 2026-12-19: a LV.1 or LV.2 Cookie is never left on the board when my turn ends. Burnt or Smoked Cheese may come down only to use its skill at once (or when the battle area is empty on the other player\'s turn, to tuck it on my turn and bring Golden Cheese back).',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p)) return 0
+      const small = (u: number) => isCookie(m.def(u)) && m.def(u).lv <= 2
+      if (x.t === 'end' && m.cookies(p).some((c) => small(c.uid))) return -0.12
+      if (x.t === 'play' && x.uid != null && small(x.uid)) {
+        const rises = /Burnt Cheese|Smoked Cheese/.test(nm(m, x.uid)) && inBrk(m, p, (u) => isCookie(m.def(u))) && (inBrk(m, p, (u) => m.def(u).name === 'Golden Cheese Cookie') || m.P(p).hand.some((u) => u !== x.uid && m.def(u).name === 'Golden Cheese Cookie'))
+        return rises ? 0 : -0.08
+      }
+      return 0
+    } },
+  { id: 'cheeseGoldEarly', deck: 'BS13 Cheese', why: 'Jeff, 2026-12-19: Golden Cheese Cookie goes out early (not the 1 HP BS3 one from hand).',
+    pts: (m, x) => (kind(m) === 'main' && x.t === 'play' && nm(m, x.uid) === 'Golden Cheese Cookie' && no(m, x.uid) !== 'BS3-025' && m.s.turn <= 6 ? 0.04 : 0) },
+  // ---- Every Yellow deck ----
+  { id: 'sugarLv3Late', deck: '*', why: 'Jeff, 2026-12-19, every Yellow deck: the LV.3 Eternal Sugar Cookie (BS10-049) waits until my break area is LV.5 or higher, where its effect works.',
+    pts: (m, x, p) => (no(m, x.uid) === 'BS10-049' && ((kind(m) === 'main' && x.t === 'play') || (kind(m) === 'replace' && x.t === 'pick')) && m.breakLv(p) < 5 ? -0.06 : 0) },
   // ---- BS13 Hound Deck ----
   { id: 'houndBodies', deck: 'BS13 Hound Deck', why: 'The Cookie that comes down is a Cake Hound (its faint effect is the plan), not Red Velvet Cookie.',
     pts: (m, x) => ((kind(m) === 'main' && x.t === 'play') || kind(m) === 'replace' ? (/Cake Hound/.test(nm(m, x.uid)) ? 0.04 : nm(m, x.uid) === 'Red Velvet Cookie' ? -0.03 : 0) : 0) },
@@ -171,4 +187,26 @@ export function deckSkillPts(m: Match, i: number, spill: number): number {
     v += k * d
   }
   return v
+}
+
+/** Deck rules Jeff gave as rules, not weights, for the opening choices (no sample games are played there). Returns the option to take, or null.
+ * BS13 Cheese (Jeff, 2026-12-19): "we aim to always start with golden cheese": a hand with no Golden Cheese Cookie (other than BS3-025, the 1 HP one) is
+ * redrawn, and the first Cookie is a Golden Cheese Cookie, not BS3-025, the one with the most HP. */
+export function deckRule(m: Match): number | null {
+  const r = m.req
+  if (!r) return null
+  const p = r.p as Side
+  if (ecoDeck(m, p) !== 'BS13 Cheese') return null
+  const gold = (u: number) => m.def(u).name === 'Golden Cheese Cookie' && m.def(u).no !== 'BS3-025' && isCookie(m.def(u))
+  if (r.kind === 'mulligan') {
+    const redraw = r.opts.findIndex((o) => o.t === 'redraw'), keep = r.opts.findIndex((o) => o.t === 'keep')
+    if (redraw < 0 || keep < 0) return null
+    return m.P(p).hand.some(gold) ? keep : redraw
+  }
+  if (r.kind === 'start') {
+    let best = -1
+    r.opts.forEach((o, i) => { if (o.uid != null && gold(o.uid) && (best < 0 || m.def(o.uid).hp > m.def(r.opts[best].uid!).hp)) best = i })
+    return best >= 0 ? best : null
+  }
+  return null
 }
