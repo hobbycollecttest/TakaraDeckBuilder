@@ -16,6 +16,8 @@ PAGES = {
                          desc='The Haikyu!! VOBACA!! BREAK Comprehensive Rules ver. 1.06 in English: terms, card details, zones, setup, phases, skills, keywords and appendices.'),
     'haikyu/faq': dict(title='Haikyu!! VOBACA!! BREAK FAQ', nav='FAQ', src='haikyu-faq',
                        desc='Official English questions and answers for Haikyu!! VOBACA!! BREAK from Takara Tomy, by topic.'),
+    'haikyu/learn-to-play': dict(title='Learn to Play Haikyu!! VOBACA!! BREAK', nav='Learn to play', src='haikyu-learn-to-play',
+                         desc='Learn Haikyu!! VOBACA!! BREAK: play a guided match with the Karasuno or Nekoma Starter Deck, then read the official rule sheet and watch the how to play videos.'),
     'cookierun/learn-to-play': dict(title='Learn to Play CookieRun: Braverse', nav='Learn to play', src='cookierun-learn-to-play',
                        desc='Learn CookieRun: Braverse in twelve steps: the goal, the 60 card deck, zones, setup, the turn, costs, attacks, HP and FLIP, fainting and keywords.'),
     'cookierun/rules': dict(title='CookieRun: Braverse Rules', nav='Rules', src='cookierun-rules',
@@ -29,13 +31,16 @@ PAGES = {
 GAMES = {
     'horobeat': dict(name='HORO-BEAT', home='/horobeat', theme='#c8201a',
                      font='Cinzel:wght@600;700;800',
-                     menu=[('Deck builder', '/horobeat'), ('Public decks', '/horobeat?show=decks'), ('This week', '/horobeat?show=week'), ('Play', '/play'), ('How to play', '/how-to-play'), ('Rules', '/rules'), ('FAQ', '/faq')]),
+                     menu=[('Deck builder', '/horobeat'), ('Public decks', '/horobeat?show=decks'), ('This week', '/horobeat?show=week'), ('Play', '/play'), ('Learn to play', '/how-to-play'), ('Leaderboard', '/horobeat/leaderboard'), ('Rules', '/rules')],
+                     rules=[('Comprehensive rules', '/rules'), ('FAQ', '/faq')]),
     'haikyu': dict(name='HAIKYU!!', home='/haikyu', theme='#ffffff',
                    font='Barlow+Condensed:ital,wght@0,700;1,700;1,800',
-                   menu=[('Deck builder', '/haikyu'), ('Public decks', '/haikyu?show=decks'), ('This week', '/haikyu?show=week'), ('Play', '/haikyu/play'), ('Rules', '/haikyu/rules'), ('FAQ', '/haikyu/faq')]),
+                   menu=[('Deck builder', '/haikyu'), ('Public decks', '/haikyu?show=decks'), ('This week', '/haikyu?show=week'), ('Play', '/haikyu/play'), ('Learn to play', '/haikyu/learn-to-play'), ('Leaderboard', '/haikyu/leaderboard'), ('Rules', '/haikyu/rules')],
+                   rules=[('Rules', '/haikyu/rules'), ('Comprehensive rules', '/haikyu/comprehensive-rules'), ('FAQ', '/haikyu/faq')]),
     'cookierun': dict(name='CookieRun', home='/cookierun', theme='#f47b00',
                       font='Fredoka:wght@500;600;700',
-                      menu=[('Deck builder', '/cookierun'), ('Public decks', '/cookierun?show=decks'), ('Play', '/cookierun/play'), ('Learn to play', '/cookierun/learn-to-play'), ('Rules', '/cookierun/rules'), ('Comprehensive rules', '/cookierun/comprehensive-rules'), ('FAQ', '/cookierun/faq')]),
+                      menu=[('Deck builder', '/cookierun'), ('Public decks', '/cookierun?show=decks'), ('Play', '/cookierun/play'), ('Learn to play', '/cookierun/learn-to-play'), ('Leaderboard', '/cookierun/leaderboard'), ('Rules', '/cookierun/rules')],
+                      rules=[('Rules', '/cookierun/rules'), ('Comprehensive rules', '/cookierun/comprehensive-rules'), ('FAQ', '/cookierun/faq')]),
 }
 game_of = lambda key: key.split('/')[0] if key.split('/')[0] in ('haikyu', 'cookierun') else 'horobeat'
 strip = lambda s: html.unescape(re.sub(r'<[^>]+>', '', s)).strip()
@@ -62,7 +67,13 @@ def build(key):
             '@context': 'https://schema.org', '@type': 'FAQPage',
             'mainEntity': [{'@type': 'Question', 'name': strip(q), 'acceptedAnswer': {'@type': 'Answer', 'text': re.sub(r'\s+', ' ', strip(a))}} for q, a in qa],
         }, ensure_ascii=False) + '</script>'
-    menu = ''.join(f'<a href="{h}"{' class="on" aria-current="page"' if h == '/' + key else ''}>{l}</a>' for l, h in G['menu'])
+    # Comprehensive rules and FAQ live inside Rules (Jeff 2026-12-19): the Rules tab stays lit on all of them,
+    # and a second row of tabs switches between them.
+    rule_pages = [h for _, h in G['rules']]
+    here = '/' + key
+    lit = lambda h: h == here or (here in rule_pages and h == G['menu'][-1][1])
+    menu = ''.join(f'<a href="{h}"{' class="on"' if lit(h) else ''}{' aria-current="page"' if h == here else ''}>{l}</a>' for l, h in G['menu'])
+    subtabs = f'<nav class="subtabs" aria-label="Rules pages">' + ''.join(f'<a href="{h}"{' class="on" aria-current="page"' if h == here else ''}>{l}</a>' for l, h in G['rules']) + '</nav>\n' if here in rule_pages and len(rule_pages) > 1 else ''
     contents = ''.join(f'<li><a href="#{i}">{html.escape(t)}</a></li>' for i, t in toc)
     out = f'''<!doctype html>
 <html lang="en" data-game="{g}">
@@ -93,7 +104,7 @@ def build(key):
     {extra}
   </head>
   <body>
-    <nav class="games" aria-label="Choose a game"><a class="home" href="/" data-noi18n>TCGsimu</a><a href="/cookierun"{' class="on"' if g == 'cookierun' else ''}><img src="/logos/cookierun.webp" alt="CookieRun: Braverse" /></a><a href="/horobeat"{' class="on"' if g == 'horobeat' else ''}><img src="/logos/horobeat.svg" alt="HORO-BEAT" /></a><a href="/haikyu"{' class="on"' if g == 'haikyu' else ''}><img src="/logos/haikyu.svg" alt="Haikyu!! VOBACA!! BREAK" /></a></nav>
+    <nav class="games" aria-label="Choose a game"><a class="home" href="/" data-noi18n>TCGsimu</a><a href="/cookierun"{' class="on"' if g == 'cookierun' else ''}><img src="/logos/cookierun.webp" alt="CookieRun: Braverse" /></a><a href="/horobeat"{' class="on"' if g == 'horobeat' else ''}><img src="/logos/horobeat.svg" alt="HORO-BEAT" /></a><a href="/haikyu"{' class="on"' if g == 'haikyu' else ''}><img src="/logos/haikyu.svg" alt="Haikyu!! VOBACA!! BREAK" /></a><a href="/marvel"><img src="/logos/marvel.webp" alt="Marvel Hero Rush" /></a></nav>
     <header class="top">
       <a class="brand" href="{G["home"]}"><span class="brand-game">{G["name"]}</span><span class="brand-tool">Deck Builder</span></a>
       <nav class="links"><span data-i18n-picker></span><span data-account></span></nav>
@@ -103,7 +114,7 @@ def build(key):
     <div class="wrap">
       <aside class="toc"><h2>On this page</h2><ol>{contents}</ol></aside>
       <main class="doc" data-i18n-html>
-        <h1>{page["title"]}</h1>
+        {subtabs}<h1>{page["title"]}</h1>
 {body}
       </main>
     </div>

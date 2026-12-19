@@ -6,7 +6,8 @@ import { PRACTICE, expandDeck } from '../../sim/mhr/decks'
 import { MatchTable, ReplayTable, Table, pic, type Save } from './Table'
 import { OnlineBar, OnlinePanel, ShadowRemote, WaitingRoom, useShadowRoom, type ShadowPayload } from '../shadow-room'
 import { mhrRefresh, mhrShadow } from './online'
-import { RankedPanel, RankedResult } from '../Ranked'
+import { RankChip, RankedResult } from '../Ranked'
+import { DeckGrid, DeckSide, type DeckArt } from '../Lobby'
 import { authReady, currentAccount } from '../../auth'
 import { listDecks, listPublicDecks, listReports, markReport, type CloudDeck, type PublicDeck, type Report } from '../../cloud'
 import AccountChip from '../../AccountChip'
@@ -38,8 +39,16 @@ function deckChoices(account: CloudDeck[]): Choice[] {
   for (const p of PRACTICE) out.push({ key: `practice:${p.key}`, label: p.name, note: '', ids: p.ids, error: '' })
   return out
 }
+const MHR_HEX: Record<string, string> = { Red: '#d8262d', Yellow: '#f0b400', Green: '#2c9a52', Blue: '#1f6fd6', Orange: '#f07a1a', Purple: '#7d3cc8' }
+const mainColor = (ids: string[]) => {
+  const n = new Map<string, number>()
+  for (const id of ids) { const c = DEFS.get(id)?.color; if (c && MHR_HEX[c]) n.set(c, (n.get(c) || 0) + 1) }
+  return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+}
 /** The card shown for a deck: its strongest character. */
 const face = (ids: string[]) => [...new Set(ids)].sort((a, b) => DEFS.get(b)!.lv - DEFS.get(a)!.lv || DEFS.get(b)!.power - DEFS.get(a)!.power)[0] || ids[0]
+/** How a deck looks in the deck picker (Jeff 2026-12-19: like Public decks). */
+const ART: DeckArt = { pic: (id) => pic(id), face, tint: (ids) => MHR_HEX[mainColor(ids) || ''] }
 
 export default function MHRPlay() {
   const [save, setSave] = useState<Save | null>(() => {
@@ -148,7 +157,7 @@ export default function MHRPlay() {
 
 function Lobby({ save, onResume, onStart, onReport, onWatch, sbSave, onSandbox, onSandboxResume, onRoom }: { onRoom: (p: ShadowPayload) => void; save: Save | null; onResume: () => void; onStart: (mine: string[], theirs: string[], level: Level) => void; onReport: (r: Report) => void; onWatch: (r: Loaded) => void; sbSave: Save | null; onSandbox: (decks: DeckPick[]) => void; onSandboxResume: (decks: DeckPick[]) => void }) {
   // The same tabs as the other games' lobbies. An invite link (#room=CODE) opens the online tab.
-  const [tab, setTab] = useState<'cpu' | 'online' | 'learn' | 'recent' | 'sandbox'>(() => (/room=/.test(location.hash) ? 'online' : 'cpu'))
+  const [tab, setTab] = useState<'cpu' | 'online' | 'recent' | 'sandbox'>(() => (/room=|online/.test(location.hash) ? 'online' : 'cpu'))
   const [account, setAccount] = useState<CloudDeck[]>([])
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
   const [reports, setReports] = useState<Report[] | null>(null)
@@ -183,7 +192,10 @@ function Lobby({ save, onResume, onStart, onReport, onWatch, sbSave, onSandbox, 
   }
   return (
     <main className="lobby" data-lob="2" data-tab={tab}>
-      <h1>Play Marvel Hero Rush</h1>
+      <div className="lobby-head">
+        <h1>Play Marvel Hero Rush</h1>
+        <RankChip game="marvel" />
+      </div>
       {save ? (
         <div className="resume">
           <span>You have a match in progress.</span>
@@ -191,24 +203,10 @@ function Lobby({ save, onResume, onStart, onReport, onWatch, sbSave, onSandbox, 
         </div>
       ) : null}
       <div className="modes" role="tablist" aria-label="How do you want to play?">
-        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['online', 'Play online', 'Find a match or use a room code'], ['learn', 'Learn the rules', 'How a turn works, step by step'], ['recent', 'Recent matches', 'Watch and share your games'], ['sandbox', 'Sandbox', 'Set up any board and test it']] as const).map(([k, title, note]) => (
+        {([['cpu', 'Play the computer', 'Five levels, Beginner to Expert'], ['online', 'Play online', 'Casual, ranked or a room code'], ['recent', 'Recent matches', 'Watch and share your games'], ['sandbox', 'Sandbox', 'Set up any board and test it']] as const).map(([k, title, note]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><b>{title}</b><span>{note}</span></button>
         ))}
       </div>
-      <section className="learn blk-learn">
-        <div className="learn-decks" aria-hidden="true">
-          {PRACTICE.slice(0, 2).map((p) => <img key={p.key} src={pic(face(p.ids))} alt="" />)}
-        </div>
-        <div className="learn-text">
-          <h2>Learn the rules</h2>
-          <p>New to Marvel Hero Rush? The guide walks through a whole turn: calling characters into the Front, the Wings and the Back, Base Deployment, attacking and placing Rush Points. The first to 9 Rush Points wins, and a player whose deck runs out loses.</p>
-          <div className="learn-actions">
-            <a className="btn" href="/marvel/learn-to-play">Learn to play</a>
-            <button className="ghost" onClick={() => setTab('cpu')}>Play a practice match</button>
-          </div>
-          <p className="fine">A guided match with a coach is not ready for this game yet. A practice match on Beginner is a gentle start.</p>
-        </div>
-      </section>
       <section className="sandbox blk-sandbox">
         <h2>Sandbox</h2>
         <p>Put any cards anywhere on both sides, set the Rush Points, choose whose turn it is, then play it out. Good for checking how a card or ruling works.</p>
@@ -219,27 +217,13 @@ function Lobby({ save, onResume, onStart, onReport, onWatch, sbSave, onSandbox, 
         <p className="fine">Play against the computer, or play both sides yourself. Save setups to use again later. Sandbox games are not added to Recent matches.</p>
       </section>
       <div className="lobby-cols">
-        <section className="blk-decks">
-          <h2>Your deck</h2>
-          <ul className="deck-list">
-            {choices.map((c) => (
-              <li key={c.key}>
-                <button className={`deck-pick ${c.key === picked.key ? 'on' : ''}`} disabled={!!c.error} onClick={() => setMine(c.key)} title={c.error}>
-                  <img src={pic(face(c.ids))} alt="" loading="lazy" />
-                  <span className="deck-pick-name">{c.label}</span>
-                  <span className="deck-pick-note">{c.note}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="fine">
+        <DeckGrid choices={choices} picked={picked.key} onPick={setMine} art={ART} note={<>
             {signedIn === false && authReady
               ? <>Your saved decks appear here once you sign in. </>
               : <>Decks from your account and from the <a href="/marvel">deck builder</a> show up here. </>}
             Every card's effect is automated, following the official Comprehensive Rules. If a card ever plays differently from its text, tell us which one.
-          </p>
-        </section>
-        <div className="lobby-right">
+        </>} />
+        <DeckSide choice={picked} art={ART}>
           <section className="blk-cpu">
             <h2>Play the computer</h2>
             <div className="field-row">
@@ -263,8 +247,7 @@ function Lobby({ save, onResume, onStart, onReport, onWatch, sbSave, onSandbox, 
             <p className="fine">The CPU has its own Marvel Hero Rush brain and follows the same rules you do. It never sees your hand, your face-down set cards or the order of either deck. On Hard and Expert it thinks ahead by playing each choice out, so it takes a moment longer.</p>
           </section>
           <OnlinePanel game="marvel" deck={picked && !picked.error ? { ids: picked.ids } : null} onRoom={onRoom} />
-          <RankedPanel game="marvel" active={tab === 'online'} deck={picked && !picked.error ? picked.ids : null} onRoom={(p) => onRoom(p as ShadowPayload)} />
-        </div>
+        </DeckSide>
       </div>
       <RecentList game="marvel" onWatch={onWatch} empty="Finished games show up here so you can watch them again or share them." />
       {reports ? (

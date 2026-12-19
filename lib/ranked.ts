@@ -1,7 +1,15 @@
 // Ranked matches (Jeff 2026-12-19). Every signed-in player has one rating per game per season, starting at 1000
 // (Egg Bronze). After a ranked match both ratings move by the Elo formula: beating an equal player gains about 16,
 // beating a stronger one more, losing to a weaker one costs more. The first 10 games of a season move twice as fast.
-// A season starts when that game gets a new main booster: the site owner presses "Start a new season".
+// A season starts when that game gets a new main booster: the site owner presses "Start a new season" and types the
+// booster's name. Seasons are named after their booster (Jeff 2026-12-19), so the first one is named here.
+/** Each game's main booster when ranked play opened: the name of its first season. */
+export const FIRST_SEASON: Record<string, string> = {
+  cookierun: 'Legend of the Spirit Weapons',
+  haikyu: 'Talent and Sense',
+  horobeat: 'Expansion Pack Vol. 1 Horobeat',
+  marvel: 'The Avengers',
+}
 import { sql } from './server.js'
 
 export const START = 1000
@@ -13,6 +21,7 @@ const PAIR_DAILY = 3
 
 async function setup() {
   await sql!`CREATE TABLE IF NOT EXISTS takaradecks_seasons (game text NOT NULL, season integer NOT NULL, started_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (game, season))`
+  await sql!`ALTER TABLE takaradecks_seasons ADD COLUMN IF NOT EXISTS name text`
   await sql!`
     CREATE TABLE IF NOT EXISTS takaradecks_ratings (
       user_id text NOT NULL, game text NOT NULL, season integer NOT NULL,
@@ -35,8 +44,14 @@ export async function withRanked<T>(run: () => Promise<T>): Promise<T> {
 
 /** The season a game is in now. Season 1 runs until the first new season is started. */
 export async function seasonOf(game: string): Promise<number> {
-  const rows = await withRanked(() => sql!`SELECT max(season) AS s FROM takaradecks_seasons WHERE game = ${game}`)
-  return Number(rows[0]?.s) || 1
+  return (await seasonsOf(game)).slice(-1)[0].season
+}
+/** Every season of a game so far, oldest first, each with its booster's name. */
+export async function seasonsOf(game: string): Promise<{ season: number; name: string }[]> {
+  const rows = await withRanked(() => sql!`SELECT season, name FROM takaradecks_seasons WHERE game = ${game} ORDER BY season`)
+  const out = [{ season: 1, name: FIRST_SEASON[game] || 'Season 1' }]
+  for (const r of rows) if (r.season > 1) out.push({ season: Number(r.season), name: (r.name as string) || `Season ${r.season}` })
+  return out
 }
 export type Rating = { rating: number; peak: number; games: number; wins: number; losses: number; season: number }
 export async function ratingOf(userId: string, game: string, season?: number): Promise<Rating> {
@@ -99,8 +114,8 @@ export async function pastSeasons(userId: string, game: string, current: number)
   const rows = await withRanked(() => sql!`SELECT season, rating, peak FROM takaradecks_ratings WHERE user_id = ${userId} AND game = ${game} AND season < ${current} AND games > 0 ORDER BY season DESC LIMIT 12`)
   return rows.map((r) => ({ season: r.season as number, rating: r.rating as number, peak: r.peak as number }))
 }
-export async function startSeason(game: string) {
+export async function startSeason(game: string, name: string) {
   const next = (await seasonOf(game)) + 1
-  await withRanked(() => sql!`INSERT INTO takaradecks_seasons (game, season) VALUES (${game}, ${next}) ON CONFLICT DO NOTHING`)
+  await withRanked(() => sql!`INSERT INTO takaradecks_seasons (game, season, name) VALUES (${game}, ${next}, ${name}) ON CONFLICT DO NOTHING`)
   return next
 }

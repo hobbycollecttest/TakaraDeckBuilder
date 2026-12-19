@@ -715,29 +715,6 @@ button.under:hover, button.under:focus-visible { background: var(--cream); color
 @media (max-width: 900px) { .online-bar + .table { height: auto; } }
 
 /* ---------- ranked (Jeff 2026-12-19) ---------- */
-.lobby[data-lob] .lobby-right .blk-ranked { margin-top: 18px; }
-:root .app.play .lobby .blk-ranked h2 small { margin-left: 8px; font-size: 14px; font-weight: 600; color: var(--ink-3); }
-.rank-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 999px; background: #efe9dc; color: #2a2418; white-space: nowrap; font-size: 13px; }
-.rank-badge i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; font-style: normal; box-shadow: inset 0 0 0 2px currentColor; }
-.rank-badge small { opacity: 0.7; font-variant-numeric: tabular-nums; }
-.rank-badge.rb-bronze { background: #f1dcc6; color: #7a4a1e; }
-.rank-badge.rb-silver { background: #e6e9ee; color: #4d5664; }
-.rank-badge.rb-gold { background: #fbecb4; color: #7d5b00; }
-.rank-badge.rb-egg { background: #f4efe4; color: #6d6555; }
-.rank-badge.rb-lg { padding: 5px 16px 5px 6px; font-size: 17px; gap: 10px; }
-.rank-badge.rb-lg i { width: 40px; height: 40px; font-size: 22px; }
-.rank-badge.rb-sm { padding: 1px 8px 1px 2px; font-size: 12px; }
-.rank-badge.rb-sm i { width: 18px; height: 18px; font-size: 11px; box-shadow: none; }
-.rk-me { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 4px; }
-.rk-me .fine { margin: 0; }
-.rk-past { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-2); }
-.rk-board { margin-top: 16px; }
-.rk-board h3 { margin: 0 0 8px; font-size: 15px; }
-.rk-board ol { margin: 0; padding: 0; list-style: none; }
-.rk-board li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto 52px; gap: 10px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line-2); }
-.rk-board .rk-n { color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.rk-board .rk-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.rk-board .rk-wl { text-align: right; color: var(--ink-3); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .rk-result { position: fixed; z-index: 80; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-radius: 999px; background: #fff; color: #111; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); font-size: 15px; animation: bubble 9s ease forwards; pointer-events: none; }
 .rk-result b.up { color: #1d8a3a; }
 .rk-result b.down { color: #c0261c; }

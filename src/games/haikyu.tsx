@@ -32,7 +32,7 @@ const game: Game = {
   title: 'HAIKYU!!',
   fullName: 'Haikyu!! VOBACA!! BREAK',
   path: '/haikyu',
-  links: [{ label: 'Play', href: '/haikyu/play' }, { label: 'Rules', href: '/haikyu/rules' }, { label: 'FAQ', href: '/haikyu/faq' }],
+  links: [{ label: 'Play', href: '/haikyu/play' }, { label: 'Learn to play', href: '/haikyu/learn-to-play' }, { label: 'Leaderboard', href: '/haikyu/leaderboard' }, { label: 'Rules', href: '/haikyu/rules' }],
   cards: CARDS,
   deckSize: 40,
   maxCopies: 40,

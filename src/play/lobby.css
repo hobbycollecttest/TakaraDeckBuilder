@@ -1,0 +1,123 @@
+/* ======================================================================
+   The Play page in the Public decks style (Jeff 2026-12-19): decks as binder tiles on the left, the picked deck
+   as a deck box on the right above the ways to play it. Also the rank emblem, the Casual and Ranked choice and
+   the Leaderboard page.
+   ====================================================================== */
+
+/* the two columns */
+.lobby[data-lob='2'] .lobby-cols { grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); gap: 18px; align-items: start; }
+.lobby[data-lob] .pl-side { position: sticky; top: 16px; display: block; max-height: calc(100vh - 32px); overflow-y: auto; border-radius: var(--g-r, 26px); background: #fff; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22); scrollbar-width: thin; }
+:root[data-game='haikyu'] .lobby[data-lob] .pl-side { border-radius: 0; box-shadow: 0 0 0 2px #111, 0 16px 40px rgba(0, 0, 0, 0.18); }
+.lobby[data-lob] .pl-side section, :root[data-game] .lobby[data-lob] .pl-side section { margin: 0; padding: 20px 22px 22px; border: 0; border-radius: 0; outline: 0; background: none; box-shadow: none; }
+.lobby[data-lob] .pl-side section::before, .lobby[data-lob] .pl-side section::after { display: none; }
+.lobby[data-lob] .pl-side .lobby-right { display: block; }
+
+/* the deck box */
+.pl-hero { display: grid; justify-items: center; padding: 26px 22px 20px; background: var(--t-slab, #17171a); color: #fff; text-align: center; animation: pop-in 0.22s ease; }
+.pl-art { position: relative; width: 128px; margin-bottom: 12px; line-height: 0; }
+.pl-cover { position: relative; z-index: 2; width: 100%; height: auto; border-radius: 8px; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45); }
+.pl-fan { position: absolute; z-index: 1; top: 8px; left: 0; width: 100%; height: auto; border-radius: 7px; box-shadow: 0 10px 20px rgba(0, 0, 0, 0.45); }
+.pl-fan.f0 { transform: translateX(-46%) rotate(-14deg); }
+.pl-fan.f1 { transform: translateX(46%) rotate(14deg); }
+.pl-fan.f2 { transform: translateY(-6%) scale(0.92); }
+.pl-hero small { font-size: 12px; opacity: 0.65; }
+:root .app.play .lobby[data-lob] .pl-hero h2 { margin: 2px 0 0; color: #fff; font-size: 24px; line-height: 1.1; overflow-wrap: anywhere; }
+.pl-hero p { margin: 6px 0 0; color: rgba(255, 255, 255, 0.7); font-size: 13px; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* the deck tiles: the Public decks binder tiles, a little smaller */
+.pl-decks-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 4px; }
+:root .app.play .lobby[data-lob] .pl-decks-head h2 { margin: 0; }
+.pl-search { display: flex; align-items: center; gap: 8px; flex: 0 1 300px; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink-3); }
+.pl-search svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; }
+.pl-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: var(--ink); }
+.lobby .pl-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
+.lobby .pl-grid .pg-art { height: 160px; }
+.lobby .pl-grid .pg-art img { width: 100px; }
+.lobby .pl-grid .pg-info small { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.lobby .pl-grid .pg-tile { padding-bottom: 14px; }
+.lobby .pl-grid .pg-tile.off { opacity: 0.45; }
+.lobby .pl-grid .pg-tile.off:hover { transform: none; }
+.lobby .pl-grid .pg-hit:disabled { cursor: not-allowed; }
+.lobby .pl-grid .pl-none { grid-column: 1 / -1; padding: 30px 0; color: var(--ink-3); text-align: center; }
+
+/* Casual or Ranked */
+:root .app.play .lobby[data-lob] .rm-h { margin: 18px 0 10px; font: 700 13px/1 var(--t-body, inherit); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.rm-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rm-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; background: var(--line-2); }
+:root[data-game='haikyu'] .rm-card { border-radius: 0; }
+.rm-card.rm-ranked { background: linear-gradient(155deg, #fff2c9, #f7e7c2 60%, #f1dcc6); }
+.rm-top { display: flex; align-items: center; gap: 10px; }
+.rm-top b { display: block; font: 800 19px/1.05 var(--disp); }
+.rm-top small { display: block; margin-top: 2px; color: var(--ink-3); font-size: 12.5px; }
+.rm-icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 50%; background: #fff; font-size: 23px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15); }
+.rm-card p { flex: 1; margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.4; }
+.lobby .rm-card .btn { width: 100%; margin: 0; padding: 10px 12px; }
+.rm-card .problem { flex: none; }
+@media (max-width: 520px) { .rm-pick { grid-template-columns: 1fr; } }
+
+/* the rank emblem: the animal in a medal, with a bronze, silver or gold ring */
+.rank-emblem { --m1: #fbf6ea; --m2: #e3d8c0; --m3: #b3a585; display: inline-grid; place-items: center; flex: none; border-radius: 50%; background: radial-gradient(circle at 50% 46%, #fffdf8 0 57%, transparent 58.5%), linear-gradient(150deg, var(--m1), var(--m2) 48%, var(--m3)); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22), inset 0 0 0 1px rgba(0, 0, 0, 0.12); line-height: 1; }
+.rank-emblem i { font-style: normal; line-height: 1; transform: translateY(2%); }
+.rank-emblem.re-bronze { --m1: #f2c08f; --m2: #b86d33; --m3: #6e3a12; }
+.rank-emblem.re-silver { --m1: #ffffff; --m2: #b3bcc8; --m3: #66707d; }
+.rank-emblem.re-gold { --m1: #fff3a8; --m2: #e4b222; --m3: #8f6500; }
+.rank-badge { display: inline-flex; align-items: center; gap: 7px; padding: 3px 12px 3px 3px; border-radius: 999px; background: #efe9dc; color: #2a2418; white-space: nowrap; font-size: 13px; }
+.rank-badge small { opacity: 0.7; font-variant-numeric: tabular-nums; }
+.rank-badge.rb-bronze { background: #f1dcc6; color: #6e3a12; }
+.rank-badge.rb-silver { background: #e6e9ee; color: #424b58; }
+.rank-badge.rb-gold { background: #fbecb4; color: #6f5000; }
+.rank-badge.rb-egg { background: #f4efe4; color: #6d6555; }
+.rank-badge.rb-lg { padding: 4px 16px 4px 4px; font-size: 17px; gap: 10px; }
+.rank-badge.rb-sm { padding: 1px 9px 1px 1px; font-size: 12px; gap: 5px; }
+
+/* your rank, at the top of the Play page */
+.lobby-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.rank-chip { display: inline-flex; align-items: center; gap: 10px; padding: 5px 18px 5px 5px; border-radius: 999px; background: var(--t-slab, #17171a); color: #fff; text-decoration: none; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25); transition: transform 0.15s; }
+.rank-chip:hover { transform: translateY(-2px); }
+.rank-chip small { display: block; font-size: 11.5px; opacity: 0.7; }
+.rank-chip b { display: block; font: 800 17px/1.1 var(--disp); }
+:root[data-game='haikyu'] .rank-chip { border-radius: 2px; }
+
+/* the Leaderboard page */
+.lb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 18px; align-items: start; margin-top: 22px; }
+.lb section { padding: 22px 24px; border-radius: var(--g-r, 26px); background: #fff; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22); }
+:root[data-game='haikyu'] .lb section { border-radius: 0; box-shadow: 0 0 0 2px #111, 0 16px 40px rgba(0, 0, 0, 0.18); }
+.lb-side { display: grid; gap: 18px; }
+.lb-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 10px; }
+.lb h2 { margin: 0; font: var(--g-disp-w, 800) 24px/1.1 var(--disp); font-style: var(--g-disp-style, normal); text-transform: var(--g-disp-case, none); }
+.lb h3 { margin: 0 0 10px; font: 700 13px/1 var(--t-body, inherit); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.lb-season { color: var(--ink-2); font-size: 14px; }
+.lb-list { margin: 0; padding: 0; list-style: none; }
+.lb-list li { display: grid; grid-template-columns: 30px auto minmax(0, 1fr) 70px 64px; gap: 12px; align-items: center; padding: 8px 4px; border-top: 1px solid var(--line-2); }
+.lb-list li.lb-top { padding: 12px 4px; }
+.lb-list li.lb-1 { background: linear-gradient(90deg, #fff6d2, transparent); }
+.lb-n { color: var(--ink-3); font: 700 15px var(--t-mark, inherit); font-variant-numeric: tabular-nums; text-align: center; }
+.lb-top .lb-n { color: var(--ink); font-size: 19px; }
+.lb-name { display: grid; min-width: 0; }
+.lb-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-name small, .lb-pts small, .lb-wl small { color: var(--ink-3); font-size: 11.5px; font-weight: 400; }
+.lb-pts, .lb-wl { display: grid; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lb-empty { padding: 40px 0; color: var(--ink-2); text-align: center; }
+.lb-me { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.lb-me .fine { margin: 0; }
+.lb-me-pts { margin: 0; color: var(--ink-2); } .lb-me-pts b { color: var(--ink); font-size: 22px; }
+.lb-me .btn { margin-top: 10px; text-decoration: none; }
+.lb-past { width: 100%; margin-top: 14px; text-align: left; }
+.lb-past p { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 6px 0 0; font-size: 13.5px; }
+.lb-ladder ol { margin: 0; padding: 0; list-style: none; }
+.lb-ladder li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 5px 0; }
+.lb-ladder li span { color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+.lb-admin input.text { flex: 1; min-width: 0; width: auto; }
+@media (max-width: 980px) {
+  .lobby[data-lob='2'] .lobby-cols, .lb { grid-template-columns: minmax(0, 1fr); }
+  .lobby[data-lob] .pl-side { position: static; max-height: none; }
+}
+@media (max-width: 560px) {
+  .lb-list li { grid-template-columns: 24px auto minmax(0, 1fr) 56px; }
+  .lb-wl { display: none; }
+  .lb section { padding: 18px 16px; }
+}
+
+/* Haikyu: tabs that reach the black half of the page stay readable */
+:root[data-game='haikyu'] .app.play .tabs a:not(.on) { background: #ececec; color: #111; }

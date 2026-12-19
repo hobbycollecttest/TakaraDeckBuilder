@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { EMOTES, claimTimeout, createRoom, findMatch, joinRoom, leaveRoom, sendChoice, sendEmote, sendSteps, watchRoom } from './online'
 import { keepLeft, saveMatch, type GameKey } from './replays'
 import { store } from '../game'
+import { OnlineBlock } from './Ranked'
 
 import { ShadowRemote, type ShadowMatch, type ShadowPayload, type Side, type Step } from './shadow-remote'
 export { ShadowRemote, type ShadowMatch, type ShadowPayload, type Step }
@@ -17,11 +18,10 @@ const deckOf = (game: string, d: OnlineDeck) => (game === 'cookierun' ? { ids: d
 /** The "Play online" block of a lobby: find a random match, make a room for a friend, or join one with its code. */
 export function OnlinePanel({ game, deck, onRoom }: { game: GameKey; deck: OnlineDeck | null; onRoom: (p: ShadowPayload) => void }) {
   const [name, setName] = useState(() => store.get('hb.online.name', ''))
-  const [code, setCode] = useState(() => (new URLSearchParams(location.hash.slice(1)).get('room') || '').toUpperCase().slice(0, 5))
   const [busy, setBusy] = useState('')
   const [problem, setProblem] = useState('')
   const lastRoom = store.get(`${game}.room`, '')
-  const go = async (what: 'create' | 'join' | 'rejoin' | 'find') => {
+  const go = async (what: 'create' | 'join' | 'rejoin' | 'find', code: string) => {
     if (what !== 'rejoin' && !deck) return
     setBusy(what)
     setProblem('')
@@ -39,26 +39,8 @@ export function OnlinePanel({ game, deck, onRoom }: { game: GameKey; deck: Onlin
     setBusy('')
   }
   return (
-    <section className="blk-online">
-      <h2 className="friend-title">Play online</h2>
-      <div className="field-row">
-        <label htmlFor="pname">Your name</label>
-        <input id="pname" className="text" value={name} maxLength={16} placeholder="Player" onChange={(e) => setName(e.target.value)} />
-      </div>
-      <div className="friend-actions">
-        <button className="btn" onClick={() => go('find')} disabled={!deck || !!busy}>{busy === 'find' ? 'Starting…' : 'Find a match'}</button>
-        <span className="fine">Play whoever else is looking right now.</span>
-      </div>
-      <div className="friend-actions">
-        <button className="btn" onClick={() => go('create')} disabled={!deck || !!busy}>{busy === 'create' ? 'Making room…' : 'Create a room'}</button>
-        <span>or</span>
-        <input className="text code" value={code} maxLength={5} placeholder="CODE" aria-label="Room code" onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
-        <button className="btn" onClick={() => go('join')} disabled={!deck || !!busy || code.length !== 5}>{busy === 'join' ? 'Joining…' : 'Join'}</button>
-      </div>
-      {lastRoom ? <p className="fine">You were in room {lastRoom}. <button className="linkish" onClick={() => go('rejoin')} disabled={!!busy}>Go back to it</button></p> : null}
-      {problem ? <p className="fine problem">{problem}</p> : null}
-      <p className="fine">Or create a room and send the code to a friend. They pick a deck, type the code and join. You play with the deck selected on the left. Each choice has a 1 minute 45 second clock.</p>
-    </section>
+    <OnlineBlock game={game} name={name} setName={setName} busy={busy} problem={problem} lastRoom={lastRoom} disabled={!deck} onAct={go}
+      ranked={{ deck: deck ? deckOf(game, deck) : null, onRoom: (p) => onRoom(p as ShadowPayload) }} />
   )
 }
 

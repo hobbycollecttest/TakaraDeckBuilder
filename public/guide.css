@@ -178,3 +178,10 @@ body::before { content: ''; position: fixed; z-index: 0; right: -8vw; top: -30vh
 .doc .tut-pick > span:last-child > span { display: block; margin-top: 8px; font-size: 14px; line-height: 1.4; }
 .doc .tut-go { display: inline-block; margin-top: 10px; padding: 7px 16px; border-radius: var(--g-r-btn); background: var(--g-hi); color: #fff; font: var(--g-disp-w) 14px/1.2 var(--g-disp); font-style: normal; box-shadow: var(--g-press); }
 @media (max-width: 760px) { .doc .tut-picks { grid-template-columns: 1fr; } .doc .tut-block { padding: 14px; } }
+
+/* Rules, Comprehensive rules and FAQ: one Rules tab, with this row to switch between them (Jeff 2026-12-19) */
+.doc .subtabs { display: inline-flex; flex-wrap: wrap; gap: 4px; margin: 0 0 18px; padding: 4px; border-radius: 999px; background: var(--g-panel-2); }
+.doc .subtabs a { padding: 8px 16px; border-radius: 999px; color: var(--ink-2); font: 600 14px/1.2 var(--t-body); text-decoration: none; white-space: nowrap; }
+.doc .subtabs a:hover { color: var(--ink); }
+.doc .subtabs a.on { background: var(--ink); color: var(--g-panel); }
+:root[data-game='haikyu'] .doc .subtabs, :root[data-game='haikyu'] .doc .subtabs a { border-radius: 2px; }
