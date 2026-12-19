@@ -203,3 +203,34 @@ export function runSteps(G: ShadowGame, m: ShadowEngine, side: Side, steps: Step
 }
 
 export const SHADOW_GAMES: Record<string, ShadowGame> = { cookierun, marvel }
+
+/**
+ * Adds a finished CookieRun or Marvel online match to the deck stats, once for each player (Jeff 2026-12-19: Matchups for
+ * every game). `quit` is the player who left or ran out of time. Matches that ended in the first few choices are skipped.
+ */
+export async function addShadowOnline(row: { code: string; game: string; seed: number; deck0: unknown; deck1: unknown; answers: number[]; quit: number | null }) {
+  const S = SHADOW_GAMES[row.game]
+  if (!S || !row.deck1 || row.answers.length < 12) return
+  try {
+    const [{ addResult }, { colorOf, shadowArchetype }] = await Promise.all([import('./stats.js'), import('./archetype-shadow.js')])
+    const m = S.start(row.seed, [row.deck0, row.deck1], ['', ''])
+    for (const a of row.answers) m.answer(a)
+    const winner = row.quit != null ? 1 - row.quit : m.s.winner
+    const first = (m.s as unknown as { first?: number }).first
+    if (winner == null || first == null) return
+    const list = (d: unknown) => (Array.isArray(d) ? (d as string[]) : [...((d as { ids: string[] }).ids || []), ...((d as { extra?: string[] }).extra || [])])
+    const decks = [list(row.deck0), list(row.deck1)]
+    const tag = decks.map((d) => colorOf(row.game, d))
+    const arch = decks.map((d) => shadowArchetype(row.game, d))
+    for (const side of [0, 1]) {
+      await addResult({
+        key: `o:${row.code}:${side}`, game: row.game, mode: 'online', mine: decks[side], theirs: decks[1 - side],
+        won: winner === side, first: first === side,
+        named: { tag: tag[side], opp: tag[1 - side], arch: arch[side], oppArch: arch[1 - side] },
+      })
+    }
+  } catch (err) {
+    // Stats must never break a match.
+    console.error('could not record match result', err instanceof Error ? err.message : err)
+  }
+}

@@ -3,6 +3,7 @@
 // a card opens a small menu beside it, costs are paid by choosing the support cards to rest.
 // What happens between two decisions is played back one step at a time, with cards moving, hits, banners and sound.
 import { saveMatch, type Loaded } from '../replays'
+import { reportExpert } from '../../stats'
 import { useShareReplay } from '../RecentList'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { DEFS, Match, isCookie, type Cookie, type Ev, type Opt, type Req, type Setup, type Side } from '../../sim/cr/engine'
@@ -331,6 +332,8 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     recorded.current = true
     // Kept in Recent matches with its own link (Jeff 2026-12-16).
     void saveMatch({ game: 'cookierun', setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, me, vs: `CPU (${save.level})`, level: save.level })
+    // Matches against the Expert computer count toward deck stats and Matchups.
+    if (save.level === 'expert' && !sb && !tut && !online && !watch) reportExpert('cookierun', { ...save.setup, extras: save.setup.extras ?? [[], []] }, [...m.answers])
   })
   const all = mine ? mine.opts.map((o, i) => ({ o, i })).filter(({ i }) => !okIdx || okIdx.has(i)) : []
 

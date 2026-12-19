@@ -3,6 +3,7 @@
 // and the Back behind it, BASE behind that, and the Rush Points each player has placed on their Timeline.
 // Every choice is made by tapping a glowing card or one of the buttons in the action bar.
 import { saveMatch, type Loaded } from '../replays'
+import { reportExpert } from '../../stats'
 import { useShareReplay } from '../RecentList'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { DEFS, MHR, PHASE_LABEL, SLOT_NAME, rules, type Ev, type Opt, type Setup, type Side, type Slot, type View } from '../../sim/mhr/engine'
@@ -92,6 +93,8 @@ export function MatchTable({ save, onSave, onAgain, onMenu, onLeave, record, onW
     kept.current = true
     // Kept in Recent matches with its own link (Jeff 2026-12-16).
     void saveMatch({ game: 'marvel', setup: save.setup, answers: [...m.answers], when: Date.now(), winner: m.s.winner, me: 0, vs: `CPU (${save.level})`, level: save.level })
+    // Matches against the Expert computer count toward deck stats and Matchups.
+    if (save.level === 'expert' && !sb) reportExpert('marvel', save.setup, [...m.answers])
   })
   // Undo, as on the other boards: back to your previous decision. The match is played again up to that point.
   const undo = () => {
