@@ -1,7 +1,7 @@
 // Ready-made practice decks, so anyone can start a match without building a deck first.
 // They are put together from the card list by a fixed recipe: 40 Horobeat on a sensible
 // cost curve and 10 Waza, with 4 copies of the strongest card in each slot.
-import { DEFS, type Color, type Def } from './engine'
+import { DEFS, type Color, type Def } from './engine.js'
 
 export type DeckList = { name: string; color: Color; ids: string[] }
 
