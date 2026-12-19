@@ -701,6 +701,12 @@ export default function App({ game }: { game: Game }) {
               </select>
             </label>
           </div>
+          {owned !== 'all' ? (
+            <p className="art-note">
+              <LockIcon /> <b>Alternate art is locked.</b> Win {WINS_PER_TICKET} {game.title} games against the Expert computer or in a random online match (casual or ranked) to earn 1 {TICKET}. Each ticket unlocks one alternate art for good.
+              {account && unlocks ? <> You have <b>{unlocks.tickets}</b> {TICKET}{unlocks.tickets === 1 ? '' : 's'} and {unlocks.wins % WINS_PER_TICKET} of {WINS_PER_TICKET} wins toward the next.</> : authReady && !account ? <> Sign in so your wins count.</> : null}
+            </p>
+          ) : null}
           <div className="count">
             {list.length > PAGE ? `${page * PAGE + 1} to ${Math.min(list.length, (page + 1) * PAGE)} of ${list.length} cards` : `${list.length} of ${CARDS.length} cards`}
             {anyFilter ? <button className="link" onClick={clearFilters}>Clear filters</button> : null}
@@ -1090,7 +1096,7 @@ function Detail(p: { game: Game; showCopies: boolean; card: Card; view: View; se
           {p.game.body(c)}
           {p.locked ? (
             <div className="sheet-actions">
-              <span><LockIcon /> This alternate art is locked.</span>
+              <span><LockIcon /> This alternate art is locked. Win {WINS_PER_TICKET} {p.game.title} games against Expert or in a random online match to earn an {TICKET}.</span>
               <button className="unlock" onClick={p.onUnlock}>Unlock for 1 {TICKET}</button>
             </div>
           ) : <div className="sheet-actions">
