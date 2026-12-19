@@ -110,7 +110,7 @@
 .lb-ladder li span { color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
 .lb-admin input.text { flex: 1; min-width: 0; width: auto; }
 @media (max-width: 980px) {
-  .lobby[data-lob='2'] .lobby-cols, .lb { grid-template-columns: minmax(0, 1fr); }
+  :root .app.play .lobby[data-lob='2'] .lobby-cols, .lb { grid-template-columns: minmax(0, 1fr); }
   .lobby[data-lob] .pl-side { position: static; max-height: none; }
 }
 @media (max-width: 560px) {
@@ -121,3 +121,14 @@
 
 /* Haikyu: tabs that reach the black half of the page stay readable */
 :root[data-game='haikyu'] .app.play .tabs a:not(.on) { background: #ececec; color: #111; }
+
+/* Jeff 2026-12-19: the Play page stretches to the edges of the screen like Public decks, with 4 columns of decks */
+:root .app.play:not(.in-match) .tabs, :root .app.play .lobby[data-lob]:not(.waiting) { max-width: none; }
+:root .app.play .lobby[data-lob] { padding-left: 20px; padding-right: 20px; }
+@media (min-width: 981px) { :root .app.play .lobby[data-lob='2'] .lobby-cols { grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); } }
+.lobby .pl-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lobby .pl-grid .pg-art { height: 176px; }
+.lobby .pl-grid .pg-art img { width: 108px; }
+@media (max-width: 1180px) { .lobby .pl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 980px) { .lobby .pl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .lobby .pl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lobby .pl-grid .pg-art { height: 140px; } .lobby .pl-grid .pg-art img { width: 84px; } :root .app.play .lobby[data-lob] { padding-left: 12px; padding-right: 12px; } }
