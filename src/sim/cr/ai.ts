@@ -6,6 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { SKILL_W } from './skill-weights.js'
+import { deckSkillPts } from './deck-skills.js'
 import { JUDGE_NET } from './judge-net.js'
 const defNet = (): typeof JUDGE_NET => JUDGE_NET
 import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
@@ -13,7 +14,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 1, holdDmg: 0, idleSkill: 1, holdFaint: 1, boostFirst: 300, holdPlan: 1, faintPick: 4, planHold: 1, holdTwo: 0, trapEnd: 1, healSave: 1, fireStart: 1, extraWait: 1, lowStand: 1, lowWin: 1, lastBody: 1, planStyles: 1, ownPay: 2, splashLast: 1, passKill: 2, overkill: 2, passEnd: 1, bigKill: 1, chipSpare: 6, bigVeto: 1, passVeto: 1, payFaint: 1, endTen: 1, houndSkill: 1, houndLeft: 1, houndFirst: 1, seeAll: 1, seeNoise: 4, oppLines: 1, exposeTwo: 0, endOpen: 0, tuckRisk: 0, holdWeigh: 0, skills: 0.15, reviveTen: 1, pairKill: 1, idlePay: 1, recoverPool: 1, hitAim: 1, repHold: 1, endBody: 1, houndFaint: 1, drawFaint: 1, emptyRecover: 1, yTen: 1, yTenHold: 1, yTenFlip: 1, hSac: 1, hRep: 1, hStart: 1, cRise: 1, fSwap: 2, fAgain: 1, fMode: 1, rSwarm: 1, eHeal: 1, eTax: 1, yUp: 1, hAnc: 1 }
+export const W: Record<string, number> = { deckSkills: 1, skillSpill: 0.25, skillRank: 400, multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 0, oppTop: 3, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 1, holdDmg: 0, idleSkill: 1, holdFaint: 1, boostFirst: 300, holdPlan: 1, faintPick: 4, planHold: 1, holdTwo: 0, trapEnd: 1, healSave: 1, fireStart: 1, extraWait: 1, lowStand: 1, lowWin: 1, lastBody: 1, planStyles: 1, ownPay: 2, splashLast: 1, passKill: 2, overkill: 2, passEnd: 1, bigKill: 1, chipSpare: 6, bigVeto: 1, passVeto: 1, payFaint: 1, endTen: 1, houndSkill: 1, houndLeft: 1, houndFirst: 1, seeAll: 1, seeNoise: 4, oppLines: 1, exposeTwo: 0, endOpen: 0, tuckRisk: 0, holdWeigh: 0, skills: 0.15, reviveTen: 1, pairKill: 1, idlePay: 1, recoverPool: 1, hitAim: 1, repHold: 1, endBody: 1, houndFaint: 1, drawFaint: 1, emptyRecover: 1, yTen: 1, yTenHold: 1, yTenFlip: 1, hSac: 1, hRep: 1, hStart: 1, cRise: 1, fSwap: 2, fAgain: 1, fMode: 1, rSwarm: 1, eHeal: 1, eTax: 1, yUp: 1, hAnc: 1 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -1945,6 +1946,8 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
         const fav = habit(m, 'normal', rnd)
         if (RULED.has(q.kind) || ownPayQ(m)) return [fav]
         const v = q.opts.map((o, j) => score(m, o, j))
+        // Deck skills (deck-skills.ts) also steer which moves the whole-turn plans are written from, so a plan that uses a skill is among those weighed.
+        if (W.deckSkills && W.skillRank && sighted) for (let j = 0; j < v.length; j++) { const d = deckSkillPts(m, j, W.skillSpill); if (d) v[j] += W.skillRank * d * W.deckSkills }
         // Jeff, 2026-12-16 (Expert played Timekeeper Cookie next to Hollyberry Cookie on turn 2): a Cookie his hold rule keeps in hand is not part of any whole-turn plan.
         const order = v.map((_, j) => j).filter((j) => j !== fav && !wasted(m, q.opts[j]) && !(W.holdPlan && !(W.holdWeigh && sighted) && v[j] === HOLD) && !(W.planHold && v[j] < 0 && planHeld(m, q.opts[j])) && !extraWait(m, q.opts[j]) && !(W.lowStand && q.opts[j].t === 'play' && q.opts[j].uid != null && lowStand(m, q.p, q.opts[j].uid!, j))).sort((a, b) => v[b] - v[a])
         const list = [fav, ...order]
@@ -1961,7 +1964,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
     passForced: W.passEnd >= 1,
     weaker: W.bigKill || W.endOpen ? (m, i) => (!!W.bigKill && weakerKill(m, i)) || (!!W.endOpen && endOpen(m, i)) || (!!W.holdWeigh && sighted && !!m.req && m.req.kind === 'main' && score(m, m.req.opts[i], i) === HOLD) : undefined,
     leaves: W.houndLeft || W.exposeTwo ? (m) => (!!W.houndLeft && houndLeft(m, me)) || (!!W.exposeTwo && exposedTwo(m, me)) : undefined,
-    skills: W.skills && sighted ? (m, path) => skillScore(m, path) : undefined,
+    skills: (W.skills || W.deckSkills) && sighted ? (m, path) => skillScore(m, path) : undefined,
   }
 }
 /** houndLeft (Jeff, 2026-12-18, his change 1 for the 1 HP Cake Hound): a plan that ends my turn with a Cookie on its last HP whose faint effect works only on my turn
@@ -1992,7 +1995,7 @@ function exposedTwo(m: Match, p: Side): boolean {
  * is ideal"). Every whole-turn plan Expert writes is read for each skill, from the real position (Expert sees every card) to the end of the turn; the skills'
  * weights (SKILL_W) say how much each counts and were learned from the EcoEco replays (the turn Jeff played against the plans Expert would have weighed,
  * tools/cookierun/skill-data.ts and skill-fit.py). The sum is added to the plan's sample games, so no skill decides alone: a plan wins on its total. */
-export const SKILLS = ['judge', 'koLv', 'focus', 'spread', 'trapReady', 'counter', 'nextKo', 'dmgWipe', 'counterRush', 'pass', 'weak', 'endOpen', 'leave', 'tuckWaste', 'drain'] as const
+export const SKILLS = ['judge', 'koLv', 'focus', 'spread', 'trapReady', 'counter', 'nextKo', 'dmgWipe', 'counterRush', 'pass', 'weak', 'endOpen', 'leave', 'tuckWaste', 'drain', 'deck'] as const
 /** Each skill's weight, in the judge's units (a win chance), learned from the replays (skill-weights.ts). Jeff (2026-12-18): "each learning is its own ... it applies to
  * all but mostly the deck and deck archetype it was seen in": a weight for everywhere, plus one for each deck (`deck:` colour|archetype), each archetype
  * (`style:`) and each opponent archetype (`opp:`) it was learned in. */
@@ -2015,7 +2018,7 @@ function skillWeights(m: Match, p: Side): number[] {
 export function skillRead(S: Match, path: number[]): number[] {
   const p = S.req!.p as Side, o = other(p)
   const m = Match.replay(S.setup, S.answers)
-  let pass = 0, weak = 0, endO = 0, open = false
+  let pass = 0, weak = 0, endO = 0, open = false, deckPts = 0
   const was = playout
   playout = true
   try {
@@ -2027,6 +2030,7 @@ export function skillRead(S: Match, path: number[]): number[] {
         if (weakerKill(m, a)) weak = 1
         if (endOpen(m, a)) endO = 1
       }
+      if (m.req.p === p && W.deckSkills) deckPts += deckSkillPts(m, a, W.skillSpill)
       m.answer(a)
     }
   } finally { playout = was }
@@ -2050,15 +2054,17 @@ export function skillRead(S: Match, path: number[]): number[] {
   const counter = over ? 0 : koNext(m, p).size
   const j = m.s.winner != null ? (m.s.winner === p ? 0.999 : 0.001) : Math.min(0.999, Math.max(0.001, judge(m, p)))
   return [Math.log(j / (1 - j)), m.breakLv(o) - S.breakLv(o), focus, spread, traps && m.active(p).length ? 1 : 0, counter, over ? 0 : koNext(m, o).size,
-    kinds.includes('wipe') ? dmg : 0, kinds.includes('rush') ? counter : 0, pass, weak, endO, !over && houndLeft(m, p) ? 1 : 0, tuckW, drain]
+    kinds.includes('wipe') ? dmg : 0, kinds.includes('rush') ? counter : 0, pass, weak, endO, !over && houndLeft(m, p) ? 1 : 0, tuckW, drain, deckPts]
 }
 /** What a whole turn's skills are worth together (0 while every weight is 0). */
 function skillScore(S: Match, path: number[]): number {
-  if (!W.skills) return 0
+  if (!W.skills && !W.deckSkills) return 0
   const f = skillRead(S, path), w = skillWeights(S, S.req!.p as Side)
+  const last = SKILLS.indexOf('deck')
   let v = 0
-  for (let i = 1; i < f.length; i++) v += w[i] * f[i]
-  return v * W.skills
+  for (let i = 1; i < f.length; i++) if (i !== last) v += w[i] * f[i]
+  // Deck skills are already in win-chance points: the sum of every choice of the turn that one of them speaks to (deck-skills.ts).
+  return v * W.skills + f[last] * W.deckSkills
 }
 /** For the skill study: think as Expert does (seeing every card) while `f` runs. */
 export function asExpert<T>(f: () => T): T { const was = sighted; sighted = !!W.seeAll; try { return f() } finally { sighted = was } }
@@ -2528,6 +2534,11 @@ function choose(m: Match, level: Level, rnd: () => number, e: Effort, fav: numbe
   if (free ? W.xTrust : W.trustRules) { const was = g.doubt; g.doubt = (c) => c !== fav || !!was?.(c) }
   // The plan's next step is always thought about, even when the rules rate it below their best few.
   if (keys) { const was = g.skip; g.skip = (c) => c !== fav && !!was?.(c) }
+  // Deck skills (deck-skills.ts): each option's points are added to its sample games, so a skill tips a close choice but never overrules a clear one.
+  if (W.deckSkills && sighted) {
+    const pts = m.req!.opts.map((_, i) => deckSkillPts(m, i, W.skillSpill) * W.deckSkills)
+    if (pts.some((d) => d !== 0)) { const was = g.prior; g.prior = (c) => (pts[c] ?? 0) + (was ? was(c) : 0) }
+  }
   const pick = searchChoice(g, m.req!.opts.length, fav, e, rnd)
   // A move that cannot do anything (the Stage used to bring a Cookie out with no free place in the battle area) is never taken, whatever the sample games say.
   return wasted(m, m.req!.opts[pick]) ? fav : pick

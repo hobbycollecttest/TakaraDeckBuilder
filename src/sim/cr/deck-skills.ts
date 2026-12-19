@@ -1,0 +1,174 @@
+// Deck skills (Jeff, 2026-12-19: "each deck gameplan now has its own set of skills but some skills will have effect on other decks just for general learning
+// and overall growth, but it will mostly affect the deck it is for").
+//
+// Each skill is one thing Jeff does with one of EcoEco's decks, read from his recorded games against Expert (his good plays, and Expert's misplays with the
+// same deck) and from his own game plan for the deck (tools/cookierun/DECK-SKILLS.md). A skill never forces a move: it adds a few win-chance points to an
+// option (one choice) or to a whole-turn plan that makes that choice, and the sample games still decide. A skill counts in full for the deck it was learned
+// on, and at `spill` (a quarter) for every other deck: general learning. Skills marked for every deck ('*') count in full everywhere.
+import { Match, isCookie, type Side, type Opt } from './engine.js'
+
+/** EcoEco's 19 decks as Jeff saved them on the site (2026-12-19), by card number without the alternate-art suffix. A deck is recognised when at least
+ * 60% of its card numbers match (alternate builds of the same deck still count). */
+export const ECO_DECKS: Record<string, string> = {
+  'Red Arena': 'p-106 p-163 p-175 bs1-022 bs3-021 bs6-020 bs7-002 bs7-011 bs7-019 bs7-021 p-103 st1-020 st6-017 bs12-002 bs12-004 bs12-013 bs12-015 bs12-016',
+  'Arena Blue': 'p-117 p-178 bs6-085 bs7-067 bs7-070 bs7-072 bs7-078 bs7-084 bs9-093 p-105 st9-018 bs11-065 bs12-058 bs12-060 bs12-066 bs12-070 bs12-072 bs12-073',
+  'Purple Arena': 'p-120 p-121 bs2-079 bs4-089 bs4-107 bs7-088 bs7-096 bs7-100 bs9-117 bs12-078 bs12-080 bs12-085 bs12-087 bs12-088 bs12-089 bs12-090 bs12-091 bs12-092 bs12-093',
+  'Black Arena': 'bs11-103 bs11-106 bs11-110 bs11-114 bs12-095 bs12-096 bs12-098 bs12-099 bs12-100 bs12-102 bs12-105 bs12-107 bs12-108 bs12-109 bs12-110 bs12-111 bs12-112',
+  'Black DEC': 'p-156 p-162 bs11-092 bs11-094 bs11-100 bs11-101 bs11-103 bs11-104 bs11-106 bs11-108 bs11-110 bs11-111 bs11-112 bs11-113 bs11-114 bs11-115',
+  Purple: 'p-155 p-161 bs2-062 bs2-079 bs2-080 bs4-098 bs4-107 bs5-100 bs9-117 st5-008 st5-020 bs10-116 bs10-120 bs11-089 st10-002 st10-006 st10-007 st10-008 st10-013 bs10-122',
+  'Arena Green': 'p-115 bs1-056 bs4-049 bs7-046 bs7-049 bs7-056 bs7-057 bs7-059 bs7-062 bs7-064 bs8-059 p-104 st3-016 st3-020 st8-018 bs10-053 bs12-042 bs12-047 bs12-048',
+  'BS13 Standard Red': 'bs3-006 bs6-010 st1-020 st6-002 st6-005 st6-008 bs13-001 bs13-004 bs13-010 bs13-011 bs13-013 bs13-014 bs13-015 bs13-016 bs13-017 bs13-019',
+  'BS13 Hollyberry': 'bs3-006 bs3-017 bs3-019 bs3-021 bs6-010 bs9-017 st1-020 st6-002 st6-005 st6-008 st6-018 bs11-003 bs11-005 bs11-014 bs11-017 bs13-010 bs13-015 bs13-017',
+  'BS13 Hound Deck': 'bs1-026 bs8-010 bs8-012 bs8-013 bs8-016 bs8-017 bs8-022 st1-020 st6-005 bs10-003 bs11-005 bs11-014 bs11-018 bs13-001 bs13-010 bs13-011 bs13-017',
+  'BS13 Red Shadow Milk': 'bs1-009 bs3-021 bs4-004 bs6-010 bs7-006 bs9-012 bs9-015 bs9-023 st1-020 st6-005 bs10-003 bs11-005 bs13-001 bs13-011 bs13-013 bs13-017',
+  'Arena Yellow': 'p-110 p-111 p-176 bs7-030 bs7-038 bs7-042 st2-016 st7-005 st7-017 bs12-020 bs12-022 bs12-029 bs12-032 bs12-033 bs12-034 bs12-035 bs12-037',
+  'BS13 Millennial Tree': 'p-097 bs1-050 bs3-028 bs3-045 bs4-024 bs4-038 bs4-042 bs6-025 bs9-025 bs9-031 bs9-032 bs9-041 bs9-044 bs9-046 st2-016 st7-008 bs10-049 bs11-035 bs11-036',
+  'BS13 Yam Time': 'bs1-050 st7-005 st7-006 st7-017 bs10-049 bs11-036 bs13-023 bs13-024 bs13-025 bs13-028 bs13-030 bs13-031 bs13-033 bs13-034 bs13-035 bs13-036 bs13-037',
+  'BS13 Cheese': 'bs1-050 bs3-025 bs3-028 bs3-043 bs4-042 bs8-026 bs8-032 bs8-034 bs8-050 bs9-024 bs9-025 bs9-031 bs9-032 bs9-041 bs9-046 st2-016 st7-017 bs10-049 bs11-034',
+  'BS13 ESC': 'p-129 bs1-037 bs1-050 bs9-025 bs9-032 bs9-044 bs9-046 st2-016 st7-017 bs10-038 bs10-040 bs10-043 bs10-046 bs10-047 bs10-049 bs11-036 bs9-041 st2-014',
+  'BS13 Bamboo': 'bs1-057 bs4-049 bs8-059 bs9-060 st8-007 st8-009 st8-018 bs10-072 bs13-039 bs13-041 bs13-042 bs13-045 bs13-048 bs13-049 bs13-052 bs13-053 bs13-054 bs13-055 st3-020',
+  'BS13 Flour': 'bs1-078 bs6-044 bs8-052 bs8-059 bs8-060 bs8-067 bs8-072 bs9-069 st3-019 st8-007 st8-009 st8-017 st8-018 bs11-053 bs13-041 bs13-042 bs13-052',
+  'BS13 Green Shadow Milk': 'bs6-044 bs6-051 bs8-052 bs8-067 bs8-072 bs9-050 bs9-060 bs9-069 bs9-070 st3-019 st3-020 st8-007 st8-009 bs11-046 bs13-041 bs13-042 bs13-052 bs8-059',
+}
+const SETS = Object.fromEntries(Object.entries(ECO_DECKS).map(([k, v]) => [k, new Set(v.split(' '))]))
+const base = (id: string) => (id.split('-').length === 3 ? id.replace(/-\d+$/, '') : id)
+const known = new WeakMap<object, (string | null)[]>()
+/** Which of EcoEco's decks a player is using, or null for any other deck. */
+export function ecoDeck(m: Match, p: Side): string | null {
+  let v = known.get(m.setup)
+  if (!v) {
+    v = [0, 1].map((q) => {
+      const s = new Set((m.setup.decks[q] as string[]).map(base))
+      let best: string | null = null, sc = 0
+      for (const [k, set] of Object.entries(SETS)) {
+        let both = 0
+        for (const x of s) if (set.has(x)) both++
+        const j = both / (s.size + set.size - both)
+        if (j > sc) { sc = j; best = k }
+      }
+      return sc >= 0.6 ? best : null
+    })
+    known.set(m.setup, v)
+  }
+  return v[p]
+}
+
+/** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
+export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
+
+const nm = (m: Match, u?: number) => (u == null ? '' : m.def(u).name)
+const no = (m: Match, u?: number) => (u == null ? '' : m.def(u).no)
+const mine = (m: Match, p: Side, name: string) => m.cookies(p).some((c) => m.def(c.uid).name === name)
+const inBrk = (m: Match, p: Side, f: (u: number) => boolean) => m.P(p).brk.some(f)
+const kind = (m: Match) => m.req!.kind
+const myTurn = (m: Match, p: Side) => m.s.active === p
+/** An On Play that works when the Cookie comes down now (not one marked [Your Turn] on the other player's turn). */
+const usefulOnPlay = (m: Match, u: number, p: Side) => m.rl(u).onPlay.some((ab) => !ab.from && (!ab.yourTurn || myTurn(m, p)))
+const attackLeft = (m: Match) => m.req!.opts.some((y) => y.t === 'attack')
+
+export const DECK_SKILLS: DeckSkill[] = [
+  // ---- Every deck ----
+  { id: 'fillOnMyTurn', deck: '*', why: 'A Cookie fainted on the other player\'s turn and one of mine is still out: the gap is filled on my own turn, not now, unless the new Cookie\'s On Play does something right away (Jeff, 2026-12-19; RULEBOOK "almost never replace it right away"). In the replays Jeff said no 285 times of 506, Expert said yes 235 times, 134 of them with no On Play.',
+    pts: (m, x, p) => (kind(m) === 'replace' && !myTurn(m, p) && m.cookies(p).length >= 1 && x.t === 'pick' && x.uid != null && isCookie(m.def(x.uid)) && !usefulOnPlay(m, x.uid, p) ? -0.06 : 0) },
+  // ---- BS13 Cheese ----
+  { id: 'cheeseTakeBack', deck: 'BS13 Cheese', why: 'Smoked Cheese / Burnt Cheese: say yes, and take Golden Cheese Cookie back out of the break area (Expert said no in 4 of Jeff\'s 7 games).',
+    pts: (m, x) => ((kind(m) === 'optional' && x.t === 'yes' && /Smoked Cheese|Burnt Cheese/.test(nm(m, x.uid))) || (kind(m) === 'take' && x.t === 'pick' && nm(m, x.uid) === 'Golden Cheese Cookie') ? 0.08 : 0) },
+  { id: 'cheesePayJunk', deck: 'BS13 Cheese', why: 'Paying Smoked/Burnt Cheese from hand: a junk card when a Golden Cheese Cookie is already in the break area, so the Golden Cheese in hand is kept.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'discard' || x.uid == null || !/break area/.test(m.req!.text) || !myTurn(m, p)) return 0
+      const there = inBrk(m, p, (u) => m.def(u).name === 'Golden Cheese Cookie')
+      return nm(m, x.uid) === 'Golden Cheese Cookie' ? (there ? -0.05 : 0.03) : 0
+    } },
+  { id: 'cheeseSetUpFirst', deck: 'BS13 Cheese', why: 'Before attacking: City of Eternal Gold on the Golden Cheese just played from the break area, then Awaken it, then attack (Jeff\'s order in every Cheese game).',
+    pts: (m, x) => (kind(m) !== 'main' ? 0 : x.t === 'awaken' && /Golden Cheese/.test(nm(m, x.uid)) ? 0.06 : x.t === 'skill' && nm(m, x.uid) === 'City of Eternal Gold' ? 0.04 : x.t === 'brkSwap' && /Golden Cheese/.test(nm(m, x.uid)) ? 0.03 : 0) },
+  { id: 'cheeseGodOfRiches', deck: 'BS13 Cheese', why: 'Golden Cheese Cookie BS9: yes to the extra 1 damage (an HP card back to hand), then Golden Shield to heal it back.',
+    pts: (m, x) => (no(m, x.uid) === 'BS9-024' && ((kind(m) === 'optional' && x.t === 'yes') || (kind(m) === 'main' && x.t === 'skill')) ? 0.05 : 0) },
+  { id: 'cheeseShadowMilkLate', deck: 'BS13 Cheese', why: 'Yellow Shadow Milk Cookie from the Extra Deck only when the break area is LV.6 or higher (Jeff).',
+    pts: (m, x, p) => (kind(m) === 'main' && x.t === 'extra' && no(m, x.uid) === 'BS9-030' ? (m.breakLv(p) >= 6 ? 0.03 : -0.06) : 0) },
+  // ---- BS13 Hound Deck ----
+  { id: 'houndBodies', deck: 'BS13 Hound Deck', why: 'The Cookie that comes down is a Cake Hound (its faint effect is the plan), not Red Velvet Cookie.',
+    pts: (m, x) => ((kind(m) === 'main' && x.t === 'play') || kind(m) === 'replace' ? (/Cake Hound/.test(nm(m, x.uid)) ? 0.04 : nm(m, x.uid) === 'Red Velvet Cookie' ? -0.03 : 0) : 0) },
+  { id: 'houndNotVelvet', deck: 'BS13 Hound Deck', why: 'My own Cookie made to faint is a Cake Hound, never Red Velvet Cookie (Jeff left the target empty 3 times rather than pick it).',
+    pts: (m, x, p) => (kind(m) === 'target' && myTurn(m, p) && x.uid != null && m.find(x.uid)?.p === p && nm(m, x.uid) === 'Red Velvet Cookie' ? -0.05 : 0) },
+  { id: 'houndSpiceIdle', deck: 'BS13 Hound Deck', why: 'Burning Spice Cookie\'s "make a Cookie faint" only when a Cake Hound is the one to faint (Expert said yes twice where no was better).',
+    pts: (m, x, p) => (kind(m) === 'optional' && x.t === 'yes' && nm(m, x.uid) === 'Burning Spice Cookie' && !m.cookies(p).some((c) => /Cake Hound/.test(nm(m, c.uid))) ? -0.04 : 0) },
+  // ---- BS13 Standard Red ----
+  { id: 'redKeepPressure', deck: 'BS13 Standard Red', why: 'Early pressure (Jeff): the turn does not end while a Cookie or the Blooming Dancheong Extra can still come down (Expert\'s biggest leak with this deck).',
+    pts: (m, x, p) => (kind(m) === 'main' && myTurn(m, p) && x.t === 'end' && m.req!.opts.some((y) => (y.t === 'play' || y.t === 'extra') && y.uid != null && isCookie(m.def(y.uid))) ? -0.04 : 0) },
+  // ---- BS13 Hollyberry ----
+  { id: 'hollyPair', deck: 'BS13 Hollyberry', why: 'Two Hollyberry Cookies together: the one that comes down is a Hollyberry when another is out.',
+    pts: (m, x, p) => (kind(m) === 'main' && x.t === 'play' && nm(m, x.uid) === 'Hollyberry Cookie' && mine(m, p, 'Hollyberry Cookie') ? 0.05 : 0) },
+  { id: 'hollyJamFirst', deck: 'BS13 Hollyberry', why: 'Soul Jam: Light of Passion before the attacks, not after.',
+    pts: (m, x) => (kind(m) === 'main' && x.t === 'item' && nm(m, x.uid) === 'Soul Jam: Light of Passion' && attackLeft(m) ? 0.03 : 0) },
+  { id: 'hollyTigerLess', deck: 'BS13 Hollyberry', why: 'Nutmeg Tiger Cookie attacks less: Hollyberry or Fire Spirit usually did more (Expert\'s misplays).',
+    pts: (m, x) => (kind(m) === 'main' && x.t === 'attack' && nm(m, x.uid) === 'Nutmeg Tiger Cookie' && m.req!.opts.some((y) => y.t === 'attack' && /Hollyberry|Fire Spirit/.test(nm(m, y.uid))) ? -0.02 : 0) },
+  // ---- BS13 Red Shadow Milk ----
+  { id: 'rsmLv1Bodies', deck: 'BS13 Red Shadow Milk', why: 'Red LV.1 Cookies come down (they feed Red Shadow Milk when they faint on the other player\'s turn), not Timekeeper Cookie.',
+    pts: (m, x) => ((kind(m) === 'main' && x.t === 'play') || kind(m) === 'replace' ? (x.uid != null && isCookie(m.def(x.uid)) && m.def(x.uid).color === 'Red' && m.def(x.uid).lv === 1 ? 0.03 : nm(m, x.uid) === 'Timekeeper Cookie' ? -0.02 : 0) : 0) },
+  { id: 'rsmShadowMilk', deck: 'BS13 Red Shadow Milk', why: 'Red Shadow Milk Cookie comes out of the Extra Deck as soon as it can (Jeff\'s plan).',
+    pts: (m, x) => (kind(m) === 'main' && x.t === 'extra' && no(m, x.uid) === 'BS9-010' ? 0.05 : 0) },
+  // ---- BS13 Bamboo / Flour / Green Shadow Milk ----
+  { id: 'flourSkillFirst', deck: 'BS13 Bamboo', why: 'Mystic Flour Cookie uses its skill before it attacks.',
+    pts: (m, x) => (kind(m) === 'main' && x.t === 'skill' && nm(m, x.uid) === 'Mystic Flour Cookie' && m.req!.opts.some((y) => y.t === 'attack' && y.uid === x.uid) ? 0.05 : 0) },
+  { id: 'bambooOneFlour', deck: 'BS13 Bamboo', why: 'Elder Faerie, Gim or Herb Cookie before a second Mystic Flour Cookie.',
+    pts: (m, x, p) => (kind(m) !== 'main' || x.t !== 'play' ? 0 : nm(m, x.uid) === 'Mystic Flour Cookie' && mine(m, p, 'Mystic Flour Cookie') ? -0.03 : /Elder Faerie|Gim Cookie|Herb Cookie/.test(nm(m, x.uid)) ? 0.02 : 0) },
+  { id: 'bambooHoldBlade', deck: 'BS13 Bamboo', why: 'Bamboo Blade is kept for a turn where it matters (Jeff ended turns holding it).',
+    pts: (m, x) => (kind(m) === 'main' && x.t === 'item' && nm(m, x.uid) === 'Bamboo Blade' ? -0.02 : 0) },
+  { id: 'flourEarly', deck: 'BS13 Flour', why: 'Peach Blossom and Oyster Cookie early; Awakening Ancient Forest goes in the support area; the skills are used before the turn ends.',
+    pts: (m, x) => (kind(m) === 'main' && x.t === 'play' && /Peach Blossom|Oyster Cookie/.test(nm(m, x.uid)) ? 0.04
+      : kind(m) === 'support' && nm(m, x.uid) === 'Awakening Ancient Forest' ? 0.03
+      : kind(m) === 'main' && x.t === 'skill' && /Mystic Flour|Peach Blossom/.test(nm(m, x.uid)) ? 0.03 : 0) },
+  { id: 'gsmWindArcher', deck: 'BS13 Green Shadow Milk', why: 'Yes to Wind Archer Cookie\'s effect, every time; Roguefort Cookie comes down and uses its skill.',
+    pts: (m, x) => (kind(m) === 'optional' && x.t === 'yes' && nm(m, x.uid) === 'Wind Archer Cookie' ? 0.06
+      : kind(m) === 'optional' && x.t === 'yes' && nm(m, x.uid) === 'Roguefort Cookie' ? 0.03
+      : kind(m) === 'main' && x.t === 'play' && nm(m, x.uid) === 'Roguefort Cookie' ? 0.02 : 0) },
+  // ---- Arena Yellow ----
+  { id: 'ayEarlyBodies', deck: 'Arena Yellow', why: 'Madeleine and Sour Belt Cookie early, the Clotted Cream Extra when it can come out, Sugarfly Cookie around break LV.5 (Jeff).',
+    pts: (m, x, p) => (kind(m) !== 'main' ? 0 : x.t === 'play' && /Madeleine|Sour Belt/.test(nm(m, x.uid)) && m.s.turn <= 6 ? 0.03
+      : x.t === 'extra' && nm(m, x.uid) === 'Clotted Cream Cookie' ? 0.04
+      : x.t === 'play' && nm(m, x.uid) === 'Sugarfly Cookie' ? (m.breakLv(p) >= 4 && m.breakLv(p) <= 6 ? 0.04 : -0.02) : 0) },
+  { id: 'ayMadeleineLate', deck: 'Arena Yellow', why: 'Late in the game (break LV.6+) Madeleine Cookie\'s cost of a Cookie into the break area is skipped (Jeff, twice).',
+    pts: (m, x, p) => (kind(m) === 'optional' && x.t === 'yes' && nm(m, x.uid) === 'Madeleine Cookie' && m.breakLv(p) >= 6 ? -0.05 : 0) },
+  // ---- BS13 Yam Time ----
+  { id: 'yamCandied', deck: 'BS13 Yam Time', why: 'Candied Yam Cookie out early with the Halite Monastery; Halite Gauntlet is kept for when it matters.',
+    pts: (m, x) => (kind(m) !== 'main' ? 0 : x.t === 'play' && nm(m, x.uid) === 'Candied Yam Cookie' ? 0.04 : x.t === 'stage' && nm(m, x.uid) === 'The Halite Monastery' ? 0.02 : x.t === 'item' && nm(m, x.uid) === 'Halite Gauntlet' ? -0.02 : 0) },
+  // ---- BS13 Millennial Tree / ESC ----
+  { id: 'mtCombo', deck: 'BS13 Millennial Tree', why: 'Millennial Tree Cookie brings a Cookie back out of the break area; Elder Faerie Cookie then trashes a LV.1 there (Jeff\'s combo).',
+    pts: (m, x, p) => (kind(m) !== 'main' || x.t !== 'play' ? 0 : nm(m, x.uid) === 'Millennial Tree Cookie' && inBrk(m, p, (u) => isCookie(m.def(u)) && m.def(u).lv <= 2) ? 0.04
+      : nm(m, x.uid) === 'Elder Faerie Cookie' && inBrk(m, p, (u) => isCookie(m.def(u)) && m.def(u).lv === 1) && (mine(m, p, 'Millennial Tree Cookie') || inBrk(m, p, (u) => m.def(u).name === 'Millennial Tree Cookie')) ? 0.04 : 0) },
+  { id: 'escTimekeeper', deck: 'BS13 ESC', why: 'Timekeeper Cookie comes down to clear a fainted LV.2 out of the break area; Eternal Sugar\'s skill is used; yes to Wedding Cake Cookie\'s heal.',
+    pts: (m, x, p) => (kind(m) === 'main' && x.t === 'play' && no(m, x.uid) === 'BS1-037' && inBrk(m, p, (u) => isCookie(m.def(u)) && m.def(u).lv === 2) ? 0.04
+      : kind(m) === 'replace' && no(m, x.uid) === 'BS1-037' ? 0.03
+      : kind(m) === 'main' && x.t === 'skill' && nm(m, x.uid) === 'Eternal Sugar Cookie' ? 0.02
+      : kind(m) === 'optional' && x.t === 'yes' && nm(m, x.uid) === 'Wedding Cake Cookie' ? 0.03 : 0) },
+  // ---- Red Arena / Arena Blue / Purple / Black Arena / Arena Green ----
+  { id: 'raActiveAgain', deck: 'Red Arena', why: 'Red Arena synergy: Strawberry Mochi, Bacon Roll and Limited Edition Record set an Arena Cookie active again for another attack.',
+    pts: (m, x) => (kind(m) === 'main' && ((x.t === 'skill' && /Strawberry Mochi|Bacon Roll/.test(nm(m, x.uid))) || (x.t === 'item' && nm(m, x.uid) === 'Limited Edition Record')) ? 0.03 : 0) },
+  { id: 'abPeppermint', deck: 'Arena Blue', why: 'Yes to Peppermint Cookie\'s FLIP (Jeff, 3 times; Expert skipped it).',
+    pts: (m, x) => (kind(m) === 'flip' && x.t === 'yes' && nm(m, x.uid) === 'Peppermint Cookie' ? 0.05 : 0) },
+  { id: 'purpleSilentSalt', deck: 'Purple', why: 'Silent Salt Cookie is the big play when it can come down.',
+    pts: (m, x) => (kind(m) === 'main' && x.t === 'play' && nm(m, x.uid) === 'Silent Salt Cookie' ? 0.04 : 0) },
+  { id: 'baSupport', deck: 'Black Arena', why: 'Blueberry Cake Hound and Licorice Cookie go in the support area; the Poison Mushroom Extra comes out.',
+    pts: (m, x) => (kind(m) === 'support' && /Blueberry Cake Hound|Licorice Cookie/.test(nm(m, x.uid)) ? 0.03 : kind(m) === 'main' && x.t === 'extra' && nm(m, x.uid) === 'Poison Mushroom Cookie' ? 0.03 : 0) },
+  { id: 'agGreenTea', deck: 'Arena Green', why: 'Green Tea Mousse Cookie comes down (Expert passed on it where it was best).',
+    pts: (m, x) => (kind(m) === 'main' && x.t === 'play' && nm(m, x.uid) === 'Green Tea Mousse Cookie' ? 0.02 : 0) },
+]
+
+/** The win-chance points the deck skills give option `i` of the current choice, for its player: in full for the player's own deck and for every-deck
+ * skills, `spill` for a skill learned on another deck. */
+export function deckSkillPts(m: Match, i: number, spill: number): number {
+  const r = m.req
+  if (!r) return 0
+  const x = r.opts[i], p = r.p as Side
+  if (!x) return 0
+  const mineDeck = ecoDeck(m, p)
+  let v = 0
+  for (const s of DECK_SKILLS) {
+    const k = s.deck === '*' || s.deck === mineDeck ? 1 : spill
+    if (!k) continue
+    let d = 0
+    try { d = s.pts(m, x, p) } catch { d = 0 }
+    v += k * d
+  }
+  return v
+}
