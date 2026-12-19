@@ -2,6 +2,7 @@
 
 Each EcoEco deck has its own skills (Jeff, 2026-12-19). A skill counts in full for its own deck and a quarter for other decks; '*' skills count everywhere.
 Code: src/sim/cr/deck-skills.ts. A skill adds win-chance points to an option and to any whole-turn plan that makes that choice; the sample games still decide.
+Deck rules (not weights): BS13 Cheese redraws a hand with no Golden Cheese Cookie (other than BS3-025) and starts with one (deckRule).
 
 Sources: Jeff's own game plans (project notes), and 126 recorded games against Expert sorted by exact deck list (Jeff's good plays, Expert's misplays, scored by sample games).
 
@@ -15,6 +16,11 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 - **cheeseSetUpFirst**: Before attacking: City of Eternal Gold on the Golden Cheese just played from the break area, then Awaken it, then attack (Jeff's order in every Cheese game).
 - **cheeseGodOfRiches**: Golden Cheese Cookie BS9: yes to the extra 1 damage (an HP card back to hand), then Golden Shield to heal it back.
 - **cheeseShadowMilkLate**: Yellow Shadow Milk Cookie from the Extra Deck only when the break area is LV.6 or higher (Jeff).
+- **cheeseNoSmallLeft**: Jeff, 2026-12-19: a LV.1 or LV.2 Cookie is never left on the board when my turn ends. Burnt or Smoked Cheese may come down only to use its skill at once (or when the battle area is empty on the other player's turn, to tuck it on my turn and bring Golden Cheese back).
+- **cheeseGoldEarly**: Jeff, 2026-12-19: Golden Cheese Cookie goes out early (not the 1 HP BS3 one from hand).
+
+## Every deck
+- **sugarLv3Late**: Jeff, 2026-12-19, every Yellow deck: the LV.3 Eternal Sugar Cookie (BS10-049) waits until my break area is LV.5 or higher, where its effect works.
 
 ## BS13 Hound Deck
 - **houndBodies**: The Cookie that comes down is a Cake Hound (its faint effect is the plan), not Red Velvet Cookie.
