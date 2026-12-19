@@ -1,4 +1,5 @@
 import { accessToken } from './auth'
+import type { Unlocks } from './unlocks'
 
 export type CloudDeck = { id: string; name: string; cards: Record<string, number>; isPublic: boolean; cover?: string; updatedAt: string }
 export type PublicDeck = { id: string; name: string; author: string; cards: Record<string, number>; cover?: string; updatedAt: string; likes: number }
@@ -47,3 +48,7 @@ export type Report = { id: number; game: string; note: string; match: { setup: u
 export const listReports = () => call<{ admin: boolean; reports?: Report[] }>('GET', undefined, '', '/api/report')
 /** Saves a finished game for study: the setup and every choice, which replays the whole game with all cards open. No account is needed. */
 export const markReport = (id: number, done: boolean) => call<{ ok?: boolean }>('PATCH', { id, done }, '', '/api/report')
+
+// Art Tickets and unlocked alternate art (src/unlocks.ts).
+export const getUnlocks = (game: string) => call<Unlocks>('GET', undefined, `?game=${game}`, '/api/profile')
+export const unlockCard = (game: string, id: string) => call<Unlocks>('POST', { game, id }, '', '/api/profile')

@@ -2,6 +2,7 @@
 // player only what they may see; this file keeps the local copy of that picture.
 import { DEFS, type Def, type Ev, type Req, type Side, type View } from '../sim/engine'
 import { store } from '../game'
+import { authHeaders } from '../auth'
 
 export type Payload = {
   same?: boolean; gone?: boolean; error?: string
@@ -38,12 +39,15 @@ async function read(res: Response): Promise<Payload> {
 }
 const post = (body: Record<string, unknown>) =>
   fetch('/api/match', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, seat: seat() }) }).then(read)
+/** Sends the player's sign-in along with their deck, so unlocked alternate art plays and their wins earn Art Tickets. */
+const postSigned = async (body: Record<string, unknown>) =>
+  fetch('/api/match', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await authHeaders()) }, body: JSON.stringify({ ...body, seat: seat() }) }).then(read)
 
-export const createRoom = (name: string, deck: unknown, game = 'horobeat', manualPay = false) => post({ op: 'create', name, deck, game, manualPay })
-export const joinRoom = (code: string, name: string, deck?: unknown, game = 'horobeat', manualPay = false) => post({ op: 'join', code, name, deck, game, manualPay })
+export const createRoom = (name: string, deck: unknown, game = 'horobeat', manualPay = false) => postSigned({ op: 'create', name, deck, game, manualPay })
+export const joinRoom = (code: string, name: string, deck?: unknown, game = 'horobeat', manualPay = false) => postSigned({ op: 'join', code, name, deck, game, manualPay })
 export const sendChoice = (code: string, rev: number, i: number) => post({ op: 'act', code, rev, i })
 export const setRoomPay = (code: string, rev: number, manual: boolean) => post({ op: 'pay', code, rev, manual })
-export const findMatch = (name: string, deck: unknown, game = 'horobeat', manualPay = false) => post({ op: 'find', name, deck, game, manualPay })
+export const findMatch = (name: string, deck: unknown, game = 'horobeat', manualPay = false) => postSigned({ op: 'find', name, deck, game, manualPay })
 /** A ranked random match (Jeff 2026-12-19): sent with the player's sign-in, since ratings belong to accounts. */
 export const findRanked = (name: string, deck: unknown, game: string, token: string, manualPay = false) =>
   fetch('/api/match', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ op: 'find', ranked: true, name, deck, game, manualPay, seat: seat() }) }).then(read)

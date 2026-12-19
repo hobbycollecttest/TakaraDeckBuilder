@@ -1,5 +1,6 @@
 // CookieRun: Braverse simulator: lobby and table. The rules live in src/sim/cr.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { downgrade, localOwned } from '../../unlocks'
 import { DEFS, isCookie, Match } from '../../sim/cr/engine'
 import { LEVELS, type Level } from '../../sim/cr/ai'
 import Table, { type Save } from './Table'
@@ -34,7 +35,10 @@ const HEX: Record<string, string> = { Red: '#e23a2e', Yellow: '#e8a800', Green: 
 type Choice = { key: string; label: string; note: string; ids: string[]; extra: string[]; error: string }
 function deckChoices(account: CloudDeck[]): Choice[] {
   const out: Choice[] = []
+  const owned = localOwned('cookierun')
   const add = (key: string, label: string, deck: Deck) => {
+    // Alternate art the player has not unlocked plays as the normal art (src/unlocks.ts).
+    deck = downgrade('cookierun', deck, owned).deck
     const { ids, extra, error } = expandDeck(deck)
     if (!ids.length) return
     out.push({ key, label, note: error, ids, extra, error })

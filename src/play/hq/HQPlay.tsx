@@ -1,5 +1,6 @@
 // Haikyu!! VOBACA!! BREAK simulator: lobby and table. The rules live in src/sim/hq.
 import { LangMenu } from '../../LangPicker'
+import { downgrade, localOwned } from '../../unlocks'
 import { OnlineBlock, RankChip, RankedResult } from '../Ranked'
 import { DeckGrid, DeckSide, type DeckArt } from '../Lobby'
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
@@ -45,7 +46,10 @@ const img = (id: string, view: View, large = false) => {
 type Choice = { key: string; label: string; note: string; ids: string[]; error: string }
 function deckChoices(account: CloudDeck[]): Choice[] {
   const out: Choice[] = []
+  const owned = localOwned('haikyu')
   const add = (key: string, label: string, deck: Deck) => {
+    // Alternate art the player has not unlocked plays as the normal art (src/unlocks.ts).
+    deck = downgrade('haikyu', deck, owned).deck
     const { ids, error } = expandHQ(deck)
     if (!ids.length) return
     out.push({ key, label, note: error ? `${ids.length}/40 cards` : '', ids, error })

@@ -500,3 +500,16 @@ select, .toolbar input, .namebox input { border-radius: 12px; padding: 9px 12px;
 
 /* Marvel Hero Rush: effect kinds in card text read bold like on the card. */
 .mh-kind { font-weight: 700; color: var(--hi); }
+
+/* Alternate art unlocks (Jeff 2026-12-19): locked art is dimmed with a tag; an Art Ticket unlocks it. */
+.tile.locked .art img { filter: grayscale(0.85) brightness(0.8); }
+.lock-tag { position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 10px; background: rgba(20, 20, 24, 0.86); color: #fff; font: 600 11px/1.2 var(--cond, system-ui); letter-spacing: 0.02em; }
+.lock-tag.open { background: var(--hi, #c2261c); }
+.tile .unlock { width: 100%; margin-top: 6px; height: 28px; border: 1px solid var(--ink); background: var(--panel, #fff); color: var(--ink); font-size: 12px; font-weight: 600; }
+.tile .unlock:hover, .sheet-actions .unlock:hover { background: var(--ink); color: var(--on-ink, #fff); }
+.sheet-actions .unlock { border: 1px solid var(--ink); background: none; padding: 6px 12px; font-weight: 600; }
+.sheet-actions span svg { vertical-align: -1px; }
+.tickets { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; border: 1px solid #4a4a50; color: #fff; font-size: 13px; white-space: nowrap; }
+.tickets b { font-family: var(--cond); font-size: 15px; }
+.tickets small { color: #b9b9bf; font-size: 11px; }
+@media (max-width: 640px) { .tickets small { display: none; } }
