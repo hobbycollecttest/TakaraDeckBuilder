@@ -2,6 +2,9 @@
 // and each finished match against the Expert computer adds a row for the player.
 import { sql } from './server.js'
 import { deckKey } from '../src/deckKey.js'
+import { archetypeOf } from './archetype.js'
+import { PRACTICE, STARTERS } from '../src/sim/decks.js'
+import { HQ_PRACTICE, HQ_STARTERS } from '../src/sim/hq/decks.js'
 import { DEFS, Match } from '../src/sim/engine.js'
 import { DEFS as HQ_DEFS, HQ } from '../src/sim/hq/engine.js'
 
@@ -25,6 +28,9 @@ async function setup() {
     )`
   await sql!`CREATE INDEX IF NOT EXISTS takaradecks_results_deck ON takaradecks_results (game, deck)`
   await sql!`CREATE INDEX IF NOT EXISTS takaradecks_results_week ON takaradecks_results (game, created_at DESC)`
+  // Archetypes (lib/archetype.ts) for the Matchups table. NULL: not worked out yet (rows from before 2026-12-19).
+  await sql!`ALTER TABLE takaradecks_results ADD COLUMN IF NOT EXISTS arch text`
+  await sql!`ALTER TABLE takaradecks_results ADD COLUMN IF NOT EXISTS opp_arch text`
 }
 let ready: Promise<void> | null = null
 export async function withResults<T>(run: () => Promise<T>): Promise<T> {
@@ -67,8 +73,9 @@ export function playBack(game: string, s: Setup, answers: number[]): Played {
 /** Adds one player's result. The key keeps the same match from being counted twice. */
 export async function addResult(r: { key: string; game: string; mode: 'online' | 'expert'; mine: string[]; theirs: string[]; won: boolean; first: boolean }) {
   await withResults(() => sql!`
-    INSERT INTO takaradecks_results (key, game, mode, deck, tag, opp_deck, opp_tag, won, went_first)
-    VALUES (${r.key}, ${r.game}, ${r.mode}, ${deckKey(r.mine)}, ${mainTag(r.game, r.mine)}, ${deckKey(r.theirs)}, ${mainTag(r.game, r.theirs)}, ${r.won}, ${r.first})
+    INSERT INTO takaradecks_results (key, game, mode, deck, tag, opp_deck, opp_tag, won, went_first, arch, opp_arch)
+    VALUES (${r.key}, ${r.game}, ${r.mode}, ${deckKey(r.mine)}, ${mainTag(r.game, r.mine)}, ${deckKey(r.theirs)}, ${mainTag(r.game, r.theirs)}, ${r.won}, ${r.first},
+      ${archetypeOf(r.game, r.mine)}, ${archetypeOf(r.game, r.theirs)})
     ON CONFLICT (key) DO NOTHING`)
 }
 
@@ -94,4 +101,42 @@ export async function addOnline(row: { code: string; game: string; seed: number;
     // Stats must never break a match.
     console.error('could not record match result', err instanceof Error ? err.message : err)
   }
+}
+
+/**
+ * Older rows only kept a key for each deck, not its cards. Their archetype is found from any card list we still have with
+ * the same key: saved decks, the practice and Start decks, and online matches from the last two days. A deck we can't find
+ * gets '' (left out of the table) so it is not looked up again. Runs once per game until no row is left to do.
+ */
+const filled = new Set<string>()
+export async function fillArchetypes(game: string) {
+  if (filled.has(game)) return
+  await withResults(async () => {
+    const todo = await sql!`SELECT count(*)::int AS n FROM takaradecks_results WHERE game = ${game} AND (arch IS NULL OR opp_arch IS NULL)`
+    if (todo[0].n) {
+      const lists = new Map<string, string[]>()
+      const add = (ids: unknown) => { if (Array.isArray(ids) && ids.length) lists.set(deckKey(ids as string[]), ids as string[]) }
+      for (const d of game === 'haikyu' ? [...HQ_PRACTICE, ...HQ_STARTERS] : [...PRACTICE, ...STARTERS]) add(d.ids)
+      for (const d of await sql!`SELECT cards FROM takaradecks_decks WHERE game = ${game}`) {
+        const ids: string[] = []
+        for (const [id, n] of Object.entries((d.cards || {}) as Record<string, number>)) for (let i = 0; i < n; i++) ids.push(id)
+        add(ids)
+      }
+      try {
+        for (const m of await sql!`SELECT deck0, deck1 FROM takaradecks_matches WHERE game = ${game}`) { add(m.deck0); add(m.deck1) }
+      } catch { /* no matches table yet */ }
+      const keys = await sql!`
+        SELECT DISTINCT k FROM (SELECT deck AS k FROM takaradecks_results WHERE game = ${game} AND arch IS NULL
+        UNION SELECT opp_deck FROM takaradecks_results WHERE game = ${game} AND opp_arch IS NULL) x`
+      const ks: string[] = [], as: string[] = []
+      for (const { k } of keys) { ks.push(k); const ids = lists.get(k); as.push(ids ? archetypeOf(game, ids) : '') }
+      await sql!`
+        UPDATE takaradecks_results r SET arch = m.a FROM unnest(${ks}::text[], ${as}::text[]) AS m(k, a)
+        WHERE r.game = ${game} AND r.arch IS NULL AND r.deck = m.k`
+      await sql!`
+        UPDATE takaradecks_results r SET opp_arch = m.a FROM unnest(${ks}::text[], ${as}::text[]) AS m(k, a)
+        WHERE r.game = ${game} AND r.opp_arch IS NULL AND r.opp_deck = m.k`
+    }
+  })
+  filled.add(game)
 }

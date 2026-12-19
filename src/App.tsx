@@ -1077,7 +1077,7 @@ function DeckResults({ r, game }: { r?: DeckStats; game: Game }) {
 function MatchupView({ game, data, error }: { game: Game; data: MatchupStats | null; error: string }) {
   if (error) return <p className="empty">{error}</p>
   if (!data) return <p className="empty">Loading matchups</p>
-  const label = game.key === 'haikyu' ? 'school' : 'color'
+  const dot = (t: string) => { const c = game.tagHex[t] || game.tagHex[t.split(/[ /]/)[0]]; return c ? <i className="dot" style={hue(c)} /> : null }
   const pair = new Map(data.pairs.map((p) => [`${p.tag}|${p.opp}`, p]))
   const all = new Map<string, { g: number; w: number }>()
   for (const p of data.pairs) {
@@ -1099,17 +1099,18 @@ function MatchupView({ game, data, error }: { game: Game; data: MatchupStats | n
   return (
     <div className="week">
       <h2>Matchups</h2>
-      <p className="fine">How each deck {label} does against every other {label}, from {games(data.total)} played online and against the Expert computer. A deck counts as the {label} most of its cards are.</p>
+      <p className="fine">Season: {data.season}. How each deck archetype does against every other one, from {games(data.total)} played player against player and against the Expert computer.</p>
+      <p className="fine">{game.key === 'haikyu' ? 'A deck is the school most of its Characters are from. When no school has 60%, it is named after its top two.' : 'A deck is the tribe most of its Horobeat are from (Nagaremono not counted). When no tribe has half, it is a Mix of its main color.'}</p>
       {tags.length < 2 ? <p className="empty">Not enough games yet. Play online or against Expert and the table fills in here.</p> : (
         <>
-          <p className="fine">Read across: the win rate of the {label} on the left against the one on top. Green is good for the left side, red is bad. A box shows a number once it has {MATCHUP_MIN} games.</p>
+          <p className="fine">Read across: the win rate of the archetype on the left against the one on top. Green is good for the left side, red is bad. A box shows a number once it has {MATCHUP_MIN} games.</p>
           <div className="matrix-wrap">
             <table className="matrix">
-              <thead><tr><th /><th scope="col" className="all">Overall</th>{tags.map((t) => <th key={t} scope="col">{game.tagHex[t] ? <i className="dot" style={hue(game.tagHex[t])} /> : null}{t}</th>)}</tr></thead>
+              <thead><tr><th /><th scope="col" className="all">Overall</th>{tags.map((t) => <th key={t} scope="col">{dot(t)}{t}</th>)}</tr></thead>
               <tbody>
                 {tags.map((a) => (
                   <tr key={a}>
-                    <th scope="row">{game.tagHex[a] ? <i className="dot" style={hue(game.tagHex[a])} /> : null}{a}</th>
+                    <th scope="row">{dot(a)}{a}</th>
                     {rateCell(all.get(a), 'all')}
                     {tags.map((b) => (a === b ? <td key={b} className="mirror" title="Same against same always ends 50%">Mirror</td> : rateCell(pair.get(`${a}|${b}`), b)))}
                   </tr>
