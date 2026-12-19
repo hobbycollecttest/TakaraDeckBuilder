@@ -1,4 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { ownedBy } from '../lib/unlocks.js'
+import { baseOf, downgrade, isLocked } from '../src/unlocks.js'
 import { GAMES, MAX_DECKS, gameOf, cleanCards, cleanLabel, configured, isUuid, signedIn, sql, usernameOf, withTable } from '../lib/server.js'
 
 const shape = (r: Record<string, unknown>) => ({ id: r.id, name: r.name, cards: r.cards, isPublic: r.is_public === true, cover: (r.cover as string) || '', updatedAt: r.updated_at })
@@ -19,8 +21,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (req.method === 'PUT') {
       const body = (req.body || {}) as Record<string, unknown>
       const game = gameOf(body.game)
-      const cards = game ? cleanCards(body.cards, GAMES[game].copies) : null
-      if (!game || !cards) return res.status(400).json({ error: 'That deck could not be saved.' })
+      const clean = game ? cleanCards(body.cards, GAMES[game].copies) : null
+      if (!game || !clean) return res.status(400).json({ error: 'That deck could not be saved.' })
+      // Alternate art the player has not unlocked is saved as the normal art.
+      const owned = await ownedBy(user)
+      const cards = downgrade(game, clean, owned).deck
+      if (typeof body.cover === 'string' && isLocked(game, body.cover, owned)) body.cover = baseOf(game, body.cover)
       const label = cleanLabel(body.name, 60) || 'Untitled deck'
       const isPublic = body.isPublic === true
       // The cover must be one of the deck's own cards.

@@ -1,5 +1,6 @@
 // Deck stats from real games: online matches and matches against the Expert computer.
 import { MIN_GAMES, type DeckStats, type MatchupStats } from './deckKey'
+import { authHeaders } from './auth'
 
 export { deckKey, deckKeyOf, MIN_GAMES, type DeckStats, type MatchupStats } from './deckKey'
 
@@ -23,12 +24,13 @@ export async function matchupStats(game: string): Promise<MatchupStats> {
 
 /** Sends a finished match against the Expert computer. The server plays it back before counting it. */
 export function reportExpert(game: string, setup: { seed: number; decks: [string[], string[]]; manualPay?: [boolean, boolean]; rps?: boolean; extras?: [string[], string[]] }, answers: number[]) {
-  void fetch('/api/stats', {
+  // Signed in, the win also counts toward Art Tickets (src/unlocks.ts).
+  void authHeaders().catch(() => ({})).then((auth) => fetch('/api/stats', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...auth },
     body: JSON.stringify({ game, level: 'expert', setup: { seed: setup.seed, decks: setup.decks, manualPay: setup.manualPay, rps: setup.rps, extras: setup.extras }, answers }),
     keepalive: true,
-  }).catch(() => { /* stats are a bonus; a failed report changes nothing for the player */ })
+  })).catch(() => { /* stats are a bonus; a failed report changes nothing for the player */ })
 }
 
 /** "58%" once a deck has enough games, otherwise null. */

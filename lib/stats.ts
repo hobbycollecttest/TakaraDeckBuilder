@@ -74,10 +74,12 @@ export function playBack(game: string, s: Setup, answers: number[]): Played {
 /** `named` gives the main colors and archetypes when the caller worked them out (CookieRun and Marvel, lib/archetype-shadow.ts). */
 export async function addResult(r: { key: string; game: string; mode: 'online' | 'expert'; mine: string[]; theirs: string[]; won: boolean; first: boolean; named?: { tag: string; opp: string; arch: string; oppArch: string } }) {
   const n = r.named ?? { tag: mainTag(r.game, r.mine), opp: mainTag(r.game, r.theirs), arch: archetypeOf(r.game, r.mine), oppArch: archetypeOf(r.game, r.theirs) }
-  await withResults(() => sql!`
+  const rows = await withResults(() => sql!`
     INSERT INTO takaradecks_results (key, game, mode, deck, tag, opp_deck, opp_tag, won, went_first, arch, opp_arch)
     VALUES (${r.key}, ${r.game}, ${r.mode}, ${deckKey(r.mine)}, ${n.tag}, ${deckKey(r.theirs)}, ${n.opp}, ${r.won}, ${r.first}, ${n.arch}, ${n.oppArch})
-    ON CONFLICT (key) DO NOTHING`)
+    ON CONFLICT (key) DO NOTHING RETURNING key`)
+  // True the first time this match is counted, so a match sent twice earns one win, not two.
+  return rows.length > 0
 }
 
 /**

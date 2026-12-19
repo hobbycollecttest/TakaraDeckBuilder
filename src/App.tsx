@@ -2,7 +2,8 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { LangMenu } from './LangPicker'
 import { authReady, currentAccount, signInWithGoogle, signOut, type Account } from './auth'
 import { renderDeckImage } from './deckImage'
-import { ApiError, deleteDeck, likeDeck, listDecks, listLiked, listPublicDecks, saveDeck as saveCloudDeck, saveUsername, type CloudDeck, type PublicDeck } from './cloud'
+import { ApiError, deleteDeck, getUnlocks, likeDeck, listDecks, listLiked, listPublicDecks, saveDeck as saveCloudDeck, saveUsername, unlockCard, type CloudDeck, type PublicDeck } from './cloud'
+import { TICKET, WINS_PER_TICKET, baseOf, downgrade, isAlt, isLocked, ownedOf, rememberOwned, type Owned, type Unlocks } from './unlocks'
 import { importList } from './importList'
 import { PubSide, PubTable } from './PublicDecks'
 import { GamesBar, store, type Card, type Deck, type Game, type View } from './game'
@@ -78,6 +79,10 @@ export default function App({ game }: { game: Game }) {
   const [moreFilters, setMoreFilters] = useState(false)
   const [note, setNote] = useState('')
   const [account, setAccount] = useState<Account | null>(null)
+  // Art Tickets and unlocked alternate art (src/unlocks.ts). Null until known, so nothing is swapped too early.
+  const [unlocks, setUnlocks] = useState<Unlocks | null>(null)
+  const owned: Owned | null = useMemo(() => (unlocks ? ownedOf(unlocks) : null), [unlocks])
+  const locked = (c: Card) => owned !== null && isLocked(game.key, c.id, owned)
   const [cloud, setCloud] = useState<CloudDeck[]>([])
   const [cloudId, setCloudId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -120,12 +125,35 @@ export default function App({ game }: { game: Game }) {
   // A card taken out of the deck can no longer be its cover.
   useEffect(() => { if (cover && !deck[cover]) setCover('') }, [deck])
   useEffect(() => store.set(key('saved'), saved), [saved])
+  // Alternate art that is not unlocked is swapped for the normal art, in the deck being built and in decks saved on this device.
+  // Whatever way a card got in (a saved deck, a link, an import, a public deck, Auto fill), it is caught here.
+  useEffect(() => {
+    if (!owned) return
+    const r = downgrade(game.key, deck, owned)
+    if (r.changed) {
+      setDeck(r.deck)
+      if (cover && isLocked(game.key, cover, owned)) setCover(baseOf(game.key, cover))
+      setNote(`${r.changed} alternate art card${r.changed === 1 ? ' was' : 's were'} swapped for the normal art. Unlock them with ${TICKET}s.`)
+    }
+  }, [deck, owned])
+  useEffect(() => {
+    if (!owned) return
+    let any = false
+    const next = saved.map((x) => { const r = downgrade(game.key, x.deck, owned); if (r.changed) any = true; return r.changed ? { ...x, deck: r.deck } : x })
+    if (any) setSaved(next)
+  }, [owned])
   useEffect(() => {
     if (shared) history.replaceState(null, '', location.pathname)
   }, [shared])
   useEffect(() => {
     let live = true
-    currentAccount().then((a) => live && setAccount(a))
+    currentAccount().then((a) => {
+      if (!live) return
+      setAccount(a)
+      // Players without an account have unlocked nothing.
+      if (!a) { setUnlocks({ wins: 0, tickets: 0, cards: [] }); rememberOwned(null) }
+      else getUnlocks().then((u) => { rememberOwned(u); if (live) setUnlocks(u) }).catch(() => {})
+    })
     return () => {
       live = false
     }
@@ -217,7 +245,7 @@ export default function App({ game }: { game: Game }) {
     setBeforeFill(null)
     setDeck((d) => {
       const cur = d[c.id] || 0
-      if (delta > 0 && !canAdd(c)) return d
+      if (delta > 0 && (!canAdd(c) || locked(c))) return d
       const next = Math.max(0, cur + delta)
       const copy = { ...d }
       if (next) copy[c.id] = next
@@ -422,6 +450,24 @@ export default function App({ game }: { game: Game }) {
     }
   }
 
+  // Spends one Art Ticket on this alternate art.
+  async function unlockArt(c: Card) {
+    if (!account) return setNote(`Sign in, then win ${WINS_PER_TICKET} games against Expert or online to earn an ${TICKET}`)
+    if (!unlocks || unlocks.tickets < 1) {
+      const left = WINS_PER_TICKET - ((unlocks?.wins ?? 0) % WINS_PER_TICKET)
+      return setNote(`No ${TICKET}s yet. ${left} more win${left === 1 ? '' : 's'} against Expert or online earns one.`)
+    }
+    if (!window.confirm(`Use 1 ${TICKET} to unlock this art of ${c.name}? You have ${unlocks.tickets}.`)) return
+    try {
+      const u = await unlockCard(game.key, c.id)
+      rememberOwned(u)
+      setUnlocks(u)
+      setNote(`Unlocked ${c.name}. It is yours for good.`)
+    } catch (e) {
+      setNote((e as Error).message)
+    }
+  }
+
   // A new deck is a blank one with no link to a saved deck, so saving it never overwrites the previous deck.
   function newDeck() {
     if (any && !window.confirm('Start a new deck? Any changes you have not saved will be lost.')) return
@@ -583,6 +629,12 @@ export default function App({ game }: { game: Game }) {
             </button>
           )
         ) : null}
+        {account && unlocks && !unlocks.all ? (
+          <span className="tickets" title={`Every ${WINS_PER_TICKET} wins against Expert or online earn 1 ${TICKET}. Use it to unlock an alternate art.`}>
+            <b>{unlocks.tickets}</b> {TICKET}{unlocks.tickets === 1 ? '' : 's'}
+            <small>{unlocks.wins % WINS_PER_TICKET}/{WINS_PER_TICKET} wins</small>
+          </span>
+        ) : null}
         <button className="deck-toggle" onClick={() => setPanel(true)}>
           Deck <b>{total}</b>/{DECK_SIZE}
         </button>
@@ -659,17 +711,21 @@ export default function App({ game }: { game: Game }) {
             <div className="grid">
               {shown.map((c) => {
                 const n = deck[c.id] || 0
+                const lock = locked(c)
                 return (
-                  <div key={c.id} className={`tile ${n ? 'in' : ''}`}>
+                  <div key={c.id} className={`tile ${n ? 'in' : ''} ${lock ? 'locked' : ''}`}>
                     <button className="art" onClick={() => setOpen(c)} aria-label={`Details for ${c.name}`}>
                       <img src={img(c, view)} alt={c.name} loading="lazy" width={300} height={419} />
                       {n ? <span className="qty">{n}</span> : null}
+                      {lock ? <span className="lock-tag"><LockIcon /> Alternate art</span> : isAlt(game.key, c.id) && owned !== 'all' ? <span className="lock-tag open">Unlocked</span> : null}
                     </button>
-                    <div className="stepper">
+                    {lock ? (
+                      <button className="unlock" onClick={() => unlockArt(c)}>Unlock for 1 {TICKET}</button>
+                    ) : <div className="stepper">
                       <button onClick={() => change(c, -1)} disabled={!n} aria-label={`Remove ${c.name}`}>−</button>
                       <span>{MAX_COPIES < DECK_SIZE ? `${copies(c)}/${MAX_COPIES}` : n}</span>
                       <button onClick={() => change(c, 1)} disabled={!canAdd(c)} aria-label={`Add ${c.name}`}>+</button>
-                    </div>
+                    </div>}
                   </div>
                 )
               })}
@@ -922,7 +978,7 @@ export default function App({ game }: { game: Game }) {
         <p>{game.footer}</p>
       </footer>
 
-      {open ? <Detail game={game} showCopies={MAX_COPIES < DECK_SIZE} card={open} view={view} setView={setView} n={deck[open.id] || 0} copies={copies(open)} canAdd={canAdd(open)} change={change} close={() => setOpen(null)} /> : null}
+      {open ? <Detail game={game} showCopies={MAX_COPIES < DECK_SIZE} card={open} view={view} setView={setView} n={deck[open.id] || 0} copies={copies(open)} canAdd={canAdd(open)} change={change} close={() => setOpen(null)} locked={locked(open)} onUnlock={() => unlockArt(open)} /> : null}
       {picture ? (
         <div className="modal" onClick={closePicture}>
           <div className="sheet picture" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Deck image">
@@ -993,6 +1049,10 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   )
 }
 
+const LockIcon = () => (
+  <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M4 7V5a4 4 0 1 1 8 0v2h1v8H3V7h1zm2 0h4V5a2 2 0 1 0-4 0v2z" /></svg>
+)
+
 function Check({ label, on, onChange }: { label: string; on: boolean; onChange: () => void }) {
   return (
     <label className="check">
@@ -1002,7 +1062,7 @@ function Check({ label, on, onChange }: { label: string; on: boolean; onChange: 
   )
 }
 
-function Detail(p: { game: Game; showCopies: boolean; card: Card; view: View; setView: (v: View) => void; n: number; copies: number; canAdd: boolean; change: (c: Card, d: number) => void; close: () => void }) {
+function Detail(p: { game: Game; showCopies: boolean; card: Card; view: View; setView: (v: View) => void; n: number; copies: number; canAdd: boolean; change: (c: Card, d: number) => void; close: () => void; locked: boolean; onUnlock: () => void }) {
   const c = p.card
   const facts = p.game.facts(c)
   const img = p.game.img
@@ -1028,11 +1088,16 @@ function Detail(p: { game: Game; showCopies: boolean; card: Card; view: View; se
             ))}
           </dl>
           {p.game.body(c)}
-          <div className="sheet-actions">
+          {p.locked ? (
+            <div className="sheet-actions">
+              <span><LockIcon /> This alternate art is locked.</span>
+              <button className="unlock" onClick={p.onUnlock}>Unlock for 1 {TICKET}</button>
+            </div>
+          ) : <div className="sheet-actions">
             <button onClick={() => p.change(c, -1)} disabled={!p.n}>−</button>
             <span>{p.n} in deck{p.showCopies && p.copies !== p.n ? `, ${p.copies} with other printings` : ''}</span>
             <button onClick={() => p.change(c, 1)} disabled={!p.canAdd}>+</button>
-          </div>
+          </div>}
         </div>
       </div>
     </div>

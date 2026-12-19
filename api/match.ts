@@ -2,6 +2,8 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { cleanLabel, signedIn, sql, usernameOf } from '../lib/server.js'
 import { rateMatch, ratingOf, type RankedResult } from '../lib/ranked.js'
 import { addOnline } from '../lib/stats.js'
+import { addWin, ownedBy } from '../lib/unlocks.js'
+import { downgradeList } from '../src/unlocks.js'
 import { DEFS, Match, type View } from '../src/sim/engine.js'
 import { DEFS as HQ_DEFS, HQ, type View as HQView } from '../src/sim/hq/engine.js'
 import type { ShadowEngine, ShadowGame, Step } from '../lib/online-games.js'
@@ -46,6 +48,8 @@ type Row = {
   emote?: string | null; emote_by?: number | null; eseq?: number | null; emote_at?: string | Date | null
   /** Ranked (Jeff 2026-12-19): both players' accounts, the waiting player's rating, and the rating change once it is over. */
   ranked?: boolean | null; user0?: string | null; user1?: string | null; rating0?: number | null; result?: RankedResult | null
+  /** The win was counted toward the winner's Art Tickets (src/unlocks.ts). */
+  credited?: boolean | null
 }
 /** How long a player has for each choice in an online match. After that, the other player can ask the server to move for them. */
 const TURN_MS = 105_000
@@ -111,6 +115,8 @@ async function setup() {
   await sql!`ALTER TABLE takaradecks_matches ADD COLUMN IF NOT EXISTS user1 text`
   await sql!`ALTER TABLE takaradecks_matches ADD COLUMN IF NOT EXISTS rating0 integer`
   await sql!`ALTER TABLE takaradecks_matches ADD COLUMN IF NOT EXISTS result jsonb`
+  // Art Tickets (Jeff 2026-12-19).
+  await sql!`ALTER TABLE takaradecks_matches ADD COLUMN IF NOT EXISTS credited boolean NOT NULL DEFAULT false`
 }
 // The table is brought up to date once per server start, so an older table from before
 // a new column was added can never block a request.
@@ -321,10 +327,34 @@ async function rate(row: Row) {
   }
 }
 
+/**
+ * A random match (casual or ranked) that just ended counts as a win toward the winner's Art Tickets, when the winner
+ * is signed in. Private rooms do not count, since two friends could trade wins there. Neither do matches that ended
+ * within the first few choices, or a player beating their own account.
+ */
+async function credit(row: Row) {
+  if (!row.open || row.credited || row.answers.length < 12) return
+  try {
+    let winner: Side | null = row.quit != null ? ((1 - row.quit) as Side) : null
+    if (winner == null) {
+      const S = await shadowOf(row.game)
+      const m = S ? shadowReplay(S, row, [row.name0, row.name1 || ''], row.answers.length, false) : replay(row, [row.name0, row.name1 || ''], row.answers.length, false)
+      winner = m.s.winner
+    }
+    const user = winner === 0 ? row.user0 : winner === 1 ? row.user1 : null
+    if (!user || row.user0 === row.user1) return
+    const once = await sql!`UPDATE takaradecks_matches SET credited = true WHERE code = ${row.code} AND NOT credited RETURNING code`
+    if (once.length) await addWin(user)
+  } catch (err) {
+    console.error('could not count a win', err instanceof Error ? err.message : err)
+  }
+}
+
 /** A match that just ended goes into the deck stats. */
 const record = async (row: Row | undefined) => {
   if (!row || row.status !== 'over' || !row.deck1) return
   await rate(row)
+  await credit(row)
   if (SHADOW_NAMES.has(row.game)) return (await import('../lib/online-games.js')).addShadowOnline(row)
   await addOnline({ code: row.code, game: row.game, seed: row.seed, deck0: row.deck0, deck1: row.deck1, names: [row.name0, row.name1 || 'Opponent'],
     answers: row.answers, manual: [!!row.manual0, !!row.manual1], quit: row.quit })
@@ -332,8 +362,10 @@ const record = async (row: Row | undefined) => {
 
 const stateOf = async (row: Row, side: Side, clientRev: number) => stateFor(row, side, clientRev, await shadowOf(row.game))
 /** A deck sent for a match, checked and ready to store, or null when it breaks the game's rules. */
-async function deckFor(game: string, value: unknown): Promise<{ deck: unknown } | { error: string }> {
+async function deckFor(game: string, value: unknown, req: VercelRequest): Promise<{ deck: unknown } | { error: string }> {
   const S = await shadowOf(game)
+  // Alternate art the player has not unlocked plays as the normal art.
+  value = downgradeList(game, value, await ownedBy(await signedIn(req.headers.authorization)))
   const deck = S ? S.cleanDeck(value) : GAMES[game].cleanDeck(value)
   return deck ? { deck } : { error: S ? S.deckRule : GAMES[game].deckRule }
 }
@@ -434,7 +466,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const game = isGame(body.game) ? body.game : 'horobeat'
     const manual = body.manualPay === true
     if (body.op === 'create') {
-      const checked = await deckFor(game, body.deck)
+      const checked = await deckFor(game, body.deck, req)
       if ('error' in checked) return res.status(400).json({ error: checked.error })
       const deck = checked.deck
       // Old rooms are cleared out whenever a new one is made.
@@ -451,28 +483,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // A random match: join whoever has waited longest, or open a room and wait for the next player.
     if (body.op === 'find') {
-      const checked = await deckFor(game, body.deck)
+      const checked = await deckFor(game, body.deck, req)
       if ('error' in checked) return res.status(400).json({ error: checked.error })
       const deck = checked.deck
       // Ranked: only for signed-in players, who play under their username.
       let rank: Seeker = null
       let shown = name
+      // Casual players who are signed in are known too, so their wins count toward Art Tickets.
+      const user = await signedIn(req.headers.authorization)
       if (body.ranked === true) {
-        const user = await signedIn(req.headers.authorization)
         if (!user) return res.status(401).json({ error: 'Sign in to play ranked matches.' })
         rank = { user: user.id, rating: (await ratingOf(user.id, game)).rating }
         shown = (await usernameOf(user.id)) || name
       }
       await withTable(() => sql!`DELETE FROM takaradecks_matches WHERE status = 'waiting' AND open AND seat0 = ${seat}`)
       for (const code of await oldestOpen(game, seat, undefined, rank)) {
-        const joined = await joinOpen(code, seat, shown, deck, manual, rank?.user ?? null)
+        const joined = await joinOpen(code, seat, shown, deck, manual, user?.id ?? null)
         if (joined) return res.status(200).json(await stateOf(joined, 1, -1))
       }
       for (let tries = 0; tries < 5; tries++) {
         const code = newCode()
         const rows = await sql!`
           INSERT INTO takaradecks_matches (code, seat0, name0, deck0, game, manual0, open, ranked, user0, rating0)
-          VALUES (${code}, ${seat}, ${shown}, ${JSON.stringify(deck)}::jsonb, ${game}, ${manual}, true, ${!!rank}, ${rank?.user ?? null}, ${rank?.rating ?? null})
+          VALUES (${code}, ${seat}, ${shown}, ${JSON.stringify(deck)}::jsonb, ${game}, ${manual}, true, ${!!rank}, ${user?.id ?? null}, ${rank?.rating ?? null})
           ON CONFLICT (code) DO NOTHING RETURNING *`
         if (rows.length) return res.status(200).json(await stateOf(rows[0] as Row, 0, -1))
       }
@@ -489,7 +522,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const mine = sideOf(row, seat)
       if (mine != null) return res.status(200).json(await stateOf(row, mine, -1))
       if (row.status !== 'waiting') return res.status(409).json({ error: 'That room already has two players.' })
-      const checked = await deckFor(row.game, body.deck)
+      const checked = await deckFor(row.game, body.deck, req)
       if ('error' in checked) return res.status(400).json({ error: checked.error })
       const deck = checked.deck
       const seed = Math.floor(Math.random() * 2 ** 31)

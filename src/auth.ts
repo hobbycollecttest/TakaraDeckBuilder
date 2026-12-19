@@ -94,3 +94,10 @@ export async function signOut() {
   const c = client()
   if (c) await (await c).signOut()
 }
+
+/** The sign-in header for a request, or none. Browsers that never signed in here do not ask (that would wake the database). */
+export async function authHeaders(): Promise<Record<string, string>> {
+  if (!url || !remembered()) return {}
+  const token = await accessToken().catch(() => null)
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}

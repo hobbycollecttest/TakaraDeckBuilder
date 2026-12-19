@@ -1,5 +1,6 @@
 // MARVEL HERO RUSH simulator: lobby and table. The rules live in src/sim/mhr, the CPU's brain in src/sim/mhr/ai.ts.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { downgrade, localOwned } from '../../unlocks'
 import { DEFS, MHR } from '../../sim/mhr/engine'
 import { LEVELS, type Level } from '../../sim/mhr/ai'
 import { PRACTICE, expandDeck } from '../../sim/mhr/decks'
@@ -28,7 +29,10 @@ type Choice = { key: string; label: string; note: string; ids: string[]; error: 
 
 function deckChoices(account: CloudDeck[]): Choice[] {
   const out: Choice[] = []
+  const owned = localOwned()
   const add = (key: string, label: string, deck: Deck) => {
+    // Alternate art the player has not unlocked plays as the normal art (src/unlocks.ts).
+    deck = downgrade('marvel', deck, owned).deck
     const { ids, error, manual } = expandDeck(deck)
     if (!ids.length) return
     out.push({ key, label, ids, error, note: error || (manual.length ? `${manual.length} card${manual.length === 1 ? '' : 's'} with effects not automated yet` : '') })

@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { gameOf, sql } from '../lib/server.js'
+import { gameOf, signedIn, sql } from '../lib/server.js'
+import { addWin } from '../lib/unlocks.js'
 import { addResult, fillArchetypes, playBack, withResults, type Setup } from '../lib/stats.js'
 import { seasonsOf, withRanked } from '../lib/ranked.js'
 import type { DeckStats, MatchupStats } from '../src/deckKey.js'
@@ -36,8 +37,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const { colorOf, shadowArchetype } = await import('../lib/archetype-shadow.js')
         const decks = [[...s.decks[0], ...(extras?.[0] ?? [])], [...s.decks[1], ...(extras?.[1] ?? [])]]
         const key = `x:${game}:${s.seed}:${answers.length}:${(answers as number[]).reduce((h, a) => (Math.imul(h, 31) + a + 7) >>> 0, 0)}`
-        await addResult({ key, game, mode: 'expert', mine: decks[0], theirs: decks[1], won, first,
+        const fresh = await addResult({ key, game, mode: 'expert', mine: decks[0], theirs: decks[1], won, first,
           named: { tag: colorOf(game, decks[0]), opp: colorOf(game, decks[1]), arch: shadowArchetype(game, decks[0]), oppArch: shadowArchetype(game, decks[1]) } })
+        if (fresh && won) await addWin((await signedIn(req.headers.authorization))?.id)
         return res.status(200).json({ ok: true })
       }
       const setup: Setup = { seed: s.seed, decks: [s.decks[0], s.decks[1]], names: ['You', 'CPU'], manualPay: game === 'horobeat' ? [!!s.manualPay?.[0], false] : undefined, rps: s.rps === true ? true : undefined }
@@ -46,7 +48,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!played.over || played.winner == null || played.first == null) return res.status(400).json({ error: 'That match is not finished.' })
       // The same match sent twice (a reload on the result screen) counts once.
       const key = `x:${game}:${s.seed}:${answers.length}:${(answers as number[]).reduce((h, a) => (Math.imul(h, 31) + a + 7) >>> 0, 0)}`
-      await addResult({ key, game, mode: 'expert', mine: setup.decks[0], theirs: setup.decks[1], won: played.winner === 0, first: played.first === 0 })
+      const fresh = await addResult({ key, game, mode: 'expert', mine: setup.decks[0], theirs: setup.decks[1], won: played.winner === 0, first: played.first === 0 })
+      // A signed-in player's win counts toward Art Tickets (src/unlocks.ts).
+      if (fresh && played.winner === 0) await addWin((await signedIn(req.headers.authorization))?.id)
       return res.status(200).json({ ok: true })
     }
     if (req.method !== 'GET') {
