@@ -47,7 +47,7 @@ type Choice = { key: string; label: string; note: string; ids: string[]; error: 
 
 function deckChoices(account: CloudDeck[]): Choice[] {
   const out: Choice[] = []
-  const owned = localOwned()
+  const owned = localOwned('horobeat')
   const add = (key: string, label: string, deck: Deck) => {
     // Alternate art the player has not unlocked plays as the normal art (src/unlocks.ts).
     deck = downgrade('horobeat', deck, owned).deck

@@ -344,7 +344,7 @@ async function credit(row: Row) {
     const user = winner === 0 ? row.user0 : winner === 1 ? row.user1 : null
     if (!user || row.user0 === row.user1) return
     const once = await sql!`UPDATE takaradecks_matches SET credited = true WHERE code = ${row.code} AND NOT credited RETURNING code`
-    if (once.length) await addWin(user)
+    if (once.length) await addWin(user, row.game)
   } catch (err) {
     console.error('could not count a win', err instanceof Error ? err.message : err)
   }
@@ -365,7 +365,7 @@ const stateOf = async (row: Row, side: Side, clientRev: number) => stateFor(row,
 async function deckFor(game: string, value: unknown, req: VercelRequest): Promise<{ deck: unknown } | { error: string }> {
   const S = await shadowOf(game)
   // Alternate art the player has not unlocked plays as the normal art.
-  value = downgradeList(game, value, await ownedBy(await signedIn(req.headers.authorization)))
+  value = downgradeList(game, value, await ownedBy(await signedIn(req.headers.authorization), game))
   const deck = S ? S.cleanDeck(value) : GAMES[game].cleanDeck(value)
   return deck ? { deck } : { error: S ? S.deckRule : GAMES[game].deckRule }
 }

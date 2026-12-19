@@ -35,7 +35,7 @@ const HEX: Record<string, string> = { Red: '#e23a2e', Yellow: '#e8a800', Green: 
 type Choice = { key: string; label: string; note: string; ids: string[]; extra: string[]; error: string }
 function deckChoices(account: CloudDeck[]): Choice[] {
   const out: Choice[] = []
-  const owned = localOwned()
+  const owned = localOwned('cookierun')
   const add = (key: string, label: string, deck: Deck) => {
     // Alternate art the player has not unlocked plays as the normal art (src/unlocks.ts).
     deck = downgrade('cookierun', deck, owned).deck

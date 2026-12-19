@@ -39,7 +39,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const key = `x:${game}:${s.seed}:${answers.length}:${(answers as number[]).reduce((h, a) => (Math.imul(h, 31) + a + 7) >>> 0, 0)}`
         const fresh = await addResult({ key, game, mode: 'expert', mine: decks[0], theirs: decks[1], won, first,
           named: { tag: colorOf(game, decks[0]), opp: colorOf(game, decks[1]), arch: shadowArchetype(game, decks[0]), oppArch: shadowArchetype(game, decks[1]) } })
-        if (fresh && won) await addWin((await signedIn(req.headers.authorization))?.id)
+        if (fresh && won) await addWin((await signedIn(req.headers.authorization))?.id, game)
         return res.status(200).json({ ok: true })
       }
       const setup: Setup = { seed: s.seed, decks: [s.decks[0], s.decks[1]], names: ['You', 'CPU'], manualPay: game === 'horobeat' ? [!!s.manualPay?.[0], false] : undefined, rps: s.rps === true ? true : undefined }
@@ -50,7 +50,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const key = `x:${game}:${s.seed}:${answers.length}:${(answers as number[]).reduce((h, a) => (Math.imul(h, 31) + a + 7) >>> 0, 0)}`
       const fresh = await addResult({ key, game, mode: 'expert', mine: setup.decks[0], theirs: setup.decks[1], won: played.winner === 0, first: played.first === 0 })
       // A signed-in player's win counts toward Art Tickets (src/unlocks.ts).
-      if (fresh && played.winner === 0) await addWin((await signedIn(req.headers.authorization))?.id)
+      if (fresh && played.winner === 0) await addWin((await signedIn(req.headers.authorization))?.id, game)
       return res.status(200).json({ ok: true })
     }
     if (req.method !== 'GET') {

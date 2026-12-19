@@ -151,8 +151,8 @@ export default function App({ game }: { game: Game }) {
       if (!live) return
       setAccount(a)
       // Players without an account have unlocked nothing.
-      if (!a) { setUnlocks({ wins: 0, tickets: 0, cards: [] }); rememberOwned(null) }
-      else getUnlocks().then((u) => { rememberOwned(u); if (live) setUnlocks(u) }).catch(() => {})
+      if (!a) { setUnlocks({ wins: 0, tickets: 0, cards: [] }); rememberOwned(game.key, null) }
+      else getUnlocks(game.key).then((u) => { rememberOwned(game.key, u); if (live) setUnlocks(u) }).catch(() => {})
     })
     return () => {
       live = false
@@ -452,15 +452,15 @@ export default function App({ game }: { game: Game }) {
 
   // Spends one Art Ticket on this alternate art.
   async function unlockArt(c: Card) {
-    if (!account) return setNote(`Sign in, then win ${WINS_PER_TICKET} games against Expert or online to earn an ${TICKET}`)
+    if (!account) return setNote(`Sign in, then win ${WINS_PER_TICKET} games against Expert or online to earn an ${TICKET} for ${game.title}`)
     if (!unlocks || unlocks.tickets < 1) {
       const left = WINS_PER_TICKET - ((unlocks?.wins ?? 0) % WINS_PER_TICKET)
-      return setNote(`No ${TICKET}s yet. ${left} more win${left === 1 ? '' : 's'} against Expert or online earns one.`)
+      return setNote(`No ${TICKET}s yet. ${left} more win${left === 1 ? '' : 's'} in ${game.title} against Expert or online earns one.`)
     }
     if (!window.confirm(`Use 1 ${TICKET} to unlock this art of ${c.name}? You have ${unlocks.tickets}.`)) return
     try {
       const u = await unlockCard(game.key, c.id)
-      rememberOwned(u)
+      rememberOwned(game.key, u)
       setUnlocks(u)
       setNote(`Unlocked ${c.name}. It is yours for good.`)
     } catch (e) {
@@ -630,7 +630,7 @@ export default function App({ game }: { game: Game }) {
           )
         ) : null}
         {account && unlocks && !unlocks.all ? (
-          <span className="tickets" title={`Every ${WINS_PER_TICKET} wins against Expert or online earn 1 ${TICKET}. Use it to unlock an alternate art.`}>
+          <span className="tickets" title={`Every ${WINS_PER_TICKET} ${game.title} wins against Expert or online earn 1 ${TICKET}. Use it to unlock an alternate art in ${game.title}.`}>
             <b>{unlocks.tickets}</b> {TICKET}{unlocks.tickets === 1 ? '' : 's'}
             <small>{unlocks.wins % WINS_PER_TICKET}/{WINS_PER_TICKET} wins</small>
           </span>

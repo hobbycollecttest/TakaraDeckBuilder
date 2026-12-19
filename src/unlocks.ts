@@ -1,5 +1,6 @@
 // Alternate art unlocks (Jeff 2026-12-19). Alternate art printings are locked until a player unlocks them with
-// Art Tickets: every 3 wins against the Expert computer or in a random online match earn 1 ticket, and 1 ticket
+// Art Tickets, one pile per game: every 3 wins in that game against the Expert computer or in a random online match earn
+// 1 ticket, and 1 ticket
 // unlocks one alternate art for good (every copy, in every deck). Used by the pages and by the server.
 // Which printings are alternate art comes from src/alt-art.json (made by scripts/build_alt_art.py).
 import ALT from './alt-art.json' with { type: 'json' }
@@ -43,16 +44,16 @@ export function downgradeList<T>(game: string, value: T, owned: Owned): T {
 
 // The deck builder keeps the player's unlocks on the device, so the play pages can show the right art without asking
 // the server again. Online matches never trust this copy: the server checks the account itself.
-const LOCAL = 'td.unlocks'
-export function rememberOwned(u: Unlocks | null) {
+const LOCAL = 'td.unlocks.'
+export function rememberOwned(game: string, u: Unlocks | null) {
   try {
-    if (u) localStorage.setItem(LOCAL, JSON.stringify({ cards: u.cards, all: !!u.all }))
-    else localStorage.removeItem(LOCAL)
+    if (u) localStorage.setItem(LOCAL + game, JSON.stringify({ cards: u.cards, all: !!u.all }))
+    else localStorage.removeItem(LOCAL + game)
   } catch { /* private mode */ }
 }
-export function localOwned(): Owned {
+export function localOwned(game: string): Owned {
   try {
-    const v = JSON.parse(localStorage.getItem(LOCAL) || 'null') as { cards?: string[]; all?: boolean } | null
+    const v = JSON.parse(localStorage.getItem(LOCAL + game) || 'null') as { cards?: string[]; all?: boolean } | null
     return v?.all ? 'all' : new Set(Array.isArray(v?.cards) ? v.cards : [])
   } catch {
     return new Set()

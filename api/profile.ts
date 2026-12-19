@@ -3,7 +3,7 @@ import { USERNAME, configured, gameOf, signedIn, sql, withTable } from '../lib/s
 import { unlock, unlocksOf } from '../lib/unlocks.js'
 
 // Sets the signed-in player's username. Their decks pick it up automatically.
-// Also the player's Art Tickets and unlocked alternate art: GET reads them, POST { game, id } spends a ticket.
+// Also the player's Art Tickets and unlocked alternate art: GET reads them, GET ?game= reads one game's, POST { game, id } spends one of that game's tickets.
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store')
   if (!configured || !sql) return res.status(503).json({ error: 'Accounts are not set up yet.' })
@@ -11,7 +11,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!user) return res.status(401).json({ error: 'Please sign in again.' })
   if (req.method === 'GET') {
     try {
-      return res.status(200).json(await unlocksOf(user))
+      const game = gameOf(Array.isArray(req.query.game) ? req.query.game[0] : req.query.game)
+      if (!game) return res.status(400).json({ error: 'Unknown game.' })
+      return res.status(200).json(await unlocksOf(user, game))
     } catch (err) {
       console.error('unlocks failed', err instanceof Error ? err.message : err)
       return res.status(500).json({ error: 'Your unlocks could not be loaded. Please try again.' })

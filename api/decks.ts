@@ -24,7 +24,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const clean = game ? cleanCards(body.cards, GAMES[game].copies) : null
       if (!game || !clean) return res.status(400).json({ error: 'That deck could not be saved.' })
       // Alternate art the player has not unlocked is saved as the normal art.
-      const owned = await ownedBy(user)
+      const owned = await ownedBy(user, game)
       const cards = downgrade(game, clean, owned).deck
       if (typeof body.cover === 'string' && isLocked(game, body.cover, owned)) body.cover = baseOf(game, body.cover)
       const label = cleanLabel(body.name, 60) || 'Untitled deck'

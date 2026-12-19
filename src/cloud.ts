@@ -50,5 +50,5 @@ export const listReports = () => call<{ admin: boolean; reports?: Report[] }>('G
 export const markReport = (id: number, done: boolean) => call<{ ok?: boolean }>('PATCH', { id, done }, '', '/api/report')
 
 // Art Tickets and unlocked alternate art (src/unlocks.ts).
-export const getUnlocks = () => call<Unlocks>('GET', undefined, '', '/api/profile')
+export const getUnlocks = (game: string) => call<Unlocks>('GET', undefined, `?game=${game}`, '/api/profile')
 export const unlockCard = (game: string, id: string) => call<Unlocks>('POST', { game, id }, '', '/api/profile')
