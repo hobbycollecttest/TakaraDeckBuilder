@@ -513,3 +513,6 @@ select, .toolbar input, .namebox input { border-radius: 12px; padding: 9px 12px;
 .tickets b { font-family: var(--cond); font-size: 15px; }
 .tickets small { color: #b9b9bf; font-size: 11px; }
 @media (max-width: 640px) { .tickets small { display: none; } }
+.art-note { margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--line); background: var(--panel, #fff); color: var(--ink-2, #53535a); font-size: 13px; line-height: 1.45; }
+.art-note b { color: var(--ink); }
+.art-note svg { vertical-align: -1px; color: var(--ink); }
