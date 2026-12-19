@@ -9,18 +9,18 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 
 ## Every deck
 - **fillOnMyTurn**: A Cookie fainted on the other player's turn and one of mine is still out: the gap is filled on my own turn, not now, unless the new Cookie's On Play does something right away (Jeff, 2026-12-19; RULEBOOK "almost never replace it right away"). In the replays Jeff said no 285 times of 506, Expert said yes 235 times, 134 of them with no On Play.
+- **sugarLv3Late**: Jeff, 2026-12-19, every Yellow deck: the LV.3 Eternal Sugar Cookie (BS10-049) waits until my break area is LV.5 or higher, where its effect works.
 
 ## BS13 Cheese
 - **cheeseTakeBack**: Smoked Cheese / Burnt Cheese: say yes, and take Golden Cheese Cookie back out of the break area (Expert said no in 4 of Jeff's 7 games).
 - **cheesePayJunk**: Paying Smoked/Burnt Cheese from hand: a junk card when a Golden Cheese Cookie is already in the break area, so the Golden Cheese in hand is kept.
 - **cheeseSetUpFirst**: Before attacking: City of Eternal Gold on the Golden Cheese just played from the break area, then Awaken it, then attack (Jeff's order in every Cheese game).
 - **cheeseGodOfRiches**: Golden Cheese Cookie BS9: yes to the extra 1 damage (an HP card back to hand), then Golden Shield to heal it back.
-- **cheeseShadowMilkLate**: Yellow Shadow Milk Cookie from the Extra Deck only when the break area is LV.6 or higher (Jeff).
+- **cheeseShadowMilkLate**: Yellow Shadow Milk Cookie from the Extra Deck when the break area is LV.6 or higher (Jeff), or earlier when it helps close out a game (the opponent's break area at LV.6 or higher; Jeff, 2026-12-19).
+- **cheeseShadowFirst**: Jeff, 2026-12-19 (replay 9tACj6BzB turn 14: 66% against 3%): when Yellow Shadow Milk Cookie is coming out this turn, it comes out before any attack.
+- **cheeseSmokedFirst**: Jeff, 2026-12-19: "smoked cheese attacking and then using the effect to bring back golden cheese from break: should have used the skill first and attacked with Golden Cheese for more damage."
 - **cheeseNoSmallLeft**: Jeff, 2026-12-19: a LV.1 or LV.2 Cookie is never left on the board when my turn ends. Burnt or Smoked Cheese may come down only to use its skill at once (or when the battle area is empty on the other player's turn, to tuck it on my turn and bring Golden Cheese back).
 - **cheeseGoldEarly**: Jeff, 2026-12-19: Golden Cheese Cookie goes out early (not the 1 HP BS3 one from hand).
-
-## Every deck
-- **sugarLv3Late**: Jeff, 2026-12-19, every Yellow deck: the LV.3 Eternal Sugar Cookie (BS10-049) waits until my break area is LV.5 or higher, where its effect works.
 
 ## BS13 Hound Deck
 - **houndBodies**: The Cookie that comes down is a Cake Hound (its faint effect is the plan), not Red Velvet Cookie.
@@ -56,6 +56,8 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 
 ## BS13 Yam Time
 - **yamCandied**: Candied Yam Cookie out early with the Halite Monastery; Halite Gauntlet is kept for when it matters.
+- **yamStageKept**: Jeff, 2026-12-19 (replay kEBoqHauf turn 3, 68% against 52%): with no Stage out yet, The Halite Monastery is kept in hand and Broken Signpost goes to the support area instead.
+- **yamManggaeLate**: Jeff, 2026-12-19 ("questionable depending on the situation"): Manggae Rice Cake Cookie's +1 HP FLIP costs a card, so it is weighed down a little when cards are short (deck empty or two cards or fewer in hand).
 
 ## BS13 Millennial Tree
 - **mtCombo**: Millennial Tree Cookie brings a Cookie back out of the break area; Elder Faerie Cookie then trashes a LV.1 there (Jeff's combo).
