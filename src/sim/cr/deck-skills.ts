@@ -69,10 +69,66 @@ const attackLeft = (m: Match) => m.req!.opts.some((y) => y.t === 'attack')
 /** Jeff, 2026-12-19: Yellow Shadow Milk may come out before break LV.6 to close out a game, when the opponent's break area is at LV.6 or higher. */
 const shadowClose = (m: Match, p: Side) => m.breakLv((1 - p) as Side) >= 6
 
+/** An On Play that would do something now: one that hits only LV.1 Cookies needs an opponent's LV.1 Cookie in play (Mala Longxia Cookie). */
+const onPlayNow = (m: Match, u: number, p: Side) => usefulOnPlay(m, u, p) && (!/opponent's LV\.1 Cookies/.test(m.def(u).text ?? '') || m.cookies((1 - p) as Side).some((c) => m.def(c.uid).lv === 1))
+const energyOf = (costs: readonly unknown[]) => costs.reduce((n: number, c) => { const k = c as { k: string; c?: { length: number } }; return n + (k.k === 'energy' && k.c ? k.c.length : 0) }, 0)
+/** The support a Trap in hand needs (the cheapest one), 0 with no Trap. */
+const trapCost = (m: Match, p: Side) => { const cs = m.P(p).hand.filter((u) => m.def(u).type === 'Trap').map((u) => energyOf(m.rl(u).play?.costs ?? [])); return cs.length ? Math.max(1, Math.min(...cs)) : 0 }
+/** A skill with no cost that deals damage. */
+/** Jeff, 2026-12-19: "only use the skill when it is able to actually do something." Steps that would do nothing now: the first choice of Cookies has nothing to choose, or every step waits on a condition that is not met. */
+function idleSteps(m: Match, u: number, steps: readonly unknown[]): boolean {
+  const x = { p: m.own(u) as Side, self: u, sel: [] as number[] }
+  const st = steps as { k: string; sel?: never; c?: never }[]
+  if (!st.length) return false
+  const first = st.find((s) => s.k === 'select')
+  if (first && first.sel) { try { if (!m.targets(first.sel, x as never).length) return true } catch { /* unknown shape: not idle */ } }
+  try { return st.every((s) => s.k === 'if' && s.c && !m.holds(s.c, x as never)) } catch { return false }
+}
+const freeHit = (m: Match, u: number, a: number) => { const ab = m.rl(u).skills[a]; return !!ab && !(ab.costs ?? []).length && /"k":"dmg"/.test(JSON.stringify(ab.steps)) && !idleSteps(m, u, ab.steps) }
+
 export const DECK_SKILLS: DeckSkill[] = [
   // ---- Every deck ----
   { id: 'fillOnMyTurn', deck: '*', why: 'A Cookie fainted on the other player\'s turn and one of mine is still out: the gap is filled on my own turn, not now, unless the new Cookie\'s On Play does something right away (Jeff, 2026-12-19; RULEBOOK "almost never replace it right away"). In the replays Jeff said no 285 times of 506, Expert said yes 235 times, 134 of them with no On Play.',
     pts: (m, x, p) => (kind(m) === 'replace' && !myTurn(m, p) && m.cookies(p).length >= 1 && x.t === 'pick' && x.uid != null && isCookie(m.def(x.uid)) && !usefulOnPlay(m, x.uid, p) ? -0.06 : 0) },
+  { id: 'refillOnPlayNow', deck: '*', why: 'Jeff, 2026-12-19 (replay UVHxduRbC, his turn 5): when the battle area is empty on the other player\'s turn and a Cookie must come down, it is one whose On Play hits right away (Mala Longxia Cookie on his LV.1), not one that does nothing (Timekeeper Cookie).',
+    pts: (m, x, p) => (kind(m) !== 'replace' || myTurn(m, p) || m.cookies(p).length > 0 || x.t !== 'pick' || x.uid == null || !isCookie(m.def(x.uid)) ? 0 : onPlayNow(m, x.uid, p) ? 0.05 : 0) },
+  { id: 'skillBeforeAttack', deck: '*', why: 'Jeff, 2026-12-19 (replay UVHxduRbC, turn 10): a free skill that deals damage (Xitang Cookie: 1 damage to a Cookie with 4 or more HP) is used before attacking, while its target still qualifies.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p)) return 0
+      const free = m.req!.opts.filter((y) => y.t === 'skill' && y.uid != null && y.a != null && m.find(y.uid)?.p === p && freeHit(m, y.uid, y.a))
+      if (!free.length) return 0
+      return x.t === 'attack' ? -0.05 : free.includes(x) ? 0.03 : 0
+    } },
+  { id: 'noIdleUse', deck: '*', why: 'Jeff, 2026-12-19: "only use the skill when it is able to actually do something, not just use it blindly; you use a lot of skills or cards that don\'t do anything." A skill or Item whose choice has nothing to choose, or whose condition is not met, is weighed down (a consideration, not a ban).',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || x.uid == null || !myTurn(m, p)) return 0
+      if (x.t === 'skill' && x.a != null) { const ab = m.rl(x.uid).skills[x.a]; return ab && idleSteps(m, x.uid, ab.steps) ? -0.08 : 0 }
+      if (x.t === 'item') { const pl = m.rl(x.uid).play; return pl && idleSteps(m, x.uid, pl.steps) ? -0.08 : 0 }
+      return 0
+    } },
+  { id: 'keepTrapPay', deck: '*', why: 'Jeff, 2026-12-19 (replay UVHxduRbC, turns 8 and 10): "you used all your support, you should have saved for a Trap since the opponent can severely punish you; you didn\'t even get any advantage since you didn\'t kill any Cookie." Spending the support a Trap in hand needs, on a move that makes no Cookie faint, is weighed down.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p) || x.uid == null) return 0
+      const need = trapCost(m, p)
+      if (!need) return 0
+      const left = m.active(p).length
+      if (x.t === 'attack' && x.a != null && x.target != null) {
+        const cost = energyOf(m.atkCosts(p, x.uid, x.a)), t = m.find(x.target)
+        if (left - cost >= need || !t) return 0
+        return m.damage(x.uid, x.a, x.target) >= t.c.hp.length ? 0 : -0.06
+      }
+      if (x.t === 'item' || x.t === 'stage') return left - energyOf(m.playCosts(p, x.uid)) < need ? -0.03 : 0
+      return 0
+    } },
+  { id: 'redFlipToSupport', deck: '*', why: 'Jeff, 2026-12-19 (replay UVHxduRbC, turn 8): in Red a FLIP card goes to the support area before a Trap ("in red you barely refresh your deck"); the Trap stays in hand.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'support' || x.uid == null || m.def(x.uid).color !== 'Red') return 0
+      const flipThere = m.req!.opts.some((y) => y.uid != null && m.def(y.uid).type === 'FLIP' && m.def(y.uid).color === 'Red')
+      if (!flipThere) return 0
+      return m.def(x.uid).type === 'Trap' ? -0.04 : m.def(x.uid).type === 'FLIP' ? 0.02 : 0
+    } },
+  { id: 'snapdragonLast', deck: '*', why: 'Jeff, 2026-12-19 (replay UVHxduRbC, turn 8): Snapdragon Cookie (BS3-006) gives my LV.2+ Red Cookies +1 just by being out, so the bigger Cookie attacks first, and Snapdragon\'s own 1 damage attack comes last or not at all.',
+    pts: (m, x, p) => (kind(m) === 'main' && x.t === 'attack' && no(m, x.uid) === 'BS3-006' && m.req!.opts.some((y) => y.t === 'attack' && y.uid != null && y.uid !== x.uid && (m.def(y.uid).lv ?? 1) >= 2) ? -0.05 : 0) },
   // ---- BS13 Cheese ----
   { id: 'cheeseTakeBack', deck: 'BS13 Cheese', why: 'Smoked Cheese / Burnt Cheese: say yes, and take Golden Cheese Cookie back out of the break area (Expert said no in 4 of Jeff\'s 7 games).',
     pts: (m, x) => ((kind(m) === 'optional' && x.t === 'yes' && /Smoked Cheese|Burnt Cheese/.test(nm(m, x.uid))) || (kind(m) === 'take' && x.t === 'pick' && nm(m, x.uid) === 'Golden Cheese Cookie') ? 0.08 : 0) },
