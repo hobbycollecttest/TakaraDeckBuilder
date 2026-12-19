@@ -325,7 +325,7 @@ async function rate(row: Row) {
 const record = async (row: Row | undefined) => {
   if (!row || row.status !== 'over' || !row.deck1) return
   await rate(row)
-  if (SHADOW_NAMES.has(row.game)) return
+  if (SHADOW_NAMES.has(row.game)) return (await import('../lib/online-games.js')).addShadowOnline(row)
   await addOnline({ code: row.code, game: row.game, seed: row.seed, deck0: row.deck0, deck1: row.deck1, names: [row.name0, row.name1 || 'Opponent'],
     answers: row.answers, manual: [!!row.manual0, !!row.manual1], quit: row.quit })
 }

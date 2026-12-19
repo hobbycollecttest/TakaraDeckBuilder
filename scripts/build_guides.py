@@ -39,7 +39,7 @@ GAMES = {
                    rules=[('Rules', '/haikyu/rules'), ('Comprehensive rules', '/haikyu/comprehensive-rules'), ('FAQ', '/haikyu/faq')]),
     'cookierun': dict(name='CookieRun', home='/cookierun', theme='#f47b00',
                       font='Fredoka:wght@500;600;700',
-                      menu=[('Deck builder', '/cookierun'), ('Public decks', '/cookierun?show=decks'), ('Play', '/cookierun/play'), ('Learn to play', '/cookierun/learn-to-play'), ('Leaderboard', '/cookierun/leaderboard'), ('Rules', '/cookierun/rules')],
+                      menu=[('Deck builder', '/cookierun'), ('Public decks', '/cookierun?show=decks'), ('Matchups', '/cookierun?show=matchups'), ('Play', '/cookierun/play'), ('Learn to play', '/cookierun/learn-to-play'), ('Leaderboard', '/cookierun/leaderboard'), ('Rules', '/cookierun/rules')],
                       rules=[('Rules', '/cookierun/rules'), ('Comprehensive rules', '/cookierun/comprehensive-rules'), ('FAQ', '/cookierun/faq')]),
 }
 game_of = lambda key: key.split('/')[0] if key.split('/')[0] in ('haikyu', 'cookierun') else 'horobeat'

@@ -99,7 +99,7 @@ export const MENUS: Record<string, { label: string; href: string }[]> = {
     { label: 'Play', href: '/play' }, { label: 'Learn to play', href: '/how-to-play' }, { label: 'Leaderboard', href: '/horobeat/leaderboard' }, { label: 'Rules', href: '/rules' },
   ],
   cookierun: [
-    { label: 'Deck builder', href: '/cookierun' }, { label: 'Public decks', href: '/cookierun?show=decks' }, { label: 'Play', href: '/cookierun/play' },
+    { label: 'Deck builder', href: '/cookierun' }, { label: 'Public decks', href: '/cookierun?show=decks' }, { label: 'Matchups', href: '/cookierun?show=matchups' }, { label: 'Play', href: '/cookierun/play' },
     { label: 'Learn to play', href: '/cookierun/learn-to-play' }, { label: 'Leaderboard', href: '/cookierun/leaderboard' }, { label: 'Rules', href: '/cookierun/rules' },
   ],
   haikyu: [
@@ -107,7 +107,7 @@ export const MENUS: Record<string, { label: string; href: string }[]> = {
     { label: 'Play', href: '/haikyu/play' }, { label: 'Learn to play', href: '/haikyu/learn-to-play' }, { label: 'Leaderboard', href: '/haikyu/leaderboard' }, { label: 'Rules', href: '/haikyu/rules' },
   ],
   marvel: [
-    { label: 'Deck builder', href: '/marvel' }, { label: 'Public decks', href: '/marvel?show=decks' }, { label: 'Play', href: '/marvel/play' },
+    { label: 'Deck builder', href: '/marvel' }, { label: 'Public decks', href: '/marvel?show=decks' }, { label: 'Matchups', href: '/marvel?show=matchups' }, { label: 'Play', href: '/marvel/play' },
     { label: 'Learn to play', href: '/marvel/learn-to-play' }, { label: 'Leaderboard', href: '/marvel/leaderboard' }, { label: 'Rules', href: '/marvel/rules' },
   ],
 }

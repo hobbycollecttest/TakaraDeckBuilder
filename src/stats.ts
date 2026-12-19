@@ -22,11 +22,11 @@ export async function matchupStats(game: string): Promise<MatchupStats> {
 }
 
 /** Sends a finished match against the Expert computer. The server plays it back before counting it. */
-export function reportExpert(game: string, setup: { seed: number; decks: [string[], string[]]; manualPay?: [boolean, boolean]; rps?: boolean }, answers: number[]) {
+export function reportExpert(game: string, setup: { seed: number; decks: [string[], string[]]; manualPay?: [boolean, boolean]; rps?: boolean; extras?: [string[], string[]] }, answers: number[]) {
   void fetch('/api/stats', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ game, level: 'expert', setup: { seed: setup.seed, decks: setup.decks, manualPay: setup.manualPay, rps: setup.rps }, answers }),
+    body: JSON.stringify({ game, level: 'expert', setup: { seed: setup.seed, decks: setup.decks, manualPay: setup.manualPay, rps: setup.rps, extras: setup.extras }, answers }),
     keepalive: true,
   }).catch(() => { /* stats are a bonus; a failed report changes nothing for the player */ })
 }

@@ -71,11 +71,12 @@ export function playBack(game: string, s: Setup, answers: number[]): Played {
 }
 
 /** Adds one player's result. The key keeps the same match from being counted twice. */
-export async function addResult(r: { key: string; game: string; mode: 'online' | 'expert'; mine: string[]; theirs: string[]; won: boolean; first: boolean }) {
+/** `named` gives the main colors and archetypes when the caller worked them out (CookieRun and Marvel, lib/archetype-shadow.ts). */
+export async function addResult(r: { key: string; game: string; mode: 'online' | 'expert'; mine: string[]; theirs: string[]; won: boolean; first: boolean; named?: { tag: string; opp: string; arch: string; oppArch: string } }) {
+  const n = r.named ?? { tag: mainTag(r.game, r.mine), opp: mainTag(r.game, r.theirs), arch: archetypeOf(r.game, r.mine), oppArch: archetypeOf(r.game, r.theirs) }
   await withResults(() => sql!`
     INSERT INTO takaradecks_results (key, game, mode, deck, tag, opp_deck, opp_tag, won, went_first, arch, opp_arch)
-    VALUES (${r.key}, ${r.game}, ${r.mode}, ${deckKey(r.mine)}, ${mainTag(r.game, r.mine)}, ${deckKey(r.theirs)}, ${mainTag(r.game, r.theirs)}, ${r.won}, ${r.first},
-      ${archetypeOf(r.game, r.mine)}, ${archetypeOf(r.game, r.theirs)})
+    VALUES (${r.key}, ${r.game}, ${r.mode}, ${deckKey(r.mine)}, ${n.tag}, ${deckKey(r.theirs)}, ${n.opp}, ${r.won}, ${r.first}, ${n.arch}, ${n.oppArch})
     ON CONFLICT (key) DO NOTHING`)
 }
 
@@ -110,7 +111,7 @@ export async function addOnline(row: { code: string; game: string; seed: number;
  */
 const filled = new Set<string>()
 export async function fillArchetypes(game: string) {
-  if (filled.has(game)) return
+  if (filled.has(game) || (game !== 'horobeat' && game !== 'haikyu')) return
   await withResults(async () => {
     const todo = await sql!`SELECT count(*)::int AS n FROM takaradecks_results WHERE game = ${game} AND (arch IS NULL OR opp_arch IS NULL)`
     if (todo[0].n) {

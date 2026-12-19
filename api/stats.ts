@@ -20,7 +20,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const s = body.setup as Setup | undefined
       const answers = body.answers
       if (!game || body.level !== 'expert' || !s || typeof s.seed !== 'number' || !Array.isArray(s.decks) || !isIds(s.decks[0]) || !isIds(s.decks[1])) return res.status(400).json({ error: 'Not a match that counts.' })
-      if (!Array.isArray(answers) || answers.length < 12 || answers.length > 6000 || !answers.every((a) => Number.isInteger(a))) return res.status(400).json({ error: 'Not a match that counts.' })
+      if (!Array.isArray(answers) || answers.length < 12 || answers.length > 20000 || !answers.every((a) => Number.isInteger(a))) return res.status(400).json({ error: 'Not a match that counts.' })
+      if (game === 'cookierun' || game === 'marvel') {
+        const extras = (s as { extras?: unknown }).extras as string[][] | undefined
+        if (game === 'cookierun' && !(Array.isArray(extras) && extras.length === 2 && extras.every((e) => Array.isArray(e) && e.length <= 6 && e.every((x) => typeof x === 'string')))) return res.status(400).json({ error: 'Not a match that counts.' })
+        let won: boolean, first: boolean
+        try {
+          const m = game === 'cookierun'
+            ? (await import('../src/sim/cr/engine.js')).Match.replay({ seed: s.seed, decks: [s.decks[0], s.decks[1]], extras: extras as [string[], string[]], names: ['You', 'CPU'], manualPay: [true, true], rps: true }, answers as number[])
+            : (await import('../src/sim/mhr/engine.js')).MHR.replay({ seed: s.seed, decks: [s.decks[0], s.decks[1]], names: ['You', 'CPU'], rps: true, turnAttacks: true }, answers as number[])
+          if (m.s.phase !== 'over' || m.s.winner == null) return res.status(400).json({ error: 'That match is not finished.' })
+          won = m.s.winner === 0
+          first = m.s.first === 0
+        } catch { return res.status(400).json({ error: 'That match could not be played back.' }) }
+        const { colorOf, shadowArchetype } = await import('../lib/archetype-shadow.js')
+        const decks = [[...s.decks[0], ...(extras?.[0] ?? [])], [...s.decks[1], ...(extras?.[1] ?? [])]]
+        const key = `x:${game}:${s.seed}:${answers.length}:${(answers as number[]).reduce((h, a) => (Math.imul(h, 31) + a + 7) >>> 0, 0)}`
+        await addResult({ key, game, mode: 'expert', mine: decks[0], theirs: decks[1], won, first,
+          named: { tag: colorOf(game, decks[0]), opp: colorOf(game, decks[1]), arch: shadowArchetype(game, decks[0]), oppArch: shadowArchetype(game, decks[1]) } })
+        return res.status(200).json({ ok: true })
+      }
       const setup: Setup = { seed: s.seed, decks: [s.decks[0], s.decks[1]], names: ['You', 'CPU'], manualPay: game === 'horobeat' ? [!!s.manualPay?.[0], false] : undefined, rps: s.rps === true ? true : undefined }
       let played
       try { played = playBack(game, setup, answers as number[]) } catch { return res.status(400).json({ error: 'That match could not be played back.' }) }

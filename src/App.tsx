@@ -90,7 +90,7 @@ export default function App({ game }: { game: Game }) {
   const [pq, setPq] = useState('')
   const [pColors, setPColors] = useState(new Set<string>())
   const [pSort, setPSort] = useState('newest')
-  const [mode, setMode] = useState<'build' | 'browse' | 'matchups'>(() => { const s = new URLSearchParams(location.search).get('show'); return s === 'decks' ? 'browse' : (s === 'matchups' || s === 'week') && !game.noSim ? 'matchups' : 'build' })
+  const [mode, setMode] = useState<'build' | 'browse' | 'matchups'>(() => { const s = new URLSearchParams(location.search).get('show'); return s === 'decks' ? 'browse' : (s === 'matchups' || s === 'week') ? 'matchups' : 'build' })
   // Win/loss records from online and Expert games, by deck key.
   const [results, setResults] = useState<Record<string, DeckStats>>({})
   const [matchups, setMatchups] = useState<MatchupStats | null>(null)
@@ -591,7 +591,7 @@ export default function App({ game }: { game: Game }) {
       <nav className="tabs" aria-label="Sections">
         <button className={mode === 'build' ? 'on' : ''} onClick={() => setMode('build')}>Deck builder</button>
         <button className={mode === 'browse' ? 'on' : ''} onClick={() => setMode('browse')}>Public decks</button>
-        {game.noSim ? null : <button className={mode === 'matchups' ? 'on' : ''} onClick={() => setMode('matchups')}>Matchups</button>}
+        <button className={mode === 'matchups' ? 'on' : ''} onClick={() => setMode('matchups')}>Matchups</button>
         {game.links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
       </nav>
 
@@ -1100,7 +1100,7 @@ function MatchupView({ game, data, error }: { game: Game; data: MatchupStats | n
     <div className="week">
       <h2>Matchups</h2>
       <p className="fine">Season: {data.season}. How each deck archetype does against every other one, from {games(data.total)} played player against player and against the Expert computer.</p>
-      <p className="fine">{game.key === 'haikyu' ? 'A deck is the school most of its Characters are from. When no school has 60%, it is named after its top two.' : 'A deck is the tribe most of its Horobeat are from (Nagaremono not counted). When no tribe has half, it is a Mix of its main color.'}</p>
+      <p className="fine">{ARCH_RULE[game.key] || ARCH_RULE.horobeat}</p>
       {tags.length < 2 ? <p className="empty">Not enough games yet. Play online or against Expert and the table fills in here.</p> : (
         <>
           <p className="fine">Read across: the win rate of the archetype on the left against the one on top. Green is good for the left side, red is bad. A box shows a number once it has {MATCHUP_MIN} games.</p>
@@ -1124,3 +1124,10 @@ function MatchupView({ game, data, error }: { game: Game; data: MatchupStats | n
   )
 }
 const MATCHUP_MIN = 5
+/** How each game names a deck's archetype (lib/archetype.ts and lib/archetype-shadow.ts). */
+const ARCH_RULE: Record<string, string> = {
+  horobeat: 'A deck is the tribe most of its Horobeat are from (Nagaremono not counted). When no tribe has half, it is a Mix of its main color.',
+  haikyu: 'A deck is the school most of its Characters are from. When no school has 60%, it is named after its top two.',
+  cookierun: 'A deck is its main color and its tag (Arena, Ancient, Beast, Dragon) when a third of its Cookies have it. Otherwise it is named after its star Cookie: the one with the most copies among its highest levels.',
+  marvel: 'A deck is its colors and its star character: the one with the most copies among its highest levels.',
+}
