@@ -86,6 +86,24 @@ function idleSteps(m: Match, u: number, steps: readonly unknown[]): boolean {
 }
 const freeHit = (m: Match, u: number, a: number) => { const ab = m.rl(u).skills[a]; return !!ab && !(ab.costs ?? []).length && /"k":"dmg"/.test(JSON.stringify(ab.steps)) && !idleSteps(m, u, ab.steps) }
 
+/** A step that raises an opposing Cookie's attack cost until the end of its next turn (Eternal Sugar Cookie BS11-036). */
+const taxStep = (st: unknown) => { const j = JSON.stringify(st ?? null); return /"k":"cost"/.test(j) && /"dur":"oppTurn"/.test(j) }
+/** True when my Cookies still able to attack this turn can knock out Cookie t (with the support I have left). */
+function killableNow(m: Match, p: Side, t: number): boolean {
+  const f = m.find(t)
+  if (!f) return false
+  let left = m.active(p).length, sum = 0
+  const best = m.cookies(p).filter((c) => !c.rested).map((c) => {
+    let top = { d: 0, e: 0 }
+    m.rl(c.uid).attacks.forEach((_, a) => { const e = energyOf(m.atkCosts(p, c.uid, a)); const d = m.damage(c.uid, a, t); if (d > top.d || (d === top.d && e < top.e)) top = { d, e } })
+    return top
+  }).sort((x, y) => y.d - x.d)
+  for (const b of best) if (b.d > 0 && b.e <= left) { left -= b.e; sum += b.d }
+  return m.s.turn > 1 && sum >= f.c.hp.length
+}
+/** Millennial Tree Cookie BS4-038: its On Play (pay 1) plays a Yellow LV.2 or lower Cookie from my break area. */
+const mtBack = (m: Match, p: Side) => inBrk(m, p, (u) => isCookie(m.def(u)) && m.def(u).color === 'Yellow' && m.def(u).lv <= 2)
+
 export const DECK_SKILLS: DeckSkill[] = [
   // ---- Every deck ----
   { id: 'fillOnMyTurn', deck: '*', why: 'A Cookie fainted on the other player\'s turn and one of mine is still out: the gap is filled on my own turn, not now, unless the new Cookie\'s On Play does something right away (Jeff, 2026-12-19; RULEBOOK "almost never replace it right away"). In the replays Jeff said no 285 times of 506, Expert said yes 235 times, 134 of them with no On Play.',
@@ -235,6 +253,46 @@ export const DECK_SKILLS: DeckSkill[] = [
   { id: 'yamManggaeLate', deck: 'BS13 Yam Time', why: 'Jeff, 2026-12-19 ("questionable depending on the situation"): Manggae Rice Cake Cookie\'s +1 HP FLIP costs a card, so it is weighed down a little when cards are short (deck empty or two cards or fewer in hand).',
     pts: (m, x, p) => (kind(m) === 'flip' && x.t === 'yes' && no(m, x.uid) === 'BS13-023' && (m.P(p).deck.length === 0 || m.P(p).hand.length <= 2) ? -0.02 : 0) },
   // ---- BS13 Millennial Tree / ESC ----
+  { id: 'taxSurvivor', deck: '*', why: 'Jeff, 2026-12-20 (replay isCrP3buz turn 4: Eternal Sugar Cookie raised the attack cost of his Cream Ferret Cookie, then the CPU knocked out that same Cookie): "why would you target something that you will kill with the skill?" A raised attack cost goes on a Cookie that will still be there on the opponent\'s turn; if every one of them is about to be knocked out, attack first. Case by case: "use free skills before attacking" does not apply here.',
+    pts: (m, x, p) => {
+      if (!myTurn(m, p)) return 0
+      if (kind(m) === 'target' && taxStep(m.after) && x.uid != null && m.find(x.uid)?.p !== p) return killableNow(m, p, x.uid) ? -0.08 : 0.01
+      if (kind(m) === 'main' && x.t === 'skill' && x.uid != null && x.a != null && (m.rl(x.uid).skills[x.a]?.steps ?? []).some(taxStep)) {
+        const opp = m.cookies((1 - p) as Side)
+        return opp.length && opp.every((c) => killableNow(m, p, c.uid)) ? -0.05 : 0
+      }
+      return 0
+    } },
+  { id: 'mtRefill', deck: '*', why: 'Jeff, 2026-12-20 (replay isCrP3buz turns 5 and 15): Millennial Tree Cookie (BS4-038) is usually played on the opponent\'s turn, when my battle area is empty and a Cookie must come down: pay its 1 and bring a LV.2 back from the break area (Elder Faerie Cookie most of all). That heals the break area and fills two spots.',
+    pts: (m, x, p) => (kind(m) === 'replace' && !myTurn(m, p) && m.cookies(p).length === 0 && x.t === 'pick' && no(m, x.uid) === 'BS4-038' && m.active(p).length >= 1 && mtBack(m, p) ? 0.06 : 0) },
+  { id: 'mtOnPlayYes', deck: '*', why: 'Jeff, 2026-12-20 (replay isCrP3buz turn 6: the CPU skipped the On Play to attack): Millennial Tree Cookie (BS4-038) heals the break area, so its On Play is used when a Cookie can come back, unless that 1 support is the one a knockout this turn needs.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'optional' || x.t !== 'yes' || no(m, x.uid) !== 'BS4-038' || !mtBack(m, p)) return 0
+      if (!myTurn(m, p)) return 0.05
+      const left = m.active(p).length
+      const needAll = m.cookies(p).some((c) => !c.rested && m.rl(c.uid).attacks.some((_, a) => energyOf(m.atkCosts(p, c.uid, a)) === left && m.cookies((1 - p) as Side).some((t) => m.damage(c.uid, a, t.uid) >= t.hp.length)))
+      return needAll ? 0 : 0.1
+    } },
+  { id: 'mtFaerieBack', deck: '*', why: 'Jeff, 2026-12-20: the Cookie Millennial Tree brings back from the break area is Elder Faerie Cookie most of all (its On Play then trashes a LV.1 from the break area), then Eternal Sugar Cookie.',
+    pts: (m, x, p) => {
+      if (x.uid == null || m.find(x.uid) || !m.P(p).brk.includes(x.uid) || !/Millennial Tree/.test(m.req!.text)) return 0
+      const n = nm(m, x.uid)
+      return n === 'Elder Faerie Cookie' ? (inBrk(m, p, (u) => isCookie(m.def(u)) && m.def(u).lv === 1) ? 0.05 : 0.03) : n === 'Eternal Sugar Cookie' ? 0.02 : 0
+    } },
+  { id: 'mtKeepOne', deck: '*', why: 'Jeff, 2026-12-20: holding Millennial Tree Cookie (BS4-038) with a LV.2 to bring back, 1 support is kept unused on my turn when my Cookies could all be knocked out, so it can come down and pay on the opponent\'s turn. Not for a move that knocks a Cookie out.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p) || x.uid == null || !m.P(p).hand.some((u) => no(m, u) === 'BS4-038') || !mtBack(m, p)) return 0
+      if (!m.cookies(p).every((c) => c.hp.length <= 3)) return 0
+      const left = m.active(p).length
+      if (x.t === 'attack' && x.a != null && x.target != null) {
+        const t = m.find(x.target)
+        if (!t || m.damage(x.uid, x.a, x.target) >= t.c.hp.length) return 0
+        return left - energyOf(m.atkCosts(p, x.uid, x.a)) < 1 ? -0.04 : 0
+      }
+      if (x.t === 'item' || x.t === 'stage') return left - energyOf(m.playCosts(p, x.uid)) < 1 ? -0.03 : 0
+      if (x.t === 'skill' && x.a != null) { const ab = m.rl(x.uid).skills[x.a]; return ab && left - energyOf(ab.costs ?? []) < 1 ? -0.03 : 0 }
+      return 0
+    } },
   { id: 'mtCombo', deck: 'BS13 Millennial Tree', why: 'Millennial Tree Cookie brings a Cookie back out of the break area; Elder Faerie Cookie then trashes a LV.1 there (Jeff\'s combo).',
     pts: (m, x, p) => (kind(m) !== 'main' || x.t !== 'play' ? 0 : nm(m, x.uid) === 'Millennial Tree Cookie' && inBrk(m, p, (u) => isCookie(m.def(u)) && m.def(u).lv <= 2) ? 0.04
       : nm(m, x.uid) === 'Elder Faerie Cookie' && inBrk(m, p, (u) => isCookie(m.def(u)) && m.def(u).lv === 1) && (mine(m, p, 'Millennial Tree Cookie') || inBrk(m, p, (u) => m.def(u).name === 'Millennial Tree Cookie')) ? 0.04 : 0) },
