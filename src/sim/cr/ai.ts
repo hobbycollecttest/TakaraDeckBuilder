@@ -1198,6 +1198,7 @@ function bs13Line(m: Match, x: Opt, i: number): number | null {
 function score(m: Match, x: Opt, i: number): number {
   const r = m.req!
   const p = r.p
+  if (r.kind === 'main' && x.t === 'skill' && x.uid != null && usedIdle(m, x)) return say(-30, 'Jeff 2026-12-20 (Sikhye Cookie looped): this skill already did nothing this turn, so it is not used again.')
   if (r.kind === 'main' && x.t === 'skill' && x.uid != null && idleSkill(m, x.uid, x.a!)) return say(-20, 'Jeff: a skill that does nothing right now is not used (Dark Choco Cookie BS7 when it is already active, General Jujube Cookie before it has fainted anything).')
   // A deck with its own lines (Arena Blue so far) plays them first; anything they do not cover falls through to the general rules.
   if (!inBlue && isTuckPlan(m, p)) { const v = blueLine(m, x, i); if (v != null) return v }
@@ -2316,6 +2317,7 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
 export function vetoed(m: Match, i: number): boolean {
   const r = m.req!, x = r.opts[i], p = r.p as 0 | 1
   if (!x) return false
+  if (r.kind === 'main' && x.t === 'skill' && usedIdle(m, x)) return true
   if (W.idlePay && r.kind === 'optional' && x.t === 'yes' && m.offer && m.offer.costs.some((c: any) => c.k === 'ownCookie' && c.to === 'faint') && idleChip(m, p, m.offer.costs, m.offer.steps) && !m.cookies(p).some((c) => m.rl(c.uid).onFaint.some((q) => q.yourTurn))) return true
   if (W.endBody && r.kind === 'main' && m.s.active === p && (x.t === 'play' || x.t === 'extra') && x.uid != null && isCookie(m.def(x.uid))) {
     const B = m.breakLv(p), mine = m.cookies(p)
@@ -2617,6 +2619,8 @@ function tuckDeck(m: Match, p: Side): boolean {
 /** idleSkill (Jeff, 2026-12-15: "the bot sometimes uses a skill even if it is pointless, like Dark Choco BS7 Arena's skill even if it was already active, it just wasted 1 support ...
  * it also uses Jujube's skill even if Jujube didn't kill anything"): a skill whose every step does nothing right now. A condition that is not met (and that paying cannot change),
  * or setting a Cookie that is already active as active. Strictly dominated by not using it. */
+/** A skill used this turn that changed nothing: never used again that turn (Jeff 2026-12-20, the bot used Sikhye Cookie's skill without end). */
+function usedIdle(m: Match, x: Opt): boolean { return m.idleUse.includes(`${m.s.turn}:${x.uid}:${x.a}`) }
 function idleSkill(m: Match, uid: number, a: number): boolean {
   const ab = m.rl(uid).skills[a]
   if (!W.idleSkill || !ab) return false

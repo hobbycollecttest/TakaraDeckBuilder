@@ -1,7 +1,9 @@
 // Positions from recorded games where the bot once chose badly. Each must now be answered the right way.
 // Run: npx tsx tools/cookierun/bot-test.ts
 import { readFileSync } from 'node:fs'
-import { Match, isCookie, type Setup } from '../../src/sim/cr/engine.js'
+import { Match, OLD, isCookie, type Setup } from '../../src/sim/cr/engine.js'
+// The records here were played before 2026-12-20, when paid skills (Sikhye Cookie) still asked Pay or Skip: replay them the old way.
+OLD.askPaid = true
 import { cpuChoice, habit, vetoed } from '../../src/sim/cr/ai.js'
 import { rng } from '../../src/sim/cr/search.js'
 import { W } from '../../src/sim/cr/ai.js'
@@ -314,7 +316,10 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
     check(end >= 0 && vetoed(m, end), `replay c3cpijfkF, answer ${n}: ending the turn with a 1 HP Cake Hound out while Cake Hound's Crown can make it faint is out`)
   }
   const left = (m: Match) => m.cookies(1).length >= 2 && m.cookies(1).some((c) => c.hp.length === 1 && m.rl(c.uid).onFaint.some((q) => q.yourTurn))
+  // This turn is played on today's rules (paid skills: Agar Agar Cookie and Cherry Cola Cookie are in this deck); the answers up to 159 fit both.
+  OLD.askPaid = false
   const kept = [1, 3, 4].filter((s) => !left(play(159, s).m)).length
+  OLD.askPaid = true
   check(kept >= 2, `replay c3cpijfkF, turn 13: Expert does not end its turn with a 1 HP Cake Hound out next to Cake Monster Army (${kept} of 3 tries)`)
 }
 {

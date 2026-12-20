@@ -30,6 +30,9 @@ for (const c of raw as RawCard[]) {
 export const DEFS = new Map<string, Def>((raw as RawCard[]).map((c) => { const b = BASE.get(cardKey(c))!; return [c.id, { ...c, type: b.type, text: b.text, lv: b.lv ?? 0, hp: b.hp ?? 0, color: b.color }] }))
 const HOLD = new Set(hold as string[])
 const compiled = new Map<string, Compiled>()
+/** Replaying games recorded before 2026-12-20: skills whose whole effect sits behind a cost (paidSkill) were then offered even when they could do nothing,
+ * and asked Pay or Skip. Tools that replay old records (tools/cookierun/bot-test.ts) turn this on so their answer lists still fit. */
+export const OLD = { askPaid: false }
 export function rules(id: string): Compiled {
   let c = compiled.get(id)
   if (!c) {
@@ -97,7 +100,7 @@ export type Ev = { t: string; text: string; p?: Side; uid?: number; target?: num
 export type Setup = { seed: number; decks: [string[], string[]]; names: [string, string]; fixed?: Side; /** A coin toss whose winner chooses to go first or second (games before 2026-12-11 had none). */ toss?: boolean; /** Rock paper scissors in place of the coin toss: the winner chooses to go first or second (Jeff, 2026-12-15). */ rps?: boolean; extras?: [string[], string[]]; /** Players who choose for themselves which support cards to rest. */ manualPay?: [boolean, boolean]; /** Sandbox: the match starts from this board instead of an opening hand (src/sim/sandbox.ts). */ board?: SbBoard }
 export type Gen<T = void> = Generator<Req, T, number>
 /** What an effect knows while it runs. */
-export type Ctx = { p: Side; self: number; sel: number[]; /** The player had a Cookie in the battle area when this effect began: the effect is then finished as written even if paying for it emptied the battle area (Jeff's ruling 2026-12-06, Truffle Cookie). */ began?: boolean; attached?: number; battle?: number; killed?: boolean; /** The last optional or moving step really happened ("if you did"). */ did?: boolean; /** Cards revealed or discarded to pay, for effects that refer back to them. */ shown?: number[]; /** Cards revealed from hand to pay, kept apart because a Cookie played in between replaces `shown` (Puny Strength). */ revealed?: number[]; /** How many cards an effect rested, for damage that depends on it. */ count?: number; /** Cards taken off the deck to be looked at, waiting to be put somewhere. */ viewed?: number[]; /** A required step could not be done, so the rest of the effect does not happen (official FAQ, Cookies of Legend). */ stop?: boolean }
+export type Ctx = { p: Side; self: number; sel: number[]; /** The player had a Cookie in the battle area when this effect began: the effect is then finished as written even if paying for it emptied the battle area (Jeff's ruling 2026-12-06, Truffle Cookie). */ began?: boolean; attached?: number; battle?: number; killed?: boolean; /** The last optional or moving step really happened ("if you did"). */ did?: boolean; /** Cards revealed or discarded to pay, for effects that refer back to them. */ shown?: number[]; /** Cards revealed from hand to pay, kept apart because a Cookie played in between replaces `shown` (Puny Strength). */ revealed?: number[]; /** How many cards an effect rested, for damage that depends on it. */ count?: number; /** Cards taken off the deck to be looked at, waiting to be put somewhere. */ viewed?: number[]; /** A required step could not be done, so the rest of the effect does not happen (official FAQ, Cookies of Legend). */ stop?: boolean; /** The cost step this skill is used by paying: paid with no question (paidSkill). */ prepaid?: Step }
 
 /** "A Cookie that does not have [Skill]": any printed ability other than its attacks (and a FLIP card's FLIP effect). Per-set check 2026-12-11: the filter was read but never applied. */
 const skillMemo = new Map<string, boolean>()
@@ -1063,6 +1066,28 @@ export class Match {
   private byRule = false
   private ruled<V>(f: () => V): V { this.byRule = true; try { return f() } finally { this.byRule = false } }
   /** Jeff's ruling 2026-12-11: a skill whose whole effect sits behind moving this Cookie (Smoked Cheese Cookie BS8-034) is not offered while that move is locked (Timekeeper Cookie). */
+  /** Jeff's ruling 2026-12-20 (Sikhye Cookie BS13-025): a skill whose whole effect sits behind a cost in its text ("If ..., <place this Cookie in your trash.> ...")
+   * is used only by paying that cost. It is offered only when its conditions hold and the cost can be paid, and using it pays the cost with no Pay or Skip
+   * question. Before, the bot used the skill, skipped the cost, nothing happened, and it used the skill again without end. */
+  paidSkill(steps: Step[]): { conds: Cond[]; opt: Extract<Step, { k: 'opt' }> } | null {
+    const conds: Cond[] = []
+    let s = steps
+    while (s.length === 1 && s[0].k === 'if') { conds.push(s[0].c); s = s[0].steps }
+    return s.length === 1 && s[0].k === 'opt' && s[0].costs.length ? { conds, opt: s[0] } : null
+  }
+  private paidReady(steps: Step[], x: Ctx): boolean {
+    const g = OLD.askPaid ? null : this.paidSkill(steps)
+    return !g || (g.conds.every((c) => this.holds(c, x)) && this.canPay(g.opt.costs, x))
+  }
+  /** Skills used this turn that changed nothing on the table, as "turn:uid:skill". The bot does not use them again that turn (Jeff 2026-12-20). */
+  idleUse: string[] = []
+  /** A cheap fingerprint of the table: where every card is, rested or not, face-up HP, and the effects in play. */
+  private table() {
+    const s = this.s
+    const z = (P: PlayerState) => [P.deck.length, P.hand.length, P.trash.length, P.brk.length, P.extra.length, P.support.map((v) => v.uid + (v.rested ? 'r' : '')).join(), P.stage ? P.stage.uid + (P.stage.rested ? 'r' : '') : '',
+      P.battle.map((k) => (k ? `${k.uid}${k.rested ? 'r' : ''}:${k.hp.map((h) => h.uid + (h.up ? 'u' : '')).join('.')}` : '-')).join('|')].join(';')
+    return `${z(s.ps[0])}#${z(s.ps[1])}#${s.mods.length}#${s.later.length}`
+  }
   private moveLocked(steps: Step[], x: Ctx): boolean {
     let s = steps
     while (s.length === 1 && s[0].k === 'if') s = s[0].steps
@@ -1139,7 +1164,7 @@ export class Match {
           if (!this.canPay(st.costs, x)) break
           if (st.steps[0]?.k === 'equip' && !this.equipTargets(st.steps[0].f, x).length) break
           this.offer = { costs: st.costs, steps: st.steps }
-          const a = yield { p: x.p, kind: 'optional', text: st.costs.length ? `${this.name(x.self)}: pay the extra cost for its next effect?` : `${this.name(x.self)}: use its optional effect?`, opts: [{ t: 'yes', label: st.costs.length ? 'Pay' : 'Use', uid: x.self }, { t: 'no', label: 'Skip' }], show: [x.self] }
+          const a = x.prepaid === st ? 0 : yield { p: x.p, kind: 'optional', text: st.costs.length ? `${this.name(x.self)}: pay the extra cost for its next effect?` : `${this.name(x.self)}: use its optional effect?`, opts: [{ t: 'yes', label: st.costs.length ? 'Pay' : 'Use', uid: x.self }, { t: 'no', label: 'Skip' }], show: [x.self] }
           x.did = false
           if (a !== 0) break
           yield* this.pay(st.costs, x)
@@ -2325,7 +2350,9 @@ export class Match {
         const theirs = !this.find(o.uid!) && P.stage?.uid !== o.uid
         const holder = this.find(o.uid!)?.c ?? (theirs ? this.P(other(p)).stage! : P.stage!)
         if (ab.once) holder.once.push(theirs ? `${o.a}:${p}:${s.turn}` : String(o.a))
-        yield* this.use({ ...ab, costs: this.skillCosts(o.uid!, ab) }, { p, self: o.uid!, sel: [] }, `${this.name(o.uid!)}'s skill`)
+        const before = this.table()
+        yield* this.use({ ...ab, costs: this.skillCosts(o.uid!, ab) }, { p, self: o.uid!, sel: [], prepaid: OLD.askPaid ? undefined : this.paidSkill(ab.steps)?.opt }, `${this.name(o.uid!)}'s skill`)
+        if (this.table() === before) this.idleUse.push(`${s.turn}:${o.uid}:${o.a}`)
       } else if (o.t === 'attack') yield* this.attack(p, o.uid!, o.a!, o.target!)
       yield* this.settle()
     }
@@ -2473,7 +2500,7 @@ export class Match {
       const r = this.rl(c.uid)
       const x: Ctx = { p, self: c.uid, sel: [] }
       r.skills.forEach((ab, a) => {
-        if ((!ab.once || !c.once.includes(String(a))) && this.canPay(this.skillCosts(c.uid, ab), x) && !this.moveLocked(ab.steps, x)) opts.push({ t: 'skill', label: `${this.name(c.uid)}: skill`, uid: c.uid, a })
+        if ((!ab.once || !c.once.includes(String(a))) && this.canPay(this.skillCosts(c.uid, ab), x) && !this.moveLocked(ab.steps, x) && this.paidReady(ab.steps, x)) opts.push({ t: 'skill', label: `${this.name(c.uid)}: skill`, uid: c.uid, a })
       })
       if (!canFight || c.rested || this.s.mods.some((m) => m.k === 'noAttack' && !m.n && m.on === c.uid) || r.statics.some((st) => st.k === 'cantAttack' && this.holds(st.c, x))) continue
       if (P.hand.length < this.attackTax(p, c.uid)) continue
@@ -2486,13 +2513,13 @@ export class Match {
     if (P.stage) {
       const st = P.stage
       this.rl(st.uid).skills.forEach((ab, a) => {
-        if ((!ab.once || !st.once.includes(String(a))) && this.canPay(ab.costs, { p, self: st.uid, sel: [] })) opts.push({ t: 'skill', label: `${this.name(st.uid)}: use`, uid: st.uid, a })
+        if ((!ab.once || !st.once.includes(String(a))) && this.canPay(ab.costs, { p, self: st.uid, sel: [] }) && this.paidReady(ab.steps, { p, self: st.uid, sel: [] })) opts.push({ t: 'skill', label: `${this.name(st.uid)}: use`, uid: st.uid, a })
       })
     }
     // A Stage that says both players can use its effect.
     const os = this.P(other(p)).stage
     if (os && this.rl(os.uid).shared) this.rl(os.uid).skills.forEach((ab, a) => {
-      if ((!ab.once || !os.once.includes(`${a}:${p}:${this.s.turn}`)) && !ab.costs.some((c) => c.k === 'restThis') && this.canPay(ab.costs, { p, self: os.uid, sel: [] })) opts.push({ t: 'skill', label: `${this.name(os.uid)}: use`, uid: os.uid, a })
+      if ((!ab.once || !os.once.includes(`${a}:${p}:${this.s.turn}`)) && !ab.costs.some((c) => c.k === 'restThis') && this.canPay(ab.costs, { p, self: os.uid, sel: [] }) && this.paidReady(ab.steps, { p, self: os.uid, sel: [] })) opts.push({ t: 'skill', label: `${this.name(os.uid)}: use`, uid: os.uid, a })
     })
     // Cards that act from the break area.
     if (this.cookies(p).length) for (const u of new Set(P.brk)) {
