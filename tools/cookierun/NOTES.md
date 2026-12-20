@@ -1341,3 +1341,17 @@ Jeff's screenshot: the CPU used Sikhye Cookie's skill (BS13-025) over and over. 
 - Jeff's ruling: starting such a skill means paying the cost. `Match.paidSkill` finds these skills (an If chain ending in one paid step). They are offered only when every If holds and the cost can be paid, and the cost is paid with no question (Ctx.prepaid). 14 cards: BS12-008, BS12-055, BS12-110, BS13-009, BS13-025, BS7-037, BS7-076, BS8-052, BS8-078, BS9-063, BS9-080, BS9-098, P-115, P-121. Checked on Sandbox boards by tools/cookierun/paid-skills-test.ts (offered when it can work, no Pay question, the card leaves, not offered again, no bot level loops).
 - Safety net for every card: a skill used that left the table unchanged is recorded in `Match.idleUse`; `vetoed` and Normal's score never use it again that turn.
 - Old records asked Pay or Skip and offered these skills when idle, so their answer lists shift. `OLD.askPaid = true` replays them the old way (bot-test.ts); the c3cpijfkF turn 13 check plays on today's rules.
+
+## 2026-12-20: Eternal Sugar LV.2 target and Millennial Tree (replay isCrP3buz)
+
+Jeff, Millennial Tree mirror: "Eternal Sugar Level 2 skill usage is a bit wrong, why would you target something that you will kill with the skill?" and
+"you should be healing your break area especially Elder Faerie; you usually play [Millennial Tree] on your opponent's turn when you are forced to play a
+Cookie since you have 0 on board. Cost 1." Also: "use free skills before attacking" doesn't apply to everything, case by case.
+
+- `taxSurvivor` ('*'): the raised attack cost (BS11-036) goes on a Cookie my attacks this turn can't knock out; with every one of theirs about to fall,
+  the skill waits until after the attacks. Turn 4 of the replay: Expert now picks Eternal Sugar 4/4 (Cream Ferret 4/4 without deck skills).
+- `mtRefill`, `mtOnPlayYes`, `mtFaerieBack`, `mtKeepOne` ('*'): Millennial Tree BS4-038 as the forced refill on the opponent's turn with its 1 paid; its On
+  Play used when a LV.2 can come back (Elder Faerie first); 1 support kept on my turn when holding it and my Cookies are low.
+- ai.ts `W.mtBack`: the rules' own answer to BS4-038's On Play is yes when a Yellow LV.2 or lower is in the break area, unless that support is needed for a knockout
+  (optional prompts are answered by the rules, so the deck skill alone could not move it).
+- 12 Millennial Tree games (Expert, 24 sims): On Play used 10 of 13 (live 3 of 12), wins 6/12 (live 5/12).
