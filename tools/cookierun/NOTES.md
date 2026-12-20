@@ -1331,3 +1331,7 @@ Jeff, same day: "only use the skill when it's able to actually do something ... 
 ## 2026-12-20: Standard Red keeps its Stage (redStageKept)
 
 Jeff (replay eWLJL4fDF): FLIP cards in support are fine for most red decks, but in Standard Red Plum Blossom Palace matters; the CPU put it into support on turns 5 and 11 with no Stage out and ran out of hand cards. redStageKept: with no Stage out, Palace to support -0.05, placing it +0.03. Check (Expert 24 sims, Standard Red vs EcoEco decks, 24 games): live 19/24, new 18/24 (even).
+
+## 2026-12-20: damage skills on turn 1 (damageSkillUse)
+
+Jeff (replay ox7nca8pv): the CPU skipped Fire Spirit's 1 damage skill on its turn 1 (site-effort Expert skipped it 8 of 56 tries: the sample games score it about even with ending the turn). Jeff: case by case; going first, "almost nothing can be done on the first turn" and the opponent has no support for a Trap, so the skill is very good; going second, holding the support for a Trap like Overhydrated Dough Swamp is also fair. damageSkillUse ('*'): a damage skill with a target +0.06 on turn 1, +0.02 later, 0 when it would leave a Trap in hand unpaid. Same position: skill 24 of 24. Red decks vs EcoEco decks, 30 games: 14/30.
