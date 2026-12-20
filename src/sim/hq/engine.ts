@@ -119,6 +119,8 @@ export class HQ {
   req: Req | null = null
   log: { round: number; text: string }[] = []
   answers: number[] = []
+  /** Blockers chosen together in the Block Phase, while they enter one by one. */
+  private blockGroup: number[] = []
   record = false
   events: Ev[] = []
   rand: () => number
@@ -478,16 +480,33 @@ export class HQ {
     if (d.type !== 'Character') return false
     const k = AREA_PARAM[area]
     if (d[k] == null) return false
+    if (!this.nameChoices(p, uid, area, fromHand).length) return false
+    if ((area === 'center' || area === 'sides') && this.hasRule(p, 'noBlock')) return false
+    return true
+  }
+  /** Whether a rule forbids this card, under this name, from entering this Area. */
+  private barred(p: Side, uid: number, area: Area, fromHand: boolean, name: string) {
+    const d = { ...this.def(uid), name }
     for (const r of this.rule(p, 'noPlay')) {
       const areas = r.areas as string[]
       const block = area === 'center' || area === 'sides'
       if (!(areas.includes(area) || (block && areas.includes('block')))) continue
       if (r.fromHand && !fromHand) continue
       const f = r.pred as ((d: Def, uid: number) => boolean) | undefined
-      if (!f || f(d, uid)) return false
+      if (!f || f(d, uid)) return true
     }
-    if ((area === 'center' || area === 'sides') && this.hasRule(p, 'noBlock')) return false
-    return true
+    return false
+  }
+  /** The names a card could enter under: both names of a two-name card, less any a rule forbids. */
+  nameChoices(p: Side, uid: number, area: Area, fromHand = true): string[] {
+    const al = this.sc(uid).alias
+    return (al ?? [this.def(uid).name]).filter((n) => !this.barred(p, uid, area, fromHand, n))
+  }
+  /** Whether each card can get its own name from its choices, with no name used twice or found in taken. */
+  static distinct(choices: string[][], taken: string[] = []): boolean {
+    if (!choices.length) return true
+    const [first, ...rest] = choices
+    return first.some((n) => !taken.includes(n) && HQ.distinct(rest, [...taken, n]))
   }
   /** Put a character card into an Area as a character, and resolve what that triggers. */
   *enter(p: Side, uid: number, area: Area, by = '', quiet = false, defer?: Waiting[]): Gen<boolean> {
@@ -506,8 +525,11 @@ export class HQ {
     const sc = this.sc(uid)
     if (sc.alias) {
       const clash = area === 'set' ? this.top(p, 'receive') : area === 'attack' ? this.top(p, 'set') : null
-      const taken = [clash != null ? this.name(clash) : '', ...(area === 'center' || area === 'sides' ? this.blockers(p).filter((x) => x.uid !== uid).map((x) => this.name(x.uid)) : [])]
-      const names = sc.alias.filter((n) => !taken.includes(n))
+      const block = area === 'center' || area === 'sides'
+      const taken = [clash != null ? this.name(clash) : '', ...(block ? this.blockers(p).filter((x) => x.uid !== uid).map((x) => this.name(x.uid)) : [])]
+      // Blockers chosen together that have not entered yet still need names of their own.
+      const later = block ? this.blockGroup.filter((u) => u !== uid && this.areaOf(p, u) == null).map((u) => this.nameChoices(p, u, 'sides')) : []
+      const names = this.nameChoices(p, uid, area, from === 'hand').filter((n) => !taken.includes(n) && HQ.distinct(later, [...taken, n]))
       const o = yield* this.ask(p, 'name', `Which name does ${this.def(uid).name} use this turn?`, (names.length ? names : sc.alias).map((n) => ({ t: 'name', label: n, w: 1 })), [uid])
       this.s.alias[uid] = o.label
     }
@@ -826,10 +848,11 @@ export class HQ {
     const s = this.s
     const P = this.P(p)
     const max = Math.min(3, ...this.rule(p, 'blockMax').map((r) => r.n as number))
-    const pickedNames: string[] = []
     const picked: number[] = []
     for (let i = 0; i < max; i++) {
-      const pool = P.hand.filter((u) => !picked.includes(u) && this.canEnter(p, u, i === 0 ? 'center' : 'sides') && !pickedNames.includes(this.def(u).name))
+      const area: Area = i === 0 ? 'center' : 'sides'
+      // No two blockers may share a name. A two-name card counts as whichever of its names is still free.
+      const pool = P.hand.filter((u) => !picked.includes(u) && this.canEnter(p, u, area) && HQ.distinct([...picked.map((x, j) => this.nameChoices(p, x, j === 0 ? 'center' : 'sides')), this.nameChoices(p, u, area)]))
       const opts: Opt[] = pool.map((u) => ({ t: 'enter', uid: u, area: (i === 0 ? 'center' : 'sides') as Area, label: i === 0 ? 'Play as Center Blocker' : 'Add as Side Blocker' }))
       if (i === 0) opts.push({ t: 'lost', label: 'Declare Lost' })
       else opts.push({ t: 'done', label: picked.length === 1 ? 'Block with one' : `Block with ${picked.length}` })
@@ -838,11 +861,13 @@ export class HQ {
       if (o.t === 'lost') throw new LostSet(p, 'Declared Lost.')
       if (o.t === 'done') break
       picked.push(o.uid!)
-      pickedNames.push(this.def(o.uid!).name)
     }
     // All blockers enter together, then all of their skills wait and resolve together.
     const waiting: Waiting[] = []
-    for (let i = 0; i < picked.length; i++) yield* this.enter(p, picked[i], i === 0 ? 'center' : 'sides', '', false, waiting)
+    this.blockGroup = picked
+    try {
+      for (let i = 0; i < picked.length; i++) yield* this.enter(p, picked[i], i === 0 ? 'center' : 'sides', '', false, waiting)
+    } finally { this.blockGroup = [] }
     yield* this.resolve(waiting)
   }
   private *receiveTurn(p: Side): Gen {
