@@ -34,6 +34,7 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 - **houndSpiceIdle**: Burning Spice Cookie's "make a Cookie faint" only when a Cake Hound is the one to faint (Expert said yes twice where no was better).
 
 ## BS13 Standard Red
+- **redStageKept**: Jeff, 2026-12-20 (replay eWLJL4fDF: Plum Blossom Palace went to support on turns 5 and 11 with no Stage out, and the CPU ran out of cards): in Standard Red the Stage matters, so with no Stage out it stays in hand and is placed; it draws a card when it comes down and more after knockouts.
 - **redKeepPressure**: Early pressure (Jeff): the turn does not end while a Cookie or the Blooming Dancheong Extra can still come down (Expert's biggest leak with this deck).
 
 ## BS13 Hollyberry

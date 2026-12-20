@@ -175,6 +175,13 @@ export const DECK_SKILLS: DeckSkill[] = [
   { id: 'houndSpiceIdle', deck: 'BS13 Hound Deck', why: 'Burning Spice Cookie\'s "make a Cookie faint" only when a Cake Hound is the one to faint (Expert said yes twice where no was better).',
     pts: (m, x, p) => (kind(m) === 'optional' && x.t === 'yes' && nm(m, x.uid) === 'Burning Spice Cookie' && !m.cookies(p).some((c) => /Cake Hound/.test(nm(m, c.uid))) ? -0.04 : 0) },
   // ---- BS13 Standard Red ----
+  { id: 'redStageKept', deck: 'BS13 Standard Red', why: 'Jeff, 2026-12-20 (replay eWLJL4fDF: Plum Blossom Palace went to support on turns 5 and 11 with no Stage out, and the CPU ran out of cards): in Standard Red the Stage matters, so with no Stage out it stays in hand and is placed; it draws a card when it comes down and more after knockouts.',
+    pts: (m, x, p) => {
+      if (m.P(p).stage || x.uid == null || nm(m, x.uid) !== 'Plum Blossom Palace') return 0
+      if (kind(m) === 'support') return -0.05
+      if (kind(m) === 'main' && x.t === 'stage') return 0.03
+      return 0
+    } },
   { id: 'redKeepPressure', deck: 'BS13 Standard Red', why: 'Early pressure (Jeff): the turn does not end while a Cookie or the Blooming Dancheong Extra can still come down (Expert\'s biggest leak with this deck).',
     pts: (m, x, p) => (kind(m) === 'main' && myTurn(m, p) && x.t === 'end' && m.req!.opts.some((y) => (y.t === 'play' || y.t === 'extra') && y.uid != null && isCookie(m.def(y.uid))) ? -0.04 : 0) },
   // ---- BS13 Hollyberry ----
