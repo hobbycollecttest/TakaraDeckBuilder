@@ -1355,3 +1355,11 @@ Cookie since you have 0 on board. Cost 1." Also: "use free skills before attacki
 - ai.ts `W.mtBack`: the rules' own answer to BS4-038's On Play is yes when a Yellow LV.2 or lower is in the break area, unless that support is needed for a knockout
   (optional prompts are answered by the rules, so the deck skill alone could not move it).
 - 12 Millennial Tree games (Expert, 24 sims): On Play used 10 of 13 (live 3 of 12), wins 6/12 (live 5/12).
+
+## 2026-12-20: Yam Time starter, Stage and Kaymak (Jeff, replay MXwpp8rMt)
+- Jeff: "Braised Pork is there a better starter option since its level 1 and can attack sooner" and the CPU placed The Halite Monastery on turn 4 without using it; Kaymak Cookie's skill is almost always worth it and the free face-up card helps.
+- Found: no Yam Time starter list, so the generic start rule (hp*2 - lv*3) picked Kaymak every time. Turn 4 the rules scored the Stage use 88 but the turn plan ended the turn; turn 6 Kaymak's skill went before the Stage, so it saw 2 face-up cards and missed +1 HP.
+- Also found: hpPick scored "Turn none" -1, tied with the second card from the bottom and above every card higher up, so Kaymak's skill could turn nothing up. Now -100 (W.hpNone).
+- Jeff's answers: starters Eternal Sugar, then Lotus Root / Braised Pork, then Sikhye; Stage target case by case, flip a card still deep in the damage line (bottom first, already the rule).
+- Code: deckRule yamStart; skills yamStageUse, yamStageBeforeKaymak (deck-skills.ts, switches in DSW for the lab).
+- Lab (Yam Time with vs without, same deals and opponents, Expert sims 48 plan 24, seeds 7-13 over all 19 decks both seats): 168 of 266 against 150 of 266 (only-new wins 58, only-old 40).
