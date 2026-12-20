@@ -106,6 +106,15 @@ export const DECK_SKILLS: DeckSkill[] = [
       if (x.t === 'item') { const pl = m.rl(x.uid).play; return pl && idleSteps(m, x.uid, pl.steps) ? -0.08 : 0 }
       return 0
     } },
+  { id: 'damageSkillUse', deck: '*', why: 'Jeff, 2026-12-20 (replay ox7nca8pv: Fire Spirit\'s 1 damage skill skipped on the CPU\'s turn 1): a skill that deals damage and has a target is worth using, most of all on the first player\'s turn 1 ("almost nothing can be done on the first turn", and the opponent has no support for a Trap yet). Going second, holding the support for a Trap like Overhydrated Dough Swamp is also fair, so there is no plus when the skill would leave a Trap in hand unpaid. Case by case.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p) || x.t !== 'skill' || x.uid == null || x.a == null) return 0
+      const ab = m.rl(x.uid).skills[x.a]
+      if (!ab || !/"k":"dmg"/.test(JSON.stringify(ab.steps)) || idleSteps(m, x.uid, ab.steps)) return 0
+      if (m.s.turn === 1) return 0.06
+      const need = trapCost(m, p)
+      return need && m.active(p).length - energyOf(ab.costs) < need ? 0 : 0.02
+    } },
   { id: 'keepTrapPay', deck: '*', why: 'Jeff, 2026-12-19 (replay UVHxduRbC, turns 8 and 10): "you used all your support, you should have saved for a Trap since the opponent can severely punish you; you didn\'t even get any advantage since you didn\'t kill any Cookie." Spending the support a Trap in hand needs, on a move that makes no Cookie faint, is weighed down.',
     pts: (m, x, p) => {
       if (kind(m) !== 'main' || !myTurn(m, p) || x.uid == null) return 0
