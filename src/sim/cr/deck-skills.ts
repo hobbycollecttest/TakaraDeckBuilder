@@ -74,6 +74,15 @@ const onPlayNow = (m: Match, u: number, p: Side) => usefulOnPlay(m, u, p) && (!/
 const energyOf = (costs: readonly unknown[]) => costs.reduce((n: number, c) => { const k = c as { k: string; c?: { length: number } }; return n + (k.k === 'energy' && k.c ? k.c.length : 0) }, 0)
 /** The support a Trap in hand needs (the cheapest one), 0 with no Trap. */
 const trapCost = (m: Match, p: Side) => { const cs = m.P(p).hand.filter((u) => m.def(u).type === 'Trap').map((u) => energyOf(m.rl(u).play?.costs ?? [])); return cs.length ? Math.max(1, Math.min(...cs)) : 0 }
+/** The damage a Cookie can deal in one turn, one entry per attack (its base damage plus any damage in its Then; key 'atk' so only one attack counts)
+ * and per damage skill, with the support each needs. A rough reach, not the exact damage on a given Cookie. */
+function hitsOf(m: Match, u: number): { d: number; e: number; key: string }[] {
+  const dmgIn = (steps: readonly unknown[]) => [...JSON.stringify(steps).matchAll(/"k":"dmg"[^}]*"n":(\d+)/g)].reduce((a, g) => a + Number(g[1]), 0)
+  const out: { d: number; e: number; key: string }[] = []
+  for (const at of m.rl(u).attacks) out.push({ d: at.dmg + dmgIn(at.then), e: energyOf(at.costs), key: `${u}:atk` })
+  m.rl(u).skills.forEach((ab, i) => { const d = dmgIn(ab.steps); if (d) out.push({ d, e: energyOf(ab.costs), key: `${u}:sk${i}` }) })
+  return out
+}
 /** A skill with no cost that deals damage. */
 /** Jeff, 2026-12-19: "only use the skill when it is able to actually do something." Steps that would do nothing now: the first choice of Cookies has nothing to choose, or every step waits on a condition that is not met. */
 function idleSteps(m: Match, u: number, steps: readonly unknown[]): boolean {
@@ -132,6 +141,36 @@ export const DECK_SKILLS: DeckSkill[] = [
       if (m.s.turn === 1) return 0.06
       const need = trapCost(m, p)
       return need && m.active(p).length - energyOf(ab.costs) < need ? 0 : 0.02
+    } },
+  { id: 'healFlipSpare', deck: '*', why: 'Jeff, 2026-12-20 (replay cAR5DdNSA turns 3 and 7: the CPU skipped Agar Agar Cookie\'s FLIP twice with 4 and 5 cards in hand, once on Xitang Cookie left at 1 HP, which Fire Spirit\'s 1 damage skill then finished): "you missed a couple of heal flips you could have taken because you had enough cards to discard." A heal FLIP that costs a discard is worth it with cards to spare, more so when the Cookie is low enough for a small hit to finish it.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'flip' || x.t !== 'yes' || x.uid == null) return 0
+      const fl = m.rl(x.uid).flip
+      if (!fl || !fl.costs.some((c) => c.k === 'discard') || !fl.steps.some((st) => /"k":"heal"/.test(JSON.stringify(st)))) return 0
+      const hand = m.P(p).hand.length
+      if (hand < 3) return 0
+      const last = [...m.log].reverse().find((l) => / takes \d+ damage/.test(l.text))
+      const c = last ? m.cookies(p).find((k) => last.text.startsWith(m.def(k.uid).name)) : null
+      const low = !!c && c.hp.length > 0 && c.hp.length <= 2
+      return (hand >= 4 ? 0.06 : 0.02) + (low ? 0.04 : 0)
+    } },
+  { id: 'exposeForChip', deck: '*', why: 'Jeff, 2026-12-20 (replay cAR5DdNSA turn 2: Xitang Cookie came down only to use its free 1 damage skill on a Fire Spirit Cookie with 6 HP; Fire Spirit hit it down to 1 HP and finished it next turn): "you were very vulnerable to the counter attack of Fire Spirit." A LV.2 or bigger Cookie that comes down next to my Cookie when it can knock nothing out this turn, and the opponent\'s board can knock it out or leave it at 1 HP next turn, is weighed down. Not when my battle area is empty or its On Play does something now.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p) || x.t !== 'play' || x.uid == null) return 0
+      const d = m.def(x.uid)
+      if (d.type !== 'Cookie' || d.lv < 2 || !m.cookies(p).length || onPlayNow(m, x.uid, p)) return 0
+      const o = (1 - p) as Side
+      const theirs = m.cookies(o)
+      if (!theirs.length) return 0
+      // Can it knock out a Cookie this turn (its attack or a damage skill, with the support I have untapped)?
+      const mine = Math.max(0, ...hitsOf(m, x.uid).filter((h) => h.e <= m.active(p).length).map((h) => h.d))
+      if (theirs.some((c) => c.hp.length <= mine)) return 0
+      // Their reach next turn: each Cookie's best attack plus damage skills, paid from all their support and one more card.
+      let left = m.P(o).support.length + 1, reach = 0
+      const all = theirs.flatMap((c) => hitsOf(m, c.uid)).sort((a, b) => b.d - a.d || a.e - b.e)
+      const used = new Set<string>()
+      for (const h of all) if (h.e <= left && !used.has(h.key)) { left -= h.e; reach += h.d; used.add(h.key) }
+      return reach >= d.hp ? -0.1 : reach >= d.hp - 1 ? -0.07 : 0
     } },
   { id: 'keepTrapPay', deck: '*', why: 'Jeff, 2026-12-19 (replay UVHxduRbC, turns 8 and 10): "you used all your support, you should have saved for a Trap since the opponent can severely punish you; you didn\'t even get any advantage since you didn\'t kill any Cookie." Spending the support a Trap in hand needs, on a move that makes no Cookie faint, is weighed down.',
     pts: (m, x, p) => {
@@ -333,6 +372,22 @@ export function deckSkillPts(m: Match, i: number, spill: number): number {
   return v
 }
 
+/** Jeff, 2026-12-20 (replay cAR5DdNSA: the CPU started Snapdragon Cookie with Xiaolongbao Cookie in hand, and Fire Spirit plus Mala Longxia's On Play nearly
+ * fainted it on turn 1): in Standard Red, Fire Spirit Cookie is the best first Cookie; Xiaolongbao, Xitang and Mala Longxia Cookie are good ones;
+ * "Time Keeper and Snapdragon are not the best starter options". General Jujube Cookie (not named) sits after the good ones; FLIP cards last. */
+const RED_START = ['Fire Spirit Cookie', 'Xiaolongbao Cookie', 'Xitang Cookie', 'Mala Longxia Cookie', 'General Jujube Cookie', 'Timekeeper Cookie', 'Snapdragon Cookie']
+function redStart(m: Match): number | null {
+  const r = m.req!
+  let best = -1, bestRank = 99
+  r.opts.forEach((o, i) => {
+    if (o.uid == null) return
+    const d = m.def(o.uid)
+    const k = d.type === 'FLIP' ? 50 : RED_START.indexOf(d.name) < 0 ? 40 : RED_START.indexOf(d.name)
+    if (k < bestRank) { best = i; bestRank = k }
+  })
+  return best >= 0 && bestRank < 40 ? best : null
+}
+
 /** Deck rules Jeff gave as rules, not weights, for the opening choices (no sample games are played there). Returns the option to take, or null.
  * BS13 Cheese (Jeff, 2026-12-19): "we aim to always start with golden cheese": a hand with no Golden Cheese Cookie (other than BS3-025, the 1 HP one) is
  * redrawn, and the first Cookie is a Golden Cheese Cookie, not BS3-025, the one with the most HP. */
@@ -340,6 +395,7 @@ export function deckRule(m: Match): number | null {
   const r = m.req
   if (!r) return null
   const p = r.p as Side
+  if (r.kind === 'start' && ecoDeck(m, p) === 'BS13 Standard Red') return redStart(m)
   if (ecoDeck(m, p) !== 'BS13 Cheese') return null
   const gold = (u: number) => m.def(u).name === 'Golden Cheese Cookie' && m.def(u).no !== 'BS3-025' && isCookie(m.def(u))
   if (r.kind === 'mulligan') {
