@@ -1142,6 +1142,19 @@ The daily study of 2026-12-17 read the games but GitHub refused its push again, 
 - **Against the live Expert at site strength** (`expert:turn=4000:climb=2:ms=900:tms=5000`, test decks), seeds 1 to 4, 76 games each: 40, 43, 36, 40 = 159 of 304 (52.3%, margin about 2.9). Not a clear win.
 - **Jeff's answer (2026-12-17):** "1 yes, 2 yes": make the change, and save the games and notes to main. The change (`planLost: true` in `TURN_PLAN`) goes on a preview first and live only after he says so.
 
+### 2026-12-20: Haikyu daily study, replays from 2026-12-18 23:53 to 2026-12-19 23:05 UTC
+
+- **Last studied `created_at`: 2026-12-19T23:05:15.760Z** (replay HPT8ihNMJ); the next study starts after it.
+- **Saved:** `tools/bot-lab/records/haikyu-2026-12-20.json`, 104 replays (79 finished, 25 given up, kept but not scored). Online left out. Every setup matches its `md5(setup::text)`; all 79 finished games replay to their saved winner on main. Haikyu engine and bot unchanged since 2026-12-17.
+- **Scored:** `tools/bot-lab/swing/haikyu_2026-12-20.jsonl`, 8,989 plays (`g` is the replay id; swing ran on 910000 + order). Rock paper scissors left out.
+- **Results:** Expert won 14 of 36 finished (39%), plus 12 games given up against it. Normal 20 of 33, Hard 7 of 10.
+- **The live Expert's own moves** (choice matters, best within 5 points): 1,092 of 1,289 (84.7%; 86.7% on 2026-12-19), 17 big misplays. Enter 714 of 848, start 122 of 143, pick 43 of 55, confirm 66 of 75, free 134 of 151. Players 2,136 of 3,004 (71.1%).
+- **Why Expert lost more:** the player decks. Shiratorizawa (Reon Ohira, Wakatoshi Ushijima) won 8 of 8; Aoba Johsai (Takahiro Hanamaki, Kentaro Kyotani, WHAT ARE WE DOING TODAY?) 7 of 8; Inarizaki (Atsumu and Osamu Miya) 9 of 16. Expert's own play rate barely moved.
+- **CPU decks:** Nekoma (Morisuke Yaku in Receive, Kenma Kozume in Set, Lev Haiba in Attack) won 6 of 8 as Expert and 5 of 6 as Normal. Fukurodani (Keiji Akaashi, Haruki Komi) lost all 9 today (0 of 5 Expert, 0 of 4 Normal); over 2026-12-18 and 19 it won 7 of 22 at all levels, 2 of 12 as Expert.
+- **Checked, no clear pattern:** Declare Lost (Expert declared 26 times, 6 a mistake of 8+ points, 9 missed); Block or Receive at the start (7 bad blocks, 6 bad receives, mostly at offense 2). The Oikawa and Iwaizumi pick came up 3 times for Expert, all close (no big misplay).
+- **Proposed (not coded):** rebuild the CPU's Fukurodani practice deck (src/sim/hq/decks.ts), the way the 7 practice decks were rebuilt on 2026-12-13. Still waiting from 2026-12-19: the Oikawa and Iwaizumi pick.
+- **Saving:** pushed on branch claude/project-thread-7qeaug; merged to main only on Jeff's yes (the morning run is unattended).
+
 ### 2026-12-19: Haikyu daily study, games from 2026-12-17 00:00 to 2026-12-18 23:53 UTC (first run from the standing study thread)
 
 The 7:51 AM schedule now wakes a standing task thread that has the repository, so this study saved itself (the routine sessions could not push).
