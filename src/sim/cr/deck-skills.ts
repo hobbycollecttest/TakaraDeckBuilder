@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -96,6 +96,30 @@ function hitsOf(m: Match, u: number): { d: number; e: number; key: string }[] {
   m.rl(u).skills.forEach((ab, i) => { const d = dmgIn(ab.steps); if (d) out.push({ d, e: energyOf(ab.costs), key: `${u}:sk${i}` }) })
   return out
 }
+
+/** BS13 Bamboo's FLIP swap (Mystical Bamboo Forest, Leek Cookie's skill, Gim and Scallion Kimchi Cookie): how many FLIP cards a swap would add to the
+ * opponent's support area for good (a FLIP card from their trash for a rested card of the same color there that is not a FLIP card). */
+export function swapGain(m: Match, p: Side): number {
+  const O = m.P((1 - p) as Side)
+  const cols = new Map<string, number>()
+  for (const v of O.support) if (v.rested && m.def(v.uid).type !== 'FLIP') { const c = m.def(v.uid).color; cols.set(c, (cols.get(c) || 0) + 1) }
+  let n = 0
+  for (const [c, k] of cols) n += Math.min(k, O.trash.filter((u) => m.def(u).type === 'FLIP' && m.def(u).color === c).length)
+  return n
+}
+/** Jeff, 2026-12-21 (replay r2ucqWhWJ turn 19): Bamboo Blade Cookie's attack hits every one of the opponent's Cookies for 1 more once a card went into their
+ * support area this turn. True while no card has gone in yet, a swap can put one in, and my Bamboo Blade Cookie can still attack with `spare` support
+ * left after paying `cost`. */
+export function sweepSoon(m: Match, p: Side, cost = 0): boolean {
+  const o = (1 - p) as Side
+  if (m.s.active !== p || (m.s.seen.n[o].supIn || 0) > 0 || !m.cookies(o).length) return false
+  if (!m.P(o).trash.some((u) => m.def(u).type === 'FLIP') || !m.P(o).support.some((v) => v.rested)) return false
+  const bb = m.cookies(p).find((c) => m.def(c.uid).name === 'Bamboo Blade Cookie')
+  if (!bb || bb.rested) return false
+  const atk = m.rl(bb.uid).attacks[0]
+  return !!atk && m.active(p).length - cost >= energyOf(atk.costs)
+}
+const isSwap = (m: Match, x: Opt) => x.t === 'skill' && x.uid != null && x.a != null && /"k":"flipSwap"/.test(JSON.stringify(m.rl(x.uid).skills[x.a]?.steps ?? []))
 /** A skill with no cost that deals damage. */
 /** Jeff, 2026-12-19: "only use the skill when it is able to actually do something." Steps that would do nothing now: the first choice of Cookies has nothing to choose, or every step waits on a condition that is not met. */
 function idleSteps(m: Match, u: number, steps: readonly unknown[]): boolean {
@@ -184,6 +208,17 @@ export const DECK_SKILLS: DeckSkill[] = [
       const used = new Set<string>()
       for (const h of all) if (h.e <= left && !used.has(h.key)) { left -= h.e; reach += h.d; used.add(h.key) }
       return reach >= d.hp ? -0.1 : reach >= d.hp - 1 ? -0.07 : 0
+    } },
+  { id: 'safeChip', deck: '*', why: 'Jeff, 2026-12-21 (replay r2ucqWhWJ turns 15 and 17: Leek Cookie could hit Bamboo Blade Cookie for 3 with 6 and 7 support out and only 1-cost Traps in hand, and the CPU ended the turn): "there are times you did not attack but you could have and still have enough support for protection." An attack that deals damage and still leaves the support the Traps in hand need gets a plus. The other side of keepTrapPay.',
+    pts: (m, x, p) => {
+      if (!DSW.safeChip || kind(m) !== 'main' || !myTurn(m, p) || x.t !== 'attack' || x.uid == null || x.a == null || x.target == null) return 0
+      const t = m.find(x.target)
+      if (!t) return 0
+      const left = m.active(p).length - energyOf(m.atkCosts(p, x.uid, x.a))
+      if (left < 0 || left < trapCost(m, p)) return 0
+      let d = 0
+      try { d = m.damage(x.uid, x.a, x.target) } catch { return 0 }
+      return d > 0 ? 0.04 : 0
     } },
   { id: 'keepTrapPay', deck: '*', why: 'Jeff, 2026-12-19 (replay UVHxduRbC, turns 8 and 10): "you used all your support, you should have saved for a Trap since the opponent can severely punish you; you didn\'t even get any advantage since you didn\'t kill any Cookie." Spending the support a Trap in hand needs, on a move that makes no Cookie faint, is weighed down.',
     pts: (m, x, p) => {
@@ -282,6 +317,24 @@ export const DECK_SKILLS: DeckSkill[] = [
     pts: (m, x, p) => (kind(m) !== 'main' || x.t !== 'play' ? 0 : nm(m, x.uid) === 'Mystic Flour Cookie' && mine(m, p, 'Mystic Flour Cookie') ? -0.03 : /Elder Faerie|Gim Cookie|Herb Cookie/.test(nm(m, x.uid)) ? 0.02 : 0) },
   { id: 'bambooHoldBlade', deck: 'BS13 Bamboo', why: 'Bamboo Blade is kept for a turn where it matters (Jeff ended turns holding it).',
     pts: (m, x) => (kind(m) === 'main' && x.t === 'item' && nm(m, x.uid) === 'Bamboo Blade' ? -0.02 : 0) },
+  { id: 'bambooSwapUse', deck: 'BS13 Bamboo', why: 'Jeff, 2026-12-21 (replay r2ucqWhWJ: turn 11 the CPU paid for Mystical Bamboo Forest and placed nothing; turn 17 Leek Cookie and the Stage only traded a FLIP card for another FLIP card): "you missed played the stage effect." A swap is used when it does something: the opponent\'s FLIP count goes up, or my Bamboo Blade Cookie attacks after it this turn (its +1 to every Cookie). Otherwise it is weighed down, more when it costs support.',
+    pts: (m, x, p) => {
+      if (!DSW.bambooSwapUse || kind(m) !== 'main' || !myTurn(m, p) || !isSwap(m, x)) return 0
+      const cost = energyOf(m.rl(x.uid!).skills[x.a!].costs ?? [])
+      if (swapGain(m, p) > 0) return 0.03
+      if (sweepSoon(m, p, cost)) return 0.05
+      return cost ? -0.05 : -0.01
+    } },
+  { id: 'bambooSwapFirst', deck: 'BS13 Bamboo', why: 'Jeff, 2026-12-21 (replay r2ucqWhWJ turn 19: Bamboo Blade Cookie attacked with the Stage unused, so its "all of your opponent\'s Cookies receive 1 damage" never happened): a swap goes before Bamboo Blade Cookie\'s attack, and the swap places a card even when it trades a FLIP card for a FLIP card.',
+    pts: (m, x, p) => {
+      if (!DSW.bambooSwapFirst || !myTurn(m, p)) return 0
+      if (kind(m) === 'main' && x.t === 'attack' && nm(m, x.uid) === 'Bamboo Blade Cookie' && sweepSoon(m, p)) {
+        const swap = m.req!.opts.some((y) => isSwap(m, y) && energyOf(m.rl(y.uid!).skills[y.a!].costs ?? []) + energyOf(m.atkCosts(p, x.uid!, x.a!)) <= m.active(p).length)
+        return swap ? -0.05 : 0
+      }
+      if (kind(m) === 'take' && /FLIP in your opponent's trash to place in their support area/.test(m.req!.text) && sweepSoon(m, p)) return x.uid != null ? 0.04 : 0
+      return 0
+    } },
   { id: 'flourEarly', deck: 'BS13 Flour', why: 'Peach Blossom and Oyster Cookie early; Awakening Ancient Forest goes in the support area; the skills are used before the turn ends.',
     pts: (m, x) => (kind(m) === 'main' && x.t === 'play' && /Peach Blossom|Oyster Cookie/.test(nm(m, x.uid)) ? 0.04
       : kind(m) === 'support' && nm(m, x.uid) === 'Awakening Ancient Forest' ? 0.03
@@ -440,12 +493,27 @@ function redStart(m: Match): number | null {
 /** Deck rules Jeff gave as rules, not weights, for the opening choices (no sample games are played there). Returns the option to take, or null.
  * BS13 Cheese (Jeff, 2026-12-19): "we aim to always start with golden cheese": a hand with no Golden Cheese Cookie (other than BS3-025, the 1 HP one) is
  * redrawn, and the first Cookie is a Golden Cheese Cookie, not BS3-025, the one with the most HP. */
+/** BS13 Bamboo's first Cookie (Jeff, 2026-12-21, replay r2ucqWhWJ: the CPU started Gim Cookie with Scallion Kimchi Cookie in hand; "Scallion Kimchi would have
+ * been a better starter over Gim"): Scallion Kimchi Cookie (its faint draws a card and swaps a FLIP card in), then Gim Cookie, then Herb or Bellflower Cookie.
+ * FLIP cards last: with none of these the usual start rule decides. */
+const BAMBOO_START = [['Scallion Kimchi Cookie'], ['Gim Cookie'], ['Herb Cookie', 'Bellflower Cookie']]
+function bambooStart(m: Match): number | null {
+  const r = m.req!
+  for (const tier of BAMBOO_START) {
+    let best = -1
+    r.opts.forEach((o, i) => { if (o.uid != null && m.def(o.uid).type === 'Cookie' && tier.includes(m.def(o.uid).name) && (best < 0 || m.def(o.uid).hp > m.def(r.opts[best].uid!).hp)) best = i })
+    if (best >= 0) return best
+  }
+  return null
+}
+
 export function deckRule(m: Match): number | null {
   const r = m.req
   if (!r) return null
   const p = r.p as Side
   if (r.kind === 'start' && ecoDeck(m, p) === 'BS13 Standard Red') return redStart(m)
   if (DSW.yamStart && ecoDeck(m, p) === 'BS13 Yam Time' && r.kind === 'start') return yamStart(m)
+  if (DSW.bambooStart && ecoDeck(m, p) === 'BS13 Bamboo' && r.kind === 'start') return bambooStart(m)
   if (ecoDeck(m, p) !== 'BS13 Cheese') return null
   const gold = (u: number) => m.def(u).name === 'Golden Cheese Cookie' && m.def(u).no !== 'BS3-025' && isCookie(m.def(u))
   if (r.kind === 'mulligan') {
