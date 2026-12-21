@@ -1381,3 +1381,10 @@ Jeff said yes to 1, 3, 4 (not 2: the cheaper attacker for the same kill).
 - mtOneOut (BS13 Millennial Tree only): one Cookie stays out; no refill next to it on the opponent's turn unless its On Play works now. `MT1.main` (own turn, no second Cookie unless it knocks one out) is 0: it lost in the lab.
 Lab (tools in project files cookierun-study/_mtlab.ts: Millennial Tree new vs live, opponents live, 19 decks x 2 seats x seeds 7-9 = 114 games, Expert 24 sims):
 live 56-57; 1+3+4 = 61; 1+3+4+mtOneOut full (-0.15) = 50, (-0.08 MT in hand only) = 50; refills only (shipped) = 60. Combo uses 76 vs live 65.
+## 2026-12-21: Eternal Sugar's free skill never skipped (replay JWBCZtNoc, taxEnd)
+
+Jeff (Millennial Tree mirror, Expert, he won): "Bot still misses the Eternal Sugar Cookie Effect." Turns 4 and 8 ended with Eternal Sugar Cookie BS11-036's skill unused while his Cookie was out. The Normal rules wanted it (85); Expert's whole-turn plan sometimes ended the turn instead (turn 4: 1 of 4 reruns; one more rerun used it on "None").
+- `W.taxEnd` veto (ai.ts vetoed): ending my turn while that free skill can still be used and one of theirs is out, and "None" as its target, are out. Strictly dominated (free, only hurts them), so a veto, not a weight. taxSurvivor still picks when and on whom.
+- Replay now: turn 4 12 of 12 on a Cookie, turn 8 6 of 6. bot-test has three new checks (records/replay-JWBCZtNoc.json).
+- Lab (Eternal Sugar decks ESC, Millennial Tree, Yam Time against all 19 decks, both seats, seeds 1-2, Expert 24 sims, plan 24, 228 games): turns ended with the skill unused 32 before, 0 after; wins 135 before, 134 after (margin about 6 points): no measurable change in bot-against-bot.
+- Jeff's turn 20 (Shadow Milk with 4 FLIPs for 3 attacks instead of Millennial Tree): no change. Both lines win about 0 to 2% of 100 sample games; with every card seen, his Broken Signpost and Millennial Jade Deer stopped the Shadow Milk line in every rerun (it did get 3 attacks once). Case by case, as he said.
