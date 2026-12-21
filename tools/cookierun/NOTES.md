@@ -1369,3 +1369,15 @@ Check (Expert 24 sims, 24 plan sims): Standard Red vs EcoEco decks, both bots pl
 - Jeff's answers: starters Eternal Sugar, then Lotus Root / Braised Pork, then Sikhye; Stage target case by case, flip a card still deep in the damage line (bottom first, already the rule).
 - Code: deckRule yamStart; skills yamStageUse, yamStageBeforeKaymak (deck-skills.ts, switches in DSW for the lab).
 - Lab (Yam Time with vs without, same deals and opponents, Expert sims 48 plan 24, seeds 7-13 over all 19 decks both seats): 168 of 266 against 150 of 266 (only-new wins 58, only-old 40).
+## 2026-12-21: Millennial Tree combo still missing (replay eujHiDfN4)
+
+Jeff (Millennial Tree mirror, played after PR 165, he won 10 to 6): "the millennial tree gameplan bot is just so bad". The CPU did the Millennial Tree + Elder Faerie combo 0 times, Jeff twice (break 5 to 2, 8 to 6).
+Found: turn 6 Eternal Sugar LV.2 skill used, then "None" (5 of 6 reruns); turn 8 all support spent on a kill (Elder Faerie taxed to 4); turn 9 Millennial Tree came down as a refill next to Elder Faerie with no support,
+so its On Play could not be paid and had no free spot anyway; it fainted turn 15 (+3). Jeff: "you keep forcing to have 2 cookies at all times"; "for millennial tree decks it's best to do the millennial - elder gameplan really".
+Jeff said yes to 1, 3, 4 (not 2: the cheaper attacker for the same kill).
+- taxSurvivor: a target that survives +0.06 (was +0.01); "None" -0.12 when one of theirs will still stand. Turn 6 now: a target 10 of 10.
+- ai.ts `W.mtPay` (bigBack): a LV.3 whose On Play takes a Cookie back counts only when the On Play can be paid and, for one played back, a spot is still free. Turn 9 now: no refill 6 of 6.
+- mtKeepOne: fires when any of my Cookies could be knocked out by the opponent's best attack next turn (was: all at 3 HP or less).
+- mtOneOut (BS13 Millennial Tree only): one Cookie stays out; no refill next to it on the opponent's turn unless its On Play works now. `MT1.main` (own turn, no second Cookie unless it knocks one out) is 0: it lost in the lab.
+Lab (tools in project files cookierun-study/_mtlab.ts: Millennial Tree new vs live, opponents live, 19 decks x 2 seats x seeds 7-9 = 114 games, Expert 24 sims):
+live 56-57; 1+3+4 = 61; 1+3+4+mtOneOut full (-0.15) = 50, (-0.08 MT in hand only) = 50; refills only (shipped) = 60. Combo uses 76 vs live 65.
