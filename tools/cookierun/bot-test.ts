@@ -323,6 +323,31 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(kept >= 2, `replay c3cpijfkF, turn 13: Expert does not end its turn with a 1 HP Cake Hound out next to Cake Monster Army (${kept} of 3 tries)`)
 }
 {
+  // Jeff, 2026-12-21 (replay JWBCZtNoc, Millennial Tree mirror, played on today's rules): "Bot still misses the Eternal Sugar Cookie effect." Turns 4 and 8 ended with
+  // Eternal Sugar Cookie's free skill (BS11-036, the opponent's attack cost +1) unused while their Cookie was still out. Ending the turn there is out (taxEnd), and so is
+  // aiming the skill at nobody.
+  OLD.askPaid = false
+  const r = JSON.parse(readFileSync(new URL('./records/replay-JWBCZtNoc.json', import.meta.url), 'utf8'))[0] as { match: { setup: Setup; answers: number[] } }
+  for (const n of [30, 61]) {
+    const m = Match.replay(r.match.setup, r.match.answers.slice(0, n))
+    const end = m.req!.opts.findIndex((o) => o.t === 'end')
+    check(end >= 0 && vetoed(m, end), `replay JWBCZtNoc, answer ${n}: ending the turn with Eternal Sugar Cookie's skill unused is out`)
+  }
+  const used = [1, 2, 3, 4].filter((seed) => {
+    const m = Match.replay(r.match.setup, r.match.answers.slice(0, 24)), T = m.s.turn
+    let hit = false
+    for (let n = 0; m.req && m.s.turn === T && m.s.winner == null && n < 60; n++) {
+      const k = m.req.p === 1 ? cpuChoice(m, 'expert', rng(seed * 31 + n)) : habit(m, 'normal', rng(1))
+      const o = m.req.opts[k]
+      if (m.req.kind === 'target' && /^Eternal Sugar Cookie/.test(m.req.text) && o.uid != null) hit = true
+      m.answer(k)
+    }
+    return hit
+  }).length
+  OLD.askPaid = true
+  check(used === 4, `replay JWBCZtNoc, turn 4: Expert uses Eternal Sugar Cookie's skill on one of their Cookies (${used} of 4 tries)`)
+}
+{
   // Expert sees every card (Jeff, 2026-12-18). Game 1012, turn 7: Fire Spirit Cookie's three face-down HP cards are Carrot, Raspberry Mousse and Agar Agar
   // Cookie, all FLIP cards, so hitting it does not knock it out; Snapdragon Cookie (2 HP, two plain Cookies as HP) does fall. Seeing that, Expert takes the sure knockout.
   const was = W.seeAll
