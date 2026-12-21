@@ -348,6 +348,36 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(used === 4, `replay JWBCZtNoc, turn 4: Expert uses Eternal Sugar Cookie's skill on one of their Cookies (${used} of 4 tries)`)
 }
 {
+  // Jeff, 2026-12-21 (replay r2ucqWhWJ, Bamboo mirror): "Scallion Kimchi would have been a better starter over Gim", "there are times you missed played the stage
+  // effect" (turn 11: Mystical Bamboo Forest paid for, nothing placed; turn 19: Bamboo Blade Cookie attacked with no card placed first, so its +1 to every Cookie
+  // never came), "there are times you did not attack but you could have and still have enough support for protection" (turn 17: Leek Cookie, 7 support, 1-cost Traps).
+  // The deck skills steer Expert only while it sees every card, as on the site.
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  OLD.askPaid = false
+  const r = JSON.parse(readFileSync(new URL('./records/replay-r2ucqWhWJ.json', import.meta.url), 'utf8'))[0] as { match: { setup: Setup; answers: number[] } }
+  const pass = (m: Match) => Math.max(0, m.req!.opts.findIndex((o) => /Do nothing|Skip|None|Place nothing|Do not play/.test(o.label)))
+  const s0 = Match.replay(r.match.setup, r.match.answers.slice(0, 5))
+  check(s0.req!.opts[cpuChoice(s0, 'expert', rng(1))].label === 'Scallion Kimchi Cookie', 'replay r2ucqWhWJ: BS13 Bamboo starts Scallion Kimchi Cookie over Gim Cookie')
+  const turn = (n: number, seed: number) => {
+    const m = Match.replay(r.match.setup, r.match.answers.slice(0, n)), T = m.s.turn, seen: string[] = []
+    for (let k = 0; m.req && m.s.turn === T && m.s.winner == null && k < 80; k++) {
+      const q = m.req, a = q.p === 1 ? cpuChoice(m, 'expert', rng(seed * 31 + k)) : pass(m)
+      if (q.p === 1) seen.push(`${q.kind}:${q.opts[a].label}`)
+      m.answer(a)
+    }
+    return seen
+  }
+  const idle = [1, 2].filter((sd) => /main:Mystical Bamboo Forest: use>pay:[^>]*>take:None/.test(turn(71, sd).join('>'))).length
+  check(idle === 0, `replay r2ucqWhWJ, turn 11: Mystical Bamboo Forest is not paid for to place nothing (${idle} of 2 tries did)`)
+  const first = [1, 2].filter((sd) => { const t = turn(177, sd), at = t.findIndex((x) => x.startsWith('main:Bamboo Blade Cookie attacks')); const ok = at >= 0 && t.slice(0, at).some((x) => /^take:/.test(x) && !/^take:(None|Done)$/.test(x)) && t.slice(0, at).some((x) => /^main:(Mystical Bamboo Forest: use|Leek Cookie: skill)$/.test(x)); if (!ok) console.log('   turn 19 was:', t.join(' > ').slice(0, 400)); return ok }).length
+  check(first === 2, `replay r2ucqWhWJ, turn 19: a FLIP swap goes before Bamboo Blade Cookie attacks (${first} of 2 tries)`)
+  const hit = [1, 2].filter((sd) => turn(148, sd).some((x) => x.startsWith('main:Leek Cookie attacks'))).length
+  OLD.askPaid = true
+  W.seeAll = wasSee
+  check(hit === 2, `replay r2ucqWhWJ, turn 17: Leek Cookie attacks with support to spare for the Traps (${hit} of 2 tries)`)
+}
+{
   // Expert sees every card (Jeff, 2026-12-18). Game 1012, turn 7: Fire Spirit Cookie's three face-down HP cards are Carrot, Raspberry Mousse and Agar Agar
   // Cookie, all FLIP cards, so hitting it does not knock it out; Snapdragon Cookie (2 HP, two plain Cookies as HP) does fall. Seeing that, Expert takes the sure knockout.
   const was = W.seeAll
