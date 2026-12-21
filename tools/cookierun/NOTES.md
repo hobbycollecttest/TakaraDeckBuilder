@@ -1362,6 +1362,13 @@ Jeff (Standard Red mirror, he won): (1) the CPU started Snapdragon Cookie with X
 Same positions (Expert, 24 sims): start Xiaolongbao 1 of 1; turn 2 Xitang 6 of 6 before, 4 of 8 now; FLIPs 2 of 6 and 0 of 6 before, 6 of 6 and 6 of 6 now.
 Check (Expert 24 sims, 24 plan sims): Standard Red vs EcoEco decks, both bots playing both sides, 144 games: live 98, new 98. New against live head to head on all 19 decks, 304 games: 155, live against itself on the same deals 163 (inside the noise).
 
+## 2026-12-20: Yam Time starter, Stage and Kaymak (Jeff, replay MXwpp8rMt)
+- Jeff: "Braised Pork is there a better starter option since its level 1 and can attack sooner" and the CPU placed The Halite Monastery on turn 4 without using it; Kaymak Cookie's skill is almost always worth it and the free face-up card helps.
+- Found: no Yam Time starter list, so the generic start rule (hp*2 - lv*3) picked Kaymak every time. Turn 4 the rules scored the Stage use 88 but the turn plan ended the turn; turn 6 Kaymak's skill went before the Stage, so it saw 2 face-up cards and missed +1 HP.
+- Also found: hpPick scored "Turn none" -1, tied with the second card from the bottom and above every card higher up, so Kaymak's skill could turn nothing up. Now -100 (W.hpNone).
+- Jeff's answers: starters Eternal Sugar, then Lotus Root / Braised Pork, then Sikhye; Stage target case by case, flip a card still deep in the damage line (bottom first, already the rule).
+- Code: deckRule yamStart; skills yamStageUse, yamStageBeforeKaymak (deck-skills.ts, switches in DSW for the lab).
+- Lab (Yam Time with vs without, same deals and opponents, Expert sims 48 plan 24, seeds 7-13 over all 19 decks both seats): 168 of 266 against 150 of 266 (only-new wins 58, only-old 40).
 ## 2026-12-21: Millennial Tree combo still missing (replay eujHiDfN4)
 
 Jeff (Millennial Tree mirror, played after PR 165, he won 10 to 6): "the millennial tree gameplan bot is just so bad". The CPU did the Millennial Tree + Elder Faerie combo 0 times, Jeff twice (break 5 to 2, 8 to 6).

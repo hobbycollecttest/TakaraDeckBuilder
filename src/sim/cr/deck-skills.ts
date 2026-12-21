@@ -54,6 +54,9 @@ export function ecoDeck(m: Match, p: Side): string | null {
 }
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
+/** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1 }
+
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
 const nm = (m: Match, u?: number) => (u == null ? '' : m.def(u).name)
@@ -65,6 +68,16 @@ const myTurn = (m: Match, p: Side) => m.s.active === p
 /** An On Play that works when the Cookie comes down now (not one marked [Your Turn] on the other player's turn). */
 const usefulOnPlay = (m: Match, u: number, p: Side) => m.rl(u).onPlay.some((ab) => !ab.from && (!ab.yourTurn || myTurn(m, p)))
 const attackLeft = (m: Match) => m.req!.opts.some((y) => y.t === 'attack')
+/** Kaymak Cookie's skill now would leave my Cookies short of 3 face-up HP cards, so its +1 HP would not come. */
+const kaymakShort = (m: Match, u: number, p: Side) => {
+  const up = m.cookies(p).reduce((n, c) => n + c.hp.filter((h) => h.up).length, 0)
+  const c = m.cookies(p).find((y) => y.uid === u)
+  return up + (c && c.hp.some((h) => !h.up) ? 1 : 0) < 3
+}
+/** A move still open this turn that turns my HP cards face-up first: The Halite Monastery placed or used, or the Halite Gauntlet Item. */
+const upSource = (m: Match, y: Opt, p: Side) => monasteryUse(m, y, p) || ((y.t === 'stage' || y.t === 'item') && /^(The Halite Monastery|Halite Gauntlet)$/.test(nm(m, y.uid)))
+/** The Halite Monastery's own skill (rest it: turn 1 HP card face-up), while one of my Cookies still has a face-down HP card. */
+const monasteryUse = (m: Match, x: Opt, p: Side) => x.t === 'skill' && x.uid != null && m.P(p).stage?.uid === x.uid && !m.P(p).stage!.rested && nm(m, x.uid) === 'The Halite Monastery' && m.cookies(p).some((c) => c.hp.some((h) => !h.up))
 
 /** Jeff, 2026-12-19: Yellow Shadow Milk may come out before break LV.6 to close out a game, when the opponent's break area is at LV.6 or higher. */
 const shadowClose = (m: Match, p: Side) => m.breakLv((1 - p) as Side) >= 6
@@ -291,6 +304,19 @@ export const DECK_SKILLS: DeckSkill[] = [
     pts: (m, x, p) => (kind(m) === 'support' && x.uid != null && nm(m, x.uid) === 'The Halite Monastery' && !m.P(p).stage ? -0.03 : 0) },
   { id: 'yamManggaeLate', deck: 'BS13 Yam Time', why: 'Jeff, 2026-12-19 ("questionable depending on the situation"): Manggae Rice Cake Cookie\'s +1 HP FLIP costs a card, so it is weighed down a little when cards are short (deck empty or two cards or fewer in hand).',
     pts: (m, x, p) => (kind(m) === 'flip' && x.t === 'yes' && no(m, x.uid) === 'BS13-023' && (m.P(p).deck.length === 0 || m.P(p).hand.length <= 2) ? -0.02 : 0) },
+  { id: 'yamStageUse', deck: 'BS13 Yam Time', why: 'Jeff, 2026-12-20 (replay MXwpp8rMt turn 4: the CPU placed The Halite Monastery and ended the turn without using it): the Stage is free, so it is used every turn while an HP card can still turn face-up.',
+    pts: (m, x, p) => {
+      if (kind(m) === 'main' && myTurn(m, p) && monasteryUse(m, x, p)) return 0.06
+      // Once used, it turns a card on one of my Cookies, never on none (the sample games sometimes chose none for the last face-down card).
+      if (kind(m) === 'target' && /^The Halite Monastery:/.test(m.req!.text) && m.cookies(p).some((c) => c.hp.some((h) => !h.up))) return x.t === 'none' ? -0.06 : 0
+      return 0
+    } },
+  { id: 'yamStageBeforeKaymak', deck: 'BS13 Yam Time', why: 'Jeff, 2026-12-20 (replay MXwpp8rMt turn 6: Kaymak Cookie\'s skill went before the Stage, so it saw only 2 face-up HP cards and missed its +1 HP): The Halite Monastery goes first, then Kaymak Cookie\'s skill, so the skill reaches 3 face-up cards. Kaymak\'s discard for +1 HP is almost always paid.',
+    pts: (m, x, p) => {
+      if (kind(m) === 'main' && myTurn(m, p) && x.t === 'skill' && nm(m, x.uid) === 'Kaymak Cookie' && kaymakShort(m, x.uid!, p) && m.req!.opts.some((y) => upSource(m, y, p))) return -0.05
+      if (kind(m) === 'optional' && myTurn(m, p) && x.t === 'yes' && nm(m, x.uid) === 'Kaymak Cookie') return 0.08
+      return 0
+    } },
   // ---- BS13 Millennial Tree / ESC ----
   { id: 'taxSurvivor', deck: '*', why: 'Jeff, 2026-12-20 (replay isCrP3buz turn 4: Eternal Sugar Cookie raised the attack cost of his Cream Ferret Cookie, then the CPU knocked out that same Cookie): "why would you target something that you will kill with the skill?" A raised attack cost goes on a Cookie that will still be there on the opponent\'s turn; if every one of them is about to be knocked out, attack first. Case by case: "use free skills before attacking" does not apply here. 2026-12-21 (replay eujHiDfN4 turn 6): never used and then aimed at nobody while a Cookie of theirs will still be standing.',
     pts: (m, x, p) => {
@@ -376,8 +402,6 @@ export const DECK_SKILLS: DeckSkill[] = [
 
 /** The win-chance points the deck skills give option `i` of the current choice, for its player: in full for the player's own deck and for every-deck
  * skills, `spill` for a skill learned on another deck. */
-/** Test switches: a skill whose id is set to 0 here is left out (lab A/B runs). */
-export const DSW: Record<string, number> = {}
 /** mtOneOut's weight, and the share of it that holds with no Millennial Tree in hand. */
 export const MT1 = { w: 0.15, noHold: 0.5, main: 0 }
 export function deckSkillPts(m: Match, i: number, spill: number): number {
@@ -421,6 +445,7 @@ export function deckRule(m: Match): number | null {
   if (!r) return null
   const p = r.p as Side
   if (r.kind === 'start' && ecoDeck(m, p) === 'BS13 Standard Red') return redStart(m)
+  if (DSW.yamStart && ecoDeck(m, p) === 'BS13 Yam Time' && r.kind === 'start') return yamStart(m)
   if (ecoDeck(m, p) !== 'BS13 Cheese') return null
   const gold = (u: number) => m.def(u).name === 'Golden Cheese Cookie' && m.def(u).no !== 'BS3-025' && isCookie(m.def(u))
   if (r.kind === 'mulligan') {
@@ -432,6 +457,19 @@ export function deckRule(m: Match): number | null {
     let best = -1
     r.opts.forEach((o, i) => { if (o.uid != null && gold(o.uid) && (best < 0 || m.def(o.uid).hp > m.def(r.opts[best].uid!).hp)) best = i })
     return best >= 0 ? best : null
+  }
+  return null
+}
+
+/** BS13 Yam Time's first Cookie (Jeff, 2026-12-20, replay MXwpp8rMt: the CPU started Kaymak Cookie over Braised Pork Cookie): Eternal Sugar Cookie first
+ * (his own start in every Yam game where he had it), then a LV.1 that attacks early (Lotus Root Phantom or Braised Pork Cookie), then Sikhye Cookie.
+ * Kaymak Cookie stays in hand. With none of these, the usual start rule decides. */
+const YAM_START = [['BS11-036'], ['BS13-033', 'BS13-028'], ['BS13-025']]
+function yamStart(m: Match): number | null {
+  const r = m.req!
+  for (const tier of YAM_START) {
+    const i = r.opts.findIndex((o) => o.uid != null && tier.includes(m.def(o.uid).no))
+    if (i >= 0) return i
   }
   return null
 }

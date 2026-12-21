@@ -2,7 +2,7 @@
 
 Each EcoEco deck has its own skills (Jeff, 2026-12-19). A skill counts in full for its own deck and a quarter for other decks; '*' skills count everywhere.
 Code: src/sim/cr/deck-skills.ts. A skill adds win-chance points to an option and to any whole-turn plan that makes that choice; the sample games still decide.
-Deck rules (not weights): BS13 Cheese redraws a hand with no Golden Cheese Cookie (other than BS3-025) and starts with one (deckRule). BS13 Standard Red starts with Fire Spirit, then Xiaolongbao, Xitang, Mala Longxia, General Jujube, and Timekeeper or Snapdragon last (Jeff, 2026-12-20).
+Deck rules (not weights): BS13 Cheese redraws a hand with no Golden Cheese Cookie (other than BS3-025) and starts with one (deckRule). BS13 Standard Red starts with Fire Spirit, then Xiaolongbao, Xitang, Mala Longxia, General Jujube, and Timekeeper or Snapdragon last (Jeff, 2026-12-20). BS13 Yam Time starts Eternal Sugar Cookie, else Lotus Root Phantom or Braised Pork Cookie, else Sikhye Cookie (Jeff, 2026-12-20).
 
 Sources: Jeff's own game plans (project notes), and 126 recorded games against Expert sorted by exact deck list (Jeff's good plays, Expert's misplays, scored by sample games).
 
@@ -73,6 +73,8 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 - **yamCandied**: Candied Yam Cookie out early with the Halite Monastery; Halite Gauntlet is kept for when it matters.
 - **yamStageKept**: Jeff, 2026-12-19 (replay kEBoqHauf turn 3, 68% against 52%): with no Stage out yet, The Halite Monastery is kept in hand and Broken Signpost goes to the support area instead.
 - **yamManggaeLate**: Jeff, 2026-12-19 ("questionable depending on the situation"): Manggae Rice Cake Cookie's +1 HP FLIP costs a card, so it is weighed down a little when cards are short (deck empty or two cards or fewer in hand).
+- **yamStageUse**: Jeff, 2026-12-20 (replay MXwpp8rMt turn 4: the CPU placed The Halite Monastery and ended the turn without using it): the Stage is free, so it is used every turn while an HP card can still turn face-up.
+- **yamStageBeforeKaymak**: Jeff, 2026-12-20 (replay MXwpp8rMt turn 6: Kaymak Cookie's skill went before the Stage, so it saw only 2 face-up HP cards and missed its +1 HP): The Halite Monastery goes first, then Kaymak Cookie's skill, so the skill reaches 3 face-up cards. Kaymak's discard for +1 HP is almost always paid.
 
 ## BS13 Millennial Tree
 - **mtCombo**: Millennial Tree Cookie brings a Cookie back out of the break area; Elder Faerie Cookie then trashes a LV.1 there (Jeff's combo).
