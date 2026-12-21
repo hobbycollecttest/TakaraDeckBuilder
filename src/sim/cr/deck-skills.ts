@@ -292,10 +292,12 @@ export const DECK_SKILLS: DeckSkill[] = [
   { id: 'yamManggaeLate', deck: 'BS13 Yam Time', why: 'Jeff, 2026-12-19 ("questionable depending on the situation"): Manggae Rice Cake Cookie\'s +1 HP FLIP costs a card, so it is weighed down a little when cards are short (deck empty or two cards or fewer in hand).',
     pts: (m, x, p) => (kind(m) === 'flip' && x.t === 'yes' && no(m, x.uid) === 'BS13-023' && (m.P(p).deck.length === 0 || m.P(p).hand.length <= 2) ? -0.02 : 0) },
   // ---- BS13 Millennial Tree / ESC ----
-  { id: 'taxSurvivor', deck: '*', why: 'Jeff, 2026-12-20 (replay isCrP3buz turn 4: Eternal Sugar Cookie raised the attack cost of his Cream Ferret Cookie, then the CPU knocked out that same Cookie): "why would you target something that you will kill with the skill?" A raised attack cost goes on a Cookie that will still be there on the opponent\'s turn; if every one of them is about to be knocked out, attack first. Case by case: "use free skills before attacking" does not apply here.',
+  { id: 'taxSurvivor', deck: '*', why: 'Jeff, 2026-12-20 (replay isCrP3buz turn 4: Eternal Sugar Cookie raised the attack cost of his Cream Ferret Cookie, then the CPU knocked out that same Cookie): "why would you target something that you will kill with the skill?" A raised attack cost goes on a Cookie that will still be there on the opponent\'s turn; if every one of them is about to be knocked out, attack first. Case by case: "use free skills before attacking" does not apply here. 2026-12-21 (replay eujHiDfN4 turn 6): never used and then aimed at nobody while a Cookie of theirs will still be standing.',
     pts: (m, x, p) => {
       if (!myTurn(m, p)) return 0
-      if (kind(m) === 'target' && taxStep(m.after) && x.uid != null && m.find(x.uid)?.p !== p) return killableNow(m, p, x.uid) ? -0.08 : 0.01
+      if (kind(m) === 'target' && taxStep(m.after) && x.uid != null && m.find(x.uid)?.p !== p) return killableNow(m, p, x.uid) ? -0.08 : 0.06
+      // Jeff, 2026-12-21 (replay eujHiDfN4 turn 6: the skill was used, then "None" was picked; the turn plan saw no worth in the raised cost): never use it on nobody.
+      if (kind(m) === 'target' && taxStep(m.after) && x.t === 'none') return m.cookies((1 - p) as Side).some((c) => !killableNow(m, p, c.uid)) ? -0.12 : 0
       if (kind(m) === 'main' && x.t === 'skill' && x.uid != null && x.a != null && (m.rl(x.uid).skills[x.a]?.steps ?? []).some(taxStep)) {
         const opp = m.cookies((1 - p) as Side)
         return opp.length && opp.every((c) => killableNow(m, p, c.uid)) ? -0.05 : 0
@@ -318,10 +320,13 @@ export const DECK_SKILLS: DeckSkill[] = [
       const n = nm(m, x.uid)
       return n === 'Elder Faerie Cookie' ? (inBrk(m, p, (u) => isCookie(m.def(u)) && m.def(u).lv === 1) ? 0.05 : 0.03) : n === 'Eternal Sugar Cookie' ? 0.02 : 0
     } },
-  { id: 'mtKeepOne', deck: '*', why: 'Jeff, 2026-12-20: holding Millennial Tree Cookie (BS4-038) with a LV.2 to bring back, 1 support is kept unused on my turn when my Cookies could all be knocked out, so it can come down and pay on the opponent\'s turn. Not for a move that knocks a Cookie out.',
+  { id: 'mtKeepOne', deck: '*', why: 'Jeff, 2026-12-20: holding Millennial Tree Cookie (BS4-038) with a LV.2 to bring back, 1 support is kept unused on my turn when one of my Cookies could be knocked out next turn, so it can come down and pay on the opponent\'s turn. Not for a move that knocks a Cookie out. (2026-12-21, replay eujHiDfN4: was only when every Cookie of mine was at 3 HP or less.)',
     pts: (m, x, p) => {
       if (kind(m) !== 'main' || !myTurn(m, p) || x.uid == null || !m.P(p).hand.some((u) => no(m, u) === 'BS4-038') || !mtBack(m, p)) return 0
-      if (!m.cookies(p).every((c) => c.hp.length <= 3)) return 0
+      // Jeff, 2026-12-21 (replay eujHiDfN4 turns 8-9): the refill chance comes when ANY of my Cookies faints, so 1 support is kept when any of them could be knocked out
+      // by the opponent's best attack next turn (was: only when every one of them was at 3 HP or less).
+      const oppBest = Math.max(0, ...m.cookies((1 - p) as Side).flatMap((oc) => m.cookies(p).flatMap((mc) => m.rl(oc.uid).attacks.map((_, a) => m.damage(oc.uid, a, mc.uid)))))
+      if (!m.cookies(p).some((c) => c.hp.length <= oppBest + 1)) return 0
       const left = m.active(p).length
       if (x.t === 'attack' && x.a != null && x.target != null) {
         const t = m.find(x.target)
@@ -333,8 +338,24 @@ export const DECK_SKILLS: DeckSkill[] = [
       return 0
     } },
   { id: 'mtCombo', deck: 'BS13 Millennial Tree', why: 'Millennial Tree Cookie brings a Cookie back out of the break area; Elder Faerie Cookie then trashes a LV.1 there (Jeff\'s combo).',
-    pts: (m, x, p) => (kind(m) !== 'main' || x.t !== 'play' ? 0 : nm(m, x.uid) === 'Millennial Tree Cookie' && inBrk(m, p, (u) => isCookie(m.def(u)) && m.def(u).lv <= 2) ? 0.04
+    pts: (m, x, p) => (kind(m) !== 'main' || x.t !== 'play' ? 0 : nm(m, x.uid) === 'Millennial Tree Cookie' && inBrk(m, p, (u) => isCookie(m.def(u)) && m.def(u).lv <= 2) && m.P(p).battle.filter((k) => !k).length >= 2 ? 0.04
       : nm(m, x.uid) === 'Elder Faerie Cookie' && inBrk(m, p, (u) => isCookie(m.def(u)) && m.def(u).lv === 1) && (mine(m, p, 'Millennial Tree Cookie') || inBrk(m, p, (u) => m.def(u).name === 'Millennial Tree Cookie')) ? 0.04 : 0) },
+  { id: 'mtOneOut', deck: 'BS13 Millennial Tree', why: 'Jeff, 2026-12-21 (replay eujHiDfN4: "you keep forcing to have 2 cookies at all times, that\'s why Millennial Tree can\'t come down with its On Play"; "for Millennial Tree decks it\'s best to do the Millennial - Elder gameplan really"): one Cookie stays out, so when it faints Millennial Tree comes down, pays 1 and plays Elder Faerie back from the break area. A second Cookie comes down only to knock one out that turn, or for an On Play that does something right away. Tested (114 games each): the refill part helped (60 wins against live 57); also holding back a second Cookie on my own turn lost (50 against 56), so that part is off (MT1.main 0) until Jeff decides.',
+    pts: (m, x, p) => {
+      if ((x.t !== 'pick' && x.t !== 'play') || ecoDeck(m, p) !== 'BS13 Millennial Tree') return 0
+      if (x.uid == null || !isCookie(m.def(x.uid)) || m.cookies(p).length !== 1 || no(m, x.uid) === 'BS4-038' || m.breakLv(p) >= 8) return 0
+      const k = kind(m), mine2 = myTurn(m, p)
+      if (!((MT1.main && k === 'main' && mine2 && x.t === 'play') || (k === 'replace' && !mine2))) return 0
+      const hold = m.P(p).hand.some((u) => no(m, u) === 'BS4-038') ? 1 : MT1.noHold
+      const faerieIdle = no(m, x.uid) === 'ST7-008' && !inBrk(m, p, (u) => isCookie(m.def(u)) && m.def(u).lv === 1)
+      if (usefulOnPlay(m, x.uid, p) && !faerieIdle && !m.rl(x.uid).onPlay.every((ab) => idleSteps(m, x.uid!, ab.steps))) return -0.02 * hold
+      if (mine2) {
+        const left = m.active(p).length
+        const kills = m.rl(x.uid).attacks.some((_, a) => energyOf(m.atkCosts(p, x.uid!, a)) <= left && m.cookies((1 - p) as Side).some((t) => m.damage(x.uid!, a, t.uid) >= t.hp.length))
+        if (kills) return 0
+      }
+      return -MT1.w * hold
+    } },
   { id: 'escTimekeeper', deck: 'BS13 ESC', why: 'Timekeeper Cookie comes down to clear a fainted LV.2 out of the break area; Eternal Sugar\'s skill is used; yes to Wedding Cake Cookie\'s heal.',
     pts: (m, x, p) => (kind(m) === 'main' && x.t === 'play' && no(m, x.uid) === 'BS1-037' && inBrk(m, p, (u) => isCookie(m.def(u)) && m.def(u).lv === 2) ? 0.04
       : kind(m) === 'replace' && no(m, x.uid) === 'BS1-037' ? 0.03
@@ -355,6 +376,10 @@ export const DECK_SKILLS: DeckSkill[] = [
 
 /** The win-chance points the deck skills give option `i` of the current choice, for its player: in full for the player's own deck and for every-deck
  * skills, `spill` for a skill learned on another deck. */
+/** Test switches: a skill whose id is set to 0 here is left out (lab A/B runs). */
+export const DSW: Record<string, number> = {}
+/** mtOneOut's weight, and the share of it that holds with no Millennial Tree in hand. */
+export const MT1 = { w: 0.15, noHold: 0.5, main: 0 }
 export function deckSkillPts(m: Match, i: number, spill: number): number {
   const r = m.req
   if (!r) return 0
@@ -363,7 +388,7 @@ export function deckSkillPts(m: Match, i: number, spill: number): number {
   const mineDeck = ecoDeck(m, p)
   let v = 0
   for (const s of DECK_SKILLS) {
-    const k = s.deck === '*' || s.deck === mineDeck ? 1 : spill
+    const k = DSW[s.id] === 0 ? 0 : s.deck === '*' || s.deck === mineDeck ? 1 : spill
     if (!k) continue
     let d = 0
     try { d = s.pts(m, x, p) } catch { d = 0 }
