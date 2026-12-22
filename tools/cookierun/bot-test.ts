@@ -434,5 +434,20 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(grim.every((x) => !/attacks Yogurt Cream Cookie/.test(x)), `replay aCZDKCaux, turn 10: no attack into a ready Forbidden Grimoire (${grim.join(', ')})`)
   check(start === 'Salt Cellar Cookie', `replay sXCyyAccg: Purple starts Salt Cellar Cookie (${start})`)
 }
+{
+  // Jeff, 2026-12-22 (deck by deck study, the other decks): Black Arena attacks with Licorice Cookie before Skelecake Bomber (eMbm4MbMr turn 12), and Arena Green
+  // answers with Cookie Windmill, not Piercing Arrow of Purity, when it holds both (53XiBLVH2 turn 14). Skills lean Expert, so one miss in four tries is fine.
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  const recs = JSON.parse(readFileSync(new URL('./records/replays-2026-12-22.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]
+  const pick = (id: string, n: number, seed: number) => { const r = recs.find((x) => x.id === id)!, m = Match.replay(r.match.setup, r.match.answers.slice(0, n)); return m.req!.opts[cpuChoice(m, 'expert', rng(seed))].label }
+  const arrow = [1, 2, 3, 4].map((sd) => pick('53XiBLVH2', 152, sd))
+  OLD.askPaid = false
+  const bomber = [1, 2, 3, 4].map((sd) => pick('eMbm4MbMr', 136, sd))
+  OLD.askPaid = true
+  W.seeAll = wasSee
+  check(arrow.filter((x) => /Piercing Arrow/.test(x)).length <= 1, `replay 53XiBLVH2, turn 14: Cookie Windmill goes before Piercing Arrow of Purity (${arrow.join(', ')})`)
+  check(bomber.filter((x) => /^Skelecake Bomber attacks/.test(x)).length <= 1, `replay eMbm4MbMr, turn 12: Licorice Cookie attacks before Skelecake Bomber (${bomber.join(', ')})`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
