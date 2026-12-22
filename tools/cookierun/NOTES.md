@@ -1401,3 +1401,14 @@ Jeff's answers: starters Scallion Kimchi, Gim, then Herb or Bellflower, FLIP car
 Replay now: start Scallion Kimchi; turn 11 no Stage paid for nothing; turn 17 Leek attacks 4 of 4; turn 19 Stage swap then Bamboo Blade Cookie attacks, stands back up and attacks again. Turn 15 still passes: there every sample game (Expert sees every card, so they all play the same) has Jeff win more after the attack (0.11 against 0.26); left to the sample games.
 Lab (tools: new vs live behaviour in one process, switches DSW + W.endOpenPos, Expert sims 48 plan 24, each deck against the next both seats plus Bamboo against all 18, seeds 1-3, 222 games): new 96, live 92 (only-new wins 42, only-old 38). Bamboo games 41 against 43, other decks 55 against 49: inside the noise.
 bot-test: 4 new checks (records/replay-r2ucqWhWJ.json, seeAll on). The c3cpijfkF Cake Hound check fails 1 of 3 on main too (timing).
+
+## 2026-12-21: sure knockouts and spare damage in Standard Red (Jeff, replay ZBkTqjgCr)
+Standard Red mirror, Jeff won 10 to 7. He said yes to 8 changes (skills in deck-skills.ts, switches in DSW):
+- sureKo: adds up free skills, paid skills, Items, On Plays, attacks and one Cookie from hand against the Traps the opponent really holds and can pay for, and the heal FLIPs in that Cookie's HP. The turn planner always writes a plan from that line (styles sureKo: their highest Cookie, freeKo: the cheapest knockout). Turn 8: Xitang's skill, Blooming Dancheong Jewel, Xitang's attack.
+- hitSomebody: paid damage is never aimed at nobody (turn 6). attackThenHit: a sure attack first, then the paid damage skill on the Cookie that is left.
+- breakMath: a second Cookie that makes break LV.10 reachable next to a nearly gone one is weighed down (turn 12). keepPaidTrap: the only Trap the support can pay for is not the card discarded (turn 3).
+- trapIdle: support is not kept for a Trap when no attack of 2 or more can come next turn (their Cookies out, hand and next two draws, support plus one). spareHit veto (ai.ts): the turn does not end, and no attack that hits no harder takes the support, while such a damage skill is open (not one that turns over a FLIP card without a knockout). Turn 2.
+- snapHand: Snapdragon waits also when the bigger Cookie is still in hand.
+Tried and dropped: a veto on attacks that jump ahead of the sure line, and a stricter endTen. With both in, all 8 won 133 against 143 of 228.
+Lab without them, fresh seeds 7-9, same deals, new vs live behaviour: 134 against 136 of 228 (only-new 32, only-old 34); Standard Red 83 against 81 of 120. Inside the noise.
+Turn 12 still does not play Mala Longxia Cookie on the 1 HP Snapdragon: it goes for Fire Spirit Cookie (LV.3).

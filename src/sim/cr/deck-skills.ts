@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -85,8 +85,15 @@ const shadowClose = (m: Match, p: Side) => m.breakLv((1 - p) as Side) >= 6
 /** An On Play that would do something now: one that hits only LV.1 Cookies needs an opponent's LV.1 Cookie in play (Mala Longxia Cookie). */
 const onPlayNow = (m: Match, u: number, p: Side) => usefulOnPlay(m, u, p) && (!/opponent's LV\.1 Cookies/.test(m.def(u).text ?? '') || m.cookies((1 - p) as Side).some((c) => m.def(c.uid).lv === 1))
 const energyOf = (costs: readonly unknown[]) => costs.reduce((n: number, c) => { const k = c as { k: string; c?: { length: number } }; return n + (k.k === 'energy' && k.c ? k.c.length : 0) }, 0)
-/** The support a Trap in hand needs (the cheapest one), 0 with no Trap. */
-const trapCost = (m: Match, p: Side) => { const cs = m.P(p).hand.filter((u) => m.def(u).type === 'Trap').map((u) => energyOf(m.rl(u).play?.costs ?? [])); return cs.length ? Math.max(1, Math.min(...cs)) : 0 }
+/** Jeff, 2026-12-21 (replay ZBkTqjgCr turn 2: support was held for a Trap when his one attack that hurt cost more than he could pay next turn). Can the
+ * opponent really hit for 2 or more next turn? Expert sees every card: their Cookies out, the ones in hand and the two they draw, paid with all their support plus one. */
+function realAttackNext(m: Match, p: Side): boolean {
+  const o = (1 - p) as Side, pay = m.P(o).support.length + 1
+  const next = m.P(o).deck.slice(-2)
+  return [...m.cookies(o).map((c) => c.uid), ...m.P(o).hand, ...next].some((u) => isCookie(m.def(u)) && hitsOf(m, u).some((h) => h.key.endsWith(':atk') && h.e <= pay && h.d >= 2))
+}
+/** The support a Trap in hand needs (the cheapest one), 0 with no Trap or, on my own turn, when no attack worth a Trap can come next turn. */
+const trapCost = (m: Match, p: Side) => { const cs = m.P(p).hand.filter((u) => m.def(u).type === 'Trap').map((u) => energyOf(m.rl(u).play?.costs ?? [])); return cs.length && !(DSW.trapIdle && myTurn(m, p) && !realAttackNext(m, p)) ? Math.max(1, Math.min(...cs)) : 0 }
 /** The damage a Cookie can deal in one turn, one entry per attack (its base damage plus any damage in its Then; key 'atk' so only one attack counts)
  * and per damage skill, with the support each needs. A rough reach, not the exact damage on a given Cookie. */
 function hitsOf(m: Match, u: number): { d: number; e: number; key: string }[] {
@@ -150,6 +157,121 @@ function killableNow(m: Match, p: Side, t: number): boolean {
 /** Millennial Tree Cookie BS4-038: its On Play (pay 1) plays a Yellow LV.2 or lower Cookie from my break area. */
 const mtBack = (m: Match, p: Side) => inBrk(m, p, (u) => isCookie(m.def(u)) && m.def(u).color === 'Yellow' && m.def(u).lv <= 2)
 
+/** Damage in a list of steps that lands on the Cookie it is aimed at: the direct hits, and those behind a cost in my own HP (Fire Spirit Cookie's Then). */
+type HitStep = { k: string; n?: number; t?: string; sel?: { who?: string; f?: never }; costs?: { k: string; n?: number }[]; steps?: HitStep[]; dur?: string }
+const hitSum = (steps: readonly unknown[]) => (steps as HitStep[]).reduce((n, s) => n + (s.k === 'dmg' && (s.t === 'that' || s.t === 'battle') ? s.n ?? 0 : 0), 0)
+const discards = (costs: readonly unknown[]) => (costs as { k: string; n?: number }[]).reduce((n, c) => n + (c.k === 'discard' ? c.n ?? 1 : 0), 0)
+/** The support a card costs to play (a Cookie with no play cost of its own: 0). */
+const playE = (m: Match, p: Side, u: number) => (m.rl(u).play ? energyOf(m.playCosts(p, u)) : 0)
+type KoMove = { i: number; uid: number; kind: 'attack' | 'hit' | 'play'; e: number; disc: number; d: number; sure: number; f?: unknown; next?: KoMove[] }
+type SureKo = { target: number; first: Set<number>; cost: number; lv: number; steps: number }
+const koSeen = new WeakMap<Match, { at: number; v: SureKo[] }>()
+/** Jeff, 2026-12-21 (replay ZBkTqjgCr turn 8): the knockout that cannot fail this turn, adding up free skills, damage skills, Items, On Plays, attacks and a
+ * Cookie still in hand, against the Traps the opponent holds and can pay for (Expert sees them) and the heal FLIPs in that Cookie's HP. Gives the options
+ * that start the cheapest such line on their highest Cookie (`cheap`: on the Cookie that costs the least), or null. */
+export function sureKo(m: Match, cheap = false): SureKo | null {
+  let seen = koSeen.get(m)
+  if (!seen || seen.at !== m.answers.length) koSeen.set(m, seen = { at: m.answers.length, v: findSureKo(m) })
+  return [...seen.v].sort((a, b) => (cheap ? a.cost - b.cost || b.lv - a.lv : b.lv - a.lv || a.cost - b.cost))[0] ?? null
+}
+/** The next step of the sure knockout, for the whole-turn plan written from it (style 'sureKo' in ai.ts): the line's next move, its hits aimed at that
+ * Cookie, and yes to the attack's extra damage. Null when no such line is open; the plan goes on by the rules then. `aim` remembers the Cookie per game copy. */
+const aim = new WeakMap<Match, number>()
+export function sureKoStep(m: Match, cheap = false): number | null {
+  const r = m.req
+  if (!DSW.sureKo || !r) return null
+  if (r.kind === 'main') {
+    const k = sureKo(m, cheap)
+    if (!k) { aim.delete(m); return null }
+    aim.set(m, k.target)
+    return [...k.first][0]
+  }
+  const t = aim.get(m)
+  if (t == null || !m.find(t)) return null
+  if (r.kind === 'target' && (m.after as HitStep | null)?.k === 'dmg') { const i = r.opts.findIndex((x) => x.uid === t); return i >= 0 ? i : null }
+  if (r.kind === 'optional' && m.fight?.target === t) { const i = r.opts.findIndex((x) => x.t === 'yes'); return i >= 0 ? i : null }
+  return null
+}
+function findSureKo(m: Match): SureKo[] {
+  const r = m.req
+  if (!r || r.kind !== 'main') return []
+  const p = r.p as Side, o = (1 - p) as Side, room = m.cookies(p).length < 2
+  const up = m.active(p).length, hand = m.P(p).hand.length
+  const buff = m.cookies(p).some((c) => no(m, c.uid) === 'BS3-006') ? 1 : 0
+  // Their Traps that lower attack damage, the strongest first, and the support to pay them.
+  const cut = (steps: readonly unknown[]): number => (steps as HitStep[]).reduce((n, s) => n + (s.k === 'atk' ? Math.max(0, -(s.n ?? 0)) : s.k === 'opt' ? cut(s.steps ?? []) : 0), 0)
+  const traps = m.P(o).hand.filter((u) => m.def(u).type === 'Trap').map((u) => ({ e: energyOf(m.rl(u).play?.costs ?? []), n: cut(m.rl(u).play?.steps ?? []) })).filter((t) => t.n > 0).sort((a, b) => b.n - a.n)
+  const all: SureKo[] = []
+  for (const c of m.cookies(o)) {
+    const lv = m.def(c.uid).lv ?? 1
+    let best = null as SureKo | null
+    const heals = m.P(o).hand.length ? c.hp.reduce((n, h) => n + ((m.rl(h.uid).flip?.steps ?? []) as unknown as HitStep[]).reduce((k, s) => k + (s.k === 'heal' ? s.n ?? 1 : 0), 0), 0) : 0
+    const hit = (i: number, uid: number, costs: readonly unknown[], steps: readonly unknown[]): KoMove | null => {
+      const st = steps as HitStep[]
+      if (st[0]?.k !== 'select' || st[0].sel?.who !== 'opp') return null
+      const d = hitSum(st)
+      return d > 0 ? { i, uid, kind: 'hit', e: energyOf(costs), disc: discards(costs), d, sure: d, f: st[0].sel.f } : null
+    }
+    const strike = (i: number, uid: number, a: number, d: number, costs: readonly unknown[], hp: number): KoMove => {
+      let sure = 0, disc = 0
+      for (const s of m.rl(uid).attacks[a].then as unknown as HitStep[]) {
+        if (s.k === 'dmg' && s.t === 'battle') sure += s.n ?? 0
+        const cost = s.costs?.[0]
+        if (s.k === 'opt' && s.costs?.length === 1 && cost?.k === 'hpTop' && hp > (cost.n ?? 1)) sure += hitSum(s.steps ?? [])
+      }
+      return { i, uid, kind: 'attack', e: energyOf(costs), disc, d, sure }
+    }
+    const moves: KoMove[] = []
+    r.opts.forEach((x, i) => {
+      if (x.uid == null) return
+      if (x.t === 'attack' && x.target === c.uid && x.a != null) moves.push(strike(i, x.uid, x.a, m.damage(x.uid, x.a, c.uid), m.atkCosts(p, x.uid, x.a), m.cookies(p).find((y) => y.uid === x.uid)?.hp.length ?? 0))
+      else if (x.t === 'skill' && x.a != null && m.find(x.uid)?.p === p) { const ab = m.rl(x.uid).skills[x.a], h = ab && hit(i, x.uid, ab.costs, ab.steps); if (h) moves.push(h) }
+      else if (x.t === 'item') { const pl = m.rl(x.uid).play, h = pl && hit(i, x.uid, m.playCosts(p, x.uid), pl.steps); if (h && !moves.some((y) => y.uid !== x.uid && no(m, y.uid) === no(m, x.uid) && y.kind === 'hit' && m.def(y.uid).type === 'Item')) moves.push(h) }
+      else if (x.t === 'play' && room && isCookie(m.def(x.uid)) && !moves.some((y) => y.kind === 'play' && no(m, y.uid) === no(m, x.uid))) {
+        const u = x.uid, rl = m.rl(u), on = rl.onPlay.filter((ab) => !ab.from).map((ab) => hit(i, u, ab.costs, ab.steps)).find((h) => h && m.fits(c.uid, h.f as never, c.hp.length))
+        const next: KoMove[] = []
+        rl.skills.forEach((ab) => { const h = hit(-1, u, ab.costs, ab.steps); if (h) next.push(h) })
+        if (m.s.turn > 1) rl.attacks.forEach((at, a) => next.push(strike(-1, u, a, at.dmg + ((m.def(u).lv ?? 1) >= 2 ? buff : 0), at.costs, m.def(u).hp ?? 1)))
+        if (on || next.length) moves.push({ i, uid: u, kind: 'play', e: playE(m, p, u) + (on ? on.e : 0), disc: on ? on.disc : 0, d: 0, sure: on ? on.d : 0, next })
+      }
+    })
+    const go = (left: KoMove[], hp: number, need: number, e: number, disc: number, tr: typeof traps, pay: number, first: number, n: number, played: boolean, cost: number) => {
+      if (need <= 0) {
+        if (!best || cost < best.cost - 1e-6) best = { target: c.uid, first: new Set([first]), cost, lv, steps: n }
+        else if (Math.abs(cost - best.cost) < 1e-6) best.first.add(first)
+        return
+      }
+      if (n >= 5) return
+      for (const mv of left) {
+        if (mv.e > e || mv.disc > disc || (mv.kind === 'play' && played)) continue
+        if (mv.kind === 'hit' && !m.fits(c.uid, mv.f as never, hp)) continue
+        let d = mv.sure, ts = tr, b = pay
+        if (mv.kind === 'attack') { const t = tr.find((y) => y.e <= pay); d += Math.max(0, mv.d - (t?.n ?? 0)); if (t && mv.d > 0) { ts = tr.filter((y) => y !== t); b -= t.e } }
+        const rest = left.filter((y) => y !== mv && !(mv.kind === 'attack' && y.kind === 'attack' && y.uid === mv.uid)).concat(mv.next ?? [])
+        go(rest, hp - d, need - d, e - mv.e, disc - mv.disc - (mv.kind === 'play' || (mv.kind === 'hit' && m.def(mv.uid).type === 'Item') ? 1 : 0), ts, b, first < 0 ? mv.i : first, n + 1, played || mv.kind === 'play', cost + mv.e + mv.disc * 0.5 + 0.1)
+      }
+    }
+    go(moves, c.hp.length, c.hp.length + heals, up, hand, traps, m.active(o).length, -1, 0, false, 0)
+    if (best) all.push(best)
+  }
+  return all
+}
+
+/** Snapdragon Cookie's attack waits: a bigger Red Cookie in hand can come down and attack this turn, and the support does not cover both attacks or the big one goes first anyway. */
+const snapWaits = (m: Match, x: Opt, p: Side) => !!DSW.snapHand && kind(m) === 'main' && x.t === 'attack' && no(m, x.uid) === 'BS3-006' && m.s.turn > 1 && m.cookies(p).length < 2
+  && m.req!.opts.some((y) => y.t === 'play' && y.uid != null && m.def(y.uid).type === 'Cookie' && m.def(y.uid).lv >= 2 && m.rl(y.uid).attacks.some((at) => energyOf(at.costs) + playE(m, p, y.uid!) <= m.active(p).length))
+
+/** Jeff, 2026-12-21 (replay ZBkTqjgCr turn 2): a damage skill I can still pay for with support nothing else needs (no Trap that could matter next turn), and a
+ * Cookie of theirs it hits without turning over a FLIP card that helps them (Expert sees the HP cards), unless it knocks that Cookie out. Then ending the turn wastes it. */
+export function spareHit(m: Match, x: Opt, p: Side, least = 1): boolean {
+  if (!DSW.trapIdle || x.t !== 'skill' || x.uid == null || x.a == null || m.find(x.uid)?.p !== p) return false
+  const ab = m.rl(x.uid).skills[x.a], st = (ab?.steps ?? []) as unknown as HitStep[]
+  if (!ab || st[0]?.k !== 'select' || st[0].sel?.who !== 'opp' || (ab.costs as { k: string }[]).some((c) => c.k !== 'energy')) return false
+  const d = hitSum(st), need = trapCost(m, p)
+  if (d < least || (need && m.active(p).length - energyOf(ab.costs) < need)) return false
+  return m.cookies((1 - p) as Side).some((c) => m.fits(c.uid, st[0].sel!.f as never, c.hp.length) && (d >= c.hp.length || !c.hp.slice(-d).some((h) => m.def(h.uid).type === 'FLIP')))
+}
+
 export const DECK_SKILLS: DeckSkill[] = [
   // ---- Every deck ----
   { id: 'fillOnMyTurn', deck: '*', why: 'A Cookie fainted on the other player\'s turn and one of mine is still out: the gap is filled on my own turn, not now, unless the new Cookie\'s On Play does something right away (Jeff, 2026-12-19; RULEBOOK "almost never replace it right away"). In the replays Jeff said no 285 times of 506, Expert said yes 235 times, 134 of them with no On Play.',
@@ -177,6 +299,11 @@ export const DECK_SKILLS: DeckSkill[] = [
       if (!ab || !/"k":"dmg"/.test(JSON.stringify(ab.steps)) || idleSteps(m, x.uid, ab.steps)) return 0
       if (m.s.turn === 1) return 0.06
       const need = trapCost(m, p)
+      // No Trap needs the support (none in hand, or no real attack can come): it would go unused.
+      if (DSW.trapIdle && !need) {
+        const up = m.active(p).length, left = up - energyOf(ab.costs)
+        return m.req!.opts.some((y) => y.t === 'attack' && y.uid != null && y.a != null && y.target != null && energyOf(m.atkCosts(p, y.uid, y.a)) > left && m.damage(y.uid, y.a, y.target) >= 2) ? 0.02 : 0.12
+      }
       return need && m.active(p).length - energyOf(ab.costs) < need ? 0 : 0.02
     } },
   { id: 'healFlipSpare', deck: '*', why: 'Jeff, 2026-12-20 (replay cAR5DdNSA turns 3 and 7: the CPU skipped Agar Agar Cookie\'s FLIP twice with 4 and 5 cards in hand, once on Xitang Cookie left at 1 HP, which Fire Spirit\'s 1 damage skill then finished): "you missed a couple of heal flips you could have taken because you had enough cards to discard." A heal FLIP that costs a discard is worth it with cards to spare, more so when the Cookie is low enough for a small hit to finish it.',
@@ -220,6 +347,60 @@ export const DECK_SKILLS: DeckSkill[] = [
       try { d = m.damage(x.uid, x.a, x.target) } catch { return 0 }
       return d > 0 ? 0.04 : 0
     } },
+  { id: 'sureKo', deck: '*', why: 'Jeff, 2026-12-21 (replay ZBkTqjgCr): turn 8, Xitang Cookie\'s free skill, Blooming Dancheong Jewel and Xitang\'s attack knocked out his Xitang Cookie whatever he answered, and the CPU split its damage instead; turn 12, Mala Longxia Cookie\'s On Play would have finished a 1 HP LV.1 for free. A knockout that cannot fail this turn, adding up every source of damage against the Traps they can pay for, gets a plus on its next step; spending the support it needs elsewhere, or ending the turn, gets a minus.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p)) return 0
+      // One plain attack that does it alone is left to the usual knockout rules.
+      const lines = [sureKo(m), sureKo(m, true)].filter((k): k is SureKo => !!k && !(k.steps === 1 && [...k.first].every((i) => m.req!.opts[i].t === 'attack')))
+      if (!lines.length) return 0
+      if (lines.some((k) => k.first.has(m.req!.opts.indexOf(x)))) return 0.08
+      if (x.t === 'end') return -0.08
+      if (x.uid == null) return 0
+      const e = x.t === 'attack' && x.a != null ? energyOf(m.atkCosts(p, x.uid, x.a)) : x.t === 'item' || x.t === 'stage' || x.t === 'play' ? playE(m, p, x.uid) : x.t === 'skill' && x.a != null ? energyOf(m.rl(x.uid).skills[x.a]?.costs ?? []) : 0
+      return x.t === 'attack' || m.active(p).length - e < Math.floor(Math.min(...lines.map((k) => k.cost))) ? -0.08 : 0
+    } },
+  { id: 'hitSomebody', deck: '*', why: 'Jeff, 2026-12-21 (replay ZBkTqjgCr turn 6: Fire Spirit Cookie\'s skill was paid for, then aimed at nobody): damage that is already paid for always goes on one of their Cookies, best of all one it finishes or that can still be knocked out this turn.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'target' || (m.after as HitStep | null)?.k !== 'dmg') return 0
+      const theirs = m.req!.opts.filter((y) => y.uid != null && m.find(y.uid)?.p === ((1 - p) as Side))
+      if (!theirs.length) return 0
+      if (x.t === 'none') return -0.12
+      const t = x.uid == null ? null : m.find(x.uid)
+      return t && t.p !== p && (m.after as HitStep).n! >= t.c.hp.length ? 0.04 : 0
+    } },
+  { id: 'attackThenHit', deck: '*', why: 'Jeff, 2026-12-21 (replay ZBkTqjgCr turn 6): "wasted 1 damage from Fire Spirit by doing the effect first before attacking." When an attack is sure to knock its target out alone, against the Traps they hold and can pay for, a damage skill that costs support comes after it and goes on the Cookie that is left.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p) || (x.t !== 'skill' && x.t !== 'attack')) return 0
+      const k = sureKo(m)
+      if (!k || k.steps !== 1) return 0
+      const hitting = [...k.first].map((i) => m.req!.opts[i]).filter((y) => y.t === 'attack' && y.a != null)
+      if (!hitting.length) return 0
+      const need = Math.min(...hitting.map((y) => energyOf(m.atkCosts(p, y.uid!, y.a!))))
+      const later = (y: Opt) => {
+        if (y.t !== 'skill' || y.uid == null || y.a == null) return false
+        const ab = m.rl(y.uid).skills[y.a], st = (ab?.steps ?? []) as unknown as HitStep[]
+        return !!ab && energyOf(ab.costs) > 0 && st[0]?.k === 'select' && st[0].sel?.who === 'opp' && hitSum(st) > 0 && need + energyOf(ab.costs) <= m.active(p).length
+          && m.cookies((1 - p) as Side).some((c) => c.uid !== k.target && m.fits(c.uid, st[0].sel!.f as never, c.hp.length))
+      }
+      if (x.t === 'skill') return later(x) ? -0.06 : 0
+      return hitting.includes(x) && m.req!.opts.some(later) ? 0.03 : 0
+    } },
+  { id: 'breakMath', deck: '*', why: 'Jeff, 2026-12-21 (replay ZBkTqjgCr turn 12: at break LV.7 the CPU put Timekeeper Cookie, LV.2, next to a 1 HP Snapdragon Cookie, LV.1, exactly LV.10, and lost both next turn): a Cookie that makes my two Cookies out worth the last levels of my break area, while the one already out is nearly gone, is weighed down. A lower level that keeps the total under LV.10 is fine. Weighed, not a rule.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p) || x.t !== 'play' || x.uid == null || !isCookie(m.def(x.uid))) return 0
+      const mates = m.cookies(p), b = m.breakLv(p), lv = m.def(x.uid).lv ?? 1
+      if (mates.length !== 1) return 0
+      const mate = m.def(mates[0].uid).lv ?? 1
+      if (b + mate >= 10 || b + lv >= 10 || b + mate + lv < 10) return 0
+      return mates[0].hp.length <= 2 ? -0.06 : -0.02
+    } },
+  { id: 'keepPaidTrap', deck: '*', why: 'Jeff, 2026-12-21 (replay ZBkTqjgCr turn 3: a heal FLIP was paid with Overhydrated Dough Swamp, the only Trap 1 support could pay for, with two General Jujube Cookies in hand): the only Trap my support can pay for is not the card discarded; an extra copy of a Cookie goes first.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'discard' || x.uid == null || !m.P(p).hand.includes(x.uid)) return 0
+      const h = m.P(p).hand, n = m.P(p).support.length
+      if (m.def(x.uid).type === 'Trap') return h.filter((u) => m.def(u).type === 'Trap' && energyOf(m.rl(u).play?.costs ?? []) <= n).every((u) => u === x.uid) && energyOf(m.rl(x.uid).play?.costs ?? []) <= n ? -0.08 : 0
+      return isCookie(m.def(x.uid)) && h.filter((u) => no(m, u) === no(m, x.uid)).length > 1 ? 0.03 : 0
+    } },
   { id: 'keepTrapPay', deck: '*', why: 'Jeff, 2026-12-19 (replay UVHxduRbC, turns 8 and 10): "you used all your support, you should have saved for a Trap since the opponent can severely punish you; you didn\'t even get any advantage since you didn\'t kill any Cookie." Spending the support a Trap in hand needs, on a move that makes no Cookie faint, is weighed down.',
     pts: (m, x, p) => {
       if (kind(m) !== 'main' || !myTurn(m, p) || x.uid == null) return 0
@@ -241,8 +422,8 @@ export const DECK_SKILLS: DeckSkill[] = [
       if (!flipThere) return 0
       return m.def(x.uid).type === 'Trap' ? -0.04 : m.def(x.uid).type === 'FLIP' ? 0.02 : 0
     } },
-  { id: 'snapdragonLast', deck: '*', why: 'Jeff, 2026-12-19 (replay UVHxduRbC, turn 8): Snapdragon Cookie (BS3-006) gives my LV.2+ Red Cookies +1 just by being out, so the bigger Cookie attacks first, and Snapdragon\'s own 1 damage attack comes last or not at all.',
-    pts: (m, x, p) => (kind(m) === 'main' && x.t === 'attack' && no(m, x.uid) === 'BS3-006' && m.req!.opts.some((y) => y.t === 'attack' && y.uid != null && y.uid !== x.uid && (m.def(y.uid).lv ?? 1) >= 2) ? -0.05 : 0) },
+  { id: 'snapdragonLast', deck: '*', why: 'Jeff, 2026-12-19 (replay UVHxduRbC, turn 8): Snapdragon Cookie (BS3-006) gives my LV.2+ Red Cookies +1 just by being out, so the bigger Cookie attacks first, and Snapdragon\'s own 1 damage attack comes last or not at all. 2026-12-21 (replay ZBkTqjgCr turns 8, 10 and 12): also when the bigger Cookie is still in hand and can come down and attack this turn.',
+    pts: (m, x, p) => (kind(m) === 'main' && x.t === 'attack' && no(m, x.uid) === 'BS3-006' && m.req!.opts.some((y) => y.t === 'attack' && y.uid != null && y.uid !== x.uid && (m.def(y.uid).lv ?? 1) >= 2) ? -0.05 : snapWaits(m, x, p) ? -0.05 : 0) },
   // ---- BS13 Cheese ----
   { id: 'cheeseTakeBack', deck: 'BS13 Cheese', why: 'Smoked Cheese / Burnt Cheese: say yes, and take Golden Cheese Cookie back out of the break area (Expert said no in 4 of Jeff\'s 7 games).',
     pts: (m, x) => ((kind(m) === 'optional' && x.t === 'yes' && /Smoked Cheese|Burnt Cheese/.test(nm(m, x.uid))) || (kind(m) === 'take' && x.t === 'pick' && nm(m, x.uid) === 'Golden Cheese Cookie') ? 0.08 : 0) },

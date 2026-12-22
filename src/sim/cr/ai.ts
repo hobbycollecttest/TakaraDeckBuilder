@@ -6,7 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { SKILL_W } from './skill-weights.js'
-import { deckSkillPts, deckRule, swapGain, sweepSoon, DSW } from './deck-skills.js'
+import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, DSW } from './deck-skills.js'
 import { JUDGE_NET } from './judge-net.js'
 const defNet = (): typeof JUDGE_NET => JUDGE_NET
 import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
@@ -1958,6 +1958,8 @@ function planHeld(m: Match, x: Opt): boolean {
   if (x.t === 'skill') { const ab = m.rl(x.uid).skills[x.a!]; return !!ab && /"k":"(revive|playShown|extraPlay)"/.test(JSON.stringify(ab.steps)) }
   return false
 }
+/** The plan style written from the knockout that cannot fail this turn (sureKoStep, deck-skills.ts), on their highest Cookie or on the one that costs the least. */
+const SURE_KO = 'sureKo', FREE_KO = 'freeKo'
 export function turnGame(real: Match, free: boolean, turns: number, net = defNet()): TurnGame<Match> {
   const me = real.req!.p
   return {
@@ -1980,12 +1982,14 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
         const order = v.map((_, j) => j).filter((j) => j !== fav && !wasted(m, q.opts[j]) && !(W.holdPlan && !(W.holdWeigh && sighted) && v[j] === HOLD) && !(W.planHold && v[j] < 0 && planHeld(m, q.opts[j])) && !extraWait(m, q.opts[j]) && !(W.lowStand && q.opts[j].t === 'play' && q.opts[j].uid != null && lowStand(m, q.p, q.opts[j].uid!, j))).sort((a, b) => v[b] - v[a])
         const list = [fav, ...order]
         if (!style) return list
+        // Jeff, 2026-12-21 (replay ZBkTqjgCr turn 8): one whole-turn plan is always written from the knockout that cannot fail, so it is among those weighed.
+        if (style === SURE_KO || style === FREE_KO) { const i = sureKoStep(m, style === FREE_KO); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
         const b = list.map((j) => styleBias(m, q.opts[j], style))
         return list.map((j, k) => [j, k]).sort((x, y) => b[y[1]] - b[x[1]] || x[1] - y[1]).map((x) => x[0])
       } finally { playout = false }
     }),
     key: planKey,
-    styles: W.planStyles ? PLAN_STYLES : undefined,
+    styles: sighted && DSW.sureKo && sureKo(real) ? [SURE_KO, FREE_KO, ...(W.planStyles ? PLAN_STYLES : [])] : W.planStyles ? PLAN_STYLES : undefined,
     passes: W.passKill ? (m, i, open) => passKill(m, i, open) : undefined,
     killOpen: W.passKill ? (m) => !!m.req && m.req.kind === 'main' && (killAt(m) || (W.passEnd >= 1 && handKill(m)) || (W.pairKill >= 1 && pairKill(m))) : undefined,
     passDrop: W.passKill >= 2,
@@ -2385,6 +2389,14 @@ export function vetoed(m: Match, i: number): boolean {
   // The same skill, once used, is aimed at one of theirs, never at nobody (try 6 of 8 at turn 4 of that replay picked "None" with their Cream Ferret Cookie still out).
   if (W.taxEnd && r.kind === 'target' && m.s.active === p && x.t === 'none' && m.after && /"k":"cost"/.test(JSON.stringify(m.after)) && /"dur":"oppTurn"/.test(JSON.stringify(m.after))
     && r.opts.some((y) => y.uid != null && m.find(y.uid)?.p === other(p))) return true
+  // spareHit (Jeff, 2026-12-21, replay ZBkTqjgCr turn 2: Fire Spirit Cookie's 1 damage skill left unused, its support held for a Trap no attack could call for): the
+  // turn does not end while such a skill is still open. Read from the opponent's real cards, so only while Expert sees them.
+  if (W.seeAll && r.kind === 'main' && m.s.active === p && x.t === 'end' && r.opts.some((y) => spareHit(m, y, p))) return true
+  // Nor does that support go to an attack that hits no harder than the skill and knocks nothing out (Snapdragon Cookie for 1): a Trap can stop the attack, not the skill.
+  if (W.seeAll && r.kind === 'main' && m.s.active === p && x.t === 'attack' && x.uid != null && x.a != null && x.target != null && !m.rl(x.uid).attacks[x.a].then.length) {
+    const d = m.damage(x.uid, x.a, x.target), e = energy(m.atkCosts(p, x.uid, x.a)), t = m.find(x.target)
+    if (t && d < t.c.hp.length && r.opts.some((y) => spareHit(m, y, p, d) && e + energy(m.rl(y.uid!).skills[y.a!].costs) > m.active(p).length)) return true
+  }
   // payFaint (Jeff, 2026-12-17, replay c3cpijfkF turn 13: Cake Hound's Crown was paid by making its own Cake Monster Army faint, LV.2 on 5 HP, break 5 to 7, to get back
   // two LV.1 Cookies). Jeff: "Crown and similar costs: never faint a healthy LV.2 or LV.3 to pay. Use a 1 HP Hound, or a faint that wins." A faint that wins is a line
   // that ends the game this turn, which no veto overrides (onLethal).
