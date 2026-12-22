@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -84,6 +84,34 @@ const shadowClose = (m: Match, p: Side) => m.breakLv((1 - p) as Side) >= 6
 
 /** An On Play that would do something now: one that hits only LV.1 Cookies needs an opponent's LV.1 Cookie in play (Mala Longxia Cookie). */
 const onPlayNow = (m: Match, u: number, p: Side) => usefulOnPlay(m, u, p) && (!/opponent's LV\.1 Cookies/.test(m.def(u).text ?? '') || m.cookies((1 - p) as Side).some((c) => m.def(c.uid).lv === 1))
+/** Jeff, 2026-12-22 (all 182 replays: Expert filled a fainted Cookie's place on the other player's turn 163 of 457 times with one Cookie still out, people 29 of 332):
+ * the empty-spot rule is firm. On the opponent's turn, with a Cookie of mine still out, a Cookie whose On Play does nothing then stays in hand. It is only
+ * weighed (fillOnMyTurn) once either break area is at LV.6 or more, where filling was clearly right in the replays, and for Purple Arena (3 of 12 with the
+ * firm rule, 5 of 12 without). */
+export const emptyFirm = (m: Match, x: Opt, p: Side): boolean => !!DSW.emptyFirm && kind(m) === 'replace' && !myTurn(m, p) && m.cookies(p).length >= 1
+  && x.t === 'pick' && x.uid != null && isCookie(m.def(x.uid)) && !usefulOnPlay(m, x.uid, p)
+  && (DSW.emptyFirm > 1 || (m.breakLv(p) < 6 && m.breakLv((1 - p) as Side) < 6)) && ecoDeck(m, p) !== 'Purple Arena'
+/** Jeff, 2026-12-22: an attack on a Cookie the opponent can trash to pay for a Trap (Forbidden Grimoire trashes a Purple LV.1) does nothing at all: 57 of 57
+ * such attacks in the replays. True for that attack when Expert sees such a Trap in hand, ready to be paid, that takes away attack damage. */
+function trashTrap(m: Match, u: number, o: Side): number {
+  let cut = 0
+  for (const t of m.P(o).hand) {
+    if (m.def(t).type !== 'Trap') continue
+    const pl = m.rl(t).play as any
+    const own = (pl?.costs ?? []).find((c: any) => c.k === 'ownCookie' && c.to === 'trash')
+    if (!own || (own.n ?? 1) !== 1 || !m.fits(u, own.f)) continue
+    const minus = (pl.steps as any[]).find((st) => st.k === 'atk' && st.n < 0)
+    if (!minus || !m.canPay(pl.costs, { p: o, self: t, sel: [] })) continue
+    cut = Math.max(cut, -minus.n)
+  }
+  return cut
+}
+/** That attack, while another of theirs, which the Trap cannot make vanish, can be attacked instead (13 of 22 such attacks were stopped, not all). */
+export function grimoireWaste(m: Match, x: Opt, p: Side): boolean {
+  if (!DSW.grimoire || kind(m) !== 'main' || !myTurn(m, p) || x.t !== 'attack' || x.uid == null || x.target == null) return false
+  const cut = trashTrap(m, x.target, (1 - p) as Side)
+  return cut > 0 && m.req!.opts.some((y) => y.t === 'attack' && y.target != null && y.target !== x.target && !trashTrap(m, y.target, (1 - p) as Side) && m.damage(y.uid!, y.a!, y.target) > 0)
+}
 const energyOf = (costs: readonly unknown[]) => costs.reduce((n: number, c) => { const k = c as { k: string; c?: { length: number } }; return n + (k.k === 'energy' && k.c ? k.c.length : 0) }, 0)
 /** Jeff, 2026-12-21 (replay ZBkTqjgCr turn 2: support was held for a Trap when his one attack that hurt cost more than he could pay next turn). Can the
  * opponent really hit for 2 or more next turn? Expert sees every card: their Cookies out, the ones in hand and the two they draw, paid with all their support plus one. */
@@ -632,6 +660,63 @@ export const DECK_SKILLS: DeckSkill[] = [
     pts: (m, x) => (kind(m) === 'support' && /Blueberry Cake Hound|Licorice Cookie/.test(nm(m, x.uid)) ? 0.03 : kind(m) === 'main' && x.t === 'extra' && nm(m, x.uid) === 'Poison Mushroom Cookie' ? 0.03 : 0) },
   { id: 'agGreenTea', deck: 'Arena Green', why: 'Green Tea Mousse Cookie comes down (Expert passed on it where it was best).',
     pts: (m, x) => (kind(m) === 'main' && x.t === 'play' && nm(m, x.uid) === 'Green Tea Mousse Cookie' ? 0.02 : 0) },
+  // ---- Deck by deck study (2026-12-22): Hound Deck, Cheese, Purple, Bamboo, Yam Time ----
+  { id: 'houndMilkOut', deck: 'BS13 Hound Deck', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): Red Shadow Milk Cookie comes out of the Extra Deck when it can (missed in replays jPG2E4ZhB turn 11 and nXAxvXgF7 turn 13, the clearest misses of this deck).',
+    pts: (m, x) => (kind(m) === 'main' && x.t === 'extra' && no(m, x.uid) === 'BS9-010' ? 0.12 : 0) },
+  { id: 'houndCycle', deck: 'BS13 Hound Deck', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): people play about 4 Cake Hounds and Shamans a game, Expert fewer than 1. The free spot goes to one of them on my own turn, most of all when something out or in hand can make it faint this turn, so its effect works; Pomegranate Cake Shaman counts too.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p) || x.t !== 'play' || x.uid == null || !m.rl(x.uid).onFaint.some((q) => q.yourTurn)) return 0
+      const sac = (u: number) => /"to":"faint"/.test(JSON.stringify([m.rl(u).skills, m.rl(u).attacks, m.rl(u).play?.costs ?? []])) || /make up to 1 of your Cookies faint/i.test(m.def(u).text ?? '')
+      return m.cookies(p).some((c) => !c.rested && sac(c.uid)) || m.P(p).hand.some((u) => m.def(u).type === 'Item' && sac(u) && playE(m, p, u) <= m.active(p).length) ? 0.05 : 0.02
+    } },
+  { id: 'cheeseAwakenFirst', deck: 'BS13 Cheese', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): Golden Cheese Cookie is Awakened before any attack (replay 6dErmBRqo turn 8).',
+    pts: (m, x, p) => (kind(m) === 'main' && myTurn(m, p) && x.t === 'attack' && m.req!.opts.some((y) => y.t === 'awaken' && /Golden Cheese/.test(nm(m, y.uid))) ? -0.15 : 0) },
+  { id: 'cheeseGoldAttacks', deck: 'BS13 Cheese', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): Golden Cheese Cookie attacks 4.4 times a game for Expert and 6.6 for people. The turn does not end with that attack open, and a Golden Cheese that can be played from hand comes before Burnt Cheese Cookie\'s skill (replay C5fcbmiba turn 10).',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p)) return 0
+      const gold = (y: Opt) => nm(m, y.uid) === 'Golden Cheese Cookie'
+      if (x.t === 'end') return m.req!.opts.some((y) => y.t === 'attack' && gold(y)) ? -0.05 : 0
+      const play = (y: Opt) => y.t === 'play' && gold(y) && no(m, y.uid) !== 'BS3-025'
+      if (mine(m, p, 'Golden Cheese Cookie')) return 0
+      return play(x) ? 0.03 : x.t === 'skill' && nm(m, x.uid) === 'Burnt Cheese Cookie' && m.req!.opts.some(play) ? -0.03 : 0
+    } },
+  { id: 'purpleSaltBack', deck: 'Purple', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): early on, Salt Cellar Cookie is the one taken back or brought down, not Silent Salt Cookie (replay h62vgzH5T turn 9), and Starfruit Cookie before Stardust Cookie (replay aFxwHvZtp turn 2).',
+    pts: (m, x, p) => {
+      if (m.breakLv(p) >= 6 || x.uid == null) return 0
+      if (kind(m) === 'take') return nm(m, x.uid) === 'Salt Cellar Cookie' ? 0.04 : 0
+      if (kind(m) === 'replace') return /Salt Cellar|Starfruit/.test(nm(m, x.uid)) ? 0.02 : nm(m, x.uid) === 'Stardust Cookie' ? -0.03 : 0
+      return 0
+    } },
+  { id: 'bambooBladeOut', deck: 'BS13 Bamboo', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): Bamboo Blade Cookie needs 8 FLIP cards in both support areas and no LV.3 Cookie of mine out. Expert got it out in 2 games of 6, people in 5 of 9. My FLIP cards go to support until then, no LV.3 blocks it when it is close, and it comes out and attacks when it can.',
+    pts: (m, x, p) => {
+      const blade = (u: number | undefined) => nm(m, u) === 'Bamboo Blade Cookie'
+      if (kind(m) === 'main' && myTurn(m, p)) {
+        if (x.t === 'extra' && blade(x.uid)) return 0.08
+        if (x.t === 'attack' && blade(x.uid)) return 0.02
+        if (x.t === 'end' && m.req!.opts.some((y) => (y.t === 'attack' || y.t === 'extra') && blade(y.uid))) return -0.05
+      }
+      if (x.uid == null || !m.P(p).extra.some((u) => blade(u)) || mine(m, p, 'Bamboo Blade Cookie')) return 0
+      const flips = ([0, 1] as Side[]).reduce((n: number, q) => n + m.P(q).support.filter((v) => m.def(v.uid).type === 'FLIP').length, 0)
+      if (kind(m) === 'support' && flips < 8) return m.def(x.uid).type === 'FLIP' ? 0.04 : 0
+      if (((kind(m) === 'main' && x.t === 'play') || (kind(m) === 'replace' && x.t === 'pick')) && m.def(x.uid).lv === 3 && flips >= 6) return -0.05
+      return 0
+    } },
+  { id: 'bambooScallionFirst', deck: 'BS13 Bamboo', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): Scallion Kimchi Cookie comes down before Elder Faerie Cookie\'s skill is used (replay i2wDjhCRE turn 8).',
+    pts: (m, x) => (kind(m) === 'main' && x.t === 'play' && nm(m, x.uid) === 'Scallion Kimchi Cookie' && m.req!.opts.some((y) => y.t === 'skill' && nm(m, y.uid) === 'Elder Faerie Cookie') ? 0.06 : 0) },
+  { id: 'yamRoles', deck: 'BS13 Yam Time', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): Sikhye Cookie is support, not a body: Expert filled the empty spot 22 of 41 times, often with it. Candied Yam and Kaymak Cookie come down and attack (replays vJoFwCmcC turn 6, boQJsDtJa turn 4).',
+    pts: (m, x, p) => {
+      const n = nm(m, x.uid)
+      if (kind(m) === 'support') return n === 'Sikhye Cookie' ? 0.03 : no(m, x.uid) === 'BS11-036' ? -0.03 : 0
+      if (kind(m) === 'replace') return n === 'Candied Yam Cookie' ? 0.05 : n === 'Sikhye Cookie' ? -0.04 : 0
+      if (kind(m) === 'main' && myTurn(m, p) && x.t === 'attack' && /Candied Yam|Kaymak/.test(n)) return 0.02
+      return 0
+    } },
+  { id: 'yamKaymakEarly', deck: 'BS13 Yam Time', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): with room for it, Kaymak Cookie comes down before The Halite Monastery is placed (replay 4VgWcBGvc turn 3; missed 10 times).',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p) || m.s.turn > 6) return 0
+      const kay = (y: Opt) => y.t === 'play' && nm(m, y.uid) === 'Kaymak Cookie'
+      return kay(x) && m.cookies(p).length < 2 && !mine(m, p, 'Kaymak Cookie') ? 0.04 : x.t === 'stage' && m.req!.opts.some(kay) ? -0.03 : 0
+    } },
 ]
 
 /** The win-chance points the deck skills give option `i` of the current choice, for its player: in full for the player's own deck and for every-deck
@@ -694,6 +779,7 @@ export function deckRule(m: Match): number | null {
   const p = r.p as Side
   if (r.kind === 'start' && ecoDeck(m, p) === 'BS13 Standard Red') return redStart(m)
   if (DSW.yamStart && ecoDeck(m, p) === 'BS13 Yam Time' && r.kind === 'start') return yamStart(m)
+  if (DSW.purpleStart && ecoDeck(m, p) === 'Purple' && r.kind === 'start') return purpleStart(m)
   if (DSW.bambooStart && ecoDeck(m, p) === 'BS13 Bamboo' && r.kind === 'start') return bambooStart(m)
   if (ecoDeck(m, p) !== 'BS13 Cheese') return null
   const gold = (u: number) => m.def(u).name === 'Golden Cheese Cookie' && m.def(u).no !== 'BS3-025' && isCookie(m.def(u))
@@ -710,6 +796,16 @@ export function deckRule(m: Match): number | null {
   return null
 }
 
+/** Purple's first Cookie (deck by deck study, Jeff's yes 2026-12-22): people start Salt Cellar Cookie in 23 of 42 games and won 37; Expert started it in 1 of 9
+ * (Stardust Cookie in 3) and won none. Then Yogurt Cream, Starfruit or Blueberry Pie Cookie; with none of these the usual start rule decides. */
+const PURPLE_START = ['Salt Cellar Cookie', 'Yogurt Cream Cookie', 'Starfruit Cookie', 'Blueberry Pie Cookie']
+function purpleStart(m: Match): number | null {
+  for (const n of PURPLE_START) {
+    const i = m.req!.opts.findIndex((o) => o.uid != null && m.def(o.uid).name === n)
+    if (i >= 0) return i
+  }
+  return null
+}
 /** BS13 Yam Time's first Cookie (Jeff, 2026-12-20, replay MXwpp8rMt: the CPU started Kaymak Cookie over Braised Pork Cookie): Eternal Sugar Cookie first
  * (his own start in every Yam game where he had it), then a LV.1 that attacks early (Lotus Root Phantom or Braised Pork Cookie), then Sikhye Cookie.
  * Kaymak Cookie stays in hand. With none of these, the usual start rule decides. */

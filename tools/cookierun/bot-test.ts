@@ -418,5 +418,21 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(nobody === 0, `replay ZBkTqjgCr, turn 6: Fire Spirit Cookie's skill is never aimed at nobody (${nobody} of 2 tries did)`)
   check(sure === 2, `replay ZBkTqjgCr, turn 8: the knockout that cannot fail is taken (${sure} of 2 tries)`)
 }
+{
+  // Jeff, 2026-12-22 (study of all 182 replays): the empty spot stays empty on the other player's turn (6dErmBRqo turn 7: Smoked Cheese Cookie filled it), no
+  // attack on a Cookie a ready Forbidden Grimoire would trash (aCZDKCaux turn 10: Rockstar Cookie into Yogurt Cream Cookie), and Purple starts Salt Cellar Cookie
+  // (sXCyyAccg: Stardust Cookie). Expert sees every card, as on the site.
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  OLD.askPaid = false
+  const recs = JSON.parse(readFileSync(new URL('./records/replays-2026-12-22.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]
+  const pick = (id: string, n: number, seed: number) => { const r = recs.find((x) => x.id === id)!, m = Match.replay(r.match.setup, r.match.answers.slice(0, n)); return m.req!.opts[cpuChoice(m, 'expert', rng(seed))].label }
+  const none = [1, 2, 3].map((sd) => pick('6dErmBRqo', 57, sd)), grim = [1, 2, 3].map((sd) => pick('aCZDKCaux', 100, sd)), start = pick('sXCyyAccg', 5, 1)
+  OLD.askPaid = true
+  W.seeAll = wasSee
+  check(none.every((x) => x === 'Do not play a Cookie'), `replay 6dErmBRqo, turn 7: the empty spot stays empty on the other player's turn (${none.join(', ')})`)
+  check(grim.every((x) => !/attacks Yogurt Cream Cookie/.test(x)), `replay aCZDKCaux, turn 10: no attack into a ready Forbidden Grimoire (${grim.join(', ')})`)
+  check(start === 'Salt Cellar Cookie', `replay sXCyyAccg: Purple starts Salt Cellar Cookie (${start})`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)

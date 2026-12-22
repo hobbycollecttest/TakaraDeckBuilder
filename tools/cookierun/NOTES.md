@@ -1412,3 +1412,15 @@ Standard Red mirror, Jeff won 10 to 7. He said yes to 8 changes (skills in deck-
 Tried and dropped: a veto on attacks that jump ahead of the sure line, and a stricter endTen. With both in, all 8 won 133 against 143 of 228.
 Lab without them, fresh seeds 7-9, same deals, new vs live behaviour: 134 against 136 of 228 (only-new 32, only-old 34); Standard Red 83 against 81 of 120. Inside the noise.
 Turn 12 still does not play Mala Longxia Cookie on the 1 HP Snapdragon: it goes for Fire Spirit Cookie (LV.3).
+
+## 2026-12-22: study of all 182 replays, per deck; three changes and new deck skills
+
+Jeff: "study all the replays and tell me what you learned", then "study each deck and how each gameplay bot can be improved". Write-up per deck: https://claude.ai/artifact/1oAWY1jgf3vaSu7oMCkhJg. He said yes to the three changes, to the empty spot adjustment and to new skills for the five weakest decks (Hound, Cheese, Purple, Bamboo, Yam Time).
+Found (165 full Expert games): Expert won 44. It filled the empty spot on the other player's turn 163 of 457 times with a Cookie still out, people 29 of 332. 57 of 57 attacks on a LV.1 into Forbidden Grimoire did nothing. The judge is what overrates Expert: its "90%" at a turn's start was really 38%, "50%" was 22%, already on turn 4 (0.56 against 0.22 won).
+- emptyFirm (veto): on the opponent's turn, with a Cookie of mine out, no Cookie comes down unless its On Play works. Weighed as before once either break area is LV.6+ and always for Purple Arena. The same choices in the replays, today's code: live fills 81 of 108, now 0.
+- grimoire (veto, only while Expert sees the hand): no attack on a Cookie a ready Trap would trash to pay for itself, while another can be attacked. Live 44 of 64, now 0.
+- `W.oppThink` 1, `W.oppTop` 2, Expert only: in each sample game the opponent's first choice of its own turn is weighed out of its rules' best 2 instead of played by habit.
+- Skills houndMilkOut, houndCycle, cheeseAwakenFirst, cheeseGoldAttacks, purpleSaltBack, bambooBladeOut, bambooScallionFirst, yamRoles, yamKaymakEarly; deck rule purpleStart (Salt Cellar first).
+Lab (Expert 24 sims, plan 24, same deals, one seat new against live): everything on, 19 decks, seeds 27-28, 79 against 80 of 152; the five decks, seeds 31-33, 55 against 52 of 120 (Bamboo 11/9, Cheese 9/10, Hound 8/5, Yam 15/12, Purple 12/16 of 24 each). Even overall. Purple's two changes alone, seeds 41-43: purpleSaltBack 30 against 26 of 48, purpleStart 24 against 26. oppThink alone, seeds 21-26: 141 against 130 of 258.
+Tried and dropped: reading the judge by what it was really worth (74 against 74 of 139), an imagined opponent with no wobble (75 against 73 of 138), the deck skills inside the sample games (no better at 87 checked positions), longer sample games (worse there), a firm empty spot late too (79 against 78 of 154).
+Checked positions: 211 old misplays, today's Expert repeated 173; of 144 checked again with Hard play on both sides, 55 held up, 57 made no difference, 32 went the other way. One yardstick is not enough.
