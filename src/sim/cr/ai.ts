@@ -6,7 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { SKILL_W } from './skill-weights.js'
-import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, DSW } from './deck-skills.js'
+import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, handHitSteps, mayHandHit, DSW } from './deck-skills.js'
 import { JUDGE_NET } from './judge-net.js'
 const defNet = (): typeof JUDGE_NET => JUDGE_NET
 import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
@@ -1604,6 +1604,7 @@ function score(m: Match, x: Opt, i: number): number {
         return say(-Math.abs(n - best), 'HP cards back to my hand, as many as leave the Cookie 2 HP.')
       }
       const mine = /your deck/.test(r.text) && !/opponent's deck/.test(r.text)
+      if ((mine || /draw up to/.test(r.text)) && n > 0 && drawLoses(m, p)) return say(-100 - n, 'Jeff\'s yes, 2026-12-22: the next Refresh loses the game, so no card is drawn that can be turned down.')
       if (mine && n > 0 && n >= P.deck.length) {
         if (m.cookies(p).some((k) => m.rl(k.uid).statics.some((st) => st.k === 'freeRefresh'))) return say(-i, 'Count the deck: taking its last card means a Refresh, and a Refresh puts a Cookie from the trash in the break area.')
         const lvs = P.trash.filter((u) => isCookie(m.def(u)) && m.def(u).lv >= 1).map((u) => m.def(u).lv)
@@ -1962,6 +1963,13 @@ function planHeld(m: Match, x: Opt): boolean {
 }
 /** The plan style written from the knockout that cannot fail this turn (sureKoStep, deck-skills.ts), on their highest Cookie or on the one that costs the least. */
 const SURE_KO = 'sureKo', FREE_KO = 'freeKo'
+/** The plan style that brings a Cookie from hand down first when it hits for free (handHits, deck-skills.ts), so that turn is always among those weighed. */
+const HAND_HIT = 'handHit'
+function planStyles(real: Match): string[] | undefined {
+  const own = sighted ? [...(DSW.sureKo && sureKo(real) ? [SURE_KO, FREE_KO] : []), ...(mayHandHit(real) ? [HAND_HIT] : [])] : []
+  const all = [...own, ...(W.planStyles ? PLAN_STYLES : [])]
+  return all.length ? all : undefined
+}
 export function turnGame(real: Match, free: boolean, turns: number, net = defNet()): TurnGame<Match> {
   const me = real.req!.p
   return {
@@ -1986,15 +1994,17 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
         if (!style) return list
         // Jeff, 2026-12-21 (replay ZBkTqjgCr turn 8): one whole-turn plan is always written from the knockout that cannot fail, so it is among those weighed.
         if (style === SURE_KO || style === FREE_KO) { const i = sureKoStep(m, style === FREE_KO); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
+        if (style === HAND_HIT) { const hs = handHitSteps(m, v); return [...hs, ...list.filter((j) => !hs.includes(j))] }
         const b = list.map((j) => styleBias(m, q.opts[j], style))
         return list.map((j, k) => [j, k]).sort((x, y) => b[y[1]] - b[x[1]] || x[1] - y[1]).map((x) => x[0])
       } finally { playout = false }
     }),
     key: planKey,
-    styles: sighted && DSW.sureKo && sureKo(real) ? [SURE_KO, FREE_KO, ...(W.planStyles ? PLAN_STYLES : [])] : W.planStyles ? PLAN_STYLES : undefined,
+    styles: planStyles(real),
     passes: W.passKill ? (m, i, open) => passKill(m, i, open) : undefined,
     killOpen: W.passKill ? (m) => !!m.req && m.req.kind === 'main' && (killAt(m) || (W.passEnd >= 1 && handKill(m)) || (W.pairKill >= 1 && pairKill(m))) : undefined,
     passDrop: W.passKill >= 2,
+    keepStyle: DSW.handHit ? HAND_HIT : undefined,
     passForced: W.passEnd >= 1,
     weaker: W.bigKill || W.endOpen ? (m, i) => (!!W.bigKill && weakerKill(m, i)) || (!!W.endOpen && endOpen(m, i)) || (!!W.holdWeigh && sighted && !!m.req && m.req.kind === 'main' && score(m, m.req.opts[i], i) === HOLD) : undefined,
     leaves: W.houndLeft || W.exposeTwo ? (m) => (!!W.houndLeft && houndLeft(m, me)) || (!!W.exposeTwo && exposedTwo(m, me)) : undefined,
@@ -2335,6 +2345,8 @@ export function vetoed(m: Match, i: number): boolean {
   if (r.kind === 'main' && x.t === 'skill' && usedIdle(m, x)) return true
   // emptyFirm and grimoire (Jeff, 2026-12-22, deck-skills.ts): the empty spot stays empty on the opponent's turn; no attack on a Cookie a ready Forbidden Grimoire
   // would trash. The second reads the opponent's real hand, so only while Expert sees it.
+  // trapNobody and goneTarget (Jeff's yes, 2026-12-22, deck-skills.ts): a paid Trap goes on the attacker; nothing is paid for more damage on a Cookie already gone.
+  if (trapNobody(m, x) || goneTarget(m, x)) return true
   if (emptyFirm(m, x, p) || (sighted && grimoireWaste(m, x, p))) return true
   if (W.idlePay && r.kind === 'optional' && x.t === 'yes' && m.offer && m.offer.costs.some((c: any) => c.k === 'ownCookie' && c.to === 'faint') && idleChip(m, p, m.offer.costs, m.offer.steps) && !m.cookies(p).some((c) => m.rl(c.uid).onFaint.some((q) => q.yourTurn))) return true
   if (W.endBody && r.kind === 'main' && m.s.active === p && (x.t === 'play' || x.t === 'extra') && x.uid != null && isCookie(m.def(x.uid))) {
