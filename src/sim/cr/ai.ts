@@ -6,7 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { SKILL_W } from './skill-weights.js'
-import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, DSW } from './deck-skills.js'
+import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, DSW } from './deck-skills.js'
 import { JUDGE_NET } from './judge-net.js'
 const defNet = (): typeof JUDGE_NET => JUDGE_NET
 import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
@@ -1899,6 +1899,7 @@ export function searchGame(real: Match, free = false, turns = 0, net = defNet())
     // a Cookie in a fainted one's place that the habits would leave empty, a Cookie or FLIP card from hand with nothing to do, an effect that does nothing.
     // (In his recorded games the old Hard and Expert put a replacement down 30 of 36 times with a Cookie still out; Normal now holds all 36.)
     skip: (c) => {
+      if (sighted && lateFill(real, me)) return false
       // The rules come first: only the choices the rules rate highest (`ruleTop` of them, ties included) are thought about at all.
       const top = free ? W.xTop : W.ruleTop
       if (top > 0) {

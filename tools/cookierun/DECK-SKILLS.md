@@ -54,15 +54,19 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 ## BS13 Standard Red
 - **redStageKept**: Jeff, 2026-12-20 (replay eWLJL4fDF: Plum Blossom Palace went to support on turns 5 and 11 with no Stage out, and the CPU ran out of cards): in Standard Red the Stage matters, so with no Stage out it stays in hand and is placed; it draws a card when it comes down and more after knockouts.
 - **redKeepPressure**: Early pressure (Jeff): the turn does not end while a Cookie or the Blooming Dancheong Extra can still come down (Expert's biggest leak with this deck).
+- **redFireSpiritLeads**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Fire Spirit Cookie is the main attacker: people attack with it 2.7 times a game, Expert 1.3. The turn does not end with that attack open, and with an empty board late in the game Fire Spirit is the last stand, not Mala Longxia Cookie (replay fmKjeZAAo turn 16).
 
 ## BS13 Hollyberry
 - **hollyPair**: Two Hollyberry Cookies together: the one that comes down is a Hollyberry when another is out.
 - **hollyJamFirst**: Soul Jam: Light of Passion before the attacks, not after.
 - **hollyTigerLess**: Nutmeg Tiger Cookie attacks less: Hollyberry or Fire Spirit usually did more (Expert's misplays).
+- **hollyFirst**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Hollyberry Cookie comes down before Nutmeg Tiger Cookie (replay rABspYLsC turn 3).
+- **hollyPalaceFirst**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): a knockout already made this turn means Plum Blossom Palace draws a card, so it is used before the next attack (replay 3in2Qr3L4 turn 5).
 
 ## BS13 Red Shadow Milk
 - **rsmLv1Bodies**: Red LV.1 Cookies come down (they feed Red Shadow Milk when they faint on the other player's turn), not Timekeeper Cookie.
 - **rsmShadowMilk**: Red Shadow Milk Cookie comes out of the Extra Deck as soon as it can (Jeff's plan).
+- **rsmJewelLater**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): an attack that is open goes before Blooming Dancheong Jewel is spent (replay xvW99XqCH turn 6), and Shadow Milk Cookie comes out as soon as it can: people 2 times a game, Expert once in 2 games.
 
 ## BS13 Bamboo
 - **flourSkillFirst**: Mystic Flour Cookie uses its skill before it attacks.
@@ -75,6 +79,7 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 
 ## BS13 Flour
 - **flourEarly**: Peach Blossom and Oyster Cookie early; Awakening Ancient Forest goes in the support area; the skills are used before the turn ends.
+- **flourBodies**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Mystic Flour, Peach Blossom and Oyster Cookie come down every game (Jeff won 3 of 3 that way). None goes to support while another card can.
 
 ## BS13 Green Shadow Milk
 - **gsmWindArcher**: Yes to Wind Archer Cookie's effect, every time; Roguefort Cookie comes down and uses its skill.
@@ -82,6 +87,7 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 ## Arena Yellow
 - **ayEarlyBodies**: Madeleine and Sour Belt Cookie early, the Clotted Cream Extra when it can come out, Sugarfly Cookie around break LV.5 (Jeff).
 - **ayMadeleineLate**: Late in the game (break LV.6+) Madeleine Cookie's cost of a Cookie into the break area is skipped (Jeff, twice).
+- **ayAttackers**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Madeleine Cookie attacks (Jeff 5 times a game, Expert never), Clotted Cream Cookie comes out of the Extra Deck by the middle of the game, and late on Shadow Milk Cookie comes before Financier Cookie (replay 7nocyfDY9 turn 12).
 
 ## BS13 Yam Time
 - **yamCandied**: Candied Yam Cookie out early with the Halite Monastery; Halite Gauntlet is kept for when it matters.
@@ -95,15 +101,18 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 ## BS13 Millennial Tree
 - **mtCombo**: Millennial Tree Cookie brings a Cookie back out of the break area; Elder Faerie Cookie then trashes a LV.1 there (Jeff's combo).
 - **mtOneOut**: Jeff, 2026-12-21 (replay eujHiDfN4: "you keep forcing to have 2 cookies at all times, that's why Millennial Tree can't come down with its On Play"; "for Millennial Tree decks it's best to do the Millennial - Elder gameplan really"): one Cookie stays out, so when it faints Millennial Tree comes down, pays 1 and plays Elder Faerie back from the break area. A second Cookie comes down only to knock one out that turn, or for an On Play that does something right away. Tested (114 games each): the refill part helped (60 wins against live 57); also holding back a second Cookie on my own turn lost (50 against 56), so that part is off (MT1.main 0) until Jeff decides.
+- **mtTwoLate**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): one Cookie out early, but with both break areas at LV.6 or more the empty spot is filled (replays JWBCZtNoc turn 19 and Dk88LqxS3 turn 20).
 
 ## BS13 ESC
 - **escTimekeeper**: Timekeeper Cookie comes down to clear a fainted LV.2 out of the break area; Eternal Sugar's skill is used; yes to Wedding Cake Cookie's heal.
+- **escTimekeeperAttacks**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Timekeeper Cookie is the everyday attacker too: people attack with it 7 times a game, Expert 2.7.
 
 ## Red Arena
 - **raActiveAgain**: Red Arena synergy: Strawberry Mochi, Bacon Roll and Limited Edition Record set an Arena Cookie active again for another attack.
 
 ## Arena Blue
 - **abPeppermint**: Yes to Peppermint Cookie's FLIP (Jeff, 3 times; Expert skipped it).
+- **abMousseLate**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): late in the game Raspberry Mousse Cookie comes down instead of ending the turn (replay 2VEbGZJqr turn 14).
 
 ## Purple
 - **purpleSilentSalt**: Silent Salt Cookie is the big play when it can come down.
@@ -111,6 +120,12 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 
 ## Black Arena
 - **baSupport**: Blueberry Cake Hound and Licorice Cookie go in the support area; the Poison Mushroom Extra comes out.
+- **baLicoriceFirst**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Licorice Cookie attacks before Skelecake Bomber (replay eMbm4MbMr turn 12).
 
 ## Arena Green
 - **agGreenTea**: Green Tea Mousse Cookie comes down (Expert passed on it where it was best).
+- **agMousseFirst**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Green Tea Mousse Cookie comes down before Strawberry Crepe Cookie attacks (replay 53XiBLVH2 turn 15).
+- **agWindmill**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): with both in hand, Cookie Windmill is used and not Piercing Arrow of Purity (replay 53XiBLVH2 turn 14).
+
+## Purple Arena
+- **paBonbonSupport**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Chocolate Bonbon Cookie goes to support before the Trap Coming To An Understanding (replay 78ZCNNfj7 turn 12).

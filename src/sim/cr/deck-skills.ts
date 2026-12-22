@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -91,6 +91,9 @@ const onPlayNow = (m: Match, u: number, p: Side) => usefulOnPlay(m, u, p) && (!/
 export const emptyFirm = (m: Match, x: Opt, p: Side): boolean => !!DSW.emptyFirm && kind(m) === 'replace' && !myTurn(m, p) && m.cookies(p).length >= 1
   && x.t === 'pick' && x.uid != null && isCookie(m.def(x.uid)) && !usefulOnPlay(m, x.uid, p)
   && (DSW.emptyFirm > 1 || (m.breakLv(p) < 6 && m.breakLv((1 - p) as Side) < 6)) && ecoDeck(m, p) !== 'Purple Arena'
+/** Late in the game (either break area at LV.6 or more) Expert weighs filling that spot in its sample games instead of leaving it out because the habits hold the
+ * Cookie back (Jeff's yes, 2026-12-22: "firm early, the bot decides late"; in the replays the late refills it never looked at were right 5 times). */
+export const lateFill = (m: Match, p: Side): boolean => !!DSW.lateFill && kind(m) === 'replace' && !myTurn(m, p) && m.cookies(p).length >= 1 && (m.breakLv(p) >= 6 || m.breakLv((1 - p) as Side) >= 6)
 /** Jeff, 2026-12-22: an attack on a Cookie the opponent can trash to pay for a Trap (Forbidden Grimoire trashes a Purple LV.1) does nothing at all: 57 of 57
  * such attacks in the replays. True for that attack when Expert sees such a Trap in hand, ready to be paid, that takes away attack damage. */
 function trashTrap(m: Match, u: number, o: Side): number {
@@ -717,6 +720,75 @@ export const DECK_SKILLS: DeckSkill[] = [
       const kay = (y: Opt) => y.t === 'play' && nm(m, y.uid) === 'Kaymak Cookie'
       return kay(x) && m.cookies(p).length < 2 && !mine(m, p, 'Kaymak Cookie') ? 0.04 : x.t === 'stage' && m.req!.opts.some(kay) ? -0.03 : 0
     } },
+  // ---- Deck by deck study (2026-12-22), the other decks ----
+  { id: 'redFireSpiritLeads', deck: 'BS13 Standard Red', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): Fire Spirit Cookie is the main attacker: people attack with it 2.7 times a game, Expert 1.3. The turn does not end with that attack open, and with an empty board late in the game Fire Spirit is the last stand, not Mala Longxia Cookie (replay fmKjeZAAo turn 16).',
+    pts: (m, x, p) => {
+      const fire = (y: Opt) => nm(m, y.uid) === 'Fire Spirit Cookie'
+      if (kind(m) === 'main' && myTurn(m, p)) return x.t === 'attack' && fire(x) ? 0.02 : x.t === 'end' && m.req!.opts.some((y) => y.t === 'attack' && fire(y)) ? -0.04 : 0
+      if (kind(m) === 'replace' && m.cookies(p).length === 0 && m.breakLv(p) >= 6 && x.uid != null && m.req!.opts.some(fire)) return fire(x) && m.breakLv(p) + 3 >= 10 ? 0.12 : 0
+      return 0
+    } },
+  { id: 'hollyFirst', deck: 'BS13 Hollyberry', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): Hollyberry Cookie comes down before Nutmeg Tiger Cookie (replay rABspYLsC turn 3).',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p) || x.t !== 'play') return 0
+      const holly = (y: Opt) => y.t === 'play' && nm(m, y.uid) === 'Hollyberry Cookie'
+      return holly(x) ? 0.04 : nm(m, x.uid) === 'Nutmeg Tiger Cookie' && m.req!.opts.some(holly) ? -0.05 : 0
+    } },
+  { id: 'hollyPalaceFirst', deck: 'BS13 Hollyberry', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): a knockout already made this turn means Plum Blossom Palace draws a card, so it is used before the next attack (replay 3in2Qr3L4 turn 5).',
+    pts: (m, x, p) => (kind(m) === 'main' && myTurn(m, p) && x.t === 'skill' && nm(m, x.uid) === 'Plum Blossom Palace' && m.s.faintLog.some((f) => f.p !== p && f.turn === m.s.turn) ? 0.06 : 0) },
+  { id: 'rsmJewelLater', deck: 'BS13 Red Shadow Milk', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): an attack that is open goes before Blooming Dancheong Jewel is spent (replay xvW99XqCH turn 6), and Shadow Milk Cookie comes out as soon as it can: people 2 times a game, Expert once in 2 games.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p)) return 0
+      if (x.t === 'extra' && no(m, x.uid) === 'BS9-010') return 0.05
+      return x.t === 'item' && nm(m, x.uid) === 'Blooming Dancheong Jewel' && attackLeft(m) ? -0.05 : 0
+    } },
+  { id: 'mtTwoLate', deck: 'BS13 Millennial Tree', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): one Cookie out early, but with both break areas at LV.6 or more the empty spot is filled (replays JWBCZtNoc turn 19 and Dk88LqxS3 turn 20).',
+    pts: (m, x, p) => (kind(m) === 'replace' && !myTurn(m, p) && m.cookies(p).length === 1 && x.t === 'pick' && x.uid != null && m.breakLv(p) >= 6 && m.breakLv((1 - p) as Side) >= 6
+      && m.breakLv(p) + m.def(x.uid).lv < 10 ? 0.08 : 0) },
+  { id: 'escTimekeeperAttacks', deck: 'BS13 ESC', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): Timekeeper Cookie is the everyday attacker too: people attack with it 7 times a game, Expert 2.7.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p)) return 0
+      const tk = (y: Opt) => y.t === 'attack' && no(m, y.uid) === 'BS1-037'
+      return tk(x) ? 0.03 : x.t === 'end' && m.req!.opts.some(tk) ? -0.04 : 0
+    } },
+  { id: 'ayAttackers', deck: 'Arena Yellow', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): Madeleine Cookie attacks (Jeff 5 times a game, Expert never), Clotted Cream Cookie comes out of the Extra Deck by the middle of the game, and late on Shadow Milk Cookie comes before Financier Cookie (replay 7nocyfDY9 turn 12).',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p)) return 0
+      if (x.t === 'attack') return nm(m, x.uid) === 'Madeleine Cookie' ? 0.03 : 0
+      if (x.t === 'extra' && nm(m, x.uid) === 'Clotted Cream Cookie') return 0.04
+      const milk = (y: Opt) => y.t === 'extra' && no(m, y.uid) === 'BS9-030'
+      if (m.s.turn < 10 || !m.req!.opts.some(milk)) return 0
+      return milk(x) ? 0.03 : x.t === 'play' && nm(m, x.uid) === 'Financier Cookie' ? -0.03 : 0
+    } },
+  { id: 'agMousseFirst', deck: 'Arena Green', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): Green Tea Mousse Cookie comes down before Strawberry Crepe Cookie attacks (replay 53XiBLVH2 turn 15).',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p)) return 0
+      const tea = (y: Opt) => y.t === 'play' && nm(m, y.uid) === 'Green Tea Mousse Cookie'
+      return x.t === 'attack' && nm(m, x.uid) === 'Strawberry Crepe Cookie' && m.req!.opts.some(tea) ? -0.04 : tea(x) ? 0.02 : 0
+    } },
+  { id: 'agWindmill', deck: 'Arena Green', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): with both in hand, Cookie Windmill is used and not Piercing Arrow of Purity (replay 53XiBLVH2 turn 14).',
+    pts: (m, x) => (kind(m) === 'trap' && x.uid != null && m.req!.opts.some((y) => nm(m, y.uid) === 'Cookie Windmill') && m.req!.opts.some((y) => nm(m, y.uid) === 'Piercing Arrow of Purity')
+      ? (nm(m, x.uid) === 'Cookie Windmill' ? 0.03 : nm(m, x.uid) === 'Piercing Arrow of Purity' ? -0.03 : 0) : 0) },
+  { id: 'flourBodies', deck: 'BS13 Flour', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): Mystic Flour, Peach Blossom and Oyster Cookie come down every game (Jeff won 3 of 3 that way). None goes to support while another card can.',
+    pts: (m, x) => {
+      const core = (u?: number) => /^(Mystic Flour|Peach Blossom|Oyster) Cookie$/.test(nm(m, u))
+      if (!core(x.uid)) return 0
+      return kind(m) === 'support' ? (m.req!.opts.some((y) => y.uid != null && !core(y.uid)) ? -0.04 : 0) : kind(m) === 'main' && x.t === 'play' ? 0.03 : 0
+    } },
+  { id: 'abMousseLate', deck: 'Arena Blue', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): late in the game Raspberry Mousse Cookie comes down instead of ending the turn (replay 2VEbGZJqr turn 14).',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p) || m.s.turn < 12 || m.cookies(p).length >= 2) return 0
+      const mousse = (y: Opt) => y.t === 'play' && nm(m, y.uid) === 'Raspberry Mousse Cookie'
+      return mousse(x) ? 0.04 : x.t === 'end' && m.req!.opts.some(mousse) ? -0.04 : 0
+    } },
+  { id: 'paBonbonSupport', deck: 'Purple Arena', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): Chocolate Bonbon Cookie goes to support before the Trap Coming To An Understanding (replay 78ZCNNfj7 turn 12).',
+    pts: (m, x) => {
+      if (kind(m) !== 'support') return 0
+      const bon = (y: Opt) => nm(m, y.uid) === 'Chocolate Bonbon Cookie'
+      return nm(m, x.uid) === 'Coming To An Understanding' ? (m.req!.opts.some(bon) ? -0.05 : 0) : bon(x) && m.req!.opts.some((y) => nm(m, y.uid) === 'Coming To An Understanding') ? 0.03 : 0
+    } },
+  { id: 'baLicoriceFirst', deck: 'Black Arena', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): Licorice Cookie attacks before Skelecake Bomber (replay eMbm4MbMr turn 12).',
+    pts: (m, x) => (kind(m) === 'main' && x.t === 'attack' && nm(m, x.uid) === 'Skelecake Bomber' && m.req!.opts.some((y) => y.t === 'attack' && nm(m, y.uid) === 'Licorice Cookie') ? -0.05 : 0) },
 ]
 
 /** The win-chance points the deck skills give option `i` of the current choice, for its player: in full for the player's own deck and for every-deck
