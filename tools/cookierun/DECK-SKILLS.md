@@ -2,7 +2,7 @@
 
 Each EcoEco deck has its own skills (Jeff, 2026-12-19). A skill counts in full for its own deck and a quarter for other decks; '*' skills count everywhere.
 Code: src/sim/cr/deck-skills.ts. A skill adds win-chance points to an option and to any whole-turn plan that makes that choice; the sample games still decide.
-Deck rules (not weights): BS13 Cheese redraws a hand with no Golden Cheese Cookie (other than BS3-025) and starts with one (deckRule). BS13 Standard Red starts with Fire Spirit, then Xiaolongbao, Xitang, Mala Longxia, General Jujube, and Timekeeper or Snapdragon last (Jeff, 2026-12-20). BS13 Yam Time starts Eternal Sugar Cookie, else Lotus Root Phantom or Braised Pork Cookie, else Sikhye Cookie (Jeff, 2026-12-20). BS13 Bamboo starts Scallion Kimchi Cookie, then Gim Cookie, then Herb or Bellflower Cookie, FLIP cards last (Jeff, 2026-12-21).
+Deck rules (not weights): Purple starts with Salt Cellar, then Yogurt Cream, Starfruit or Blueberry Pie (2026-12-22). BS13 Cheese redraws a hand with no Golden Cheese Cookie (other than BS3-025) and starts with one (deckRule). BS13 Standard Red starts with Fire Spirit, then Xiaolongbao, Xitang, Mala Longxia, General Jujube, and Timekeeper or Snapdragon last (Jeff, 2026-12-20). BS13 Yam Time starts Eternal Sugar Cookie, else Lotus Root Phantom or Braised Pork Cookie, else Sikhye Cookie (Jeff, 2026-12-20). BS13 Bamboo starts Scallion Kimchi Cookie, then Gim Cookie, then Herb or Bellflower Cookie, FLIP cards last (Jeff, 2026-12-21).
 
 Sources: Jeff's own game plans (project notes), and 126 recorded games against Expert sorted by exact deck list (Jeff's good plays, Expert's misplays, scored by sample games).
 
@@ -41,11 +41,15 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 - **cheeseSmokedFirst**: Jeff, 2026-12-19: "smoked cheese attacking and then using the effect to bring back golden cheese from break: should have used the skill first and attacked with Golden Cheese for more damage."
 - **cheeseNoSmallLeft**: Jeff, 2026-12-19: a LV.1 or LV.2 Cookie is never left on the board when my turn ends. Burnt or Smoked Cheese may come down only to use its skill at once (or when the battle area is empty on the other player's turn, to tuck it on my turn and bring Golden Cheese back).
 - **cheeseGoldEarly**: Jeff, 2026-12-19: Golden Cheese Cookie goes out early (not the 1 HP BS3 one from hand).
+- **cheeseAwakenFirst**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Golden Cheese Cookie is Awakened before any attack (replay 6dErmBRqo turn 8).
+- **cheeseGoldAttacks**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Golden Cheese Cookie attacks 4.4 times a game for Expert and 6.6 for people. The turn does not end with that attack open, and a Golden Cheese that can be played from hand comes before Burnt Cheese Cookie's skill (replay C5fcbmiba turn 10).
 
 ## BS13 Hound Deck
 - **houndBodies**: The Cookie that comes down is a Cake Hound (its faint effect is the plan), not Red Velvet Cookie.
 - **houndNotVelvet**: My own Cookie made to faint is a Cake Hound, never Red Velvet Cookie (Jeff left the target empty 3 times rather than pick it).
 - **houndSpiceIdle**: Burning Spice Cookie's "make a Cookie faint" only when a Cake Hound is the one to faint (Expert said yes twice where no was better).
+- **houndMilkOut**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Red Shadow Milk Cookie comes out of the Extra Deck when it can (missed in replays jPG2E4ZhB turn 11 and nXAxvXgF7 turn 13, the clearest misses of this deck).
+- **houndCycle**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): people play about 4 Cake Hounds and Shamans a game, Expert fewer than 1. The free spot goes to one of them on my own turn, most of all when something out or in hand can make it faint this turn, so its effect works; Pomegranate Cake Shaman counts too.
 
 ## BS13 Standard Red
 - **redStageKept**: Jeff, 2026-12-20 (replay eWLJL4fDF: Plum Blossom Palace went to support on turns 5 and 11 with no Stage out, and the CPU ran out of cards): in Standard Red the Stage matters, so with no Stage out it stays in hand and is placed; it draws a card when it comes down and more after knockouts.
@@ -66,6 +70,8 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 - **bambooHoldBlade**: Bamboo Blade is kept for a turn where it matters (Jeff ended turns holding it).
 - **bambooSwapUse**: Jeff, 2026-12-21 (replay r2ucqWhWJ: turn 11 the CPU paid for Mystical Bamboo Forest and placed nothing; turn 17 Leek Cookie and the Stage only traded a FLIP card for another FLIP card): "you missed played the stage effect." A swap is used when it does something: the opponent's FLIP count goes up, or my Bamboo Blade Cookie attacks after it this turn (its +1 to every Cookie). Otherwise it is weighed down, more when it costs support.
 - **bambooSwapFirst**: Jeff, 2026-12-21 (replay r2ucqWhWJ turn 19: Bamboo Blade Cookie attacked with the Stage unused, so its "all of your opponent's Cookies receive 1 damage" never happened): a swap goes before Bamboo Blade Cookie's attack, and the swap places a card even when it trades a FLIP card for a FLIP card.
+- **bambooBladeOut**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Bamboo Blade Cookie needs 8 FLIP cards in both support areas and no LV.3 Cookie of mine out. Expert got it out in 2 games of 6, people in 5 of 9. My FLIP cards go to support until then, no LV.3 blocks it when it is close, and it comes out and attacks when it can.
+- **bambooScallionFirst**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Scallion Kimchi Cookie comes down before Elder Faerie Cookie's skill is used (replay i2wDjhCRE turn 8).
 
 ## BS13 Flour
 - **flourEarly**: Peach Blossom and Oyster Cookie early; Awakening Ancient Forest goes in the support area; the skills are used before the turn ends.
@@ -83,6 +89,8 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 - **yamManggaeLate**: Jeff, 2026-12-19 ("questionable depending on the situation"): Manggae Rice Cake Cookie's +1 HP FLIP costs a card, so it is weighed down a little when cards are short (deck empty or two cards or fewer in hand).
 - **yamStageUse**: Jeff, 2026-12-20 (replay MXwpp8rMt turn 4: the CPU placed The Halite Monastery and ended the turn without using it): the Stage is free, so it is used every turn while an HP card can still turn face-up.
 - **yamStageBeforeKaymak**: Jeff, 2026-12-20 (replay MXwpp8rMt turn 6: Kaymak Cookie's skill went before the Stage, so it saw only 2 face-up HP cards and missed its +1 HP): The Halite Monastery goes first, then Kaymak Cookie's skill, so the skill reaches 3 face-up cards. Kaymak's discard for +1 HP is almost always paid.
+- **yamRoles**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Sikhye Cookie is support, not a body: Expert filled the empty spot 22 of 41 times, often with it. Candied Yam and Kaymak Cookie come down and attack (replays vJoFwCmcC turn 6, boQJsDtJa turn 4).
+- **yamKaymakEarly**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): with room for it, Kaymak Cookie comes down before The Halite Monastery is placed (replay 4VgWcBGvc turn 3; missed 10 times).
 
 ## BS13 Millennial Tree
 - **mtCombo**: Millennial Tree Cookie brings a Cookie back out of the break area; Elder Faerie Cookie then trashes a LV.1 there (Jeff's combo).
@@ -99,6 +107,7 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 
 ## Purple
 - **purpleSilentSalt**: Silent Salt Cookie is the big play when it can come down.
+- **purpleSaltBack**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): early on, Salt Cellar Cookie is the one taken back or brought down, not Silent Salt Cookie (replay h62vgzH5T turn 9), and Starfruit Cookie before Stardust Cookie (replay aFxwHvZtp turn 2).
 
 ## Black Arena
 - **baSupport**: Blueberry Cake Hound and Licorice Cookie go in the support area; the Poison Mushroom Extra comes out.
