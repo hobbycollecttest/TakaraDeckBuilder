@@ -393,5 +393,30 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(k === 2, `game 1012, turn 7, seeing every card: Expert knocks out a Cookie (${k} of 2 tries)`)
   W.seeAll = was
 }
+{
+  // Jeff, 2026-12-21 (replay ZBkTqjgCr, Standard Red mirror): turn 3 a heal FLIP was paid with the only Trap 1 support could pay for; turn 6 Fire Spirit Cookie's
+  // skill was paid for and aimed at nobody; turn 8 the knockout that could not fail (Xitang's free skill, Blooming Dancheong Jewel, Xitang's attack) was missed.
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  OLD.askPaid = false
+  const r = JSON.parse(readFileSync(new URL('./records/replay-ZBkTqjgCr.json', import.meta.url), 'utf8'))[0] as { match: { setup: Setup; answers: number[] } }
+  const to = (T: number, kind: string) => { const m = new Match({ ...r.match.setup }); let k = 0; while (m.req && !(m.s.turn === T && m.req.p === 1 && m.req.kind === kind)) m.answer(r.match.answers[k++]); return m }
+  // Jeff's side answers with a Trap whenever he can pay for one, the strongest answer against a sure knockout.
+  const play = (T: number, seed: number) => {
+    const m = to(T, 'main'), seen: string[] = []
+    for (let k = 0; m.req && m.s.turn === T && m.s.winner == null && k < 80; k++) { const q = m.req, a = q.p === 1 ? cpuChoice(m, 'expert', rng(seed * 31 + k)) : 0; if (q.p === 1) seen.push(`${q.kind}:${q.opts[a].label}`); m.answer(a) }
+    return { m, seen }
+  }
+  const paid = [1, 2, 3].filter((sd) => { const m = to(3, 'discard'); return m.req!.opts[cpuChoice(m, 'expert', rng(sd))].label !== 'Overhydrated Dough Swamp' }).length
+  const nobody = [1, 2].filter((sd) => play(6, sd).seen.includes('target:None')).length
+  const early = [1, 2].filter((sd) => play(2, sd).seen.includes('main:Fire Spirit Cookie: skill')).length
+  const sure = [1, 2].filter((sd) => play(8, sd).m.s.faintLog.some((f) => f.p === 0 && f.turn === 8)).length
+  OLD.askPaid = true
+  W.seeAll = wasSee
+  check(paid === 3, `replay ZBkTqjgCr, turn 3: the only Trap my support can pay for is not discarded for a heal FLIP (${paid} of 3 tries)`)
+  check(early === 2, `replay ZBkTqjgCr, turn 2: Fire Spirit Cookie's skill is used when no attack worth a Trap can come next turn (${early} of 2 tries)`)
+  check(nobody === 0, `replay ZBkTqjgCr, turn 6: Fire Spirit Cookie's skill is never aimed at nobody (${nobody} of 2 tries did)`)
+  check(sure === 2, `replay ZBkTqjgCr, turn 8: the knockout that cannot fail is taken (${sure} of 2 tries)`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
