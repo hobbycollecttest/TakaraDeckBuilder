@@ -307,6 +307,8 @@ export type TurnGame<M> = SearchGame<M> & {
   skills?: (real: M, path: number[]) => number
   /** Count an end of turn with nothing else left to do as a pass too. */
   passForced?: boolean
+  /** Plans of this style are weighed even when they end the turn with a knockout still open (`passDrop` leaves the others out). */
+  keepStyle?: string
   /** A description of option i that stays the same in any deal (what is played where, not its index or the card's slot number). */
   key: (m: M, i: number) => string
   /** The player planning. */
@@ -505,12 +507,15 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   // The whole turn, writing the plans, weighing them and any thinking after, keeps within the turn's time: writing may take up to 45% of what is left, weighing up to 85% in all.
   const left = p ? budget - spent : budget
   let list = writePlans(game, e, rnd, left * 0.45)
+  const planned = list
   if (game.passDrop && list.some((k) => !planPass.has(k))) {
     const keep = list.filter((k) => !planPass.has(k))
     // When every plan that takes the knockout leaves a 1 HP Cake Hound out (Jeff, 2026-12-18, his change 1: replay eHN8JdUvB turn 13), the plans that
     // let the knockout go without leaving one stay in, and the two are weighed against each other.
     const clean = list.filter((k) => planPass.has(k) && !planLeave.has(k))
     list = keep.every((k) => planLeave.has(k)) && clean.length ? [...keep, ...clean.slice(0, 3)] : keep
+    // A plan written on purpose from one kind of turn stays in even when a Trap stopped its knockout: it has to come out clearly ahead, like any plan that passes.
+    if (game.keepStyle) for (const k of planned) if (!list.includes(k) && planFrom.get(k) === game.keepStyle) list.push(k)
   }
   if (!list.length) return null
   planStats.written += list.length

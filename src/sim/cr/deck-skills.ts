@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -288,6 +288,92 @@ function findSureKo(m: Match): SureKo[] {
   return all
 }
 
+/** Jeff's yes, 2026-12-22 (replay bqcmXXVCA turn 16: break LV.9 with 6 cards left, Yoga Cookie's FLIP drew 2, and the Refresh two turns later lost the game; drawing
+ * nothing won 16 of 16 practice finishes, drawing 2 won none). True when my next Refresh loses the game and it is close: no card that can be turned down is drawn. */
+export function drawLoses(m: Match, p: Side): boolean {
+  const P = m.P(p)
+  if (!DSW.lateDraw || P.deck.length > 8 || m.cookies(p).some((k) => m.rl(k.uid).statics.some((st) => st.k === 'freeRefresh'))) return false
+  const lvs = P.trash.filter((u) => isCookie(m.def(u)) && m.def(u).lv >= 1).map((u) => m.def(u).lv)
+  return !lvs.length || m.breakLv(p) + Math.min(...lvs) >= 10
+}
+/** Jeff's yes, 2026-12-22 (replay bqcmXXVCA turn 14: Overhydrated Dough Swamp was paid for, then aimed at nobody): a Trap that takes attack damage off goes on the attacker. */
+export function trapNobody(m: Match, x: Opt): boolean {
+  const a = m.after as HitStep | null
+  return !!DSW.trapSomebody && kind(m) === 'target' && !!m.fight && a?.k === 'atk' && (a.n ?? 0) < 0 && m.req!.opts.some((y) => y.uid === m.fight!.att) && x.uid !== m.fight.att
+}
+/** Jeff's yes, 2026-12-22 (replay goM8eAKB2 turn 12: General Jujube Cookie discarded Eternal Vow for 1 more damage on a Cookie that had already fainted): nothing is
+ * paid for more battle damage once the attacked Cookie is gone. Paying with a Cookie of my own is left alone: its faint can be the point (Cake Hounds). */
+export function goneTarget(m: Match, x: Opt): boolean {
+  if (!DSW.goneTarget || kind(m) !== 'optional' || x.t !== 'yes' || !m.offer || !m.fight) return false
+  const { costs, steps } = m.offer as unknown as { costs: { k: string }[]; steps: HitStep[] }
+  return costs.length > 0 && costs.every((c) => c.k !== 'ownCookie') && steps.length > 0 && steps.every((s) => s.k === 'dmg' && s.t === 'battle') && !m.find(m.fight.target)?.c.hp.length
+}
+/** Damage a Cookie in hand deals for free the moment it comes down (Xitang Cookie's skill, Mala Longxia Cookie's On Play), with a Cookie of theirs it can hit. */
+function comesHitting(m: Match, u: number, p: Side): boolean {
+  if (m.def(u).type !== 'Cookie') return false
+  return [...m.rl(u).onPlay.filter((ab) => !ab.from), ...m.rl(u).skills].some((ab) => {
+    const st = ab.steps as unknown as HitStep[]
+    return !(ab.costs ?? []).length && st[0]?.k === 'select' && st[0].sel?.who === 'opp' && hitSum(st) > 0 && m.cookies((1 - p) as Side).some((c) => m.fits(c.uid, st[0].sel!.f as never, c.hp.length))
+  })
+}
+/** Jeff's yes, 2026-12-22 (replay goM8eAKB2 turn 10: 9 cards in hand and a free spot, and Expert attacked with a nearly gone Shadow Milk Cookie and passed; Xitang
+ * Cookie first won 22 of 24 practice finishes, that turn 9). The Cookies in hand that hit for free and can still attack this turn, as options of this choice. */
+export function handHits(m: Match): number[] {
+  const r = m.req!, p = r.p as Side
+  if (!DSW.handHit || r.kind !== 'main' || !myTurn(m, p) || m.cookies(p).length !== 1 || m.s.turn < 2) return []
+  return r.opts.map((_, i) => i).filter((i) => {
+    const x = r.opts[i]
+    return x.t === 'play' && x.uid != null && comesHitting(m, x.uid, p) && m.rl(x.uid).attacks.some((at) => energyOf(at.costs) + playE(m, p, x.uid!) <= m.active(p).length)
+  })
+}
+/** At the start of the turn's planning: one Cookie out and such a Cookie in hand, so a plan that brings it down first is worth writing. */
+export const mayHandHit = (m: Match): boolean => {
+  const p = m.req!.p as Side
+  return !!DSW.handHit && myTurn(m, p) && m.s.turn > 1 && m.cookies(p).length === 1 && m.P(p).hand.some((u) => comesHitting(m, u, p))
+}
+/** The next steps of that plan (style 'handHit' in ai.ts), best first: the Cookie from hand, its free hit on the Cookie an attack can finish, then that knockout. */
+export function handHitSteps(m: Match, by: readonly number[]): number[] {
+  const r = m.req!, p = r.p as Side, o = (1 - p) as Side
+  const top = (xs: number[]) => [...xs].sort((i, j) => (by[j] ?? 0) - (by[i] ?? 0))
+  const lvOf = (u?: number) => (u == null ? 0 : m.def(u).lv ?? 0)
+  if (r.kind === 'main') {
+    const play = handHits(m)
+    if (play.length) return top(play)
+    const free = r.opts.map((_, i) => i).filter((i) => { const x = r.opts[i]; return x.t === 'skill' && x.uid != null && x.a != null && m.find(x.uid)?.p === p && freeHit(m, x.uid, x.a) })
+    if (free.length) return top(free)
+    const ko = r.opts.map((_, i) => i).filter((i) => { const x = r.opts[i], c = x.t === 'attack' && x.target != null ? m.find(x.target)?.c : undefined; return !!c && m.damage(x.uid!, x.a!, x.target!) >= c.hp.length })
+    // The cheapest attack that does it: the support left over pays for a Trap.
+    const cost = (i: number) => energyOf(m.atkCosts(p, r.opts[i].uid!, r.opts[i].a!))
+    return top(ko).sort((i, j) => lvOf(r.opts[j].target) - lvOf(r.opts[i].target) || cost(i) - cost(j))
+  }
+  const hit = m.after as HitStep | null
+  if (r.kind === 'target' && hit?.k === 'dmg' && !m.fight) {
+    const pay = m.active(p).length
+    const falls = (u: number) => {
+      const hp = (m.find(u)?.c.hp.length ?? 0) - (hit.n ?? 0)
+      return hp > 0 && m.cookies(p).some((c) => !c.rested && m.rl(c.uid).attacks.some((_, a) => energyOf(m.atkCosts(p, c.uid, a)) <= pay && m.damage(c.uid, a, u) >= hp))
+    }
+    return top(r.opts.map((_, i) => i).filter((i) => r.opts[i].uid != null && m.find(r.opts[i].uid!)?.p === o && falls(r.opts[i].uid!))).sort((i, j) => lvOf(r.opts[j].uid) - lvOf(r.opts[i].uid))
+  }
+  return []
+}
+/** Red Timekeeper Cookie only keeps the other player from moving Cookies out of the battle area: a deck that tucks (or trashes its own Cookies as a cost) is what it is for. */
+const movers = new WeakMap<object, [boolean, boolean]>()
+export function movesCookies(m: Match, p: Side): boolean {
+  let v = movers.get(m.setup)
+  if (!v) {
+    const has = (q: Side) => m.s.cards.some((_, u) => {
+      if (m.own(u) !== q) return false
+      const own: { k: string; to?: string; t?: string }[] = []
+      // What a Cookie does as it faints happens in the break area, out of Timekeeper's reach (the Cake Hounds).
+      JSON.stringify(m.rl(u), (k, y) => { if (k === 'onFaint') return undefined; if (y && typeof y === 'object' && 'k' in y) own.push(y as never); return y })
+      return own.some((y) => (y.k === 'ownCookie' && y.to !== 'faint') || y.k === 'trashThis' || y.k === 'thisToDeckBottom' || y.k === 'thisToBreak' || ((y.k === 'toSupport' || y.k === 'toDeckBottom' || y.k === 'bounce') && y.t !== 'this'))
+    })
+    v = [has(0), has(1)]; movers.set(m.setup, v)
+  }
+  return v[p]
+}
+
 /** Snapdragon Cookie's attack waits: a bigger Red Cookie in hand can come down and attack this turn, and the support does not cover both attacks or the big one goes first anyway. */
 const snapWaits = (m: Match, x: Opt, p: Side) => !!DSW.snapHand && kind(m) === 'main' && x.t === 'attack' && no(m, x.uid) === 'BS3-006' && m.s.turn > 1 && m.cookies(p).length < 2
   && m.req!.opts.some((y) => y.t === 'play' && y.uid != null && m.def(y.uid).type === 'Cookie' && m.def(y.uid).lv >= 2 && m.rl(y.uid).attacks.some((at) => energyOf(at.costs) + playE(m, p, y.uid!) <= m.active(p).length))
@@ -399,6 +485,19 @@ export const DECK_SKILLS: DeckSkill[] = [
       const t = x.uid == null ? null : m.find(x.uid)
       return t && t.p !== p && (m.after as HitStep).n! >= t.c.hp.length ? 0.04 : 0
     } },
+  { id: 'handHit', deck: '*', why: 'Jeff\'s yes, 2026-12-22 (replay goM8eAKB2 turn 10): with one Cookie out and a free spot, a Cookie in hand that deals damage for free when it comes down (Xitang, Mala Longxia) and can still attack this turn comes down before the turn attacks or ends. Weighed, not a rule.',
+    pts: (m, x) => {
+      const hs = handHits(m)
+      if (!hs.length) return 0
+      return hs.includes(m.req!.opts.indexOf(x)) ? 0.06 : x.t === 'end' ? -0.06 : 0
+    } },
+  { id: 'timekeeperLast', deck: '*', why: 'Jeff, 2026-12-22: "misplays by playing Timekeeper over Xitang and alike. Timekeeper is only good [against] decks that tuck" (the opponent\'s deck). Red Timekeeper Cookie BS6-010 is the last choice while the opponent\'s deck does not move its Cookies and another Cookie can come down. FLIP cards and Snapdragon do not count as another Cookie: Jeff himself picked Timekeeper over those.',
+    pts: (m, x, p) => {
+      if (no(m, x.uid) !== 'BS6-010' || !((kind(m) === 'main' && x.t === 'play') || (kind(m) === 'replace' && x.t === 'pick')) || movesCookies(m, (1 - p) as Side)) return 0
+      return m.req!.opts.some((y) => (y.t === 'play' || y.t === 'pick') && y.uid != null && m.def(y.uid).type === 'Cookie' && !['BS6-010', 'BS3-006'].includes(no(m, y.uid))) ? -0.15 : 0
+    } },
+  { id: 'glitterSecond', deck: 'Red Arena', why: 'Jeff\'s yes, 2026-12-22 (replays yW6zBvq4a and bqcmXXVCA: he brought Shining Glitter out of the Extra Deck all 3 times he could, going second both games; from his turns 8 and 12 it won 17 and 16 of 24 practice finishes, Expert\'s own turn none). Going second its attack hits a second Cookie for 1. Only when the support pays for that attack; going first it was worse than passing.',
+    pts: (m, x, p) => (kind(m) === 'main' && myTurn(m, p) && x.t === 'extra' && no(m, x.uid) === 'BS12-018' && m.s.first !== p && m.active(p).length >= 4 ? 0.15 : 0) },
   { id: 'attackThenHit', deck: '*', why: 'Jeff, 2026-12-21 (replay ZBkTqjgCr turn 6): "wasted 1 damage from Fire Spirit by doing the effect first before attacking." When an attack is sure to knock its target out alone, against the Traps they hold and can pay for, a damage skill that costs support comes after it and goes on the Cookie that is left.',
     pts: (m, x, p) => {
       if (kind(m) !== 'main' || !myTurn(m, p) || (x.t !== 'skill' && x.t !== 'attack')) return 0

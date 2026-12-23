@@ -449,5 +449,22 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(arrow.filter((x) => /Piercing Arrow/.test(x)).length <= 1, `replay 53XiBLVH2, turn 14: Cookie Windmill goes before Piercing Arrow of Purity (${arrow.join(', ')})`)
   check(bomber.filter((x) => /^Skelecake Bomber attacks/.test(x)).length <= 1, `replay eMbm4MbMr, turn 12: Licorice Cookie attacks before Skelecake Bomber (${bomber.join(', ')})`)
 }
+{
+  // Jeff, 2026-12-22 (his red games bqcmXXVCA and goM8eAKB2): Shining Glitter Cookie comes out going second, no draw when the next Refresh loses the game, a paid
+  // Trap goes on the attacker, nothing is discarded for more damage on a Cookie already gone, and Red Timekeeper Cookie waits for a deck that moves its Cookies.
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  const recs = JSON.parse(readFileSync(new URL('./records/replays-red-2026-12-22.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]
+  const pick = (id: string, n: number, seed: number) => { const r = recs.find((x) => x.id === id)!, m = Match.replay(r.match.setup, r.match.answers.slice(0, n)); return m.req!.opts[cpuChoice(m, 'expert', rng(seed))].label }
+  const three = (id: string, n: number) => [1, 2, 3].map((sd) => pick(id, n, sd))
+  const glitter = three('bqcmXXVCA', 59), draw = three('bqcmXXVCA', 176), trap = three('bqcmXXVCA', 122), gone = three('goM8eAKB2', 148), refill = three('goM8eAKB2', 121), first = three('goM8eAKB2', 105)
+  W.seeAll = wasSee
+  check(glitter.filter((x) => /Shining Glitter/.test(x)).length >= 2, `replay bqcmXXVCA, turn 8: Shining Glitter Cookie comes out of the Extra Deck going second (${glitter.join(', ')})`)
+  check(draw.every((x) => x === 'Draw 0'), `replay bqcmXXVCA, turn 16: no draw when the next Refresh loses the game (${draw.join(', ')})`)
+  check(trap.every((x) => x === 'Bacon Roll Cookie'), `replay bqcmXXVCA, turn 14: the paid Trap goes on the attacker (${trap.join(', ')})`)
+  check(gone.every((x) => x === 'Skip'), `replay goM8eAKB2, turn 12: no discard for damage on a Cookie already gone (${gone.join(', ')})`)
+  check(refill.every((x) => !/Timekeeper/.test(x)), `replay goM8eAKB2, turn 11: Red Timekeeper Cookie is not the refill against a deck that moves no Cookies (${refill.join(', ')})`)
+  check(first.filter((x) => /^Play Xitang/.test(x)).length >= 2, `replay goM8eAKB2, turn 10: Xitang Cookie and its free hit come first (${first.join(', ')})`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)

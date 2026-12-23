@@ -30,6 +30,8 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 - **mtOnPlayYes**: Jeff, 2026-12-20 (replay isCrP3buz turn 6: the CPU skipped the On Play to attack): Millennial Tree Cookie (BS4-038) heals the break area, so its On Play is used when a Cookie can come back, unless that 1 support is the one a knockout this turn needs.
 - **mtFaerieBack**: Jeff, 2026-12-20: the Cookie Millennial Tree brings back from the break area is Elder Faerie Cookie most of all (its On Play then trashes a LV.1 from the break area), then Eternal Sugar Cookie.
 - **mtKeepOne**: Jeff, 2026-12-20: holding Millennial Tree Cookie (BS4-038) with a LV.2 to bring back, 1 support is kept unused on my turn when one of my Cookies could be knocked out next turn, so it can come down and pay on the opponent's turn. Not for a move that knocks a Cookie out. (2026-12-21, replay eujHiDfN4: was only when every Cookie of mine was at 3 HP or less.)
+- **timekeeperLast**: Jeff, 2026-12-22: "misplays by playing Timekeeper over Xitang and alike. Timekeeper is only good [against] decks that tuck" (the opponent's deck). Red Timekeeper Cookie BS6-010 is the last choice while the opponent's deck does not move its Cookies and another Cookie can come down. FLIP cards and Snapdragon do not count as another Cookie: Jeff himself picked Timekeeper over those.
+- **handHit**: Jeff's yes, 2026-12-22 (replay goM8eAKB2 turn 10): with one Cookie out and a free spot, a Cookie in hand that deals damage for free when it comes down (Xitang, Mala Longxia) and can still attack this turn comes down before the turn attacks or ends. Weighed, not a rule.
 
 ## BS13 Cheese
 - **cheeseTakeBack**: Smoked Cheese / Burnt Cheese: say yes, and take Golden Cheese Cookie back out of the break area (Expert said no in 4 of Jeff's 7 games).
@@ -109,6 +111,7 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 
 ## Red Arena
 - **raActiveAgain**: Red Arena synergy: Strawberry Mochi, Bacon Roll and Limited Edition Record set an Arena Cookie active again for another attack.
+- **glitterSecond**: Jeff's yes, 2026-12-22 (replays yW6zBvq4a and bqcmXXVCA: he brought Shining Glitter out of the Extra Deck all 3 times he could, going second both games; from his turns 8 and 12 it won 17 and 16 of 24 practice finishes, Expert's own turn none). Going second its attack hits a second Cookie for 1. Only when the support pays for that attack; going first it was worse than passing.
 
 ## Arena Blue
 - **abPeppermint**: Yes to Peppermint Cookie's FLIP (Jeff, 3 times; Expert skipped it).
