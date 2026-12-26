@@ -5,7 +5,7 @@ import { Match, OLD, isCookie, type Setup } from '../../src/sim/cr/engine.js'
 // The records here were played before 2026-12-20, when paid skills (Sikhye Cookie) still asked Pay or Skip: replay them the old way.
 OLD.askPaid = true
 import { cpuChoice, habit, vetoed } from '../../src/sim/cr/ai.js'
-import { rng } from '../../src/sim/cr/search.js'
+import { rng, forgetPlans } from '../../src/sim/cr/search.js'
 import { W } from '../../src/sim/cr/ai.js'
 // These positions check the rules and vetoes Jeff gave for a player who cannot see the other side's hidden cards. Since 2026-12-18 Expert sees every card
 // (seeAll), and in some of them it rightly plays otherwise (game 1012 turn 7: all three of Fire Spirit Cookie's face-down HP cards are heal FLIPs, so the
@@ -465,6 +465,29 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(gone.every((x) => x === 'Skip'), `replay goM8eAKB2, turn 12: no discard for damage on a Cookie already gone (${gone.join(', ')})`)
   check(refill.every((x) => !/Timekeeper/.test(x)), `replay goM8eAKB2, turn 11: Red Timekeeper Cookie is not the refill against a deck that moves no Cookies (${refill.join(', ')})`)
   check(first.filter((x) => /^Play Xitang/.test(x)).length >= 2, `replay goM8eAKB2, turn 10: Xitang Cookie and its free hit come first (${first.join(', ')})`)
+}
+{
+  // Jeff, 2026-12-26: a win by leaving the other player no Cookie in the battle area and none in hand is found (HtddEP4w3 turn 14, ZaAEEuRqe turn 8), and Red Arena
+  // puts a second Arena Cookie out early instead of passing with one (fTctohtVs turns 3 and 7).
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  const recs = JSON.parse(readFileSync(new URL('./records/replays-2026-12-26.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]
+  OLD.askPaid = false
+  const at = (id: string, n: number) => { const r = recs.find((x) => x.id === id)!; forgetPlans(); return Match.replay({ ...r.match.setup }, r.match.answers.slice(0, n)) } // each try starts fresh: the win finder remembers a turn by its setup, the planner by its seed
+  const wins = (id: string, n: number, seed: number) => {
+    const m = at(id, n), me = m.req!.p, turn = m.s.turn, rnd = rng(seed)
+    while (m.req && m.s.turn === turn) m.answer(m.req.p === me ? cpuChoice(m, 'expert', rnd) : cpuChoice(m, 'normal', rnd))
+    return m.s.winner === me
+  }
+  const holly = [1, 2, 3].map((sd) => wins('HtddEP4w3', 169, sd)), hound = [1, 2, 3].map((sd) => wins('ZaAEEuRqe', 73, sd))
+  const pick = (n: number, seed: number) => { const m = at('fTctohtVs', n); return m.req!.opts[cpuChoice(m, 'expert', rng(seed))].label }
+  const t3 = [1, 2, 3].map((sd) => pick(20, sd)), t7 = [1, 2, 3].map((sd) => pick(45, sd))
+  OLD.askPaid = true
+  W.seeAll = wasSee
+  check(holly.every(Boolean), `replay HtddEP4w3, turn 14: both Hollyberry Cookies faint and the game is won (${holly.join(', ')})`)
+  check(hound.filter(Boolean).length >= 2, `replay ZaAEEuRqe, turn 8: the last Cookie faints and the game is won (${hound.join(', ')})`)
+  check(t3.filter((x) => /^Play /.test(x)).length >= 2, `replay fTctohtVs, turn 3: Red Arena puts a second Cookie out (${t3.join(', ')})`)
+  check(t7.filter((x) => /^Play /.test(x)).length >= 2, `replay fTctohtVs, turn 7: Red Arena puts a second Cookie out (${t7.join(', ')})`)
 }
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)

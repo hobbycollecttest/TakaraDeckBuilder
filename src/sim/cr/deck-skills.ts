@@ -5,7 +5,7 @@
 // same deck) and from his own game plan for the deck (tools/cookierun/DECK-SKILLS.md). A skill never forces a move: it adds a few win-chance points to an
 // option (one choice) or to a whole-turn plan that makes that choice, and the sample games still decide. A skill counts in full for the deck it was learned
 // on, and at `spill` (a quarter) for every other deck: general learning. Skills marked for every deck ('*') count in full everywhere.
-import { Match, isCookie, type Side, type Opt } from './engine.js'
+import { Match, isCookie, type Side, type Opt, tagOf } from './engine.js'
 
 /** EcoEco's 19 decks as Jeff saved them on the site (2026-12-19), by card number without the alternate-art suffix. A deck is recognised when at least
  * 60% of its card numbers match (alternate builds of the same deck still count). */
@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -64,6 +64,7 @@ const no = (m: Match, u?: number) => (u == null ? '' : m.def(u).no)
 const mine = (m: Match, p: Side, name: string) => m.cookies(p).some((c) => m.def(c.uid).name === name)
 const inBrk = (m: Match, p: Side, f: (u: number) => boolean) => m.P(p).brk.some(f)
 const kind = (m: Match) => m.req!.kind
+const isArena = (m: Match, u?: number) => u != null && tagOf(m.def(u)) === 'Arena'
 const myTurn = (m: Match, p: Side) => m.s.active === p
 /** An On Play that works when the Cookie comes down now (not one marked [Your Turn] on the other player's turn). */
 const usefulOnPlay = (m: Match, u: number, p: Side) => m.rl(u).onPlay.some((ab) => !ab.from && (!ab.yourTurn || myTurn(m, p)))
@@ -754,6 +755,12 @@ export const DECK_SKILLS: DeckSkill[] = [
   // ---- Red Arena / Arena Blue / Purple / Black Arena / Arena Green ----
   { id: 'raActiveAgain', deck: 'Red Arena', why: 'Red Arena synergy: Strawberry Mochi, Bacon Roll and Limited Edition Record set an Arena Cookie active again for another attack.',
     pts: (m, x) => (kind(m) === 'main' && ((x.t === 'skill' && /Strawberry Mochi|Bacon Roll/.test(nm(m, x.uid))) || (x.t === 'item' && nm(m, x.uid) === 'Limited Edition Record')) ? 0.03 : 0) },
+  { id: 'raSecondOut', deck: 'Red Arena', why: 'Jeff\'s yes 2026-12-26 (replay fTctohtVs turns 3 and 7: it passed with one Cookie out and Arena Cookies in hand, and lost): Red Arena works in pairs, so early, with one Cookie out on my turn, a second one from hand comes down instead of passing. Weighed, not a rule: once either break area is LV.5+ it no longer counts (replay bqcmXXVCA turn 13, where passing was right).',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p) || m.cookies(p).length !== 1 || m.s.turn < 3 || Math.max(m.breakLv(p), m.breakLv((1 - p) as Side)) >= 5) return 0
+      if (!m.req!.opts.some((y) => y.t === 'play' && isArena(m, y.uid))) return 0
+      return x.t === 'play' && isArena(m, x.uid) ? 0.15 : x.t === 'end' ? -0.15 : 0
+    } },
   { id: 'abPeppermint', deck: 'Arena Blue', why: 'Yes to Peppermint Cookie\'s FLIP (Jeff, 3 times; Expert skipped it).',
     pts: (m, x) => (kind(m) === 'flip' && x.t === 'yes' && nm(m, x.uid) === 'Peppermint Cookie' ? 0.05 : 0) },
   { id: 'purpleSilentSalt', deck: 'Purple', why: 'Silent Salt Cookie is the big play when it can come down.',
