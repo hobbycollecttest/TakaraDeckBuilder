@@ -333,6 +333,8 @@ const planPath = new WeakMap<string[], number[]>()
 type Plan = { keys: string[]; ptr: number; spent: number; sims: number; replans: number; at: number; sig: string }
 const sigOf = (h: number[], n: number) => h.slice(0, n).join(',')
 const plans = new Map<string, Plan>()
+/** Forget every stored turn plan, so a test can try the same position again as a fresh match (tools/cookierun/bot-test.ts). */
+export function forgetPlans(): void { plans.clear() }
 /** Remember a few turns only. */
 function remember(k: string, p: Plan) { plans.set(k, p); if (plans.size > 64) plans.delete(plans.keys().next().value as string) }
 

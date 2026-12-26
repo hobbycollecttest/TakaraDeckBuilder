@@ -112,6 +112,7 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 ## Red Arena
 - **raActiveAgain**: Red Arena synergy: Strawberry Mochi, Bacon Roll and Limited Edition Record set an Arena Cookie active again for another attack.
 - **glitterSecond**: Jeff's yes, 2026-12-22 (replays yW6zBvq4a and bqcmXXVCA: he brought Shining Glitter out of the Extra Deck all 3 times he could, going second both games; from his turns 8 and 12 it won 17 and 16 of 24 practice finishes, Expert's own turn none). Going second its attack hits a second Cookie for 1. Only when the support pays for that attack; going first it was worse than passing.
+- **raSecondOut**: Jeff's yes 2026-12-26 (replay fTctohtVs turns 3 and 7: it passed with one Cookie out and Arena Cookies in hand, and lost): Red Arena works in pairs, so early, with one Cookie out on my turn, a second one from hand comes down instead of passing. Weighed, not a rule: once either break area is LV.5+ it no longer counts (replay bqcmXXVCA turn 13, where passing was right).
 
 ## Arena Blue
 - **abPeppermint**: Yes to Peppermint Cookie's FLIP (Jeff, 3 times; Expert skipped it).
