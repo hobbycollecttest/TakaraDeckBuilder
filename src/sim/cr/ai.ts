@@ -1836,7 +1836,14 @@ function searchGameHide(real: Match, me: Side, shown: Set<number>) {
 /** The score of a Cookie that Jeff's hold rule keeps in hand (holdMid): below zero like any rejected move, and marked so the whole-turn planner leaves it out (holdPlan). */
 const HOLD = -1.25
 export const CR_PLAN = { turnMs: 10000, planThink: 150 }
-export const planKey = (m: Match, i: number) => { const o = m.req!.opts[i]; return `${m.req!.kind}|${o.t}|${o.label}|${o.uid != null ? m.s.cards[o.uid] : ''}|${o.a ?? ''}|${o.target ?? ''}` }
+/** Two copies of one card in the battle area read the same in a plan, so the plan's hit always landed on the first (Jeff's replay NfvBkoR55 turn 9: Fire Spirit Cookie's
+ * skill went to the Hollyberry Cookie on 4 HP, not the copy on 1 HP). The second and later copies carry their place among that player's copies; the first is unmarked. */
+const twinMark = (m: Match, uid?: number) => {
+  const f = DSW.twinKey && uid != null ? m.find(uid) : null
+  const i = f ? m.cookies(f.p).filter((c) => m.s.cards[c.uid] === m.s.cards[uid!]).findIndex((c) => c.uid === uid) : 0
+  return f ? `|P${f.p}${i > 0 ? `#${i}` : ''}` : ''
+}
+export const planKey = (m: Match, i: number) => { const o = m.req!.opts[i]; return `${m.req!.kind}|${o.t}|${o.label}|${o.uid != null ? m.s.cards[o.uid] : ''}|${o.a ?? ''}|${o.target ?? ''}${twinMark(m, o.uid)}` }
 /** The whole-turn plan guiding this choice's sample games (planGuide), and how far each sample game has followed it. */
 let guideNow: { me: Side; turn: number; keys: string[] } | null = null
 const guidePtr = new WeakMap<Match, number>()
@@ -1988,6 +1995,14 @@ function planStyles(real: Match): string[] | undefined {
   const all = [...own, ...(W.planStyles ? PLAN_STYLES : [])]
   return all.length ? all : undefined
 }
+/** koRethink (replay NfvBkoR55 turn 9): the plan had Hollyberry Cookie knocked out by the attack and aimed Fire Spirit Cookie's skill at the other one; a Trap and a heal FLIP left
+ * it on 1 HP, and the skill still went to the other. True when the damage being aimed would knock out one of theirs, but not the one the plan picks. */
+function koPassed(m: Match, i: number): boolean {
+  const r = m.req!, st = m.after as { k?: string; n?: number; t?: string } | null
+  if (!DSW.koRethink || r.kind !== 'target' || st?.k !== 'dmg' || st.t !== 'that') return false
+  const foes = m.cookies(other(r.p as Side)), falls = (u?: number) => foes.some((c) => c.uid === u && c.hp.length <= (st.n ?? 0))
+  return !falls(r.opts[i].uid) && r.opts.some((y) => falls(y.uid))
+}
 export function turnGame(real: Match, free: boolean, turns: number, net = defNet()): TurnGame<Match> {
   const me = real.req!.p
   return {
@@ -2021,6 +2036,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
     }),
     key: planKey,
     foes: (m) => (DSW.boardRethink ? m.cookies(other(me)).map((c) => c.uid) : undefined),
+    stale: (m, i) => koPassed(m, i),
     styles: planStyles(real),
     passes: W.passKill ? (m, i, open) => passKill(m, i, open) : undefined,
     killOpen: W.passKill ? (m) => !!m.req && m.req.kind === 'main' && (killAt(m) || (W.passEnd >= 1 && handKill(m)) || (W.pairKill >= 1 && pairKill(m))) : undefined,

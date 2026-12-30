@@ -315,6 +315,8 @@ export type TurnGame<M> = SearchGame<M> & {
   key: (m: M, i: number) => string
   /** The other player's Cookies out now, so a plan is made again when a new one comes in (undefined: not looked at). */
   foes?: (m: M) => number[] | undefined
+  /** The plan's next answer i passes a knockout that is open at this very question (the turn went another way than planned): plan the rest again. */
+  stale?: (m: M, i: number) => boolean
   /** The player planning. */
   me: number
   /** Which match this is (the plan is remembered between choices). */
@@ -505,7 +507,7 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   const foes = game.foes?.(real)
   const newFoe = !!p && !!foes && !!p.foes && p.replans < 3 && (e.turnMs ?? 5000) - p.spent >= 250 && p.sims >= 8 && foes.some((u) => !p!.foes!.has(u))
   if (p && !newFoe && p.ptr < p.keys.length && !e.planEvery) {
-    for (let i = 0; i < n; i++) if (game.key(real, i) === p.keys[p.ptr]) { p.ptr++; planStats.followed++; return i }
+    for (let i = 0; i < n; i++) if (game.key(real, i) === p.keys[p.ptr] && !game.stale?.(real, i)) { p.ptr++; planStats.followed++; return i }
   }
   // Plan (again) with what is left of this turn's time: the first plan may use the whole budget, a new one after a surprise what remains.
   const budget = e.turnMs ?? 5000

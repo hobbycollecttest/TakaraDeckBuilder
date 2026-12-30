@@ -1526,3 +1526,14 @@ Hound Deck mirror, Jeff won on turn 16 with one Red Velvet Cookie out from turn 
 - ownHit (vetoed): damage from my own card on my turn never goes on a Cookie of mine that lives through it (Cake Monster Army hit itself on turn 13; eHN8JdUvB turn 11).
 Lab (Expert 24 sims, same deals, one seat new against live, Hound Deck in that seat): 27 against 24 of 105 before the Oasis tuning and ownHit; the final version, with the three XfKChiRso changes on too, 29 against 22 of 76 (only-new 17, only-live 10). Leans better, not proven. BS13 ESC with everything on: 3 against 4 of 12.
 bot-test, split over 4 cores: c3cpijfkF turn 11 fails with the hidden cards hidden (seeAll 0, how that check runs), 2 of 2 with seeAll on, as on the site.
+
+## 2026-12-30: Hollyberry mirror, two copies of one Cookie (replay NfvBkoR55; Jeff: yes to all three, the discard "case by case")
+
+BS13 Hollyberry mirror, Jeff won on turn 18. Each change has a switch in DSW.
+- twinKey (planKey, ai.ts, all decks): a plan step named the card only, so with two copies of a Cookie in the battle area every plan that picked one hit the first. The later copies now carry their place. Turn 9: Fire Spirit Cookie's skill on the 1 HP Hollyberry Cookie, not the 4 HP copy: 134 against 69 of 300 practice finishes, 120 against 64 with the real cards, Hard on both sides 11 against 2 of 22.
+- koRethink (stale in search.ts, all decks): the plan expected that Cookie to be gone, but a Trap and a heal FLIP kept it on 1 HP, and the skill still went to the other one. When the damage being aimed would knock out one of theirs and the plan's target would not faint, the rest of the turn is planned again. Turn 9 with Jeff's real answers: the knockout 0 of 6 before, 0 of 6 with twinKey alone, 6 of 6 with both.
+- lastLifeHp (skill, all decks, -0.2): when my attacker's faint would lose the game, paying its HP for damage that cannot become a knockout this turn is weighed down. Turn 15 at that question: paid 6 of 6 before, 0 of 10 now. Real cards 193 against 0 of 200 for not paying. Not a rule: with a knockout in reach nothing changes (BHKwrK8hF turn 15 and p9gGoBt3n turn 13, where paying was right).
+- awakenTimekeeper (skill, Hollyberry, +0.03): Timekeeper Cookie leans to being the discard for an Awaken when a LV.3 Hollyberry Cookie is the other choice, not against decks that move Cookies. Turn 13: 2 of 10 with the first weights, 0 of 6 before.
+212 saved games: 15 questions of this kind for the bot, 12 hit the first copy, 1 knockout missed (this one). So it is rare, and the lab shows no gain.
+Lab (Expert 24 sims, same deals, one seat new against live): Hollyberry, seeds 3001-3040, 36 against 37 of 80; Standard Red, Hound, Purple, Yam Time, Arena Green and Cheese mirrors 43 against 43 of 83. Together 79 against 80 of 163. Even.
+bot-test: 117 of 118, with two new checks; c3cpijfkF turn 11 fails 1 of 2, as before. Studied and left alone: the heal FLIP skipped on turn 14 (Hard: no difference).

@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, twinKey: 1, koRethink: 1, lastLifeHp: 1, awakenTimekeeper: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -258,6 +258,20 @@ function hitsOf(m: Match, u: number): { d: number; e: number; key: string }[] {
   for (const at of m.rl(u).attacks) out.push({ d: at.dmg + dmgIn(at.then), e: energyOf(at.costs), key: `${u}:atk` })
   m.rl(u).skills.forEach((ab, i) => { const d = dmgIn(ab.steps); if (d) out.push({ d, e: energyOf(ab.costs), key: `${u}:sk${i}` }) })
   return out
+}
+
+/** lastLifeHp (Jeff's yes, 2026-12-30, replay NfvBkoR55 turn 15: at break LV.8 Fire Spirit Cookie paid 1 HP for 2 more damage on a Cookie with 4 HP left). My attacking Cookie's
+ * faint would lose the game, and paying its HP for more damage cannot end in a knockout of that target this turn, counting the skills and attacks I can still pay for. */
+function lastLifePay(m: Match, p: Side): boolean {
+  const of = m.offer, f = m.fight
+  if (!of || !f || f.p !== p || !myTurn(m, p) || !of.costs.some((c) => c.k === 'hpTop')) return false
+  const t = m.cookies((1 - p) as Side).find((c) => c.uid === f.target)
+  if (!t || m.breakLv(p) + m.def(f.att).lv < 10) return false
+  let hp = t.hp.length - of.steps.reduce((n, s) => n + (s.k === 'dmg' ? ((s as { n?: number }).n ?? 0) : 0), 0)
+  let left = m.active(p).length
+  const more = m.cookies(p).flatMap((c) => hitsOf(m, c.uid).filter((h) => (h.key.endsWith(':atk') ? !c.rested && c.uid !== f.att : !c.once.includes(h.key.split(':sk')[1])))).sort((a, b) => b.d - a.d)
+  for (const h of more) if (h.e <= left) { left -= h.e; hp -= h.d }
+  return hp > 0
 }
 
 /** BS13 Bamboo's FLIP swap (Mystical Bamboo Forest, Leek Cookie's skill, Gim and Scallion Kimchi Cookie): how many FLIP cards a swap would add to the
@@ -1049,6 +1063,10 @@ export const DECK_SKILLS: DeckSkill[] = [
       const holly = (y: Opt) => y.t === 'play' && nm(m, y.uid) === 'Hollyberry Cookie'
       return holly(x) ? 0.04 : nm(m, x.uid) === 'Nutmeg Tiger Cookie' && m.req!.opts.some(holly) ? -0.05 : 0
     } },
+  { id: 'lastLifeHp', deck: '*', why: 'Jeff\'s yes 2026-12-30 (replay NfvBkoR55 turn 15): when losing the attacking Cookie would lose the game, paying its HP for damage that cannot become a knockout this turn is weighed down (Fire Spirit Cookie). Weighed, not a rule: with a knockout in reach nothing changes (replays BHKwrK8hF turn 15 and p9gGoBt3n turn 13, where paying was right).',
+    pts: (m, x, p) => (kind(m) === 'optional' && x.t === 'yes' && lastLifePay(m, p) ? -DSW.lastLifeHp * 0.2 : 0) },
+  { id: 'awakenTimekeeper', deck: 'BS13 Hollyberry', why: 'Jeff, 2026-12-30 (replay NfvBkoR55 turn 13, asked if Timekeeper Cookie goes before a LV.3 Hollyberry Cookie as the discard to Awaken): "case by case". A light lean only, and none against a deck that moves Cookies.',
+    pts: (m, x, p) => (kind(m) === 'discard' && m.byRule && myTurn(m, p) && no(m, x.uid) === 'BS6-010' && !movesCookies(m, (1 - p) as Side) && m.req!.opts.some((y) => no(m, y.uid) === 'BS3-017') ? 0.03 : 0) },
   { id: 'hollyPalaceFirst', deck: 'BS13 Hollyberry', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): a knockout already made this turn means Plum Blossom Palace draws a card, so it is used before the next attack (replay 3in2Qr3L4 turn 5).',
     pts: (m, x, p) => (kind(m) === 'main' && myTurn(m, p) && x.t === 'skill' && nm(m, x.uid) === 'Plum Blossom Palace' && m.s.faintLog.some((f) => f.p !== p && f.turn === m.s.turn) ? 0.06 : 0) },
   { id: 'rsmJewelLater', deck: 'BS13 Red Shadow Milk', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): an attack that is open goes before Blooming Dancheong Jewel is spent (replay xvW99XqCH turn 6), and Shadow Milk Cookie comes out as soon as it can: people 2 times a game, Expert once in 2 games.',

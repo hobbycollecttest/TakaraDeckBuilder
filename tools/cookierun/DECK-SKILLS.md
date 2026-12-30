@@ -39,6 +39,7 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 - **lateSmall**: Jeff's yes, 2026-12-30 (replay WYRmm4diX turn 10: at break LV.6 with 4 cards left in the deck, Skater Cookie, 1 HP, came down next to Dark Cacao Cookie just to attack for 1; ending the turn won 139 of 300 practice finishes, playing it 56): once my break area is LV.6 or higher, a 1 HP Cookie does not join the one already out unless it can knock something out this turn or its On Play works.
 - **flipFinish**: Jeff, 2026-12-30 (replay XfKChiRso turn 15, asked if Shadow Milk Cookie should throw Pistachio Cookie away to finish a 1 HP Cookie): "yes i would". Paying it when the FLIP's damage knocks one out gets a plus.
 - **trapTwo**: Jeff, 2026-12-30 (replay XfKChiRso turn 16: two attacks for 3 knocked out Shadow Milk Cookie, 6 HP, and no Trap was used): "case to case basis sometimes i trap on the 2nd attack for them to waste their support". A Trap that keeps a LV.3 Cookie from fainting to the attacks of this turn gets a small plus on either attack.
+- **lastLifeHp**: Jeff's yes 2026-12-30 (replay NfvBkoR55 turn 15): when losing the attacking Cookie would lose the game, paying its HP for damage that cannot become a knockout this turn is weighed down (Fire Spirit Cookie). Weighed, not a rule: with a knockout in reach nothing changes (replays BHKwrK8hF turn 15 and p9gGoBt3n turn 13, where paying was right).
 - **jewelFirst**: Jeff, 2026-12-30: "usually jewel is better before attacking anyway, case to case basis still". Blooming Dancheong Jewel needs a Cookie with 3 HP or more, so an attack that does not knock out by itself is weighed down a little while the Jewel could go first. Replaces the Jewel half of rsmJewelLater (2026-12-22).
 - **stageFirst**: Jeff's yes 2026-12-30 (replay jfAjWch7Q turns 7, 9 and 13: Desert Oasis was placed or used for its +1 attack damage after the only attack): Desert Oasis usually goes before the attack, placed first too when the support pays for both. Weighed case by case. People used it before an attack 18 times and never after the last one.
 
@@ -74,6 +75,7 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 - **hollyTigerLess**: Nutmeg Tiger Cookie attacks less: Hollyberry or Fire Spirit usually did more (Expert's misplays).
 - **hollyFirst**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Hollyberry Cookie comes down before Nutmeg Tiger Cookie (replay rABspYLsC turn 3).
 - **hollyPalaceFirst**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): a knockout already made this turn means Plum Blossom Palace draws a card, so it is used before the next attack (replay 3in2Qr3L4 turn 5).
+- **awakenTimekeeper**: Jeff, 2026-12-30 (replay NfvBkoR55 turn 13, asked if Timekeeper Cookie goes before a LV.3 Hollyberry Cookie as the discard to Awaken): "case by case". A light lean only, and none against a deck that moves Cookies.
 
 ## BS13 Red Shadow Milk
 - **rsmLv1Bodies**: Red LV.1 Cookies come down (they feed Red Shadow Milk when they faint on the other player's turn), not Timekeeper Cookie.
