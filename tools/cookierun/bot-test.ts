@@ -685,5 +685,30 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(skill.flat().every((x) => !/Army Cookie: skill/.test(x)), `replay JGhdjdrJo, turns 5 and 13: Cake Monster Army Cookie's skill is not used when it can bring nothing back (${skill.map((x) => x.join(', ')).join(' | ')})`)
   check(spot.flat().every((x) => /Do not play/.test(x)), `replay JGhdjdrJo, turns 12 and 14: with Red Velvet Cookie still out the place stays empty (${spot.map((x) => x.join(', ')).join(' | ')})`)
 }
+{
+  // Jeff's yes, 2026-12-30 (three Standard Red mirrors): Agar Agar Cookie does not come down next to another Cookie to finish Fire Spirit Cookie (QPknagXp8 and etgbtsvrn, turn 9), Blooming Dancheong Jewel
+  // is not thrown into the support area late in the game (Lnpf9hZCu, turn 13), and Yeot Cookie stands in front of Timekeeper Cookie at break LV.8 (QPknagXp8, turn 10).
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  OLD.askPaid = false
+  const all = JSON.parse(readFileSync(new URL('./records/replays-2026-12-30.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]
+  const upTo = (id: string, n: number) => { const r = all.find((x) => x.id === id)!; forgetPlans(); return Match.replay({ ...r.match.setup }, r.match.answers.slice(0, n)) }
+  const picks = (id: string, n: number) => [1, 2, 3].map((sd) => { const m = upTo(id, n); return m.req!.opts[cpuChoice(m, 'expert', rng(sd * 991))].label })
+  const turn = (id: string, n: number) => [1, 2, 3].map((sd) => {
+    const m = upTo(id, n), rnd = rng(sd * 991), t = m.s.turn, me = m.req!.p, said: string[] = []
+    while (m.req && m.s.turn === t) {
+      const q = m.req, a = q.p === me ? cpuChoice(m, 'expert', rnd) : habit(m, 'normal', rnd)
+      if (q.p === me && q.kind === 'main') said.push(q.opts[a].label)
+      m.answer(a)
+    }
+    return said.join(' > ')
+  })
+  const nine = [turn('QPknagXp8', 88), turn('etgbtsvrn', 61)], jewel = picks('Lnpf9hZCu', 149), front = picks('QPknagXp8', 119)
+  OLD.askPaid = true
+  W.seeAll = wasSee
+  check(nine.every((x) => x.filter((l) => !/Play Agar Agar/.test(l)).length >= 2), `replays QPknagXp8 and etgbtsvrn, turn 9: Agar Agar Cookie stays in hand (${nine.map((x) => x.join(' | ')).join(' || ')})`)
+  check(jewel.filter((x) => !/Jewel/.test(x)).length >= 2, `replay Lnpf9hZCu, turn 13: Blooming Dancheong Jewel is kept, not put in the support area (${jewel.join(', ')})`)
+  check(front.filter((x) => /Yeot/.test(x)).length >= 2, `replay QPknagXp8, turn 10: at break LV.8 Yeot Cookie comes down before Timekeeper Cookie (${front.join(', ')})`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
