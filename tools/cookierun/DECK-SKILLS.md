@@ -37,7 +37,10 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 - **tuckOwn**: Jeff, 2026-12-30: Starfruit Cookie "tucks your cookie following the tuck rules, but it trashes your opponents high HP cookies." Its own Cookie to tuck is one that is hurt, has already attacked, or does something on its way to the trash (Yogurt Cream Cookie). With nobody of theirs to trash (LV.3 only), a Cookie at full HP that has not attacked stays out (replay 2MBXqDT7Y turn 10: a fresh Starfruit Cookie went to the trash for nothing).
 - **jujubeKeepCookie**: Jeff's yes, 2026-12-30 (replay q3yR3o6aP turn 11: General Jujube Cookie's skill was paid with one of the last two Cookies in hand, Overhydrated Dough Swamp was kept, and next turn there was no Cookie left to play): with two Cookies or fewer in hand, that discard is a Trap or another card, not a Cookie.
 - **lateSmall**: Jeff's yes, 2026-12-30 (replay WYRmm4diX turn 10: at break LV.6 with 4 cards left in the deck, Skater Cookie, 1 HP, came down next to Dark Cacao Cookie just to attack for 1; ending the turn won 139 of 300 practice finishes, playing it 56): once my break area is LV.6 or higher, a 1 HP Cookie does not join the one already out unless it can knock something out this turn or its On Play works.
+- **flipFinish**: Jeff, 2026-12-30 (replay XfKChiRso turn 15, asked if Shadow Milk Cookie should throw Pistachio Cookie away to finish a 1 HP Cookie): "yes i would". Paying it when the FLIP's damage knocks one out gets a plus.
+- **trapTwo**: Jeff, 2026-12-30 (replay XfKChiRso turn 16: two attacks for 3 knocked out Shadow Milk Cookie, 6 HP, and no Trap was used): "case to case basis sometimes i trap on the 2nd attack for them to waste their support". A Trap that keeps a LV.3 Cookie from fainting to the attacks of this turn gets a small plus on either attack.
 - **jewelFirst**: Jeff, 2026-12-30: "usually jewel is better before attacking anyway, case to case basis still". Blooming Dancheong Jewel needs a Cookie with 3 HP or more, so an attack that does not knock out by itself is weighed down a little while the Jewel could go first. Replaces the Jewel half of rsmJewelLater (2026-12-22).
+- **stageFirst**: Jeff's yes 2026-12-30 (replay jfAjWch7Q turns 7, 9 and 13: Desert Oasis was placed or used for its +1 attack damage after the only attack): Desert Oasis usually goes before the attack, placed first too when the support pays for both. Weighed case by case. People used it before an attack 18 times and never after the last one.
 
 ## BS13 Cheese
 - **cheeseTakeBack**: Smoked Cheese / Burnt Cheese: say yes, and take Golden Cheese Cookie back out of the break area (Expert said no in 4 of Jeff's 7 games).
@@ -53,11 +56,12 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 - **cheeseGoldAttacks**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Golden Cheese Cookie attacks 4.4 times a game for Expert and 6.6 for people. The turn does not end with that attack open, and a Golden Cheese that can be played from hand comes before Burnt Cheese Cookie's skill (replay C5fcbmiba turn 10).
 
 ## BS13 Hound Deck
-- **houndBodies**: The Cookie that comes down is a Cake Hound (its faint effect is the plan), not Red Velvet Cookie.
+- **houndBodies**: The Cookie that comes down is a Cake Hound (its faint effect is the plan), not a second Red Velvet Cookie. With none out Red Velvet Cookie comes down (Jeff's yes 2026-12-30, replay jfAjWch7Q: his one Red Velvet Cookie won the game).
 - **houndNotVelvet**: My own Cookie made to faint is a Cake Hound, never Red Velvet Cookie (Jeff left the target empty 3 times rather than pick it).
 - **houndSpiceIdle**: Burning Spice Cookie's "make a Cookie faint" only when a Cake Hound is the one to faint (Expert said yes twice where no was better).
 - **houndMilkOut**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Red Shadow Milk Cookie comes out of the Extra Deck when it can (missed in replays jPG2E4ZhB turn 11 and nXAxvXgF7 turn 13, the clearest misses of this deck).
 - **houndCycle**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): people play about 4 Cake Hounds and Shamans a game, Expert fewer than 1. The free spot goes to one of them on my own turn, most of all when something out or in hand can make it faint this turn, so its effect works; Pomegranate Cake Shaman counts too.
+- **velvetTurn**: Jeff's yes 2026-12-30 (replay jfAjWch7Q turn 7: Red Velvet Cookie went to support with none out): with no Red Velvet Cookie out, the last one in hand does not go to support while another card can. The turn itself (Cake Hound first, attack, the Cake Hound faints, then its skill) is a whole-turn plan of its own (houndStep).
 
 ## BS13 Standard Red
 - **redStageKept**: Jeff, 2026-12-20 (replay eWLJL4fDF: Plum Blossom Palace went to support on turns 5 and 11 with no Stage out, and the CPU ran out of cards): in Standard Red the Stage matters, so with no Stage out it stays in hand and is placed; it draws a card when it comes down and more after knockouts.
@@ -114,7 +118,7 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 - **mtSugarFirst**: Jeff, 2026-12-30 (replay hZF4kACZt turn 9: with the battle area empty after a faint, the CPU brought out Mozzarella Cookie BS3-028): "Eternal Sugar would be better." Eternal Sugar Cookie LV.2 (BS11-036) comes down before Mozzarella Cookie, unless Millennial Tree Cookie BS4-038 can come down and pay its On Play.
 
 ## BS13 ESC
-- **escTimekeeper**: Timekeeper Cookie comes down to clear a fainted LV.2 out of the break area; Eternal Sugar's skill is used; yes to Wedding Cake Cookie's heal.
+- **escTimekeeper**: Timekeeper Cookie on my turn or as the refill on theirs is case by case (Jeff, 2026-12-30), so it gets no plus; Eternal Sugar's skill is used; yes to Wedding Cake Cookie's heal.
 - **escTimekeeperAttacks**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Timekeeper Cookie is the everyday attacker too: people attack with it 7 times a game, Expert 2.7.
 
 ## Red Arena
