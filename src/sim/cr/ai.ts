@@ -6,7 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { SKILL_W } from './skill-weights.js'
-import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, ownHit, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, DSW, finishFlips, extraDraws, malaBack, mayDancheong, dancheongStep } from './deck-skills.js'
+import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, ownHit, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, reviveIdle, DSW, finishFlips, extraDraws, malaBack, mayDancheong, dancheongStep } from './deck-skills.js'
 import { JUDGE_NET } from './judge-net.js'
 const defNet = (): typeof JUDGE_NET => JUDGE_NET
 import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
@@ -2376,7 +2376,7 @@ export function vetoed(m: Match, i: number): boolean {
   // emptyFirm and grimoire (Jeff, 2026-12-22, deck-skills.ts): the empty spot stays empty on the opponent's turn; no attack on a Cookie a ready Forbidden Grimoire
   // would trash. The second reads the opponent's real hand, so only while Expert sees it.
   // trapNobody and goneTarget (Jeff's yes, 2026-12-22, deck-skills.ts): a paid Trap goes on the attacker; nothing is paid for more damage on a Cookie already gone.
-  if (trapNobody(m, x) || goneTarget(m, x) || ownHit(m, x) || flourIdle(m, x)) return true
+  if (trapNobody(m, x) || goneTarget(m, x) || ownHit(m, x) || flourIdle(m, x) || reviveIdle(m, x)) return true
   if (emptyFirm(m, x, p) || (sighted && grimoireWaste(m, x, p))) return true
   if (W.idlePay && r.kind === 'optional' && x.t === 'yes' && m.offer && m.offer.costs.some((c: any) => c.k === 'ownCookie' && c.to === 'faint') && idleChip(m, p, m.offer.costs, m.offer.steps) && !m.cookies(p).some((c) => m.rl(c.uid).onFaint.some((q) => q.yourTurn))) return true
   if (W.endBody && r.kind === 'main' && m.s.active === p && (x.t === 'play' || x.t === 'extra') && x.uid != null && isCookie(m.def(x.uid))) {

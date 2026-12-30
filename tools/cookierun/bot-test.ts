@@ -648,5 +648,19 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(six.filter(good).length >= 2, `replay qg7iUQg3Y, turn 6: Fire Spirit Cookie knocked out, Mala Longxia Cookie back to hand, Blooming Dancheong Cookie out (${six.join(' | ')})`)
   check(eight.filter(good).length >= 2, `replay qg7iUQg3Y, turn 8: the same (${eight.join(' | ')})`)
 }
+{
+  // Jeff's yes, 2026-12-30 (his Hound Deck mirror JGhdjdrJo): no support paid for Cake Monster Army Cookie's skill with nothing to bring back (turn 5) or no free place (turn 13), and with
+  // Red Velvet Cookie still out the empty place stays empty on his turn, late in the game too (turns 12 and 14).
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  OLD.askPaid = false
+  const r = (JSON.parse(readFileSync(new URL('./records/replays-2026-12-30.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]).find((x) => x.id === 'JGhdjdrJo')!
+  const at = (n: number) => [1, 2, 3].map((sd) => { forgetPlans(); const m = Match.replay({ ...r.match.setup }, r.match.answers.slice(0, n)); return m.req!.opts[cpuChoice(m, 'expert', rng(sd * 991))].label })
+  const skill = [23, 166].map((n) => at(n)), spot = [149, 184].map((n) => at(n))
+  OLD.askPaid = true
+  W.seeAll = wasSee
+  check(skill.flat().every((x) => !/Army Cookie: skill/.test(x)), `replay JGhdjdrJo, turns 5 and 13: Cake Monster Army Cookie's skill is not used when it can bring nothing back (${skill.map((x) => x.join(', ')).join(' | ')})`)
+  check(spot.flat().every((x) => /Do not play/.test(x)), `replay JGhdjdrJo, turns 12 and 14: with Red Velvet Cookie still out the place stays empty (${spot.map((x) => x.join(', ')).join(' | ')})`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
