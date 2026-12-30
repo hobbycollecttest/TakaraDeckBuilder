@@ -449,6 +449,14 @@ export function trapNobody(m: Match, x: Opt): boolean {
   const a = m.after as HitStep | null
   return !!DSW.trapSomebody && kind(m) === 'target' && !!m.fight && a?.k === 'atk' && (a.n ?? 0) < 0 && m.req!.opts.some((y) => y.uid === m.fight!.att) && x.uid !== m.fight.att
 }
+/** Replays jfAjWch7Q turn 13 and eHN8JdUvB turn 11: Cake Monster Army's 1 damage went on Cake Monster Army itself. Damage from my own card on my turn, outside an attack, on a Cookie of
+ * mine that lives through it does nothing for me. Never chosen (vetoed, ai.ts); my own Cake Hound, which faints for its effect, is fine. */
+export function ownHit(m: Match, x: Opt): boolean {
+  const r = m.req
+  if (!DSW.ownHit || !r || r.kind !== 'target' || !myTurn(m, r.p as Side) || m.fight || m.after?.k !== 'dmg' || x.uid == null || r.opts.length < 2) return false
+  const c = m.cookies(r.p as Side).find((k) => k.uid === x.uid)
+  return !!c && c.hp.length > ((m.after as { n?: number }).n ?? 1)
+}
 /** Jeff's yes, 2026-12-22 (replay goM8eAKB2 turn 12: General Jujube Cookie discarded Eternal Vow for 1 more damage on a Cookie that had already fainted): nothing is
  * paid for more battle damage once the attacked Cookie is gone. Paying with a Cookie of my own is left alone: its faint can be the point (Cake Hounds). */
 export function goneTarget(m: Match, x: Opt): boolean {
@@ -1105,12 +1113,6 @@ export const DECK_SKILLS: DeckSkill[] = [
     } },
   { id: 'velvetTurn', deck: 'BS13 Hound Deck', why: 'Jeff\'s yes 2026-12-30 (replay jfAjWch7Q turn 7: Red Velvet Cookie went to support with none out): with no Red Velvet Cookie out, the last one in hand does not go to support while another card can. The turn itself (Cake Hound first, attack, the Cake Hound faints, then its skill) is a whole-turn plan of its own (houndStep).',
     pts: (m, x, p) => (kind(m) === 'support' && no(m, x.uid) === VELVET && !mine(m, p, 'Red Velvet Cookie') && m.P(p).hand.filter((u) => no(m, u) === VELVET).length === 1 && m.req!.opts.some((y) => y.uid != null && no(m, y.uid) !== VELVET) ? -0.05 : 0) },
-  { id: 'ownHit', deck: '*', why: 'Replays jfAjWch7Q turn 13 and eHN8JdUvB turn 11: Cake Monster Army\'s 1 damage went on Cake Monster Army itself. Damage of my own on my turn does not go on a Cookie of mine that lives through it; my own Cake Hound, which faints for its effect, is fine.',
-    pts: (m, x, p) => {
-      if (kind(m) !== 'target' || !myTurn(m, p) || m.fight || m.after?.k !== 'dmg' || x.uid == null) return 0
-      const c = m.cookies(p).find((k) => k.uid === x.uid)
-      return c && c.hp.length > ((m.after as { n?: number }).n ?? 1) ? -0.25 : 0
-    } },
   { id: 'stageFirst', deck: '*', why: 'Jeff\'s yes 2026-12-30 (replay jfAjWch7Q turns 7, 9 and 13: Desert Oasis was placed or used for its +1 attack damage after the only attack): Desert Oasis usually goes before the attack, placed first too when the support pays for both. Weighed case by case. People used it before an attack 18 times and never after the last one.',
     pts: (m, x, p) => {
       if (kind(m) !== 'main' || !myTurn(m, p)) return 0
