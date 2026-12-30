@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -168,6 +168,11 @@ function idleSteps(m: Match, u: number, steps: readonly unknown[]): boolean {
   const first = st.find((s) => s.k === 'select')
   if (first && first.sel) { try { if (!m.targets(first.sel, x as never).length) return true } catch { /* unknown shape: not idle */ } }
   try { return st.every((s) => s.k === 'if' && s.c && !m.holds(s.c, x as never)) } catch { return false }
+}
+/** Jeff, 2026-12-30: "stop it" (replays CcmhEEoAk turns 7 and 9, ujJ8EYsya turn 11): the LV.2 Mystic Flour Cookie BS11-053 paid 1 support for its skill, which trashes the top HP
+ * card of every opposing Cookie with 5 or more HP, when no Cookie of theirs had 5 HP. Never used then (vetoed, ai.ts). */
+export function flourIdle(m: Match, x: Opt): boolean {
+  return !!DSW.flourIdle && kind(m) === 'main' && x.t === 'skill' && no(m, x.uid) === 'BS11-053' && !m.cookies((1 - m.own(x.uid!)) as Side).some((c) => c.hp.length >= 5)
 }
 const freeHit = (m: Match, u: number, a: number) => { const ab = m.rl(u).skills[a]; return !!ab && !(ab.costs ?? []).length && /"k":"dmg"/.test(JSON.stringify(ab.steps)) && !idleSteps(m, u, ab.steps) }
 
@@ -308,6 +313,12 @@ export function goneTarget(m: Match, x: Opt): boolean {
   if (!DSW.goneTarget || kind(m) !== 'optional' || x.t !== 'yes' || !m.offer || !m.fight) return false
   const { costs, steps } = m.offer as unknown as { costs: { k: string }[]; steps: HitStep[] }
   return costs.length > 0 && costs.every((c) => c.k !== 'ownCookie') && steps.length > 0 && steps.every((s) => s.k === 'dmg' && s.t === 'battle') && !m.find(m.fight.target)?.c.hp.length
+}
+/** General Jujube Cookie BS13-016 is out, a card is being discarded on my own turn outside an attack, my hand is down to two Cookies or fewer, and there is something else to discard. */
+function jujubeLast(m: Match, p: Side): boolean {
+  if (!DSW.jujubeKeepCookie || !myTurn(m, p) || m.fight || !m.cookies(p).some((c) => no(m, c.uid) === 'BS13-016')) return false
+  const n = m.P(p).hand.filter((u) => isCookie(m.def(u))).length
+  return n > 0 && n <= 2 && n < m.P(p).hand.length
 }
 /** Damage a Cookie in hand deals for free the moment it comes down (Xitang Cookie's skill, Mala Longxia Cookie's On Play), with a Cookie of theirs it can hit. */
 function comesHitting(m: Match, u: number, p: Side): boolean {
@@ -486,6 +497,21 @@ export const DECK_SKILLS: DeckSkill[] = [
       const t = x.uid == null ? null : m.find(x.uid)
       return t && t.p !== p && (m.after as HitStep).n! >= t.c.hp.length ? 0.04 : 0
     } },
+  { id: 'tuckTarget', deck: '*', why: 'Jeff, 2026-12-30 (replay WYRmm4diX turn 4: Starfruit Cookie trashed its own Cookie, then chose nobody with Xitang Cookie on 4 HP there): tucking with Starfruit Cookie and Little Star is good, but the target is case by case: "when the opponent is already low HP why would you trash it, but if its high HP its good to trash." A Cookie with 3 HP or more is taken, the one with the most HP first; when all of them are lower, it is left to the sample games.',
+    pts: (m, x, p) => {
+      if (!DSW.tuckTarget || kind(m) !== 'target' || (m.after as HitStep | null)?.k !== 'trash') return 0
+      const hp = (y: Opt) => { const f = y.uid == null ? null : m.find(y.uid); return f && f.p !== p ? f.c.hp.length : 0 }
+      const top = Math.max(0, ...m.req!.opts.map(hp))
+      if (top < 3) return 0
+      return x.t === 'none' ? -0.15 : hp(x) === top ? 0.06 : hp(x) >= 3 ? 0.03 : -0.06
+    } },
+  { id: 'tuckOwn', deck: '*', why: 'Jeff, 2026-12-30: Starfruit Cookie "tucks your cookie following the tuck rules, but it trashes your opponents high HP cookies." Its own Cookie to tuck is one that is hurt, has already attacked, or does something on its way to the trash (Yogurt Cream Cookie). With nobody of theirs to trash (LV.3 only), a Cookie at full HP that has not attacked stays out (replay 2MBXqDT7Y turn 10: a fresh Starfruit Cookie went to the trash for nothing).',
+    pts: (m, x, p) => {
+      if (!DSW.tuckOwn || kind(m) !== 'optional' || x.t !== 'yes' || no(m, x.uid) !== 'BS2-062' || !myTurn(m, p)) return 0
+      if (m.cookies((1 - p) as Side).some((c) => m.def(c.uid).lv <= 2)) return 0
+      const own = m.cookies(p).filter((c) => c.uid !== x.uid && m.def(c.uid).lv <= 2)
+      return own.length && own.every((c) => !c.rested && c.hp.length >= m.def(c.uid).hp && !m.rl(c.uid).onTrashed.length) ? -0.3 : 0
+    } },
   { id: 'handHit', deck: '*', why: 'Jeff\'s yes, 2026-12-22 (replay goM8eAKB2 turn 10): with one Cookie out and a free spot, a Cookie in hand that deals damage for free when it comes down (Xitang, Mala Longxia) and can still attack this turn comes down before the turn attacks or ends. Weighed, not a rule.',
     pts: (m, x) => {
       const hs = handHits(m)
@@ -528,9 +554,19 @@ export const DECK_SKILLS: DeckSkill[] = [
   { id: 'keepPaidTrap', deck: '*', why: 'Jeff, 2026-12-21 (replay ZBkTqjgCr turn 3: a heal FLIP was paid with Overhydrated Dough Swamp, the only Trap 1 support could pay for, with two General Jujube Cookies in hand): the only Trap my support can pay for is not the card discarded; an extra copy of a Cookie goes first.',
     pts: (m, x, p) => {
       if (kind(m) !== 'discard' || x.uid == null || !m.P(p).hand.includes(x.uid)) return 0
+      if (jujubeLast(m, p)) return 0
       const h = m.P(p).hand, n = m.P(p).support.length
       if (m.def(x.uid).type === 'Trap') return h.filter((u) => m.def(u).type === 'Trap' && energyOf(m.rl(u).play?.costs ?? []) <= n).every((u) => u === x.uid) && energyOf(m.rl(x.uid).play?.costs ?? []) <= n ? -0.08 : 0
       return isCookie(m.def(x.uid)) && h.filter((u) => no(m, u) === no(m, x.uid)).length > 1 ? 0.03 : 0
+    } },
+  { id: 'jujubeKeepCookie', deck: '*', why: 'Jeff\'s yes, 2026-12-30 (replay q3yR3o6aP turn 11: General Jujube Cookie\'s skill was paid with one of the last two Cookies in hand, Overhydrated Dough Swamp was kept, and next turn there was no Cookie left to play): with two Cookies or fewer in hand, that discard is a Trap or another card, not a Cookie.',
+    pts: (m, x, p) => (jujubeLast(m, p) && kind(m) === 'discard' && x.uid != null && m.P(p).hand.includes(x.uid) ? (isCookie(m.def(x.uid)) ? -0.25 : 0.04) : 0) },
+  { id: 'lateSmall', deck: '*', why: 'Jeff\'s yes, 2026-12-30 (replay WYRmm4diX turn 10: at break LV.6 with 4 cards left in the deck, Skater Cookie, 1 HP, came down next to Dark Cacao Cookie just to attack for 1; ending the turn won 139 of 300 practice finishes, playing it 56): once my break area is LV.6 or higher, a 1 HP Cookie does not join the one already out unless it can knock something out this turn or its On Play works.',
+    pts: (m, x, p) => {
+      if (!DSW.lateSmall || kind(m) !== 'main' || !myTurn(m, p) || x.t !== 'play' || x.uid == null || !isCookie(m.def(x.uid)) || m.def(x.uid).hp > 1) return 0
+      if (m.breakLv(p) < 6 || !m.cookies(p).length || onPlayNow(m, x.uid, p)) return 0
+      const mine = Math.max(0, ...hitsOf(m, x.uid).filter((h) => h.e <= m.active(p).length).map((h) => h.d))
+      return m.cookies((1 - p) as Side).some((c) => c.hp.length <= mine) ? 0 : -0.1
     } },
   { id: 'keepTrapPay', deck: '*', why: 'Jeff, 2026-12-19 (replay UVHxduRbC, turns 8 and 10): "you used all your support, you should have saved for a Trap since the opponent can severely punish you; you didn\'t even get any advantage since you didn\'t kill any Cookie." Spending the support a Trap in hand needs, on a move that makes no Cookie faint, is weighed down.',
     pts: (m, x, p) => {
@@ -697,6 +733,13 @@ export const DECK_SKILLS: DeckSkill[] = [
     } },
   { id: 'mtRefill', deck: '*', why: 'Jeff, 2026-12-20 (replay isCrP3buz turns 5 and 15): Millennial Tree Cookie (BS4-038) is usually played on the opponent\'s turn, when my battle area is empty and a Cookie must come down: pay its 1 and bring a LV.2 back from the break area (Elder Faerie Cookie most of all). That heals the break area and fills two spots.',
     pts: (m, x, p) => (kind(m) === 'replace' && !myTurn(m, p) && m.cookies(p).length === 0 && x.t === 'pick' && no(m, x.uid) === 'BS4-038' && m.active(p).length >= 1 && mtBack(m, p) ? 0.06 : 0) },
+  { id: 'mtSugarFirst', deck: 'BS13 Millennial Tree', why: 'Jeff, 2026-12-30 (replay hZF4kACZt turn 9: with the battle area empty after a faint, the CPU brought out Mozzarella Cookie BS3-028): "Eternal Sugar would be better." Eternal Sugar Cookie LV.2 (BS11-036) comes down before Mozzarella Cookie, unless Millennial Tree Cookie BS4-038 can come down and pay its On Play.',
+    pts: (m, x, p) => {
+      if (!DSW.mtSugarFirst || kind(m) !== 'replace' || myTurn(m, p) || m.cookies(p).length || x.t !== 'pick') return 0
+      const has = (n: string) => m.req!.opts.some((y) => y.t === 'pick' && no(m, y.uid) === n)
+      if (!has('BS11-036') || !has('BS3-028') || (has('BS4-038') && m.active(p).length >= 1 && mtBack(m, p))) return 0
+      return no(m, x.uid) === 'BS11-036' ? 0.1 : no(m, x.uid) === 'BS3-028' ? -0.1 : 0
+    } },
   { id: 'mtOnPlayYes', deck: '*', why: 'Jeff, 2026-12-20 (replay isCrP3buz turn 6: the CPU skipped the On Play to attack): Millennial Tree Cookie (BS4-038) heals the break area, so its On Play is used when a Cookie can come back, unless that 1 support is the one a knockout this turn needs.',
     pts: (m, x, p) => {
       if (kind(m) !== 'optional' || x.t !== 'yes' || no(m, x.uid) !== 'BS4-038' || !mtBack(m, p)) return 0

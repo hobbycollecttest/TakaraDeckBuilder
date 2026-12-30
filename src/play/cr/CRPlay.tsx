@@ -1,4 +1,5 @@
 // CookieRun: Braverse simulator: lobby and table. The rules live in src/sim/cr.
+import { freshDone, freshStart, startFresh } from '../fresh'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { downgrade, localOwned } from '../../unlocks'
 import { DEFS, isCookie, Match } from '../../sim/cr/engine'
@@ -65,7 +66,9 @@ export default function CRPlay() {
     const s = store.get<Save | null>(SAVE_KEY, null)
     return s && s.v === SAVE_VERSION ? s : null
   })
-  const [playing, setPlaying] = useState(false)
+  // The page may have just loaded a newer version for this match (fresh.ts): then it opens at once.
+  const [playing, setPlaying] = useState(() => freshStart(SAVE_KEY) && !!save)
+  useEffect(freshDone, [])
   const [matchId, setMatchId] = useState(0)
   // A match opened from a problem report is looked at without touching the player's own saved match.
   const [borrowed, setBorrowed] = useState(false)
@@ -89,8 +92,7 @@ export default function CRPlay() {
   const start = (mine: string[], theirs: string[], level: Level, extra: string[] = [], cpuExtra: string[] = []) => {
     giveUp()
     keep({ v: SAVE_VERSION, setup: { seed: Math.floor(Math.random() * 2 ** 31), decks: [mine, theirs], extras: [extra, cpuExtra], names: ['You', 'CPU'], manualPay: [true, true], rps: true }, answers: [], level })
-    setMatchId((n) => n + 1)
-    setPlaying(true)
+    void startFresh(SAVE_KEY, () => { setMatchId((n) => n + 1); setPlaying(true) })
   }
   // A finished game watched back from the start (replays, Jeff 2026-12-11).
   const [watching, setWatching] = useState<Save | null>(null)
