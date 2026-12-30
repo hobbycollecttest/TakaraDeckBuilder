@@ -6,7 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { SKILL_W } from './skill-weights.js'
-import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, ownHit, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, reviveIdle, DSW, finishFlips, extraDraws, malaBack, mayDancheong, dancheongStep, hitItem, lastSmall } from './deck-skills.js'
+import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, trapExtraIdle, ownHit, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, reviveIdle, DSW, finishFlips, extraDraws, malaBack, mayDancheong, dancheongStep, hitItem, lastSmall } from './deck-skills.js'
 import { JUDGE_NET } from './judge-net.js'
 const defNet = (): typeof JUDGE_NET => JUDGE_NET
 import { EFFORT, LEVELS, onClock, clockLeft, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
@@ -1571,6 +1571,7 @@ function score(m: Match, x: Opt, i: number): number {
       const of = m.offer
       if (x.t !== 'yes') return say(0, 'Saying no is the baseline.')
       if (!of) return say(5, 'A free extra effect is taken.')
+      if (trapExtraIdle(m, x)) return say(-1, 'Jeff, 2026-12-30: a Trap\'s extra cost is not paid when the attack is already at 0.')
       if (malaBack(m, x)) return say(15, 'Jeff, 2026-12-30: Mala Longxia Cookie returns to hand after its knockout when that makes room for a better play.')
       if (finishFlips(m, p).length) return say(20, 'Jeff, 2026-12-30: a FLIP Cookie is thrown away when its 1 damage finishes one of their Cookies.')
       if (idleChip(m, p, of.costs, of.steps)) return say(-1, 'Jeff: an extra cost paid only for damage is skipped when the damage faints nothing.')
@@ -2385,7 +2386,7 @@ let sighted = false
 export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
   const was = sighted
   sighted = !!W.seeAll && level === 'expert'
-  try { return withLines(m, () => { onLethal = false; const i = cpuChoiceRaw(m, level, rnd, effort); return level === 'hard' || level === 'expert' ? unveto(m, i) : i }) }
+  try { return withLines(m, () => { onLethal = false; const i = cpuChoiceRaw(m, level, rnd, effort); if (m.req!.opts[i] && trapExtraIdle(m, m.req!.opts[i])) return Math.max(0, m.req!.opts.findIndex((o) => o.t === 'no')); return level === 'hard' || level === 'expert' ? unveto(m, i) : i }) }
   finally { sighted = was }
 }
 /** Batch 2 of the recorded-game review: two moves that the whole-turn plan can still pick after a surprise (a Trap, a FLIP), weighed out by the rules and taken back here.
@@ -2399,7 +2400,8 @@ export function vetoed(m: Match, i: number): boolean {
   // emptyFirm and grimoire (Jeff, 2026-12-22, deck-skills.ts): the empty spot stays empty on the opponent's turn; no attack on a Cookie a ready Forbidden Grimoire
   // would trash. The second reads the opponent's real hand, so only while Expert sees it.
   // trapNobody and goneTarget (Jeff's yes, 2026-12-22, deck-skills.ts): a paid Trap goes on the attacker; nothing is paid for more damage on a Cookie already gone.
-  if (trapNobody(m, x) || goneTarget(m, x) || ownHit(m, x) || flourIdle(m, x) || reviveIdle(m, x)) return true
+  // trapExtraIdle (Jeff's yes, 2026-12-30): Spoiler Raid's extra is not paid for nothing.
+  if (trapNobody(m, x) || goneTarget(m, x) || trapExtraIdle(m, x) || ownHit(m, x) || flourIdle(m, x) || reviveIdle(m, x)) return true
   if (emptyFirm(m, x, p) || (sighted && grimoireWaste(m, x, p))) return true
   if (W.idlePay && r.kind === 'optional' && x.t === 'yes' && m.offer && m.offer.costs.some((c: any) => c.k === 'ownCookie' && c.to === 'faint') && idleChip(m, p, m.offer.costs, m.offer.steps) && !m.cookies(p).some((c) => m.rl(c.uid).onFaint.some((q) => q.yourTurn))) return true
   if (W.endBody && r.kind === 'main' && m.s.active === p && (x.t === 'play' || x.t === 'extra') && x.uid != null && isCookie(m.def(x.uid))) {

@@ -1584,3 +1584,11 @@ Four Standard Red mirrors against the live version of PR 183. Each change has a 
 - lastSmall (all decks, +0.05): the area is empty on their turn at break LV.8 or more, the big body's faint would end the game and their remaining damage reaches it, a smaller Cookie's faint would not, and both are in hand: the smaller one leans ahead, and the "biggest body" rule (2026-12-07) does not decide it. QPknagXp8 turn 10: Yeot Cookie 5 of 5, Timekeeper Cookie before.
 Lab (Expert 24 sims, plan 24, same deals, one seat new against live): Standard Red, seeds 700-709, 24 against 18 of 40 (only-new 6, only-live 0); all 19 decks, seed 720, 39 against 37 of 76; Arena Green and Green Shadow Milk again on fresh deals, seeds 730-737, because each lost 2 there: 31 against 29 of 64. Together 94 against 84 of 180 (only-new 18, only-live 8).
 bot-test, split over 4 cores, with 3 new checks: only c3cpijfkF turn 11 fails, as on main.
+
+## 2026-12-30: Spoiler Raid's extra is not paid against an attack already at 0 (replay fpetcMoQ6; Jeff: "yes, code it")
+
+Jeff: "one silly play i noticed is using the additional skill of spoiler raid on fire spirit who just deals 1 since the additional 2 damage is not affected by traps". Switch trapExtra in DSW.
+- A Trap's extra cost that only takes more attack damage off (Spoiler Raid, Tower of Frozen Waves) is not paid when the attack is already at 0, at any level and in the practice games. In the 10 such spots of the saved games the rules and Hard paid every time, Expert 13 of 60 tries; the people never did. Now none, except where the exception below applies.
+- Exception, left to be weighed as before: Shadow Milk Cookie (BS9-010) waits in the Extra Deck for a second LV.1 faint and one of the bot's LV.1 Cookies can lose the HP.
+- Tried and left out: also refusing to pay 1 HP for the last 1 damage unless it saves a Cookie. Lab, Hound Deck, Red Shadow Milk and Standard Red, seeds 860-883: 63 against live's 76 of 143 (only-new 9, only-live 22), worst in Red Shadow Milk, which wants its own LV.1 Cookies to faint.
+Lab of what was kept (Expert 24 sims, plan 24, same deals, one seat new against live), the same three decks, seeds 884-899: 60 against 57 of 96 (only-new 3, only-live 0). Without the exception, seeds 868-883: 48 against 52 of 94 (only-new 5, only-live 9).
