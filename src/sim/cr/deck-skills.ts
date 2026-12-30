@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, tkCase: 1, flipFinish: 1, trapTwo: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -120,6 +120,43 @@ const shadowClose = (m: Match, p: Side) => m.breakLv((1 - p) as Side) >= 6
 
 /** An On Play that would do something now: one that hits only LV.1 Cookies needs an opponent's LV.1 Cookie in play (Mala Longxia Cookie). */
 const onPlayNow = (m: Match, u: number, p: Side) => usefulOnPlay(m, u, p) && (!/opponent's LV\.1 Cookies/.test(m.def(u).text ?? '') || m.cookies((1 - p) as Side).some((c) => m.def(c.uid).lv === 1))
+/** trapTwo (Jeff, 2026-12-30, replay XfKChiRso turn 16: Shadow Milk Cookie, 6 HP, took 3 and then 3 again with a payable Trap in hand): the attacks still coming this turn
+ * would knock out my LV.3 Cookie together, and this Trap would keep it in play. Which of the attacks gets the Trap is case by case ("sometimes i trap on the 2nd attack for them
+ * to waste their support"), so the plus is small and the same on every attack: only letting all of them through loses by it. */
+function trapTwo(m: Match, x: Opt, p: Side): boolean {
+  const f = m.fight
+  if (!DSW.trapTwo || kind(m) !== 'trap' || x.t !== 'trap' || x.uid == null || !f || f.p === p || (m.def(f.target).lv ?? 0) < 3) return false
+  const o = (1 - p) as Side, t = m.find(f.target)
+  if (!t || t.p !== p) return false
+  type S = { k: string; n?: number; c?: unknown; steps?: S[] }
+  const sum = (steps: S[], q: Side, sign: 1 | -1): number => steps.reduce((n, s) => n + (s.k === 'atk' ? Math.max(0, (s.n ?? 0) * sign) : s.k === 'if' && m.holds(s.c as Parameters<Match['holds']>[0], { p: q, self: -1, sel: [] }) ? sum(s.steps ?? [], q, sign) : 0), 0)
+  const now = m.damage(f.att, f.a ?? 0, f.target)
+  // The other attackers, with the attack boosts of their own skills (Cream Ferret Cookie hits for 3, not 1), as far as their support goes.
+  let left = m.active(o).length
+  let more = 0
+  for (const c of m.cookies(o)) {
+    if (c.uid === f.att || c.rested) continue
+    const boost = m.rl(c.uid).skills.reduce((n, ab) => n + (ab.costs.length ? 0 : sum(ab.steps as unknown as S[], o, 1)), 0)
+    const best = m.rl(c.uid).attacks.map((_, a) => ({ d: m.damage(c.uid, a, f.target) + boost, e: energyOf(m.atkCosts(o, c.uid, a)) })).filter((h) => h.e <= left).sort((a, b) => b.d - a.d)[0]
+    if (best) { left -= best.e; more += best.d }
+  }
+  const hp = t.c.hp.length, steps = (m.rl(x.uid).play?.steps ?? []) as unknown as S[]
+  const cut = steps.some((s) => s.k === 'redirect') ? (m.cookies(p).length > 1 ? now : 0) : Math.min(now, sum(steps, p, -1))
+  return cut > 0 && now + more >= hp && now + more - cut < hp
+}
+
+/** flipFinish (Jeff, 2026-12-30, replay XfKChiRso turn 15: Shadow Milk Cookie BS9-030 left Cream Ferret Cookie on 1 HP with Pistachio Cookie in hand; asked if he would throw
+ * Pistachio Cookie away to finish it: "yes i would"). On my turn, with "discard a FLIP Cookie, activate its FLIP" on offer: the cards in hand whose FLIP costs nothing more and
+ * deals enough damage to knock out one of their Cookies. */
+export function finishFlips(m: Match, p: Side): number[] {
+  const of = m.offer
+  if (!DSW.flipFinish || !of || m.s.active !== p || !of.steps.some((s) => s.k === 'shownFlip')) return []
+  const cost = of.costs.find((c) => c.k === 'discard') as { f?: Parameters<Match['fits']>[1] } | undefined
+  const least = Math.min(...m.cookies((1 - p) as Side).map((c) => c.hp.length))
+  const deals = (steps: NonNullable<Match['offer']>['steps']): number => Math.max(0, ...steps.map((s) => (s.k === 'dmg' && s.t === 'that' ? s.n : s.k === 'if' && s.c.k === 'myTurn' ? deals(s.steps) : 0)))
+  return m.P(p).hand.filter((u) => { const fl = m.rl(u).flip; return !!fl && !fl.costs.length && (!cost?.f || m.fits(u, cost.f)) && deals(fl.steps) >= least })
+}
+
 /** Jeff, 2026-12-22 (all 182 replays: Expert filled a fainted Cookie's place on the other player's turn 163 of 457 times with one Cookie still out, people 29 of 332):
  * the empty-spot rule is firm. On the opponent's turn, with a Cookie of mine still out, a Cookie whose On Play does nothing then stays in hand. It is only
  * weighed (fillOnMyTurn) once either break area is at LV.6 or more, where filling was clearly right in the replays, and for Purple Arena (3 of 12 with the
@@ -849,9 +886,15 @@ export const DECK_SKILLS: DeckSkill[] = [
       }
       return -MT1.w * hold
     } },
-  { id: 'escTimekeeper', deck: 'BS13 ESC', why: 'Timekeeper Cookie comes down to clear a fainted LV.2 out of the break area; Eternal Sugar\'s skill is used; yes to Wedding Cake Cookie\'s heal.',
-    pts: (m, x, p) => (kind(m) === 'main' && x.t === 'play' && no(m, x.uid) === 'BS1-037' && inBrk(m, p, (u) => isCookie(m.def(u)) && m.def(u).lv === 2) ? 0.04
-      : kind(m) === 'replace' && no(m, x.uid) === 'BS1-037' ? 0.03
+  { id: 'flipFinish', deck: '*', why: 'Jeff, 2026-12-30 (replay XfKChiRso turn 15, asked if Shadow Milk Cookie should throw Pistachio Cookie away to finish a 1 HP Cookie): "yes i would". Paying it when the FLIP\'s damage knocks one out gets a plus.',
+    pts: (m, x, p) => (kind(m) === 'optional' && x.t === 'yes' && finishFlips(m, p).length ? 0.1 : 0) },
+  { id: 'trapTwo', deck: '*', why: 'Jeff, 2026-12-30 (replay XfKChiRso turn 16: two attacks for 3 knocked out Shadow Milk Cookie, 6 HP, and no Trap was used): "case to case basis sometimes i trap on the 2nd attack for them to waste their support". A Trap that keeps a LV.3 Cookie from fainting to the attacks of this turn gets a small plus on either attack.',
+    pts: (m, x, p) => (trapTwo(m, x, p) ? 0.05 : 0) },
+  // tkCase (Jeff, 2026-12-30, replay XfKChiRso turn 11, where it came down on its own turn for 5 of 6 support and fainted on turn 14): "case to case for time keeper
+  // during your turn or opp turn". Neither moment gets a plus any more; the sample games weigh it against the other Cookies.
+  { id: 'escTimekeeper', deck: 'BS13 ESC', why: 'Timekeeper Cookie on my turn or as the refill on theirs is case by case (Jeff, 2026-12-30), so it gets no plus; Eternal Sugar\'s skill is used; yes to Wedding Cake Cookie\'s heal.',
+    pts: (m, x, p) => (kind(m) === 'main' && x.t === 'play' && no(m, x.uid) === 'BS1-037' && inBrk(m, p, (u) => isCookie(m.def(u)) && m.def(u).lv === 2) ? (DSW.tkCase ? 0 : 0.04)
+      : kind(m) === 'replace' && no(m, x.uid) === 'BS1-037' ? (DSW.tkCase ? 0 : 0.03)
       : kind(m) === 'main' && x.t === 'skill' && nm(m, x.uid) === 'Eternal Sugar Cookie' ? 0.02
       : kind(m) === 'optional' && x.t === 'yes' && nm(m, x.uid) === 'Wedding Cake Cookie' ? 0.03 : 0) },
   // ---- Red Arena / Arena Blue / Purple / Black Arena / Arena Green ----

@@ -6,7 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { SKILL_W } from './skill-weights.js'
-import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, handHitSteps, mayHandHit, jewelStep, mayJewel, flourIdle, DSW } from './deck-skills.js'
+import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, handHitSteps, mayHandHit, jewelStep, mayJewel, flourIdle, finishFlips, DSW } from './deck-skills.js'
 import { JUDGE_NET } from './judge-net.js'
 const defNet = (): typeof JUDGE_NET => JUDGE_NET
 import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
@@ -1570,6 +1570,7 @@ function score(m: Match, x: Opt, i: number): number {
       const of = m.offer
       if (x.t !== 'yes') return say(0, 'Saying no is the baseline.')
       if (!of) return say(5, 'A free extra effect is taken.')
+      if (finishFlips(m, p).length) return say(20, 'Jeff, 2026-12-30: a FLIP Cookie is thrown away when its 1 damage finishes one of their Cookies.')
       if (idleChip(m, p, of.costs, of.steps)) return say(-1, 'Jeff: an extra cost paid only for damage is skipped when the damage faints nothing.')
       const leaves = W.legStage > 0 && of.costs.some((c) => c.k === 'trashThis') && !!findRevive(of.steps)
       if (leaves) freed++
@@ -1691,6 +1692,7 @@ function score(m: Match, x: Opt, i: number): number {
       }
       const sup = P.support.find((v) => v.uid === x.uid)
       if (sup) return say(5 + (sup.rested ? 3 : 0) + (W.rules && sup.rested && m.def(x.uid).type === 'FLIP' ? 4 : 0) - (supportStar(m, x.uid) ? 2 : 0) - m.def(x.uid).lv * 0.3 + (/hand/.test(r.text) && tucks(m, x.uid) ? 6 : 0), 'A support card that must go: a rested one first, a rested FLIP card before others, not a Cookie waiting to be played from there.')
+      if (finishFlips(m, p).includes(x.uid)) return say(40 - keep(m, p, x.uid) * 0.1, 'Jeff, 2026-12-30: the FLIP Cookie whose damage finishes one of their Cookies is the one to throw away.')
       return say(10 - keep(m, p, x.uid), 'Discard the card least worth keeping: FLIP cards, a second Stage, extra copies; keep Cookies when there are few.')
     }
     case 'pay': {
@@ -1748,6 +1750,8 @@ function score(m: Match, x: Opt, i: number): number {
       // Batch 2 (replay eHN8JdUvB, turns 7 and 11: Cake Monster Army's 1 damage went on its own Choco Cake Hound while Jeff's Nutmeg Tiger on 2 HP could then be knocked out,
       // and on Jeff's Red Velvet while its own Cake Hound on 1 HP was left out as a free knockout). Damage on my turn: first a knockout of theirs, now or by my attacks after it;
       // then my own Cookie that faints on my turn with a faint effect (a Cake Hound goes to the trash, not the break area); never my own Cookie for nothing.
+      // The same during my own attack (Shadow Milk Cookie's Pistachio Cookie): the fight kept the rule below from looking, and the damage could go on a 6 HP Cookie.
+      if (DSW.flipFinish && nx && nx.k === 'dmg' && m.s.active === p && m.fight?.p === p && f.p !== p && f.c.hp.length <= ((nx as any).n ?? 1)) return say(20 + lv * 2, 'The damage knocks out their Cookie.')
       if (W.hitAim && nx && nx.k === 'dmg' && m.s.active === p && !m.fight) {
         const n = (nx as any).n ?? 1
         if (f.p === p) {

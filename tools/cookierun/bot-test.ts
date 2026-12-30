@@ -576,5 +576,25 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(whole.filter((x) => /^Shadow Milk Cookie attacks Shadow Milk/.test(x)).length >= 2, `replay roYSJ8745, turn 6 from its start: that attack comes before the Jewel (${whole.join(', ')})`)
   check(jewelOn.filter((x) => /Shadow Milk/.test(x)).length >= 2, `replay roYSJ8745, turn 6: the Jewel does not go on Knight Cookie, which faints by itself (${jewelOn.join(', ')})`)
 }
+{
+  // Jeff, 2026-12-30 (his Eternal Sugar mirror XfKChiRso, turn 15; "yes i would"): Shadow Milk Cookie throws Pistachio Cookie away and its damage finishes Cream Ferret Cookie on 1 HP, not Wedding Cake Cookie on 6.
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  OLD.askPaid = false
+  const r = (JSON.parse(readFileSync(new URL('./records/replays-2026-12-30.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]).find((x) => x.id === 'XfKChiRso')!
+  const finish = [1, 2, 3].map((sd) => {
+    forgetPlans()
+    const m = Match.replay({ ...r.match.setup }, r.match.answers.slice(0, 160)), me = m.req!.p, rnd = rng(sd * 991)
+    while (m.req && m.req.p === me && m.req.kind !== 'main') {
+      const q = m.req, x = q.opts[cpuChoice(m, 'expert', rnd)]
+      if (x.t === 'no' || q.kind === 'target') return x.label
+      m.answer(q.opts.indexOf(x))
+    }
+    return 'nothing'
+  })
+  OLD.askPaid = true
+  W.seeAll = wasSee
+  check(finish.every((x) => /Cream Ferret/.test(x)), `replay XfKChiRso, turn 15: Shadow Milk Cookie throws Pistachio Cookie away to finish Cream Ferret Cookie (${finish.join(', ')})`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
