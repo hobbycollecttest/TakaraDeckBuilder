@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -503,7 +503,14 @@ export const DECK_SKILLS: DeckSkill[] = [
       const hp = (y: Opt) => { const f = y.uid == null ? null : m.find(y.uid); return f && f.p !== p ? f.c.hp.length : 0 }
       const top = Math.max(0, ...m.req!.opts.map(hp))
       if (top < 3) return 0
-      return x.t === 'none' ? -0.15 : hp(x) === top ? 0.06 : hp(x) >= 3 ? 0.03 : 0
+      return x.t === 'none' ? -0.15 : hp(x) === top ? 0.06 : hp(x) >= 3 ? 0.03 : -0.06
+    } },
+  { id: 'tuckOwn', deck: '*', why: 'Jeff, 2026-12-30: Starfruit Cookie "tucks your cookie following the tuck rules, but it trashes your opponents high HP cookies." Its own Cookie to tuck is one that is hurt, has already attacked, or does something on its way to the trash (Yogurt Cream Cookie). With nobody of theirs to trash (LV.3 only), a Cookie at full HP that has not attacked stays out (replay 2MBXqDT7Y turn 10: a fresh Starfruit Cookie went to the trash for nothing).',
+    pts: (m, x, p) => {
+      if (!DSW.tuckOwn || kind(m) !== 'optional' || x.t !== 'yes' || no(m, x.uid) !== 'BS2-062' || !myTurn(m, p)) return 0
+      if (m.cookies((1 - p) as Side).some((c) => m.def(c.uid).lv <= 2)) return 0
+      const own = m.cookies(p).filter((c) => c.uid !== x.uid && m.def(c.uid).lv <= 2)
+      return own.length && own.every((c) => !c.rested && c.hp.length >= m.def(c.uid).hp && !m.rl(c.uid).onTrashed.length) ? -0.3 : 0
     } },
   { id: 'handHit', deck: '*', why: 'Jeff\'s yes, 2026-12-22 (replay goM8eAKB2 turn 10): with one Cookie out and a free spot, a Cookie in hand that deals damage for free when it comes down (Xitang, Mala Longxia) and can still attack this turn comes down before the turn attacks or ends. Weighed, not a rule.',
     pts: (m, x) => {
@@ -553,7 +560,7 @@ export const DECK_SKILLS: DeckSkill[] = [
       return isCookie(m.def(x.uid)) && h.filter((u) => no(m, u) === no(m, x.uid)).length > 1 ? 0.03 : 0
     } },
   { id: 'jujubeKeepCookie', deck: '*', why: 'Jeff\'s yes, 2026-12-30 (replay q3yR3o6aP turn 11: General Jujube Cookie\'s skill was paid with one of the last two Cookies in hand, Overhydrated Dough Swamp was kept, and next turn there was no Cookie left to play): with two Cookies or fewer in hand, that discard is a Trap or another card, not a Cookie.',
-    pts: (m, x, p) => (jujubeLast(m, p) && kind(m) === 'discard' && x.uid != null && m.P(p).hand.includes(x.uid) ? (isCookie(m.def(x.uid)) ? -0.12 : 0.04) : 0) },
+    pts: (m, x, p) => (jujubeLast(m, p) && kind(m) === 'discard' && x.uid != null && m.P(p).hand.includes(x.uid) ? (isCookie(m.def(x.uid)) ? -0.25 : 0.04) : 0) },
   { id: 'lateSmall', deck: '*', why: 'Jeff\'s yes, 2026-12-30 (replay WYRmm4diX turn 10: at break LV.6 with 4 cards left in the deck, Skater Cookie, 1 HP, came down next to Dark Cacao Cookie just to attack for 1; ending the turn won 139 of 300 practice finishes, playing it 56): once my break area is LV.6 or higher, a 1 HP Cookie does not join the one already out unless it can knock something out this turn or its On Play works.',
     pts: (m, x, p) => {
       if (!DSW.lateSmall || kind(m) !== 'main' || !myTurn(m, p) || x.t !== 'play' || x.uid == null || !isCookie(m.def(x.uid)) || m.def(x.uid).hp > 1) return 0
