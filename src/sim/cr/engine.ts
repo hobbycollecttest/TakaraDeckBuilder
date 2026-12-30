@@ -1063,7 +1063,8 @@ export class Match {
   }
   /** Can this player's effect take that Cookie out of the battle area? (Timekeeper Cookie, Warped Timeline.) */
   /** 6-5-2-2-1: the cost of a Special Play, an Extra Deck play or an Awaken is paid as a rule procedure, not as an effect, so "cannot be moved by effects" does not stop it (Jeff's ruling 2026-12-06). */
-  private byRule = false
+  /** A cost set by a rule is being paid (Awaken, a special way to play a card). */
+  byRule = false
   private ruled<V>(f: () => V): V { this.byRule = true; try { return f() } finally { this.byRule = false } }
   /** Jeff's ruling 2026-12-11: a skill whose whole effect sits behind moving this Cookie (Smoked Cheese Cookie BS8-034) is not offered while that move is locked (Timekeeper Cookie). */
   /** Jeff's ruling 2026-12-20 (Sikhye Cookie BS13-025): a skill whose whole effect sits behind a cost in its text ("If ..., <place this Cookie in your trash.> ...")
