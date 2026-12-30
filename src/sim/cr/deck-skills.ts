@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, extraDraws: 1, malaBack: 1, dancheongTurn: 1, twinKey: 1, koRethink: 1, lastLifeHp: 1, awakenTimekeeper: 1, houndRefill: 1, reviveIdle: 1, flipKo: 1, lateItem: 1, lastSmall: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, extraDraws: 1, malaBack: 1, dancheongTurn: 1, twinKey: 1, koRethink: 1, lastLifeHp: 1, awakenTimekeeper: 1, houndRefill: 1, reviveIdle: 1, flipKo: 1, lateItem: 1, lastSmall: 1, trapExtra: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -561,6 +561,19 @@ export function goneTarget(m: Match, x: Opt): boolean {
   if (!DSW.goneTarget || kind(m) !== 'optional' || x.t !== 'yes' || !m.offer || !m.fight) return false
   const { costs, steps } = m.offer as unknown as { costs: { k: string }[]; steps: HitStep[] }
   return costs.length > 0 && costs.every((c) => c.k !== 'ownCookie') && steps.length > 0 && steps.every((s) => s.k === 'dmg' && s.t === 'battle') && !m.find(m.fight.target)?.c.hp.length
+}
+/** Jeff, 2026-12-30: "one silly play i noticed is using the additional skill of spoiler raid on fire spirit who just deals 1 since the additional 2 damage is not affected by traps".
+ * A Trap's extra cost that only takes more attack damage off (Spoiler Raid, Tower of Frozen Waves) is not paid when the attacker's attack is already at 0. Left to the sample games:
+ * one of my LV.1 Cookies can lose the HP while Shadow Milk Cookie BS9-010 waits for a second LV.1 faint. (Also refusing it with 1 damage left lost in the lab, see NOTES.) */
+export function trapExtraIdle(m: Match, x: Opt): boolean {
+  const r = m.req, f = m.fight
+  if (!DSW.trapExtra || !r || r.kind !== 'optional' || x.t !== 'yes' || !m.offer || !f || f.a == null || m.s.active === r.p || !m.find(f.target)) return false
+  const { costs, steps } = m.offer as unknown as { costs: { k: string }[]; steps: HitStep[] }, p = r.p as Side
+  if (!costs.length || !steps.length || !steps.every((s) => s.k === 'atk' && s.t === 'that' && (s.n ?? 0) < 0)) return false
+  // "That Cookie" is the one the Trap was aimed at: it has to be the attacker.
+  if ([...m.s.mods].reverse().find((k) => k.k === 'atk' && k.n < 0 && k.by === p)?.on !== f.att) return false
+  if (costs.some((c) => c.k === 'hpTopAny') && milkWaits(m, p) && m.cookies(p).some((c) => m.def(c.uid).lv === 1 && c.hp.length >= 2)) return false
+  return m.damage(f.att, f.a, f.target) <= 0
 }
 /** General Jujube Cookie BS13-016 is out, a card is being discarded on my own turn outside an attack, my hand is down to two Cookies or fewer, and there is something else to discard. */
 function jujubeLast(m: Match, p: Side): boolean {

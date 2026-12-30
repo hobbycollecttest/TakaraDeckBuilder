@@ -712,5 +712,16 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(jewel.filter((x) => !/Jewel/.test(x)).length >= 2, `replay Lnpf9hZCu, turn 13: Blooming Dancheong Jewel is kept, not put in the support area (${jewel.join(', ')})`)
   check(front.filter((x) => /Yeot/.test(x)).length >= 2, `replay QPknagXp8, turn 10: at break LV.8 Yeot Cookie comes down before Timekeeper Cookie (${front.join(', ')})`)
 }
+{
+  // Jeff's yes, 2026-12-30 (replay fpetcMoQ6, turn 6): Spoiler Raid's free -1 already stops Fire Spirit Cookie's attack of 1, so its extra is not paid, at any level.
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  OLD.askPaid = false
+  const r = (JSON.parse(readFileSync(new URL('./records/replays-2026-12-30.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]).find((x) => x.id === 'fpetcMoQ6')!
+  const said = (['beginner', 'easy', 'normal', 'hard', 'expert'] as const).map((lv) => [1, 2, 3, 4, 5].map((sd) => { forgetPlans(); const m = Match.replay({ ...r.match.setup }, r.match.answers.slice(0, 56)); return m.req!.opts[cpuChoice(m, lv, rng(sd * 991))].label }))
+  OLD.askPaid = true
+  W.seeAll = wasSee
+  check(said.flat().every((x) => x === 'Skip'), `replay fpetcMoQ6, turn 6: Spoiler Raid's extra is not paid against an attack already at 0 (${said.map((x) => x.join(', ')).join(' | ')})`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
