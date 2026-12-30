@@ -41,6 +41,7 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 - **trapTwo**: Jeff, 2026-12-30 (replay XfKChiRso turn 16: two attacks for 3 knocked out Shadow Milk Cookie, 6 HP, and no Trap was used): "case to case basis sometimes i trap on the 2nd attack for them to waste their support". A Trap that keeps a LV.3 Cookie from fainting to the attacks of this turn gets a small plus on either attack.
 - **jewelFirst**: Jeff, 2026-12-30: "usually jewel is better before attacking anyway, case to case basis still". Blooming Dancheong Jewel needs a Cookie with 3 HP or more, so an attack that does not knock out by itself is weighed down a little while the Jewel could go first. Replaces the Jewel half of rsmJewelLater (2026-12-22).
 - **stageFirst**: Jeff's yes 2026-12-30 (replay jfAjWch7Q turns 7, 9 and 13: Desert Oasis was placed or used for its +1 attack damage after the only attack): Desert Oasis usually goes before the attack, placed first too when the support pays for both. Weighed case by case. People used it before an attack 18 times and never after the last one.
+- **ownHit**: Replays jfAjWch7Q turn 13 and eHN8JdUvB turn 11: Cake Monster Army's 1 damage went on Cake Monster Army itself. Damage of my own on my turn does not go on a Cookie of mine that lives through it; my own Cake Hound, which faints for its effect, is fine.
 
 ## BS13 Cheese
 - **cheeseTakeBack**: Smoked Cheese / Burnt Cheese: say yes, and take Golden Cheese Cookie back out of the break area (Expert said no in 4 of Jeff's 7 games).

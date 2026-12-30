@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, tkCase: 1, flipFinish: 1, trapTwo: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -1105,6 +1105,12 @@ export const DECK_SKILLS: DeckSkill[] = [
     } },
   { id: 'velvetTurn', deck: 'BS13 Hound Deck', why: 'Jeff\'s yes 2026-12-30 (replay jfAjWch7Q turn 7: Red Velvet Cookie went to support with none out): with no Red Velvet Cookie out, the last one in hand does not go to support while another card can. The turn itself (Cake Hound first, attack, the Cake Hound faints, then its skill) is a whole-turn plan of its own (houndStep).',
     pts: (m, x, p) => (kind(m) === 'support' && no(m, x.uid) === VELVET && !mine(m, p, 'Red Velvet Cookie') && m.P(p).hand.filter((u) => no(m, u) === VELVET).length === 1 && m.req!.opts.some((y) => y.uid != null && no(m, y.uid) !== VELVET) ? -0.05 : 0) },
+  { id: 'ownHit', deck: '*', why: 'Replays jfAjWch7Q turn 13 and eHN8JdUvB turn 11: Cake Monster Army\'s 1 damage went on Cake Monster Army itself. Damage of my own on my turn does not go on a Cookie of mine that lives through it; my own Cake Hound, which faints for its effect, is fine.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'target' || !myTurn(m, p) || m.fight || m.after?.k !== 'dmg' || x.uid == null) return 0
+      const c = m.cookies(p).find((k) => k.uid === x.uid)
+      return c && c.hp.length > ((m.after as { n?: number }).n ?? 1) ? -0.25 : 0
+    } },
   { id: 'stageFirst', deck: '*', why: 'Jeff\'s yes 2026-12-30 (replay jfAjWch7Q turns 7, 9 and 13: Desert Oasis was placed or used for its +1 attack damage after the only attack): Desert Oasis usually goes before the attack, placed first too when the support pays for both. Weighed case by case. People used it before an attack 18 times and never after the last one.',
     pts: (m, x, p) => {
       if (kind(m) !== 'main' || !myTurn(m, p)) return 0
