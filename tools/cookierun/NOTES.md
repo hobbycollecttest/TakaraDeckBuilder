@@ -1516,3 +1516,13 @@ Replay XfKChiRso, BS13 ESC mirror, Jeff won on turn 20. Each change has a switch
 Late in a game, with small decks, practice finishes with the real cards are close to one single game: test from two starting points.
 Lab (Expert 24 sims, plan 24, same deals, one seat new against live): BS13 ESC, seeds 2001-2009, 14 against 15 of 36; Arena Yellow, Cheese, Millennial Tree and Yam Time mirrors, seeds 2101-2103, 10 against 9 of 24. Together 24 against 24 of 60. Even.
 bot-test: 111 of 112, with the new turn 15 check (3 of 3). c3cpijfkF turn 13 fails, as on older code.
+
+## 2026-12-30: Hound Deck, the practice games made Red Velvet Cookie faint (replay jfAjWch7Q; Jeff: "code all")
+
+Hound Deck mirror, Jeff won on turn 16 with one Red Velvet Cookie out from turn 5. Each change has a switch in DSW.
+- ownFaint (ai.ts, 'target'): "make up to 1 of your Cookies faint" goes on a Cookie whose faint effect works on my turn (a Cake Hound), else on nobody. The practice player picked Red Velvet Cookie itself in 8 of the 16 recorded spots (people and Expert: 0 of 16), now 0. So practice finishes of Hound games were wrong: turn 9 read 293 of 300 for the bot, 80 with Red Velvet Cookie played properly. The older Hound positions of 2026-12-22 (pos.json) finished again: Shadow Milk Cookie out of the Extra Deck and no Burning Spice Cookie cost are still best; playing Red Velvet Cookie, which read far too low, is not bad.
+- velvetTurn (houndStep, a whole-turn plan style; a support skill; houndBodies): Jeff's turn, a Cake Hound or Pomegranate Cake Shaman down, Desert Oasis, the attack, the Hound faints, Red Velvet Cookie's skill. Turn 6 in his seat: 0 of 5 before, 5 of 5 now. The only Red Velvet Cookie no longer goes to support with none out (10 of 10 before at turns 6 and 12 in his seat, now 0 of 10).
+- stageFirst (skill, all decks): Desert Oasis placed and used before the first attack, weight 0.12, counted once a turn and the same for passing, or the bot passes to avoid it. Turns 7, 9, 11: used first 3, 4 and 4 of 6. Weights 0.03 and 0.06 did little.
+- ownHit (vetoed): damage from my own card on my turn never goes on a Cookie of mine that lives through it (Cake Monster Army hit itself on turn 13; eHN8JdUvB turn 11).
+Lab (Expert 24 sims, same deals, one seat new against live, Hound Deck in that seat): 27 against 24 of 105 before the Oasis tuning and ownHit; the final version, with the three XfKChiRso changes on too, 29 against 22 of 76 (only-new 17, only-live 10). Leans better, not proven. BS13 ESC with everything on: 3 against 4 of 12.
+bot-test, split over 4 cores: c3cpijfkF turn 11 fails with the hidden cards hidden (seeAll 0, how that check runs), 2 of 2 with seeAll on, as on the site.
