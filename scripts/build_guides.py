@@ -8,6 +8,10 @@ PAGES = {
                         desc='Learn HORO-BEAT in twelve steps: deck, battlefield, setup, rounds, Ena, battles, damage, Triggers, Waza and Overbeat.'),
     'horobeat/story': dict(title='The HORO-BEAT Story', nav='Story', src='horobeat-story',
                 desc='Who are Jin, Leo, Hinata and Sho? The HORO-BEAT manga story in plain English: the world, the characters, the first two chapters and the cards they became.'),
+    'horobeat/manga/chapter-1': dict(title='HORO-BEAT Manga, Chapter 1 in English', nav='Story', manga='1', name='The contract',
+                desc='Read chapter 1 of HORO-BEAT: Kaii Soukon Kitan in English. Jin makes a contract with Leo to save Hinata.'),
+    'horobeat/manga/chapter-2': dict(title='HORO-BEAT Manga, Chapter 2 in English', nav='Story', manga='2', name='The second fight',
+                desc='Read chapter 2 of HORO-BEAT: Kaii Soukon Kitan in English. Leo explains the Horo-Beat, and a new rival shows up.'),
     'rules': dict(title='HORO-BEAT Comprehensive Rules in English', nav='Rules',
                   desc='The full HORO-BEAT Comprehensive Rules translated into English: card types, zones, setup, turn flow, battles, effects and keywords.'),
     'faq': dict(title='HORO-BEAT FAQ: Official Rulings in English', nav='FAQ',
@@ -48,10 +52,40 @@ game_of = lambda key: key.split('/')[0] if key.split('/')[0] in ('haikyu', 'cook
 strip = lambda s: html.unescape(re.sub(r'<[^>]+>', '', s)).strip()
 slug = lambda s: re.sub(r'[^a-z0-9]+', '-', strip(s).lower()).strip('-')[:60]
 
+def manga(page):
+    """The reader: two-page spreads read right to left on a wide screen, one page at a time down a phone."""
+    ch = page['manga']; spreads = json.load(open('content/horobeat-manga.json'))[ch]
+    total = sum(len(r) for r in spreads); n = 0; rows = ''
+    for k, row in enumerate(spreads):
+        imgs = ''
+        for name, w in row:
+            n += 1
+            imgs += f'<img src="/manga/horobeat/{ch}/{name}.webp" alt="Chapter {ch}, page {n} of {total}" width="{w}" height="1400"{"" if k < 2 else ' loading="lazy"'} />'
+        rows += f'<div class="spread{" wide" if len(row) == 1 and row[0][1] > 1400 else ""}" data-last="{n}">{imgs}</div>\n'
+    c = int(ch); has = lambda x: f'horobeat/manga/chapter-{x}' in PAGES
+    link = lambda x, label: f'<a class="btn{" ghost" if x < c else ""}" href="/horobeat/manga/chapter-{x}">{label}</a>' if has(x) else ''
+    end = (link(c + 1, 'Next chapter') or '<a class="btn" href="/play">Play HORO-BEAT</a>') + link(c - 1, 'Previous chapter') + '<a class="btn ghost" href="/horobeat/story">Back to Story</a>'
+    return f'''<div class="reader-bar"><a href="/horobeat/story">Story</a><b>Chapter {ch}: {page["name"]}</b><span class="count" data-noi18n><i>1</i> / {total}</span><span class="step"><button type="button" data-step="1" aria-label="Next pages">&#8592;</button><button type="button" data-step="-1" aria-label="Previous pages">&#8594;</button></span></div>
+<p class="hint">Read right to left, like the Japanese book. On a computer you can also use the left and right arrow keys.</p>
+<div class="reader">
+{rows}</div>
+<p class="cta">{end}</p>
+<p class="credit">HORO-BEAT: Kaii Soukon Kitan. Original work by Shigenobu Matsumoto, scenario by Tsutomu Sato, art by Natsuo Sai, character design drafts by Akira Amano. © Shogakukan / TOMY. Shown with permission. Please don\'t repost these pages.</p>
+<script>(function () {{
+  var all = function (q) {{ return [].slice.call(document.querySelectorAll(q)) }}, spreads = all('.spread'), pages = all('.spread img'), phone = matchMedia('(max-width: 760px)')
+  var s = spreads, out = document.querySelector('.count i'), at = 0
+  function where() {{ s = phone.matches ? pages : spreads; var y = innerHeight * 0.5; at = 0; for (var i = 0; i < s.length; i++) if (s[i].getBoundingClientRect().top < y) at = i; out.textContent = s[at].dataset.last || at + 1 }}
+  function step(d) {{ where(); var t = s[at + d]; if (t) t.scrollIntoView({{ block: 'start' }}) }}
+  addEventListener('scroll', function () {{ requestAnimationFrame(where) }}, {{ passive: true }})
+  document.querySelector('.step').addEventListener('click', function (e) {{ var b = e.target.closest('button'); if (b) step(+b.dataset.step) }})
+  addEventListener('keydown', function (e) {{ if (e.altKey || e.ctrlKey || e.metaKey || /^(SELECT|INPUT)$/.test(e.target.tagName)) return; var d = e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowRight' ? -1 : 0; if (d) {{ e.preventDefault(); step(d) }} }})
+  where()
+}})()</script>'''
+
 def build(key):
     page = PAGES[key]
     g = game_of(key); G = GAMES[g]
-    body = open(f'content/{page.get("src", key)}.html', encoding='utf8').read()
+    body = manga(page) if 'manga' in page else open(f'content/{page.get("src", key)}.html', encoding='utf8').read()
     body = body.replace('href="/blog/horo-beat-faq"', 'href="/faq"').replace('href="/blog/horo-beat-comprehensive-rules"', 'href="/rules"')
     toc, used = [], set()
     def anchor(m):
@@ -73,7 +107,7 @@ def build(key):
     # and a second row of tabs switches between them.
     rule_pages = [h for _, h in G['rules']]
     here = '/' + key
-    lit = lambda h: h == here or (here in rule_pages and h == G['menu'][-1][1])
+    lit = lambda h: h == here or (here in rule_pages and h == G['menu'][-1][1]) or ('manga' in page and h == '/horobeat/story')
     menu = ''.join(f'<a href="{h}"{' class="on"' if lit(h) else ''}{' aria-current="page"' if h == here else ''}>{l}</a>' for l, h in G['menu'])
     subtabs = f'<nav class="subtabs" aria-label="Rules pages">' + ''.join(f'<a href="{h}"{' class="on" aria-current="page"' if h == here else ''}>{l}</a>' for l, h in G['rules']) + '</nav>\n' if here in rule_pages and len(rule_pages) > 1 else ''
     contents = ''.join(f'<li><a href="#{i}">{html.escape(t)}</a></li>' for i, t in toc)
@@ -113,8 +147,8 @@ def build(key):
     </header>
     <nav class="tabs" aria-label="Sections">{menu}</nav>
     <script>(function () {{ var t = document.querySelector('.tabs'), a = t && t.querySelector('.on'); if (a && t.scrollWidth > t.clientWidth) t.scrollLeft = a.offsetLeft - (t.clientWidth - a.offsetWidth) / 2 }})()</script>
-    <div class="wrap">
-      <aside class="toc"><h2>On this page</h2><ol>{contents}</ol></aside>
+    <div class="wrap{' reading' if 'manga' in page else ''}">
+      {'' if 'manga' in page else f'<aside class="toc"><h2>On this page</h2><ol>{contents}</ol></aside>'}
       <main class="doc" data-i18n-html>
         {subtabs}<h1>{page["title"]}</h1>
 {body}
