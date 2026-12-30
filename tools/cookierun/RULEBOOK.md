@@ -50,6 +50,8 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 
 - (23:30) Do not overcommit to a faint when it leaves me exposed: count my own position first. Example from a game: a LV.1 with 1 HP left on the table, 7 cards in the deck before the Refresh, and the Refresh plus that faint adding up to exactly LV.10.
 
+- (2026-12-30) Blooming Dancheong Jewel: "usually jewel is better before attacking anyway, case to case basis still." A leaning, not a hard rule.
+
 ## Traps, FLIP, heals
 - A Trap is for wasting as much of the opponent's resources as possible.
 - (2026-12-07, review page, game 178) "Most of the time you trap the one that attacks."

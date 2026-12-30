@@ -308,7 +308,9 @@ export type TurnGame<M> = SearchGame<M> & {
   /** Count an end of turn with nothing else left to do as a pass too. */
   passForced?: boolean
   /** Plans of this style are weighed even when they end the turn with a knockout still open (`passDrop` leaves the others out). */
-  keepStyle?: string
+  keepStyle?: string[]
+  /** Plans of these styles are not doubted for a knockout still open at the end (a Trap in the other player's hand stops it in any order). */
+  fairStyles?: string[]
   /** A description of option i that stays the same in any deal (what is played where, not its index or the card's slot number). */
   key: (m: M, i: number) => string
   /** The other player's Cookies out now, so a plan is made again when a new one comes in (undefined: not looked at). */
@@ -463,8 +465,8 @@ function thinkRank<M>(game: TurnGame<M>, seed: number, path: number[], cand: num
 
 /** Which written plans must win clearly: those that pass a knockout or take a smaller one, when some plan does neither. When every plan passes
  * (a Trap in the imagined deal stopped the knockout in each), the smaller-knockout ones are still doubted among them. */
-function doubtOf(list: string[][]): ((i: number) => boolean) | undefined {
-  const bad = (k: string[]) => planPass.has(k) || planWeak.has(k) || planLeave.has(k)
+function doubtOf(list: string[][], fair?: string[]): ((i: number) => boolean) | undefined {
+  const bad = (k: string[]) => (planPass.has(k) && !fair?.includes(planFrom.get(k) ?? '')) || planWeak.has(k) || planLeave.has(k)
   if (list.some(bad) && list.some((k) => !bad(k))) return (i) => bad(list[i])
   if (list.some((k) => planWeak.has(k)) && list.some((k) => !planWeak.has(k))) return (i) => planWeak.has(list[i])
   return undefined
@@ -523,7 +525,7 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
     const clean = list.filter((k) => planPass.has(k) && !planLeave.has(k))
     list = keep.every((k) => planLeave.has(k)) && clean.length ? [...keep, ...clean.slice(0, 3)] : keep
     // A plan written on purpose from one kind of turn stays in even when a Trap stopped its knockout: it has to come out clearly ahead, like any plan that passes.
-    if (game.keepStyle) for (const k of planned) if (!list.includes(k) && planFrom.get(k) === game.keepStyle) list.push(k)
+    if (game.keepStyle) for (const k of planned) if (!list.includes(k) && game.keepStyle.includes(planFrom.get(k) ?? '')) list.push(k)
   }
   if (!list.length) return null
   planStats.written += list.length
@@ -537,7 +539,7 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
       answer: (m, i) => { if (fresh.has(m as object)) { fresh.delete(m as object); followPlan(game, m, T, list[i], rng(i * 7 + 3)) } else game.answer(m, i) },
       options: (m) => (fresh.has(m as object) ? list.length : game.options(m)),
       skip: undefined,
-      doubt: e.planTrust ? (i) => i !== 0 : doubtOf(list),
+      doubt: e.planTrust ? (i) => i !== 0 : doubtOf(list, game.fairStyles),
     }
     if (game.skills) {
       const bonus = list.map((k) => { const pp = planPath.get(k); if (!pp) return 0; try { return game.skills!(real, pp) } catch { return 0 } })

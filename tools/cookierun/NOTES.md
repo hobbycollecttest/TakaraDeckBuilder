@@ -1476,3 +1476,12 @@ Replay M2iAC7Sdp, played on the version with the six fixes above; Jeff won on tu
 Lab (Expert 24 sims, plan 24, same deals, one seat new against live): Red Shadow Milk mirror and one other deck, seeds from 801: boardRethink 13 against 13 of 25, parfaitCombo 11 against 11 of 23, everything (with the Jewel change) 41 against 42 of 65. All decks' mirrors, seeds from 901, boardRethink: 23 against 21 of 48. Even: these are rare turns.
 Practice finishes that deal the hidden cards again overrate choices that depend on a card Expert can see.
 bot-test: the 4 new checks pass (3 of 3 tries each). Two others failed in the full run: c3cpijfkF turn 13, which comes and goes on main too, and rhL7ar9eY turn 8, 1 of 3 tries; alone it was right 35 of 36 times, live 36 of 36, and the code it runs did not change.
+
+## 2026-12-30: Blooming Dancheong Jewel usually before attacking
+
+Jeff, on the Jewel change left out above: "but usually jewel is better before attacking anyway case to case basis still". Added as a leaning (switch jewelFirst); it replaces the Jewel half of rsmJewelLater (2026-12-22), which said the opposite.
+- jewelFirst (skill, all decks): with the Jewel in hand, a Cookie of theirs at 3 HP or more and support for the Jewel and an attack, an attack that does not knock out by itself loses 0.03.
+- Two plan styles, jewelFirst and jewelFirstOne (ends with one Cookie out), so a turn that uses the Jewel first is always weighed. They are not doubted for a knockout still open at the end (fairStyles): the Trap in the other player's hand stopped it in any order, and that used to throw every Jewel-first plan out.
+Recorded games, turns where the Jewel could go first and both or only the Jewel was used: people Jewel first 30, attack then Jewel 3; Expert 9 and 18. Today's Expert at 48 such recorded turns: Jewel first 16 without the leaning, 21 with it. M2iAC7Sdp turn 8: 0 of 5 before, 5 of 5 now.
+Lab (Expert 24 sims, plan 24, same deals, one seat new against live, mirrors of the 4 decks with the Jewel, seeds from 1001): 46 against 43 of 107 (only-new 9, only-live 6). Red Shadow Milk 9/11 of 26, Standard Red 11/10 of 26, Hound 15/12 of 27, Hollyberry 11/10 of 28. Even.
+bot-test: 106 of 108, with the new turn 8 check. Two fail, as on older code: c3cpijfkF turn 13, and rhL7ar9eY turn 8, where the second of its three seeds is close to a coin flip on 1484851 (before both of today's changes), on main and here alike.

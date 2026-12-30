@@ -531,10 +531,21 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
     }
     return said.some((x) => /Dancheong Jewel/.test(x))
   })
+  // Turn 8 (Jeff, 2026-12-30: "usually jewel is better before attacking anyway, case to case basis still"): the Jewel goes before Basil Pesto Cookie's attack.
+  const first = [1, 2, 3].map((sd) => {
+    const m = upTo(61), rnd = rng(sd * 991)
+    while (m.req && m.s.turn === 8) {
+      const q = m.req, a = q.p === 1 ? cpuChoice(m, 'expert', rnd) : habit(m, 'normal', rnd), o = q.opts[a]
+      if (q.p === 1 && q.kind === 'main' && (o.t === 'attack' || /Dancheong Jewel/.test(o.label))) return o.t
+      m.answer(a)
+    }
+    return 'none'
+  })
   const combo = three(105), pesto = three(44), out = three(122)
   OLD.askPaid = true
   W.seeAll = wasSee
   check(jewel.filter(Boolean).length >= 2, `replay M2iAC7Sdp, turn 6: the turn is planned again when a new Cookie of theirs comes in, and the Jewel is used (${jewel.join(', ')})`)
+  check(first.filter((x) => x === 'item').length >= 2, `replay M2iAC7Sdp, turn 8: Blooming Dancheong Jewel goes before the attack (${first.join(', ')})`)
   check(combo.filter((x) => /Agar/.test(x)).length >= 2, `replay M2iAC7Sdp, turn 11: Parfait Cookie brings in Agar Agar Cookie, which faints too (${combo.join(', ')})`)
   check(pesto.every((x) => x === 'Use'), `replay M2iAC7Sdp, turn 6, Jeff's side: Basil Pesto Cookie pays its On Play so it faints too (${pesto.join(', ')})`)
   check(out.filter((x) => x === 'None').length >= 2, `replay M2iAC7Sdp, turn 12, Jeff's side: nothing is brought in with Shadow Milk Cookie already out (${out.join(', ')})`)
