@@ -245,14 +245,12 @@ export function selfFaints(m: Match, u: number): boolean {
   const steps = (m.rl(u).onOppTurnEnd ?? []) as unknown as { k: string; c?: { k: string; who?: string; n?: number }; steps?: HitStep[] }[]
   return steps.some((s) => s.k === 'if' && s.c?.k === 'cookies' && s.c.who === 'you' && m.cookies(f.p).length === s.c.n && (s.steps ?? []).some((d) => d.k === 'dmg' && d.t === 'this' && (d.n ?? 0) >= f.c.hp.length))
 }
-/** Shadow Milk Cookie (BS9-010) attacks their Shadow Milk Cookie. */
-export const milkHit = (m: Match, x: Opt): boolean => !!DSW.milkTrade && x.t === 'attack' && no(m, x.uid) === 'BS9-010' && no(m, x.target) === 'BS9-010'
 /** Jeff's yes, 2026-12-30 (replay roYSJ8745 turn 6): the support Shadow Milk Cookie (BS9-010) needs to hit their Shadow Milk Cookie, and to take 1 HP from it when
  * there is support for that too; 0 when it cannot attack it. A LV.1 knockout that leaves less than this is no longer pushed by sureKo: the bot weighs the two. */
 export function milkTrade(m: Match, p: Side): number {
   const r = m.req
   if (!DSW.milkTrade || r?.kind !== 'main') return 0
-  const x = r.opts.find((y) => y.a != null && milkHit(m, y))
+  const x = r.opts.find((y) => y.t === 'attack' && y.uid != null && y.a != null && y.target != null && no(m, y.uid) === 'BS9-010' && no(m, y.target) === 'BS9-010')
   if (!x) return 0
   const hit = energyOf(m.atkCosts(p, x.uid!, x.a!)), up = m.active(p).length
   return up < hit ? 0 : Math.min(up, hit + 1)
@@ -542,12 +540,6 @@ export const DECK_SKILLS: DeckSkill[] = [
       if (x.uid == null) return 0
       const e = x.t === 'attack' && x.a != null ? energyOf(m.atkCosts(p, x.uid, x.a)) : x.t === 'item' || x.t === 'stage' || x.t === 'play' ? playE(m, p, x.uid) : x.t === 'skill' && x.a != null ? energyOf(m.rl(x.uid).skills[x.a]?.costs ?? []) : 0
       return x.t === 'attack' || m.active(p).length - e < Math.floor(Math.min(...lines.map((k) => k.cost))) ? -0.08 : 0
-    } },
-  { id: 'milkTrade', deck: '*', why: 'Jeff\'s yes, 2026-12-30 (replay roYSJ8745 turn 6): with a LV.1 knockout open too, Shadow Milk Cookie hitting their Shadow Milk Cookie (and taking 1 HP when the support is there) gets a plus: 213 against 118 of 300 practice finishes. Not late (their break area at LV.7 or more), where the knockout did better (turn 16).',
-    pts: (m, x, p) => {
-      const o = (1 - p) as Side
-      if (kind(m) !== 'main' || !myTurn(m, p) || !milkHit(m, x) || m.breakLv(o) >= 7) return 0
-      return m.req!.opts.some((y) => y.t === 'attack' && y.uid != null && y.target != null && m.def(y.target).lv === 1 && attackKills(m, y)) ? 0.16 : 0
     } },
   { id: 'selfFaint', deck: '*', why: 'Jeff, 2026-12-30 (replay roYSJ8745 turn 6: Blooming Dancheong Jewel finished Knight Cookie): "it killed Knight Cookie even if Knight Cookie was going to die by its own effect anyway". Next to a second Cookie, Knight Cookie faints by itself at the end of the turn, so damage goes on the other Cookie. Weighed, not a hard rule: a knockout that wins the game counts as before.',
     pts: (m, x, p) => {

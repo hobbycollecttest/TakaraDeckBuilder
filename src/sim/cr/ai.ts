@@ -6,7 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { SKILL_W } from './skill-weights.js'
-import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, handHitSteps, mayHandHit, jewelStep, mayJewel, flourIdle, milkHit, DSW } from './deck-skills.js'
+import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, handHitSteps, mayHandHit, jewelStep, mayJewel, flourIdle, DSW } from './deck-skills.js'
 import { JUDGE_NET } from './judge-net.js'
 const defNet = (): typeof JUDGE_NET => JUDGE_NET
 import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
@@ -2179,8 +2179,7 @@ function weakerKill(m: Match, i: number): boolean {
   if (o?.t !== 'attack' || o.uid == null || o.target == null) return false
   const p = q.p as 0 | 1
   const killLv = (x: Opt) => { const t = m.find(x.target!); return t && t.p !== p && m.damage(x.uid!, x.a!, x.target!) >= t.c.hp.length ? m.def(x.target!).lv : 0 }
-  // Shadow Milk Cookie on their Shadow Milk Cookie is not the smaller choice next to a LV.1 knockout (replay roYSJ8745 turn 6), unless that knockout wins the game.
-  const mine = Math.max(killLv(o), milkHit(m, o) && m.breakLv(other(p)) + 1 < 10 ? 1 : 0)
+  const mine = killLv(o)
   return q.opts.some((x, j) => j !== i && x.t === 'attack' && x.uid === o.uid && x.target != null && killLv(x) > mine)
 }
 /** Batch 2 of the recorded-game review (game 330 turn 16: two Choco Drizzle Cookies, 3 damage each, and Green Tea Mousse Cookie on 4 HP; Expert placed a Stage
