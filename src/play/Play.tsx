@@ -768,7 +768,7 @@ export function Table({ m, me: seat0, view, version, onAct, manualPay, onPay, cp
   // Once the table has caught up, the computer makes its next choice.
   useEffect(() => {
     if (playing || intro || !cpu || !m.req || m.req.p !== foe) return
-    // Expert thinks in a background worker (it may plan a whole turn for up to 5 seconds); the page stays responsive meanwhile.
+    // Expert thinks in a background worker (up to 10 seconds a turn); the page stays responsive meanwhile.
     let gone = false
     const t = setTimeout(() => {
       if (tutor) { act(tutor.cpuPick()); return }

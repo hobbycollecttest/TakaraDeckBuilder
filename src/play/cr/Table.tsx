@@ -273,7 +273,7 @@ export default function Table({ save, onSave, onAgain, onMenu, onLeave, record, 
     if (req.p !== me) {
       if (both || online) return
       if (note || noteNext.current) return
-      // Expert thinks in a background worker (it may plan a whole turn for up to 5 seconds); the page stays responsive meanwhile.
+      // Expert thinks in a background worker (up to 10 seconds a turn); the page stays responsive meanwhile.
       let gone = false
       const t = setTimeout(() => {
         if (!T) { void cpuAsync('cr', m, save.level, () => cpuChoice(m, save.level)).then((c) => { if (gone) return; anchor.current = null; deed.current = null; act(c) }); return }
