@@ -311,6 +311,8 @@ export type TurnGame<M> = SearchGame<M> & {
   keepStyle?: string
   /** A description of option i that stays the same in any deal (what is played where, not its index or the card's slot number). */
   key: (m: M, i: number) => string
+  /** The other player's Cookies out now, so a plan is made again when a new one comes in (undefined: not looked at). */
+  foes?: (m: M) => number[] | undefined
   /** The player planning. */
   me: number
   /** Which match this is (the plan is remembered between choices). */
@@ -330,7 +332,7 @@ const planWeak = new WeakSet<string[]>()
 const planLeave = new WeakSet<string[]>()
 /** The answers that play each written plan from the position it was written at. */
 const planPath = new WeakMap<string[], number[]>()
-type Plan = { keys: string[]; ptr: number; spent: number; sims: number; replans: number; at: number; sig: string }
+type Plan = { keys: string[]; ptr: number; spent: number; sims: number; replans: number; at: number; sig: string; foes?: Set<number> }
 const sigOf = (h: number[], n: number) => h.slice(0, n).join(',')
 const plans = new Map<string, Plan>()
 /** Forget every stored turn plan, so a test can try the same position again as a fresh match (tools/cookierun/bot-test.ts). */
@@ -496,7 +498,11 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   // A plan made in another match (the lab plays the same deal twice, seats swapped) or another line of this one is forgotten.
   if (p && (game.history.length < p.at || sigOf(game.history, p.at) !== p.sig)) { plans.delete(id); p = undefined }
   // The next step of the plan, if the game is where the plan expected.
-  if (p && p.ptr < p.keys.length && !e.planEvery) {
+  // Jeff's yes, 2026-12-30 (replay M2iAC7Sdp turn 6): not when the other player put a new Cookie out since the plan was made. "End turn" still matched, so the
+  // plan was followed to its end past a knockout on that new Cookie. The rest of the turn is planned again, while there is planning time left.
+  const foes = game.foes?.(real)
+  const newFoe = !!p && !!foes && !!p.foes && p.replans < 3 && (e.turnMs ?? 5000) - p.spent >= 250 && p.sims >= 8 && foes.some((u) => !p!.foes!.has(u))
+  if (p && !newFoe && p.ptr < p.keys.length && !e.planEvery) {
     for (let i = 0; i < n; i++) if (game.key(real, i) === p.keys[p.ptr]) { p.ptr++; planStats.followed++; return i }
   }
   // Plan (again) with what is left of this turn's time: the first plan may use the whole budget, a new one after a surprise what remains.
@@ -543,7 +549,7 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   if (pick) planStats.changed++
   const from = planFrom.get(keys) ?? 'rules'
   planStats.picked[from] = (planStats.picked[from] ?? 0) + 1
-  const np: Plan = { keys, ptr: 0, spent: spent + (now() - t0), sims, replans: (p?.replans ?? -1) + 1, at: game.history.length, sig: sigOf(game.history, game.history.length) }
+  const np: Plan = { keys, ptr: 0, spent: spent + (now() - t0), sims, replans: (p?.replans ?? -1) + 1, at: game.history.length, sig: sigOf(game.history, game.history.length), foes: foes && new Set(foes) }
   remember(id, np)
   for (let i = 0; i < n; i++) if (game.key(real, i) === keys[0]) { np.ptr = 1; return i }
   return null

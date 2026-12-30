@@ -73,6 +73,7 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 - **rsmLv1Bodies**: Red LV.1 Cookies come down (they feed Red Shadow Milk when they faint on the other player's turn), not Timekeeper Cookie.
 - **rsmShadowMilk**: Red Shadow Milk Cookie comes out of the Extra Deck as soon as it can (Jeff's plan).
 - **rsmJewelLater**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): an attack that is open goes before Blooming Dancheong Jewel is spent (replay xvW99XqCH turn 6), and Shadow Milk Cookie comes out as soon as it can: people 2 times a game, Expert once in 2 games.
+- **parfaitCombo**: Jeff's yes 2026-12-30 (his replay M2iAC7Sdp turn 6; the bot missed it on turn 11, 138 of 700 practice finishes against 75): when Parfait Cookie faints on the other player's turn, the LV.1 it brings in faints too (a 1 HP Cookie, or Basil Pesto or Mala Sauce Cookie with its On Play), so Shadow Milk Cookie comes out next turn. Weighed only with no Shadow Milk Cookie out: with one out it did worse (turn 12, 185 against 237 of 300).
 
 ## BS13 Bamboo
 - **flourSkillFirst**: Mystic Flour Cookie uses its skill before it attacks.

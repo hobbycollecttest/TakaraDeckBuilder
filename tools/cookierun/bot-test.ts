@@ -510,5 +510,34 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(sugar.every((x) => /Eternal Sugar/.test(x)), `replay hZF4kACZt, turn 9: Eternal Sugar Cookie fills the empty battle area (${sugar.join(', ')})`)
   check(flour.every((x) => !/skill/i.test(x)), `replay CcmhEEoAk, turns 7 and 9: Mystic Flour Cookie's skill is not paid for nothing (${flour.join(', ')})`)
 }
+{
+  // Jeff's yes, 2026-12-30 (his Red Shadow Milk mirror M2iAC7Sdp). Turn 6: once his new Affogato Cookie is out, the turn is planned again and Blooming Dancheong Jewel is used on it, not
+  // the old plan's "End turn". Turn 11: the Cookie Parfait Cookie brings in faints too, so Shadow Milk Cookie comes out next turn; not with one already out (Jeff's side, turn 12).
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  const r = (JSON.parse(readFileSync(new URL('./records/replays-2026-12-30.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[])[0]
+  OLD.askPaid = false
+  const upTo = (n: number) => { forgetPlans(); return Match.replay({ ...r.match.setup }, r.match.answers.slice(0, n)) }
+  const pick = (n: number, seed: number) => { const m = upTo(n); return m.req!.opts[cpuChoice(m, 'expert', rng(seed))].label }
+  const three = (n: number) => [1, 2, 3].map((sd) => pick(n, sd))
+  // The turn from the Cookie it plays on, with the plan kept as in a match. Jeff's side answers as he did: no Trap, Basil Pesto Cookie comes in, its On Play, then Affogato Cookie.
+  const jewel = [1, 2, 3].map((sd) => {
+    const m = upTo(38), rnd = rng(sd * 991), said: string[] = []
+    while (m.req && m.s.turn === 6) {
+      const q = m.req, at = (t: string) => Math.max(0, q.opts.findIndex((o) => o.label.startsWith(t)))
+      const a = q.p === 1 ? cpuChoice(m, 'expert', rnd) : q.kind === 'trap' ? at('Do nothing') : q.kind === 'take' ? at('Basil') : q.kind === 'replace' ? at(m.cookies(0).length ? 'Do not' : 'Play Affogato') : q.kind === 'draw' ? at('Draw 1') : 0
+      if (q.p === 1 && q.kind === 'main') said.push(q.opts[a].label)
+      m.answer(a)
+    }
+    return said.some((x) => /Dancheong Jewel/.test(x))
+  })
+  const combo = three(105), pesto = three(44), out = three(122)
+  OLD.askPaid = true
+  W.seeAll = wasSee
+  check(jewel.filter(Boolean).length >= 2, `replay M2iAC7Sdp, turn 6: the turn is planned again when a new Cookie of theirs comes in, and the Jewel is used (${jewel.join(', ')})`)
+  check(combo.filter((x) => /Agar/.test(x)).length >= 2, `replay M2iAC7Sdp, turn 11: Parfait Cookie brings in Agar Agar Cookie, which faints too (${combo.join(', ')})`)
+  check(pesto.every((x) => x === 'Use'), `replay M2iAC7Sdp, turn 6, Jeff's side: Basil Pesto Cookie pays its On Play so it faints too (${pesto.join(', ')})`)
+  check(out.filter((x) => x === 'None').length >= 2, `replay M2iAC7Sdp, turn 12, Jeff's side: nothing is brought in with Shadow Milk Cookie already out (${out.join(', ')})`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
