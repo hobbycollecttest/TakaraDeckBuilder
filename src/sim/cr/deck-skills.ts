@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -204,7 +204,25 @@ const discards = (costs: readonly unknown[]) => (costs as { k: string; n?: numbe
 /** The support a card costs to play (a Cookie with no play cost of its own: 0). */
 const playE = (m: Match, p: Side, u: number) => (m.rl(u).play ? energyOf(m.playCosts(p, u)) : 0)
 type KoMove = { i: number; uid: number; kind: 'attack' | 'hit' | 'play'; e: number; disc: number; d: number; sure: number; f?: unknown; next?: KoMove[] }
-type SureKo = { target: number; first: Set<number>; cost: number; lv: number; steps: number }
+type SureKo = { target: number; first: Set<number>; cost: number; lv: number; steps: number; /** Support left once it is paid. */ left: number }
+/** Jeff, 2026-12-30 (replay roYSJ8745 turn 6: Affogato Cookie and Blooming Dancheong Jewel went into Knight Cookie, BS9-012): "knight cookie was going to die by its own
+ * effect anyway". True when this Cookie of the player who waits faints at the end of this turn by its own text, as the board stands now (two Cookies out). */
+export function selfFaints(m: Match, u: number): boolean {
+  const f = m.find(u)
+  if (!DSW.selfFaint || !f || f.p === m.s.active) return false
+  const steps = (m.rl(u).onOppTurnEnd ?? []) as unknown as { k: string; c?: { k: string; who?: string; n?: number }; steps?: HitStep[] }[]
+  return steps.some((s) => s.k === 'if' && s.c?.k === 'cookies' && s.c.who === 'you' && m.cookies(f.p).length === s.c.n && (s.steps ?? []).some((d) => d.k === 'dmg' && d.t === 'this' && (d.n ?? 0) >= f.c.hp.length))
+}
+/** Jeff's yes, 2026-12-30 (replay roYSJ8745 turn 6): the support Shadow Milk Cookie (BS9-010) needs to hit their Shadow Milk Cookie and take 1 HP from it, when it can do
+ * that now; else 0. A LV.1 knockout that leaves less than this is no longer pushed by sureKo: the bot weighs the two. */
+export function milkTrade(m: Match, p: Side): number {
+  const r = m.req
+  if (!DSW.milkTrade || r?.kind !== 'main') return 0
+  const x = r.opts.find((y) => y.t === 'attack' && y.uid != null && y.a != null && y.target != null && no(m, y.uid) === 'BS9-010' && no(m, y.target) === 'BS9-010')
+  if (!x) return 0
+  const need = energyOf(m.atkCosts(p, x.uid!, x.a!)) + 1
+  return need <= m.active(p).length ? need : 0
+}
 const koSeen = new WeakMap<Match, { at: number; v: SureKo[] }>()
 /** Jeff, 2026-12-21 (replay ZBkTqjgCr turn 8): the knockout that cannot fail this turn, adding up free skills, damage skills, Items, On Plays, attacks and a
  * Cookie still in hand, against the Traps the opponent holds and can pay for (Expert sees them) and the heal FLIPs in that Cookie's HP. Gives the options
@@ -277,7 +295,7 @@ function findSureKo(m: Match): SureKo[] {
     })
     const go = (left: KoMove[], hp: number, need: number, e: number, disc: number, tr: typeof traps, pay: number, first: number, n: number, played: boolean, cost: number) => {
       if (need <= 0) {
-        if (!best || cost < best.cost - 1e-6) best = { target: c.uid, first: new Set([first]), cost, lv, steps: n }
+        if (!best || cost < best.cost - 1e-6) best = { target: c.uid, first: new Set([first]), cost, lv, steps: n, left: e }
         else if (Math.abs(cost - best.cost) < 1e-6) best.first.add(first)
         return
       }
@@ -292,7 +310,7 @@ function findSureKo(m: Match): SureKo[] {
       }
     }
     go(moves, c.hp.length, c.hp.length + heals, up, hand, traps, m.active(o).length, -1, 0, false, 0)
-    if (best) all.push(best)
+    if (best && !(m.breakLv(o) + lv < 10 && (selfFaints(m, c.uid) || (lv === 1 && best.left < milkTrade(m, p))))) all.push(best)
   }
   return all
 }
@@ -490,6 +508,12 @@ export const DECK_SKILLS: DeckSkill[] = [
       if (x.uid == null) return 0
       const e = x.t === 'attack' && x.a != null ? energyOf(m.atkCosts(p, x.uid, x.a)) : x.t === 'item' || x.t === 'stage' || x.t === 'play' ? playE(m, p, x.uid) : x.t === 'skill' && x.a != null ? energyOf(m.rl(x.uid).skills[x.a]?.costs ?? []) : 0
       return x.t === 'attack' || m.active(p).length - e < Math.floor(Math.min(...lines.map((k) => k.cost))) ? -0.08 : 0
+    } },
+  { id: 'selfFaint', deck: '*', why: 'Jeff, 2026-12-30 (replay roYSJ8745 turn 6: Blooming Dancheong Jewel finished Knight Cookie): "it killed Knight Cookie even if Knight Cookie was going to die by its own effect anyway". Next to a second Cookie, Knight Cookie faints by itself at the end of the turn, so damage goes on the other Cookie. Weighed, not a hard rule: a knockout that wins the game counts as before.',
+    pts: (m, x, p) => {
+      if (!myTurn(m, p) || !['main', 'target'].includes(kind(m)) || (kind(m) === 'main' ? x.t !== 'attack' : (m.after as HitStep | null)?.k !== 'dmg')) return 0
+      const u = kind(m) === 'main' ? x.target : x.uid
+      return u != null && m.breakLv((1 - p) as Side) + (m.def(u).lv ?? 1) < 10 && selfFaints(m, u) ? -0.35 : 0
     } },
   { id: 'hitSomebody', deck: '*', why: 'Jeff, 2026-12-21 (replay ZBkTqjgCr turn 6: Fire Spirit Cookie\'s skill was paid for, then aimed at nobody): damage that is already paid for always goes on one of their Cookies, best of all one it finishes or that can still be knocked out this turn.',
     pts: (m, x, p) => {
