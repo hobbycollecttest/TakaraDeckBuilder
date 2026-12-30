@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -110,6 +110,58 @@ export function jewelStep(m: Match): number | null {
 }
 /** The same, looked for from the start of the turn (the support card is still to come). */
 export const mayJewel = (m: Match): boolean => { const p = m.req?.p as Side; return !!DSW.jewelFirst && !!m.req && myTurn(m, p) && m.P(p).hand.some((u) => nm(m, u) === JEWEL_CARD) && m.cookies((1 - p) as Side).some((c) => c.hp.length >= 3) && !milkFirst(m, p, m.active(p).length + (m.req.kind === 'support' ? 1 : 0)) }
+/** A 1 HP Cookie whose faint effect works on my own turn, after which it goes to the trash and not my break area (the Cake Hounds, Pomegranate Cake Shaman). */
+const cycles = (m: Match, u: number) => isCookie(m.def(u)) && m.def(u).type !== 'FLIP' && m.def(u).hp <= 1 && m.rl(u).onFaint.some((q) => q.yourTurn)
+const VELVET = 'BS8-010', SHAMAN = 'BS8-013', CHOCO = 'BS8-016', OASIS = 'Desert Oasis'
+/** An attack that makes 1 of my own Cookies faint, or takes its last HP, after it (Red Velvet Cookie, Nutmeg Tiger Cookie). */
+const eatsOwn = (m: Match, u: number) => [VELVET, 'BS11-014'].includes(no(m, u))
+/** Desert Oasis is out and ready. */
+const oasisReady = (m: Match, p: Side) => { const g = m.P(p).stage; return !!g && !g.rested && nm(m, g.uid) === OASIS }
+/** Jeff's turn with Red Velvet Cookie (replay jfAjWch7Q, every turn from 6 to 16; his yes 2026-12-30), one step at a time: a Cake Hound or Pomegranate Cake Shaman comes down
+ * first, Desert Oasis gives +1 (a Shaman pays the HP and brings a Cake Hound from the trash), the attack, the Cake Hound faints for its effect, then Red Velvet Cookie's skill
+ * for 1 more damage. With another attacker out it is the same without the last two steps. Null: nothing to lean to here. */
+export function houndStep(m: Match): number | null {
+  const r = m.req
+  if (!r || !DSW.velvetTurn || !myTurn(m, r.p as Side)) return null
+  const p = r.p as Side, P = m.P(p), out = m.cookies(p), up = m.active(p).length
+  const at = (f: (y: Opt) => boolean) => { const i = r.opts.findIndex(f); return i >= 0 ? i : null }
+  const hero = out.filter((c) => !cycles(m, c.uid)).sort((a, b) => Number(no(m, b.uid) === VELVET) - Number(no(m, a.uid) === VELVET) || Number(a.rested) - Number(b.rested))[0]
+  if (!hero) return null
+  if (r.kind === 'discard' && /pay HP from/.test(r.text)) return at((y) => y.uid != null && cycles(m, y.uid))
+  if (r.kind === 'target' && r.text.startsWith(OASIS)) return at((y) => y.uid === hero.uid)
+  if (r.kind === 'take' && r.text.startsWith('Pomegranate Cake Shaman')) return (hero.hp.length <= 4 ? at((y) => no(m, y.uid) === CHOCO) : null) ?? at((y) => y.uid != null && cycles(m, y.uid))
+  if (r.kind !== 'main') return null
+  const attacks = r.opts.map((y, i) => ({ y, i })).filter(({ y }) => y.t === 'attack' && y.uid === hero.uid)
+  if (!attacks.length) {
+    // The attack is done and one of mine fainted: the 1 damage of Red Velvet Cookie's skill.
+    return no(m, hero.uid) === VELVET && m.s.faintLog.some((f) => f.p === p && f.turn === m.s.turn) ? at((y) => y.t === 'skill' && y.uid === hero.uid) : null
+  }
+  const small = out.find((c) => cycles(m, c.uid)), eats = eatsOwn(m, hero.uid)
+  const back = P.trash.some((u) => cycles(m, u) && no(m, u) !== SHAMAN)
+  const ready = oasisReady(m, p)
+  if (!small && out.length < 2) {
+    const shaman = ready && back ? at((y) => y.t === 'play' && no(m, y.uid) === SHAMAN) : null
+    const hound = at((y) => y.t === 'play' && y.uid != null && cycles(m, y.uid) && no(m, y.uid) !== SHAMAN)
+    const i = shaman ?? (eats || ready ? hound : null)
+    if (i != null) return i
+  }
+  // Desert Oasis is placed first when the attack can still be paid after it.
+  const cost = energyOf(m.atkCosts(p, hero.uid, attacks[0].y.a ?? 0))
+  const place = at((y) => y.t === 'stage' && nm(m, y.uid) === OASIS)
+  if (place != null && !P.stage && up >= cost + 2) return place
+  if (ready && small && (!eats || (no(m, small.uid) === SHAMAN && back) || P.hand.some((u) => cycles(m, u)))) { const i = at((y) => y.t === 'skill' && y.uid === P.stage!.uid); if (i != null) return i }
+  // The highest Cookie this turn can still knock out, else the one closest to it.
+  const extra = eats && no(m, hero.uid) === VELVET && small ? 1 : 0
+  const val = (y: Opt) => { const c = m.cookies((1 - p) as Side).find((k) => k.uid === y.target); if (!c) return -99; const left = c.hp.length - m.damage(y.uid!, y.a ?? 0, c.uid) - extra; return left <= 0 ? 10 + (m.def(c.uid).lv ?? 1) : -left }
+  return attacks.reduce((b, z) => (val(z.y) > val(b.y) ? z : b)).i
+}
+/** Whether that turn can be looked for at all: Red Velvet Cookie, or Desert Oasis with any attacker, and a Cake Hound to go with it. */
+export const mayHound = (m: Match): boolean => {
+  const p = m.req?.p as Side
+  if (!m.req || !DSW.velvetTurn || !myTurn(m, p) || m.s.turn < 2) return false
+  const P = m.P(p), have = [...P.hand, ...m.cookies(p).map((c) => c.uid)]
+  return have.some((u) => cycles(m, u)) && m.cookies(p).some((c) => !c.rested && !cycles(m, c.uid) && (eatsOwn(m, c.uid) || oasisReady(m, p) || P.hand.some((u) => nm(m, u) === OASIS)))
+}
 /** An attack that knocks its target out by itself needs no Jewel first. */
 const attackKills = (m: Match, x: Opt) => { const c = m.cookies((1 - m.req!.p) as Side).find((k) => k.uid === x.target); return !!c && m.damage(x.uid!, x.a ?? 0, c.uid) >= c.hp.length }
 /** The Halite Monastery's own skill (rest it: turn 1 HP card face-up), while one of my Cookies still has a face-down HP card. */
@@ -454,6 +506,8 @@ export function spareHit(m: Match, x: Opt, p: Side, least = 1): boolean {
   return m.cookies((1 - p) as Side).some((c) => m.fits(c.uid, st[0].sel!.f as never, c.hp.length) && (d >= c.hp.length || !c.hp.slice(-d).some((h) => m.def(h.uid).type === 'FLIP')))
 }
 
+/** stageFirst's weight on an attack made while Desert Oasis could still go first (the lab can change it). */
+export const STAGE_W = { w: 0.12 }
 export const DECK_SKILLS: DeckSkill[] = [
   // ---- Every deck ----
   { id: 'fillOnMyTurn', deck: '*', why: 'A Cookie fainted on the other player\'s turn and one of mine is still out: the gap is filled on my own turn, not now, unless the new Cookie\'s On Play does something right away (Jeff, 2026-12-19; RULEBOOK "almost never replace it right away"). In the replays Jeff said no 285 times of 506, Expert said yes 235 times, 134 of them with no On Play.',
@@ -689,8 +743,10 @@ export const DECK_SKILLS: DeckSkill[] = [
   { id: 'sugarLv3Late', deck: '*', why: 'Jeff, 2026-12-19, every Yellow deck: the LV.3 Eternal Sugar Cookie (BS10-049) waits until my break area is LV.5 or higher, where its effect works.',
     pts: (m, x, p) => (no(m, x.uid) === 'BS10-049' && ((kind(m) === 'main' && x.t === 'play') || (kind(m) === 'replace' && x.t === 'pick')) && m.breakLv(p) < 5 ? -0.06 : 0) },
   // ---- BS13 Hound Deck ----
-  { id: 'houndBodies', deck: 'BS13 Hound Deck', why: 'The Cookie that comes down is a Cake Hound (its faint effect is the plan), not Red Velvet Cookie.',
-    pts: (m, x) => ((kind(m) === 'main' && x.t === 'play') || kind(m) === 'replace' ? (/Cake Hound/.test(nm(m, x.uid)) ? 0.04 : nm(m, x.uid) === 'Red Velvet Cookie' ? -0.03 : 0) : 0) },
+  { id: 'houndBodies', deck: 'BS13 Hound Deck', why: 'The Cookie that comes down is a Cake Hound (its faint effect is the plan), not a second Red Velvet Cookie. With none out Red Velvet Cookie comes down (Jeff\'s yes 2026-12-30, replay jfAjWch7Q: his one Red Velvet Cookie won the game).',
+    pts: (m, x, p) => ((kind(m) === 'main' && x.t === 'play') || kind(m) === 'replace' ? (DSW.velvetTurn && !mine(m, p, 'Red Velvet Cookie') && (kind(m) !== 'replace' || !myTurn(m, p)) && (nm(m, x.uid) === 'Red Velvet Cookie' || !myTurn(m, p))
+      ? (nm(m, x.uid) === 'Red Velvet Cookie' ? 0.04 : 0)
+      : /Cake Hound/.test(nm(m, x.uid)) ? 0.04 : nm(m, x.uid) === 'Red Velvet Cookie' ? -0.03 : 0) : 0) },
   { id: 'houndNotVelvet', deck: 'BS13 Hound Deck', why: 'My own Cookie made to faint is a Cake Hound, never Red Velvet Cookie (Jeff left the target empty 3 times rather than pick it).',
     pts: (m, x, p) => (kind(m) === 'target' && myTurn(m, p) && x.uid != null && m.find(x.uid)?.p === p && nm(m, x.uid) === 'Red Velvet Cookie' ? -0.05 : 0) },
   { id: 'houndSpiceIdle', deck: 'BS13 Hound Deck', why: 'Burning Spice Cookie\'s "make a Cookie faint" only when a Cake Hound is the one to faint (Expert said yes twice where no was better).',
@@ -1003,6 +1059,20 @@ export const DECK_SKILLS: DeckSkill[] = [
       if (kind(m) !== 'support') return 0
       const bon = (y: Opt) => nm(m, y.uid) === 'Chocolate Bonbon Cookie'
       return nm(m, x.uid) === 'Coming To An Understanding' ? (m.req!.opts.some(bon) ? -0.05 : 0) : bon(x) && m.req!.opts.some((y) => nm(m, y.uid) === 'Coming To An Understanding') ? 0.03 : 0
+    } },
+  { id: 'velvetTurn', deck: 'BS13 Hound Deck', why: 'Jeff\'s yes 2026-12-30 (replay jfAjWch7Q turn 7: Red Velvet Cookie went to support with none out): with no Red Velvet Cookie out, the last one in hand does not go to support while another card can. The turn itself (Cake Hound first, attack, the Cake Hound faints, then its skill) is a whole-turn plan of its own (houndStep).',
+    pts: (m, x, p) => (kind(m) === 'support' && no(m, x.uid) === VELVET && !mine(m, p, 'Red Velvet Cookie') && m.P(p).hand.filter((u) => no(m, u) === VELVET).length === 1 && m.req!.opts.some((y) => y.uid != null && no(m, y.uid) !== VELVET) ? -0.05 : 0) },
+  { id: 'stageFirst', deck: '*', why: 'Jeff\'s yes 2026-12-30 (replay jfAjWch7Q turns 7, 9 and 13: Desert Oasis was placed or used for its +1 attack damage after the only attack): Desert Oasis usually goes before the attack, placed first too when the support pays for both. Weighed case by case. People used it before an attack 18 times and never after the last one.',
+    pts: (m, x, p) => {
+      if (kind(m) !== 'main' || !myTurn(m, p)) return 0
+      const use = (y: Opt) => y.t === 'skill' && y.uid === m.P(p).stage?.uid && oasisReady(m, p)
+      const place = (y: Opt) => y.t === 'stage' && nm(m, y.uid) === OASIS && !m.P(p).stage
+      if (use(x)) return attackLeft(m) ? 0.03 : -0.05
+      // Counted once a turn, on the first attack, and the same for passing with that attack open, so the leaning is about the order and never a reason to skip the attack.
+      if (m.cookies(p).some((c) => c.rested) || (x.t === 'attack' ? attackKills(m, x) : x.t !== 'end')) return 0
+      const up = m.active(p).length, ready = m.req!.opts.some(use), room = m.req!.opts.some(place)
+      const open = m.req!.opts.some((y) => (x.t === 'end' ? y.t === 'attack' : y === x) && (ready || (room && up >= energyOf(m.atkCosts(p, y.uid!, y.a ?? 0)) + 2)))
+      return open ? -STAGE_W.w : 0
     } },
   { id: 'baLicoriceFirst', deck: 'Black Arena', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): Licorice Cookie attacks before Skelecake Bomber (replay eMbm4MbMr turn 12).',
     pts: (m, x) => (kind(m) === 'main' && x.t === 'attack' && nm(m, x.uid) === 'Skelecake Bomber' && m.req!.opts.some((y) => y.t === 'attack' && nm(m, y.uid) === 'Licorice Cookie') ? -0.05 : 0) },

@@ -6,7 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { SKILL_W } from './skill-weights.js'
-import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, handHitSteps, mayHandHit, jewelStep, mayJewel, flourIdle, DSW } from './deck-skills.js'
+import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, DSW } from './deck-skills.js'
 import { JUDGE_NET } from './judge-net.js'
 const defNet = (): typeof JUDGE_NET => JUDGE_NET
 import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
@@ -1741,6 +1741,12 @@ function score(m: Match, x: Opt, i: number): number {
         // Once the move to the support area has been paid for, it is not thrown away by choosing nobody.
         return say(W.tuckSmart && nx.k === 'toSupport' && m.offer?.costs.length ? Math.max(1, tv) : tv, 'Once the move to the support area has been paid for, it is not thrown away by choosing nobody.')
       }
+      // ownFaint (Jeff's yes, 2026-12-30, replay jfAjWch7Q): "make up to 1 of your Cookies faint" (Red Velvet Cookie's attack) is for a Cake Hound, whose faint effect works on my turn, or for
+      // nobody. The last line of this case scored it as help, so the sample games made Red Velvet Cookie itself faint (8 of 16 recorded spots; people and Expert never).
+      if (DSW.ownFaint && f.p === p && m.s.active === p && nx?.k === 'faint') {
+        const fr = m.rl(x.uid!).onFaint.filter((q) => q.yourTurn)
+        return fr.length ? say(8 + Math.min(3, Math.max(0, ...fr.map((q) => worth(m, p, q.steps, 0, x.uid!)))) * 0.5, 'My own Cookie with a faint effect is the one to faint on my own turn.') : say(-10 - lv, 'My own Cookie does not faint for nothing.')
+      }
       // Jeff, review of game 178: "most of the time you trap the one that attacks." A Trap that makes a Cookie deal less attack damage is aimed at the attacker.
       // signpost (Jeff, 2026-12-19): the attack redirected by Broken Signpost goes to the Cookie that loses the least, never to a better one.
       if (W.signpost && m.fight && m.fight.p !== p && f.p === p && /takes the attack instead/.test(r.text)) return say(50 - hitLoss(m, p, x.uid!), 'Jeff: a redirected attack goes to the Cookie that loses the least: a lesser Cookie, or one so low the extra damage is wasted.')
@@ -1971,8 +1977,10 @@ const SURE_KO = 'sureKo', FREE_KO = 'freeKo'
 const HAND_HIT = 'handHit'
 /** The plan styles that use Blooming Dancheong Jewel before attacking (jewelStep, deck-skills.ts), so that turn is always among those weighed: the rest by the rules, or with one Cookie out. */
 const JEWEL = 'jewelFirst', JEWEL_ONE = 'jewelFirstOne'
+/** The plan style that plays Jeff's Red Velvet Cookie and Cake Hound turn (houndStep, deck-skills.ts), so that turn is always among those weighed. */
+const HOUND = 'houndTurn'
 function planStyles(real: Match): string[] | undefined {
-  const own = sighted ? [...(DSW.sureKo && sureKo(real) ? [SURE_KO, FREE_KO] : []), ...(mayHandHit(real) ? [HAND_HIT] : []), ...(mayJewel(real) ? [JEWEL, JEWEL_ONE] : [])] : []
+  const own = sighted ? [...(DSW.sureKo && sureKo(real) ? [SURE_KO, FREE_KO] : []), ...(mayHandHit(real) ? [HAND_HIT] : []), ...(mayJewel(real) ? [JEWEL, JEWEL_ONE] : []), ...(mayHound(real) ? [HOUND] : [])] : []
   const all = [...own, ...(W.planStyles ? PLAN_STYLES : [])]
   return all.length ? all : undefined
 }
@@ -2002,6 +2010,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
         if (style === SURE_KO || style === FREE_KO) { const i = sureKoStep(m, style === FREE_KO); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
         if (style === HAND_HIT) { const hs = handHitSteps(m, v); return [...hs, ...list.filter((j) => !hs.includes(j))] }
         if (style === JEWEL || style === JEWEL_ONE) { const i = jewelStep(m); if (i != null) return [i, ...list.filter((j) => j !== i)]; if (style === JEWEL) return list; style = 'one' }
+        if (style === HOUND) { const i = houndStep(m); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
         const as = style, b = list.map((j) => styleBias(m, q.opts[j], as))
         return list.map((j, k) => [j, k]).sort((x, y) => b[y[1]] - b[x[1]] || x[1] - y[1]).map((x) => x[0])
       } finally { playout = false }
@@ -2012,8 +2021,8 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
     passes: W.passKill ? (m, i, open) => passKill(m, i, open) : undefined,
     killOpen: W.passKill ? (m) => !!m.req && m.req.kind === 'main' && (killAt(m) || (W.passEnd >= 1 && handKill(m)) || (W.pairKill >= 1 && pairKill(m))) : undefined,
     passDrop: W.passKill >= 2,
-    keepStyle: [...(DSW.handHit ? [HAND_HIT] : []), ...(DSW.jewelFirst ? [JEWEL, JEWEL_ONE] : [])],
-    fairStyles: DSW.jewelFirst ? [JEWEL, JEWEL_ONE] : undefined,
+    keepStyle: [...(DSW.handHit ? [HAND_HIT] : []), ...(DSW.jewelFirst ? [JEWEL, JEWEL_ONE] : []), ...(DSW.velvetTurn ? [HOUND] : [])],
+    fairStyles: DSW.jewelFirst || DSW.velvetTurn ? [...(DSW.jewelFirst ? [JEWEL, JEWEL_ONE] : []), ...(DSW.velvetTurn ? [HOUND] : [])] : undefined,
     passForced: W.passEnd >= 1,
     weaker: W.bigKill || W.endOpen ? (m, i) => (!!W.bigKill && weakerKill(m, i)) || (!!W.endOpen && endOpen(m, i)) || (!!W.holdWeigh && sighted && !!m.req && m.req.kind === 'main' && score(m, m.req.opts[i], i) === HOLD) : undefined,
     leaves: W.houndLeft || W.exposeTwo ? (m) => (!!W.houndLeft && houndLeft(m, me)) || (!!W.exposeTwo && exposedTwo(m, me)) : undefined,

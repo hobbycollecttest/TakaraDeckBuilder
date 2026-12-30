@@ -576,5 +576,33 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(whole.filter((x) => /^Shadow Milk Cookie attacks Shadow Milk/.test(x)).length >= 2, `replay roYSJ8745, turn 6 from its start: that attack comes before the Jewel (${whole.join(', ')})`)
   check(jewelOn.filter((x) => /Shadow Milk/.test(x)).length >= 2, `replay roYSJ8745, turn 6: the Jewel does not go on Knight Cookie, which faints by itself (${jewelOn.join(', ')})`)
 }
+{
+  // Jeff's yes, 2026-12-30 (his Hound Deck mirror jfAjWch7Q): the practice player never makes Red Velvet Cookie itself faint; his turn 6 (a Cake Hound comes down, Red Velvet Cookie attacks,
+  // the Cake Hound faints, its skill for 1 more); no lone Red Velvet Cookie to support on turn 7; Desert Oasis is not left for after the attack on turn 9.
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  OLD.askPaid = false
+  const r = (JSON.parse(readFileSync(new URL('./records/replays-2026-12-30.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]).find((x) => x.id === 'jfAjWch7Q')!
+  const upTo = (n: number) => { forgetPlans(); return Match.replay({ ...r.match.setup }, r.match.answers.slice(0, n)) }
+  const who = [56, 81, 121, 151, 195].map((n) => { const m = upTo(n); return m.req!.opts[habit(m, 'normal', rng(3))].label })
+  const turn = (n: number) => [1, 2, 3].map((sd) => {
+    const m = upTo(n), me = m.req!.p, t = m.s.turn, rnd = rng(sd * 991), said: string[] = []
+    while (m.req && m.s.turn === t) {
+      const q = m.req, a = q.p === me ? cpuChoice(m, 'expert', rnd) : habit(m, 'normal', rnd)
+      if (q.p === me && ['main', 'support'].includes(q.kind)) said.push(q.opts[a].label)
+      m.answer(a)
+    }
+    return said
+  })
+  const six = turn(52), seven = turn(64), nine = turn(90)
+  OLD.askPaid = true
+  W.seeAll = wasSee
+  const at = (l: string[], re: RegExp) => l.findIndex((x) => re.test(x))
+  const last = (l: string[], re: RegExp) => l.reduce((b, x, i) => (re.test(x) ? i : b), -1)
+  check(who.every((x) => /Cake Hound/.test(x)), `replay jfAjWch7Q: Red Velvet Cookie's attack makes the Cake Hound faint in the practice games (${who.join(', ')})`)
+  check(six.filter((l) => at(l, /^Play Pomegranate Cake|^Play Choco Cake/) >= 0 && at(l, /^Play/) < at(l, /^Red Velvet Cookie attacks/) && at(l, /^Red Velvet Cookie attacks/) < at(l, /^Red Velvet Cookie: skill/)).length >= 2, `replay jfAjWch7Q, turn 6, Jeff's side: Cake Hound, Red Velvet Cookie's attack, then its skill (${six.map((l) => l.join(' > ')).join(' | ')})`)
+  check(seven.filter((l) => !/^Red Velvet/.test(l[0])).length >= 2, `replay jfAjWch7Q, turn 7: the only Red Velvet Cookie does not go to support (${seven.map((l) => l[0]).join(', ')})`)
+  check(nine.filter((l) => at(l, /attacks/) >= 0 && last(l, /^Desert Oasis: use/) < last(l, /attacks/)).length >= 2, `replay jfAjWch7Q, turn 9: it attacks, and Desert Oasis is not used after the last attack (${nine.map((l) => l.join(' > ')).join(' | ')})`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
