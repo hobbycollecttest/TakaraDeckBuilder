@@ -6,7 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { SKILL_W } from './skill-weights.js'
-import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, ownHit, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, DSW, finishFlips } from './deck-skills.js'
+import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, ownHit, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, DSW, finishFlips, extraDraws, malaBack, mayDancheong, dancheongStep } from './deck-skills.js'
 import { JUDGE_NET } from './judge-net.js'
 const defNet = (): typeof JUDGE_NET => JUDGE_NET
 import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
@@ -1378,7 +1378,8 @@ function score(m: Match, x: Opt, i: number): number {
       if (x.t === 'extra') {
         // Shadowing Jeff: an Extra Deck Cookie next to another Cookie is one more body. It comes out when it can attack this turn and be moved to the support area afterwards
         // (a Cookie in the battle area whose attack does that, with the energy for both), or at once in a deck that wants two Cookies.
-        if (W.loopWork && m.cookies(p).length >= 1 && !twoDeck(m, p)) {
+        // Jeff, 2026-12-30 (replay qg7iUQg3Y, "case to case"): not one whose On Play draws now (Blooming Dancheong Cookie). It was skipped on 13 of the 19 turns it could come out.
+        if (W.loopWork && m.cookies(p).length >= 1 && !twoDeck(m, p) && !extraDraws(m, x.uid!, p)) {
           const mine = Math.min(...m.rl(x.uid!).attacks.map((_, a2) => energy(m.atkCosts(p, x.uid!, a2))))
           const mover = m.cookies(p).some((c) => !c.rested && m.rl(c.uid).attacks.some((at, a2) => /"k":"toSupport"/.test(JSON.stringify(at.then)) && energy(m.atkCosts(p, c.uid, a2)) + mine <= m.active(p).length))
           // Jeff, review of game 178 ("What will Apple Faerie do when played? Nothing, just sit there with only 1 support left"): not even late when it cannot pay for its own attack.
@@ -1570,6 +1571,7 @@ function score(m: Match, x: Opt, i: number): number {
       const of = m.offer
       if (x.t !== 'yes') return say(0, 'Saying no is the baseline.')
       if (!of) return say(5, 'A free extra effect is taken.')
+      if (malaBack(m, x)) return say(15, 'Jeff, 2026-12-30: Mala Longxia Cookie returns to hand after its knockout when that makes room for a better play.')
       if (finishFlips(m, p).length) return say(20, 'Jeff, 2026-12-30: a FLIP Cookie is thrown away when its 1 damage finishes one of their Cookies.')
       if (idleChip(m, p, of.costs, of.steps)) return say(-1, 'Jeff: an extra cost paid only for damage is skipped when the damage faints nothing.')
       const leaves = W.legStage > 0 && of.costs.some((c) => c.k === 'trashThis') && !!findRevive(of.steps)
@@ -1990,8 +1992,10 @@ const HAND_HIT = 'handHit'
 const JEWEL = 'jewelFirst', JEWEL_ONE = 'jewelFirstOne'
 /** The plan style that plays Jeff's Red Velvet Cookie and Cake Hound turn (houndStep, deck-skills.ts), so that turn is always among those weighed. */
 const HOUND = 'houndTurn'
+/** The plan style that knocks out the Cookie an Extra Deck Cookie waits for and brings that one out (dancheongStep, deck-skills.ts), so that turn is always among those weighed. */
+const DANCHEONG = 'dancheongTurn'
 function planStyles(real: Match): string[] | undefined {
-  const own = sighted ? [...(DSW.sureKo && sureKo(real) ? [SURE_KO, FREE_KO] : []), ...(mayHandHit(real) ? [HAND_HIT] : []), ...(mayJewel(real) ? [JEWEL, JEWEL_ONE] : []), ...(mayHound(real) ? [HOUND] : [])] : []
+  const own = sighted ? [...(DSW.sureKo && sureKo(real) ? [SURE_KO, FREE_KO] : []), ...(mayHandHit(real) ? [HAND_HIT] : []), ...(mayJewel(real) ? [JEWEL, JEWEL_ONE] : []), ...(mayHound(real) ? [HOUND] : []), ...(mayDancheong(real) ? [DANCHEONG] : [])] : []
   const all = [...own, ...(W.planStyles ? PLAN_STYLES : [])]
   return all.length ? all : undefined
 }
@@ -2030,6 +2034,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
         if (style === HAND_HIT) { const hs = handHitSteps(m, v); return [...hs, ...list.filter((j) => !hs.includes(j))] }
         if (style === JEWEL || style === JEWEL_ONE) { const i = jewelStep(m); if (i != null) return [i, ...list.filter((j) => j !== i)]; if (style === JEWEL) return list; style = 'one' }
         if (style === HOUND) { const i = houndStep(m); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
+        if (style === DANCHEONG) { const i = dancheongStep(m); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
         const as = style, b = list.map((j) => styleBias(m, q.opts[j], as))
         return list.map((j, k) => [j, k]).sort((x, y) => b[y[1]] - b[x[1]] || x[1] - y[1]).map((x) => x[0])
       } finally { playout = false }
@@ -2041,7 +2046,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
     passes: W.passKill ? (m, i, open) => passKill(m, i, open) : undefined,
     killOpen: W.passKill ? (m) => !!m.req && m.req.kind === 'main' && (killAt(m) || (W.passEnd >= 1 && handKill(m)) || (W.pairKill >= 1 && pairKill(m))) : undefined,
     passDrop: W.passKill >= 2,
-    keepStyle: [...(DSW.handHit ? [HAND_HIT] : []), ...(DSW.jewelFirst ? [JEWEL, JEWEL_ONE] : []), ...(DSW.velvetTurn ? [HOUND] : [])],
+    keepStyle: [...(DSW.dancheongTurn ? [DANCHEONG] : []), ...(DSW.handHit ? [HAND_HIT] : []), ...(DSW.jewelFirst ? [JEWEL, JEWEL_ONE] : []), ...(DSW.velvetTurn ? [HOUND] : [])],
     fairStyles: DSW.jewelFirst || DSW.velvetTurn ? [...(DSW.jewelFirst ? [JEWEL, JEWEL_ONE] : []), ...(DSW.velvetTurn ? [HOUND] : [])] : undefined,
     passForced: W.passEnd >= 1,
     weaker: W.bigKill || W.endOpen ? (m, i) => (!!W.bigKill && weakerKill(m, i)) || (!!W.endOpen && endOpen(m, i)) || (!!W.holdWeigh && sighted && !!m.req && m.req.kind === 'main' && score(m, m.req.opts[i], i) === HOLD) : undefined,

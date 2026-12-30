@@ -625,6 +625,30 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(finish.every((x) => /Cream Ferret/.test(x)), `replay XfKChiRso, turn 15: Shadow Milk Cookie throws Pistachio Cookie away to finish Cream Ferret Cookie (${finish.join(', ')})`)
 }
 {
+  // Jeff's answers, 2026-12-30 (his Standard Red mirror qg7iUQg3Y; "case to case but its a good play", and yes to Mala Longxia Cookie's return): Fire Spirit Cookie is knocked out, Mala Longxia Cookie
+  // goes back to hand and Blooming Dancheong Cookie comes out of the Extra Deck, on turn 6 and on turn 8.
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  OLD.askPaid = false
+  const r = (JSON.parse(readFileSync(new URL('./records/replays-2026-12-30.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]).find((x) => x.id === 'qg7iUQg3Y')!
+  const turn = (n: number) => [1, 2, 3].map((sd) => {
+    forgetPlans()
+    const m = Match.replay({ ...r.match.setup }, r.match.answers.slice(0, n)), me = m.req!.p, t = m.s.turn, rnd = rng(sd * 991), said: string[] = []
+    while (m.req && m.s.turn === t) {
+      const q = m.req, a = q.p === me ? cpuChoice(m, 'expert', rnd) : habit(m, 'normal', rnd)
+      if (q.p === me && ['main', 'optional'].includes(q.kind)) said.push(q.opts[a].label)
+      m.answer(a)
+    }
+    return said.join(' > ')
+  })
+  const six = turn(46), eight = turn(68)
+  OLD.askPaid = true
+  W.seeAll = wasSee
+  const good = (l: string) => /attacks Fire Spirit Cookie.*> Use > Play Blooming Dancheong Cookie from the Extra Deck/.test(l)
+  check(six.filter(good).length >= 2, `replay qg7iUQg3Y, turn 6: Fire Spirit Cookie knocked out, Mala Longxia Cookie back to hand, Blooming Dancheong Cookie out (${six.join(' | ')})`)
+  check(eight.filter(good).length >= 2, `replay qg7iUQg3Y, turn 8: the same (${eight.join(' | ')})`)
+}
+{
   // Jeff's yes, 2026-12-30 (his Hollyberry mirror NfvBkoR55): two copies of one Cookie are told apart in a plan, and a Cookie that lived through the attack is knocked out by the skill after it.
   const wasSee = W.seeAll
   W.seeAll = 1

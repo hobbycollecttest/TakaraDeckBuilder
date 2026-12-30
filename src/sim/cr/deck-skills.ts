@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, twinKey: 1, koRethink: 1, lastLifeHp: 1, awakenTimekeeper: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, extraDraws: 1, malaBack: 1, dancheongTurn: 1, twinKey: 1, koRethink: 1, lastLifeHp: 1, awakenTimekeeper: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -384,6 +384,54 @@ export function sureKoStep(m: Match, cheap = false): number | null {
   if (r.kind === 'target' && (m.after as HitStep | null)?.k === 'dmg') { const i = r.opts.findIndex((x) => x.uid === t); return i >= 0 ? i : null }
   if (r.kind === 'optional' && m.fight?.target === t) { const i = r.opts.findIndex((x) => x.t === 'yes'); return i >= 0 ? i : null }
   return null
+}
+/** Jeff, 2026-12-30 (replay qg7iUQg3Y; "case to case"): an Extra Deck Cookie whose On Play draws cards does something the moment it comes down, attack or not (Blooming Dancheong
+ * Cookie BS13-018 draws 2 next to another Red Cookie). True when that draw would work now and its own faint would not hand over the last break levels. */
+export function extraDraws(m: Match, u: number, p: Side): boolean {
+  if (!DSW.extraDraws || m.breakLv(p) + (m.def(u).lv ?? 0) >= 10) return false
+  return m.rl(u).onPlay.some((ab) => !ab.from && !(ab.costs ?? []).length && /"k":"draw"/.test(JSON.stringify(ab.steps)) && !idleSteps(m, u, ab.steps)) && !drawLoses(m, p)
+}
+/** The Extra Deck Cookies of mine that come out after a Cookie of theirs fainted this turn (Blooming Dancheong Cookie: a LV.3), and whether that has happened. */
+type AfterFaint = { k: string; f?: never }
+const faintExtras = (m: Match, p: Side) => m.P(p).extra.filter((u) => /^oppFainted/.test((m.rl(u).extra?.c as AfterFaint | undefined)?.k ?? ''))
+const extraReady = (m: Match, u: number, p: Side) => { const ex = m.rl(u).extra; return !!ex && !!ex.c && m.holds(ex.c, { p, self: u, sel: [] } as never) }
+const readyDraw = (m: Match, p: Side) => myTurn(m, p) && faintExtras(m, p).some((u) => extraReady(m, u, p) && extraDraws(m, u, p))
+/** Jeff's yes, 2026-12-30 (replay qg7iUQg3Y turn 8: Mala Longxia Cookie knocked out Fire Spirit Cookie and stayed out, resting): "return this Cookie to your hand" after its knockout,
+ * when that makes room for an Extra Deck Cookie that can come out and draw. Returning it only to play it again for its On Play is left to the sample games, as before:
+ * a plus for that too lost 5 Red Shadow Milk lab games the live version won, and won none it lost. */
+export function malaBack(m: Match, x: Opt): boolean {
+  const r = m.req
+  if (!DSW.malaBack || !r || r.kind !== 'optional' || x.t !== 'yes' || !m.offer || m.offer.costs.length) return false
+  const p = r.p as Side, st = m.offer.steps as unknown as HitStep[]
+  if (!myTurn(m, p) || !st.length || !st.every((y) => y.k === 'bounce' && y.t === 'this')) return false
+  return readyDraw(m, p)
+}
+/** The whole-turn plan written from Jeff's "good play" (2026-12-30, replay qg7iUQg3Y turns 6 and 8; weighed, "case to case"): the sure knockout on a Cookie that lets an Extra Deck
+ * Cookie out, the free spot kept for it, its draw, then its attack. */
+export function mayDancheong(m: Match): boolean {
+  const p = m.req!.p as Side
+  if (!DSW.dancheongTurn || !myTurn(m, p) || m.s.turn < 2) return false
+  return faintExtras(m, p).some((u) => extraReady(m, u, p) || m.cookies((1 - p) as Side).some((c) => { const f = (m.rl(u).extra!.c as unknown as AfterFaint).f; return !f || m.fits(c.uid, f, c.hp.length) }))
+}
+export function dancheongStep(m: Match): number | null {
+  const r = m.req
+  if (!r || !DSW.dancheongTurn) return null
+  const p = r.p as Side
+  if (!myTurn(m, p)) return null
+  const at = (f: (x: Opt) => boolean) => { const i = r.opts.findIndex(f); return i >= 0 ? i : null }
+  const ready = faintExtras(m, p).some((u) => extraReady(m, u, p))
+  if (r.kind === 'optional' && ready && m.offer && !m.offer.costs.length && (m.offer.steps as unknown as HitStep[]).some((y) => y.k === 'bounce' && y.t === 'this')) return at((x) => x.t === 'yes')
+  if (r.kind === 'replace' && ready && m.cookies(p).length) return at((x) => x.t === 'none')
+  if (r.kind === 'main') {
+    const out = at((x) => x.t === 'extra' && faintExtras(m, p).includes(x.uid!))
+    if (out != null) return out
+    if (!ready) { const k = sureKo(m); if (!k || !faintExtras(m, p).some((u) => { const f = (m.rl(u).extra!.c as unknown as AfterFaint).f; return !f || m.fits(k.target, f, m.find(k.target)!.c.hp.length) })) return null }
+    else {
+      // Out already: its attack that knocks one out.
+      return at((x) => { const c = x.t === 'attack' && x.target != null ? m.find(x.target)?.c : undefined; return !!c && m.damage(x.uid!, x.a!, x.target!) >= c.hp.length })
+    }
+  }
+  return sureKoStep(m)
 }
 function findSureKo(m: Match): SureKo[] {
   const r = m.req
@@ -966,6 +1014,8 @@ export const DECK_SKILLS: DeckSkill[] = [
     } },
   { id: 'flipFinish', deck: '*', why: 'Jeff, 2026-12-30 (replay XfKChiRso turn 15, asked if Shadow Milk Cookie should throw Pistachio Cookie away to finish a 1 HP Cookie): "yes i would". Paying it when the FLIP\'s damage knocks one out gets a plus.',
     pts: (m, x, p) => (kind(m) === 'optional' && x.t === 'yes' && finishFlips(m, p).length ? 0.1 : 0) },
+  { id: 'malaBack', deck: '*', why: 'Jeff\'s yes, 2026-12-30 (replay qg7iUQg3Y turn 8): Mala Longxia Cookie returns to hand after its knockout when that makes room for an Extra Deck Cookie that draws. The spot is then kept for that Extra Deck Cookie.',
+    pts: (m, x, p) => (malaBack(m, x) ? 0.08 : DSW.malaBack && kind(m) === 'replace' && x.t === 'none' && m.cookies(p).length > 0 && readyDraw(m, p) ? 0.04 : 0) },
   { id: 'trapTwo', deck: '*', why: 'Jeff, 2026-12-30 (replay XfKChiRso turn 16: two attacks for 3 knocked out Shadow Milk Cookie, 6 HP, and no Trap was used): "case to case basis sometimes i trap on the 2nd attack for them to waste their support". A Trap that keeps a LV.3 Cookie from fainting to the attacks of this turn gets a small plus on either attack.',
     pts: (m, x, p) => (trapTwo(m, x, p) ? 0.05 : 0) },
   // tkCase (Jeff, 2026-12-30, replay XfKChiRso turn 11, where it came down on its own turn for 5 of 6 support and fainted on turn 14): "case to case for time keeper
