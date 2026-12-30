@@ -649,6 +649,29 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(eight.filter(good).length >= 2, `replay qg7iUQg3Y, turn 8: the same (${eight.join(' | ')})`)
 }
 {
+  // Jeff's yes, 2026-12-30 (his Hollyberry mirror NfvBkoR55): two copies of one Cookie are told apart in a plan, and a Cookie that lived through the attack is knocked out by the skill after it.
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  OLD.askPaid = false
+  const r = (JSON.parse(readFileSync(new URL('./records/replays-2026-12-30.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]).find((x) => x.id === 'NfvBkoR55')!
+  const upTo = (n: number) => { forgetPlans(); return Match.replay({ ...r.match.setup }, r.match.answers.slice(0, n)) }
+  // Turn 9 from its first attack, with Jeff's own answers (Frozen Flame on the attacked Cookie, Agar Agar Cookie's FLIP).
+  const nine = [1, 2, 3].map((sd) => {
+    const m = upTo(52), rnd = rng(sd * 991), ko = () => !m.cookies(0).some((c) => c.uid === 47)
+    while (m.req && m.s.turn === 9 && !ko()) {
+      const q = m.req, find = (re: RegExp) => q.opts.findIndex((o) => re.test(o.label))
+      const his = q.p === 1 ? -1 : q.kind === 'trap' ? find(/Frozen Flame/) : q.kind === 'flip' ? find(/Use FLIP/) : q.kind === 'discard' ? find(/Oath/) : q.kind === 'target' ? q.opts.findIndex((o) => o.uid === m.fight?.target) : -1
+      m.answer(q.p === 1 ? cpuChoice(m, 'expert', rnd) : his >= 0 ? his : habit(m, 'normal', rnd))
+    }
+    return ko() ? 'knocked out' : 'missed'
+  })
+  const pay = [1, 2, 3].map((sd) => { const m = upTo(141); return m.req!.opts[cpuChoice(m, 'expert', rng(sd * 991))].label })
+  OLD.askPaid = true
+  W.seeAll = wasSee
+  check(nine.filter((x) => x === 'knocked out').length >= 2, `replay NfvBkoR55, turn 9: the hurt Hollyberry Cookie is knocked out, not the other copy hit (${nine.join(', ')})`)
+  check(pay.filter((x) => x === 'Skip').length >= 2, `replay NfvBkoR55, turn 15: at break LV.8 Fire Spirit Cookie does not pay HP for damage that knocks nothing out (${pay.join(', ')})`)
+}
+{
   // Jeff's yes, 2026-12-30 (his Hound Deck mirror JGhdjdrJo): no support paid for Cake Monster Army Cookie's skill with nothing to bring back (turn 5) or no free place (turn 13), and with
   // Red Velvet Cookie still out the empty place stays empty on his turn, late in the game too (turns 12 and 14).
   const wasSee = W.seeAll
