@@ -37,6 +37,8 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 - **tuckOwn**: Jeff, 2026-12-30: Starfruit Cookie "tucks your cookie following the tuck rules, but it trashes your opponents high HP cookies." Its own Cookie to tuck is one that is hurt, has already attacked, or does something on its way to the trash (Yogurt Cream Cookie). With nobody of theirs to trash (LV.3 only), a Cookie at full HP that has not attacked stays out (replay 2MBXqDT7Y turn 10: a fresh Starfruit Cookie went to the trash for nothing).
 - **jujubeKeepCookie**: Jeff's yes, 2026-12-30 (replay q3yR3o6aP turn 11: General Jujube Cookie's skill was paid with one of the last two Cookies in hand, Overhydrated Dough Swamp was kept, and next turn there was no Cookie left to play): with two Cookies or fewer in hand, that discard is a Trap or another card, not a Cookie.
 - **lateSmall**: Jeff's yes, 2026-12-30 (replay WYRmm4diX turn 10: at break LV.6 with 4 cards left in the deck, Skater Cookie, 1 HP, came down next to Dark Cacao Cookie just to attack for 1; ending the turn won 139 of 300 practice finishes, playing it 56): once my break area is LV.6 or higher, a 1 HP Cookie does not join the one already out unless it can knock something out this turn or its On Play works.
+- **flipFinish**: Jeff, 2026-12-30 (replay XfKChiRso turn 15, asked if Shadow Milk Cookie should throw Pistachio Cookie away to finish a 1 HP Cookie): "yes i would". Paying it when the FLIP's damage knocks one out gets a plus.
+- **trapTwo**: Jeff, 2026-12-30 (replay XfKChiRso turn 16: two attacks for 3 knocked out Shadow Milk Cookie, 6 HP, and no Trap was used): "case to case basis sometimes i trap on the 2nd attack for them to waste their support". A Trap that keeps a LV.3 Cookie from fainting to the attacks of this turn gets a small plus on either attack.
 - **jewelFirst**: Jeff, 2026-12-30: "usually jewel is better before attacking anyway, case to case basis still". Blooming Dancheong Jewel needs a Cookie with 3 HP or more, so an attack that does not knock out by itself is weighed down a little while the Jewel could go first. Replaces the Jewel half of rsmJewelLater (2026-12-22).
 - **stageFirst**: Jeff's yes 2026-12-30 (replay jfAjWch7Q turns 7, 9 and 13: Desert Oasis was placed or used for its +1 attack damage after the only attack): Desert Oasis usually goes before the attack, placed first too when the support pays for both. Weighed case by case. People used it before an attack 18 times and never after the last one.
 
@@ -116,7 +118,7 @@ Sources: Jeff's own game plans (project notes), and 126 recorded games against E
 - **mtSugarFirst**: Jeff, 2026-12-30 (replay hZF4kACZt turn 9: with the battle area empty after a faint, the CPU brought out Mozzarella Cookie BS3-028): "Eternal Sugar would be better." Eternal Sugar Cookie LV.2 (BS11-036) comes down before Mozzarella Cookie, unless Millennial Tree Cookie BS4-038 can come down and pay its On Play.
 
 ## BS13 ESC
-- **escTimekeeper**: Timekeeper Cookie comes down to clear a fainted LV.2 out of the break area; Eternal Sugar's skill is used; yes to Wedding Cake Cookie's heal.
+- **escTimekeeper**: Timekeeper Cookie on my turn or as the refill on theirs is case by case (Jeff, 2026-12-30), so it gets no plus; Eternal Sugar's skill is used; yes to Wedding Cake Cookie's heal.
 - **escTimekeeperAttacks**: Jeff's yes 2026-12-22 (deck by deck study of 165 games): Timekeeper Cookie is the everyday attacker too: people attack with it 7 times a game, Expert 2.7.
 
 ## Red Arena
