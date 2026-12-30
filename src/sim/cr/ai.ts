@@ -6,7 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { SKILL_W } from './skill-weights.js'
-import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, ownHit, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, reviveIdle, DSW, finishFlips, extraDraws, malaBack, mayDancheong, dancheongStep } from './deck-skills.js'
+import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, ownHit, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, reviveIdle, DSW, finishFlips, extraDraws, malaBack, mayDancheong, dancheongStep, hitItem, lastSmall } from './deck-skills.js'
 import { JUDGE_NET } from './judge-net.js'
 const defNet = (): typeof JUDGE_NET => JUDGE_NET
 import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
@@ -1258,7 +1258,7 @@ function score(m: Match, x: Opt, i: number): number {
       // Jeff, review of game 178: a Trap whose extra effect needs a big support area ("Beautiful Harmony comes into play at 7 support so we can let go of that for now") is the Trap to place while the support area is small.
       const lateTrap = W.lateTrap && d.type === 'Trap' && (m.rl(x.uid!).play?.steps ?? []).some((st) => st.k === 'if' && st.c.k === 'support' && st.c.n >= P.support.length + 3) ? W.lateTrap : 0
       // Jeff, review of game 178: "Ancient Healer's Gaze is rarely played this late", so late an Item is support.
-      const late = W.supLate && d.type === 'Item' && P.support.length >= 6 ? W.supLate : 0
+      const late = W.supLate && d.type === 'Item' && !hitItem(m, x.uid!) && P.support.length >= 6 ? W.supLate : 0
       return say(10 - keep(m, p, x.uid!) + (P.support.length < 3 ? wanted * 0.5 : 0) + (star && !last ? W.supFrom : 0) - waits - spare - bigFlip - bigHand + lateTrap + dup + late, 'Rulebook: a second Stage is the first card to discard. It stays in hand for that; it is not support (in game 6 Jeff held it for six turns). Jeff (2026-12-07): a FLIP card with 3 HP that hits for 3 (Shine Muscat Cookie) is a body for the most dire turns. It is not put in the support area (it can still be the card discarded, as he often does).')
     }
     case 'main': {
@@ -1650,7 +1650,7 @@ function score(m: Match, x: Opt, i: number): number {
         m.rl(x.uid!).attacks.forEach((at, a2) => { const c = m.cookies(o).filter((k) => at.dmg >= k.hp.length); if (c.length) best = Math.max(best, 40 + (c.some((k) => at.dmg > k.hp.length) ? 5 : 0) - energy(m.atkCosts(p, x.uid!, a2)) * 2 - d.lv * 2) })
         if (best > -Infinity) return say(best, 'Jeff, review of game 178: they have no active support left, so this one faints their Cookie next turn with no Trap or heal to stop it.')
       }
-      if (W.lastBig && !m.cookies(p).length && m.breakLv(p) >= 8) return say(500 + d.hp * 10 + d.lv, 'Jeff (2026-12-07): my last Cookie gone at LV.8 or more, the next one down is the biggest body, not a LV.1 as bait.')
+      if (W.lastBig && !m.cookies(p).length && m.breakLv(p) >= 8 && !(sighted && lastSmall(m))) return say(500 + d.hp * 10 + d.lv, 'Jeff (2026-12-07): my last Cookie gone at LV.8 or more, the next one down is the biggest body, not a LV.1 as bait.')
       const risk = danger(m, p, x.uid!, d.hp) * stake(m, p, d.lv)
       const hit = Math.max(0, ...m.rl(x.uid!).attacks.map((at) => at.dmg))
       // Rulebook: a LV.3 is not the Cookie that takes a fainted one's place. It cannot be tucked and gives up 3 levels. A LV.2 with high HP comes first;
@@ -2177,7 +2177,9 @@ function passKill(m: Match, i: number, open = false): boolean {
   if (!q || q.kind !== 'main' || q.opts[i]?.t !== 'end') return false
   const p = q.p as 0 | 1
   // A knockout that was open earlier this turn and was spent on something else (a 1-damage chip) counts as passed too, unless one of theirs fainted this turn.
-  return killAt(m) || (W.passEnd >= 1 && handKill(m)) || (open && m.s.seen.fainted[other(p)] === 0)
+  // flipKo: nor when the knockout was tried and their Trap took the damage off (both turn 9 plans that attacked without the FLIP Cookie were dropped for that).
+  const trapped = sighted && !!DSW.flipKo && m.s.mods.some((x) => x.k === 'atk' && x.n < 0 && x.by === other(p) && m.cookies(p).some((c) => c.uid === x.on && c.rested))
+  return killAt(m) || (W.passEnd >= 1 && handKill(m)) || (open && !trapped && m.s.seen.fainted[other(p)] === 0)
 }
 /** Another of my Cookies, out and ready or playable from hand, can knock out `target` by itself with the energy left after an attack costing `cost`. */
 function spareKill(m: Match, p: 0 | 1, att: number, cost: number, target: number): boolean {
@@ -2193,8 +2195,10 @@ function handKill(m: Match): boolean {
   const E = m.active(p).length
   return q.opts.some((x) => {
     if (x.t !== 'play' || x.uid == null || !isCookie(m.def(x.uid))) return false
+    // flipKo (Jeff's yes, 2026-12-30, replays QPknagXp8 and etgbtsvrn turn 9): a FLIP Cookie put next to another one for a knockout that does not end the game is weighed: a turn without it is not dropped.
+    const flip = sighted && !!DSW.flipKo && m.cookies(p).length > 0 && m.def(x.uid).type === 'FLIP'
     const left = E - energy(m.rl(x.uid).play?.costs ?? [])
-    return left >= 0 && m.rl(x.uid).attacks.some((at, a) => energy(m.atkCosts(p, x.uid!, a)) <= left && m.cookies(o).some((c) => at.dmg >= c.hp.length))
+    return left >= 0 && m.rl(x.uid).attacks.some((at, a) => energy(m.atkCosts(p, x.uid!, a)) <= left && m.cookies(o).some((c) => at.dmg >= c.hp.length && (!flip || m.breakLv(o) + m.def(c.uid).lv >= 10)))
   })
 }
 /** Batch 1 of the recorded-game review (game 1043 turn 8): option i is an attack of a Cookie that could knock out a bigger Cookie of theirs with another of its attacks
@@ -2601,6 +2605,8 @@ function lastBody(m: Match, i: number): boolean {
   if (!W.lastBody || r.kind !== 'support') return false
   const x = r.opts[i]
   if (x?.uid != null && isCookie(m.def(x.uid))) return false
+  // lateItem: with a damage Item in hand at break LV.8 or more, what to give up is thought about (replay Lnpf9hZCu turn 13).
+  if (m.breakLv(r.p) >= 8 && m.P(r.p).hand.some((u) => hitItem(m, u))) return false
   return m.P(r.p).hand.filter((u) => isCookie(m.def(u))).length <= 2 && r.opts.some((y) => y.uid != null && isCookie(m.def(y.uid)))
 }
 const fireSpirit = (m: Match, u: number) => m.def(u).name === 'Fire Spirit Cookie'
