@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -77,6 +77,9 @@ const kaymakShort = (m: Match, u: number, p: Side) => {
 }
 /** A move still open this turn that turns my HP cards face-up first: The Halite Monastery placed or used, or the Halite Gauntlet Item. */
 const upSource = (m: Match, y: Opt, p: Side) => monasteryUse(m, y, p) || ((y.t === 'stage' || y.t === 'item') && /^(The Halite Monastery|Halite Gauntlet)$/.test(nm(m, y.uid)))
+/** Shadow Milk Cookie BS9-010 waits in the Extra Deck, none is out yet, and a second LV.1 faint on this turn of the other player would let it come out next turn. */
+const milkWaits = (m: Match, p: Side) => !myTurn(m, p) && m.P(p).extra.some((u) => no(m, u) === 'BS9-010') && !m.cookies(p).some((c) => no(m, c.uid) === 'BS9-010') && m.breakLv(p) <= 6
+const paysOwnHp = (m: Match, u: number) => /\[On Play\] <Place 1 card from the top of this Cookie's HP into the trash\.>/.test(m.def(u).text ?? '')
 /** The Halite Monastery's own skill (rest it: turn 1 HP card face-up), while one of my Cookies still has a face-down HP card. */
 const monasteryUse = (m: Match, x: Opt, p: Side) => x.t === 'skill' && x.uid != null && m.P(p).stage?.uid === x.uid && !m.P(p).stage!.rested && nm(m, x.uid) === 'The Halite Monastery' && m.cookies(p).some((c) => c.hp.some((h) => !h.up))
 
@@ -890,6 +893,13 @@ export const DECK_SKILLS: DeckSkill[] = [
       if (kind(m) !== 'main' || !myTurn(m, p)) return 0
       if (x.t === 'extra' && no(m, x.uid) === 'BS9-010') return 0.05
       return x.t === 'item' && nm(m, x.uid) === 'Blooming Dancheong Jewel' && attackLeft(m) ? -0.05 : 0
+    } },
+  { id: 'parfaitCombo', deck: 'BS13 Red Shadow Milk', why: 'Jeff\'s yes 2026-12-30 (his replay M2iAC7Sdp turn 6; the bot missed it on turn 11, 138 of 700 practice finishes against 75): when Parfait Cookie faints on the other player\'s turn, the LV.1 it brings in faints too (a 1 HP Cookie, or Basil Pesto or Mala Sauce Cookie with its On Play), so Shadow Milk Cookie comes out next turn. Weighed only with no Shadow Milk Cookie out: with one out it did worse (turn 12, 185 against 237 of 300).',
+    pts: (m, x, p) => {
+      if (!DSW.parfaitCombo || x.uid == null || !milkWaits(m, p)) return 0
+      const d = m.def(x.uid)
+      if (kind(m) === 'take') return /^Parfait Cookie: play up to 1/.test(m.req!.text) && isCookie(d) && d.lv === 1 && d.color === 'Red' && (d.hp === 1 || (d.hp === 2 && paysOwnHp(m, x.uid))) ? 0.12 : 0
+      return kind(m) === 'optional' && x.t === 'yes' && d.lv === 1 && d.hp === 2 && paysOwnHp(m, x.uid) && m.s.faintLog.some((f) => f.p === p && f.turn === m.s.turn) ? 0.12 : 0
     } },
   { id: 'mtTwoLate', deck: 'BS13 Millennial Tree', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): one Cookie out early, but with both break areas at LV.6 or more the empty spot is filled (replays JWBCZtNoc turn 19 and Dk88LqxS3 turn 20).',
     pts: (m, x, p) => (kind(m) === 'replace' && !myTurn(m, p) && m.cookies(p).length === 1 && x.t === 'pick' && x.uid != null && m.breakLv(p) >= 6 && m.breakLv((1 - p) as Side) >= 6

@@ -2004,6 +2004,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
       } finally { playout = false }
     }),
     key: planKey,
+    foes: (m) => (DSW.boardRethink ? m.cookies(other(me)).map((c) => c.uid) : undefined),
     styles: planStyles(real),
     passes: W.passKill ? (m, i, open) => passKill(m, i, open) : undefined,
     killOpen: W.passKill ? (m) => !!m.req && m.req.kind === 'main' && (killAt(m) || (W.passEnd >= 1 && handKill(m)) || (W.pairKill >= 1 && pairKill(m))) : undefined,
