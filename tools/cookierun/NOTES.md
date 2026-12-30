@@ -1497,3 +1497,9 @@ bot-test: the 2 new checks pass (3 of 3 tries each). c3cpijfkF turn 13 and rhL7a
 With the Jewel-first change (this branch is built on it): at first the two together went back to the turn 6 mistake (Jewel, then Shadow Milk Cookie on the 1 HP LV.1: 218 against 296 of 400 with the real cards). So milkTrade is also a skill now (0.16, their break area under LV.7, a LV.1 knockout open), jewelFirst does not weigh that attack down when the support cannot pay both, and weakerKill does not call it the smaller choice. From that position 12 of 12 now; from the start of the turn 7 of 12, 3 of 12 with Jewel-first alone, 11 of 12 on live.
 Lab, both changes, Red Shadow Milk mirror, seeds from 9501: 54 against live 56 of 109 (only-new 9, only-live 11), 53 against Jewel-first alone 55 of 109: even.
 bot-test with both: 108 of 110, the same two fail.
+
+### Jewel-first, tuned on top of those two (Jeff: "2 new first", then he sees this one)
+
+- Cause of the roYSJ8745 turn 6 mistake: 3 support, and Shadow Milk Cookie's hit (2) with its steal (1) needs all of it; the Jewel (1) took the steal's support. Now `milkFirst` switches the leaning and its two plan styles off for the turn when the Jewel would leave too little for that hit and steal, also while Shadow Milk Cookie is still in the Extra Deck. It replaces jewelFirst's own exemption for that attack.
+- From the start of roYSJ8745 turn 6: Shadow Milk Cookie attacks Shadow Milk Cookie 8 of 8 (7 of 12 before this, 3 of 12 with Jewel-first alone). M2iAC7Sdp turn 8: Jewel first 6 of 6.
+- The 48 recorded turns: Jewel first 21 with the leaning, 16 without; 7 turns differ. Those 7 played out 3 times each way, then 100 practice finishes each (scripts/_jval.ts), leaning on against off, of 300: 285/283, 53/13, 3/0, 299/273, 102/95, 24/18, 289/231. Practice finishes use Normal habits, so the size of the gaps is a guide only.

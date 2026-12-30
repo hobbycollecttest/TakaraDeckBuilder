@@ -559,9 +559,21 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   const r = (JSON.parse(readFileSync(new URL('./records/replays-2026-12-30.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]).find((x) => x.id === 'roYSJ8745')!
   const three = (n: number) => [1, 2, 3].map((sd) => { forgetPlans(); const m = Match.replay({ ...r.match.setup }, r.match.answers.slice(0, n)); return m.req!.opts[cpuChoice(m, 'expert', rng(sd))].label })
   const trade = three(41), jewelOn = three(47)
+  // The whole turn from its support question: Blooming Dancheong Jewel first (switch jewelFirst) would take the support Shadow Milk Cookie needs for that attack.
+  const whole = [1, 2, 3].map((sd) => {
+    forgetPlans()
+    const m = Match.replay({ ...r.match.setup }, r.match.answers.slice(0, 38)), me = m.req!.p, t = m.s.turn, rnd = rng(sd * 991)
+    while (m.req && m.s.turn === t) {
+      const q = m.req, x = q.opts[cpuChoice(m, 'expert', rnd)]
+      if (q.p === me && q.kind === 'main' && (x.t === 'attack' || /Jewel/.test(x.label))) return x.label
+      m.answer(q.opts.indexOf(x))
+    }
+    return 'neither'
+  })
   OLD.askPaid = true
   W.seeAll = wasSee
   check(trade.filter((x) => /^Shadow Milk Cookie attacks Shadow Milk/.test(x)).length >= 2, `replay roYSJ8745, turn 6: Shadow Milk Cookie attacks his Shadow Milk Cookie (${trade.join(', ')})`)
+  check(whole.filter((x) => /^Shadow Milk Cookie attacks Shadow Milk/.test(x)).length >= 2, `replay roYSJ8745, turn 6 from its start: that attack comes before the Jewel (${whole.join(', ')})`)
   check(jewelOn.filter((x) => /Shadow Milk/.test(x)).length >= 2, `replay roYSJ8745, turn 6: the Jewel does not go on Knight Cookie, which faints by itself (${jewelOn.join(', ')})`)
 }
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
