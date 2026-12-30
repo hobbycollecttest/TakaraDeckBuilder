@@ -213,15 +213,15 @@ export function selfFaints(m: Match, u: number): boolean {
   const steps = (m.rl(u).onOppTurnEnd ?? []) as unknown as { k: string; c?: { k: string; who?: string; n?: number }; steps?: HitStep[] }[]
   return steps.some((s) => s.k === 'if' && s.c?.k === 'cookies' && s.c.who === 'you' && m.cookies(f.p).length === s.c.n && (s.steps ?? []).some((d) => d.k === 'dmg' && d.t === 'this' && (d.n ?? 0) >= f.c.hp.length))
 }
-/** Jeff's yes, 2026-12-30 (replay roYSJ8745 turn 6): the support Shadow Milk Cookie (BS9-010) needs to hit their Shadow Milk Cookie and take 1 HP from it, when it can do
- * that now; else 0. A LV.1 knockout that leaves less than this is no longer pushed by sureKo: the bot weighs the two. */
+/** Jeff's yes, 2026-12-30 (replay roYSJ8745 turn 6): the support Shadow Milk Cookie (BS9-010) needs to hit their Shadow Milk Cookie, and to take 1 HP from it when
+ * there is support for that too; 0 when it cannot attack it. A LV.1 knockout that leaves less than this is no longer pushed by sureKo: the bot weighs the two. */
 export function milkTrade(m: Match, p: Side): number {
   const r = m.req
   if (!DSW.milkTrade || r?.kind !== 'main') return 0
   const x = r.opts.find((y) => y.t === 'attack' && y.uid != null && y.a != null && y.target != null && no(m, y.uid) === 'BS9-010' && no(m, y.target) === 'BS9-010')
   if (!x) return 0
-  const need = energyOf(m.atkCosts(p, x.uid!, x.a!)) + 1
-  return need <= m.active(p).length ? need : 0
+  const hit = energyOf(m.atkCosts(p, x.uid!, x.a!)), up = m.active(p).length
+  return up < hit ? 0 : Math.min(up, hit + 1)
 }
 const koSeen = new WeakMap<Match, { at: number; v: SureKo[] }>()
 /** Jeff, 2026-12-21 (replay ZBkTqjgCr turn 8): the knockout that cannot fail this turn, adding up free skills, damage skills, Items, On Plays, attacks and a
