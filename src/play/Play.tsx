@@ -1,3 +1,4 @@
+import { freshDone, freshStart, startFresh } from './fresh'
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { downgrade, localOwned } from '../unlocks'
 import { OnlineBlock, RankChip, RankedResult } from './Ranked'
@@ -81,7 +82,9 @@ export default function Play() {
     const s = store.get<Save | null>(SAVE_KEY, null)
     return s && s.v === SAVE_VERSION ? s : null
   })
-  const [playing, setPlaying] = useState(false)
+  // The page may have just loaded a newer version for this match (fresh.ts): then it opens at once.
+  const [playing, setPlaying] = useState(() => freshStart(SAVE_KEY) && !!save)
+  useEffect(freshDone, [])
   const [view, setView] = useState<View>(() => store.get<View>('hb.view', 'en'))
   const [matchId, setMatchId] = useState(0)
   const [room, setRoom] = useState<Payload | null>(null)
@@ -129,8 +132,9 @@ export default function Play() {
     if (next.setup.seed !== store.get<Save | null>(SAVE_KEY, null)?.setup.seed) giveUp()
     store.set(SAVE_KEY, next)
     setSave(next)
-    setMatchId((n) => n + 1)
-    setPlaying(true)
+    const go = () => { setMatchId((n) => n + 1); setPlaying(true) }
+    if (next.answers.length || next.tutorial) go()
+    else void startFresh(SAVE_KEY, go)
   }
   const leave = () => { setPlaying(false); setSbPlaying(false) }
   // Sandbox (Jeff 2026-12-15): set up any board, then play it against the computer or both sides yourself. Kept apart from the normal match.

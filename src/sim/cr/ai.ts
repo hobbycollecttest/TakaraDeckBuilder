@@ -6,7 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { SKILL_W } from './skill-weights.js'
-import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, handHitSteps, mayHandHit, DSW } from './deck-skills.js'
+import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, handHitSteps, mayHandHit, flourIdle, DSW } from './deck-skills.js'
 import { JUDGE_NET } from './judge-net.js'
 const defNet = (): typeof JUDGE_NET => JUDGE_NET
 import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
@@ -1759,6 +1759,10 @@ function score(m: Match, x: Opt, i: number): number {
         if (after <= 0) return say(20 + lv * 2, 'The damage knocks out their Cookie.')
         if (hits(m, p, x.uid!, false).reduce((a, b) => a + b, 0) >= after) return say(14 + lv, 'The damage lets my Cookies knock out their Cookie this turn.')
       }
+      // tuckTarget (Jeff, 2026-12-30, replay WYRmm4diX turn 4: Starfruit Cookie trashed its own Cream Unicorn Cookie and then chose nobody, with Xitang Cookie on 4 HP there): "when the
+      // opponent is already low HP why would you trash it, but if its high HP its good to trash." The rule below likes the lowest HP, the wrong way round for a Cookie
+      // that leaves for the trash and gives no break level. A Cookie on 1 HP scores just under choosing nobody: case by case, the sample games decide.
+      if (DSW.tuckTarget && f.p !== p && nx?.k === 'trash') return say(f.c.hp.length <= 1 ? 0.3 : 1 + (f.c.hp.length - 1) * 2 + lv, 'Jeff, 2026-12-30: a Cookie with high HP is the one to put in the trash; one that is already low can be knocked out instead.')
       // Harm goes to the Cookie closest to fainting, help to the one most worth saving.
       // tgtThreat: harm also goes to the Cookie that threatens mine the most next turn.
       return say(f.p === p ? 5 + lv * 2 - f.c.hp.length : 5 + lv * W.tgtLv - f.c.hp.length * W.tgtHp + (W.tgtThreat && !(W.thrOut && playout) ? W.tgtThreat * threat(m, p, x.uid!) : 0) - (W.tuckRisk && sighted ? W.tuckRisk * tuckable(m, f.p, f.c) : 0), 'Harm goes to the Cookie closest to fainting (and, with tgtThreat, the one most dangerous to mine), help to the one most worth saving.')
@@ -2349,7 +2353,7 @@ export function vetoed(m: Match, i: number): boolean {
   // emptyFirm and grimoire (Jeff, 2026-12-22, deck-skills.ts): the empty spot stays empty on the opponent's turn; no attack on a Cookie a ready Forbidden Grimoire
   // would trash. The second reads the opponent's real hand, so only while Expert sees it.
   // trapNobody and goneTarget (Jeff's yes, 2026-12-22, deck-skills.ts): a paid Trap goes on the attacker; nothing is paid for more damage on a Cookie already gone.
-  if (trapNobody(m, x) || goneTarget(m, x)) return true
+  if (trapNobody(m, x) || goneTarget(m, x) || flourIdle(m, x)) return true
   if (emptyFirm(m, x, p) || (sighted && grimoireWaste(m, x, p))) return true
   if (W.idlePay && r.kind === 'optional' && x.t === 'yes' && m.offer && m.offer.costs.some((c: any) => c.k === 'ownCookie' && c.to === 'faint') && idleChip(m, p, m.offer.costs, m.offer.steps) && !m.cookies(p).some((c) => m.rl(c.uid).onFaint.some((q) => q.yourTurn))) return true
   if (W.endBody && r.kind === 'main' && m.s.active === p && (x.t === 'play' || x.t === 'extra') && x.uid != null && isCookie(m.def(x.uid))) {

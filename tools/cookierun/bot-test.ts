@@ -489,5 +489,24 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(t3.filter((x) => /^Play /.test(x)).length >= 2, `replay fTctohtVs, turn 3: Red Arena puts a second Cookie out (${t3.join(', ')})`)
   check(t7.filter((x) => /^Play /.test(x)).length >= 2, `replay fTctohtVs, turn 7: Red Arena puts a second Cookie out (${t7.join(', ')})`)
 }
+{
+  // Jeff, 2026-12-30: Starfruit Cookie trashes a Cookie with high HP, not nobody (WYRmm4diX turn 4); no 1 HP Cookie next to the main one late (turn 10); General Jujube Cookie
+  // discards the Trap, not one of the last two Cookies (q3yR3o6aP turn 11); Eternal Sugar Cookie LV.2 before Mozzarella Cookie (hZF4kACZt turn 9); LV.2 Mystic Flour Cookie's
+  // skill is not paid when no Cookie of theirs has 5 HP (CcmhEEoAk turns 7 and 9).
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  const recs = JSON.parse(readFileSync(new URL('./records/replays-2026-12-29.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]
+  OLD.askPaid = false
+  const pick = (id: string, n: number, seed: number) => { const r = recs.find((x) => x.id === id)!; forgetPlans(); const m = Match.replay({ ...r.match.setup }, r.match.answers.slice(0, n)); return m.req!.opts[cpuChoice(m, 'expert', rng(seed))].label }
+  const three = (id: string, n: number) => [1, 2, 3].map((sd) => pick(id, n, sd))
+  const tuck = three('WYRmm4diX', 35), small = three('WYRmm4diX', 109), jujube = three('q3yR3o6aP', 110), sugar = three('hZF4kACZt', 56), flour = [...three('CcmhEEoAk', 53), ...three('CcmhEEoAk', 75)]
+  OLD.askPaid = true
+  W.seeAll = wasSee
+  check(tuck.every((x) => /Xitang/.test(x)), `replay WYRmm4diX, turn 4: Starfruit Cookie trashes the 4 HP Xitang Cookie (${tuck.join(', ')})`)
+  check(small.every((x) => !/^Play Skater/.test(x)), `replay WYRmm4diX, turn 10: no 1 HP Skater Cookie next to Dark Cacao Cookie (${small.join(', ')})`)
+  check(jujube.every((x) => /Dough Swamp/.test(x)), `replay q3yR3o6aP, turn 11: the Trap is discarded, not one of the last two Cookies (${jujube.join(', ')})`)
+  check(sugar.every((x) => /Eternal Sugar/.test(x)), `replay hZF4kACZt, turn 9: Eternal Sugar Cookie fills the empty battle area (${sugar.join(', ')})`)
+  check(flour.every((x) => !/skill/i.test(x)), `replay CcmhEEoAk, turns 7 and 9: Mystic Flour Cookie's skill is not paid for nothing (${flour.join(', ')})`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
