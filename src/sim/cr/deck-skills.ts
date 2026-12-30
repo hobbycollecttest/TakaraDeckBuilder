@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, extraDraws: 1, malaBack: 1, dancheongTurn: 1, twinKey: 1, koRethink: 1, lastLifeHp: 1, awakenTimekeeper: 1, houndRefill: 1, reviveIdle: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, extraDraws: 1, malaBack: 1, dancheongTurn: 1, twinKey: 1, koRethink: 1, lastLifeHp: 1, awakenTimekeeper: 1, houndRefill: 1, reviveIdle: 1, flipKo: 1, lateItem: 1, lastSmall: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -350,7 +350,7 @@ const discards = (costs: readonly unknown[]) => (costs as { k: string; n?: numbe
 /** The support a card costs to play (a Cookie with no play cost of its own: 0). */
 const playE = (m: Match, p: Side, u: number) => (m.rl(u).play ? energyOf(m.playCosts(p, u)) : 0)
 type KoMove = { i: number; uid: number; kind: 'attack' | 'hit' | 'play'; e: number; disc: number; d: number; sure: number; f?: unknown; next?: KoMove[] }
-type SureKo = { target: number; first: Set<number>; cost: number; lv: number; steps: number; /** Support left once it is paid. */ left: number }
+type SureKo = { target: number; first: Set<number>; cost: number; lv: number; steps: number; /** Support left once it is paid. */ left: number; /** It needs a FLIP Cookie put next to another Cookie this turn (flipKo). */ flip: boolean }
 /** Jeff, 2026-12-30 (replay roYSJ8745 turn 6: Affogato Cookie and Blooming Dancheong Jewel went into Knight Cookie, BS9-012): "knight cookie was going to die by its own
  * effect anyway". True when this Cookie of the player who waits faints at the end of this turn by its own text, as the board stands now (two Cookies out). */
 export function selfFaints(m: Match, u: number): boolean {
@@ -368,6 +368,29 @@ export function milkTrade(m: Match, p: Side): number {
   if (!x) return 0
   const hit = energyOf(m.atkCosts(p, x.uid!, x.a!)), up = m.active(p).length
   return up < hit ? 0 : Math.min(up, hit + 1)
+}
+/** lateItem (Jeff's yes, 2026-12-30, replay Lnpf9hZCu turn 13: Blooming Dancheong Jewel went to support at break LV.8): an Item that deals damage to an opposing Cookie.
+ * Jeff's "rarely played this late" was about Ancient Healer's Gaze, a heal, not about these. */
+export function hitItem(m: Match, u: number): boolean {
+  if (!DSW.lateItem || m.def(u).type !== 'Item') return false
+  const st = (m.rl(u).play?.steps ?? []) as unknown as HitStep[]
+  return st[0]?.k === 'select' && st[0].sel?.who === 'opp' && hitSum(st) > 0
+}
+/** lastSmall (Jeff, 2026-12-30, replay QPknagXp8 turn 10: "case to case"): my battle area is empty on the other player's turn from break LV.8 on, the biggest body's faint would end
+ * the game, and the Cookies they can still attack with could make it faint this turn. The Cookies in hand whose own faint would not, when another one can follow; else null. */
+export function lastSmall(m: Match): Set<number> | null {
+  const r = m.req
+  if (!DSW.lastSmall || r?.kind !== 'replace') return null
+  const p = r.p as Side, o = (1 - p) as Side, b = m.breakLv(p)
+  if (m.s.active !== o || m.cookies(p).length || b < 8) return null
+  const mine = r.opts.filter((x) => x.uid != null && isCookie(m.def(x.uid))).map((x) => x.uid!)
+  const small = mine.filter((u) => b + m.def(u).lv < 10), big = mine.filter((u) => b + m.def(u).lv >= 10)
+  if (!small.length || !big.length) return null
+  let left = m.active(o).length, reach = 0
+  // Their damage this turn: attacks and skills of the Cookies out, damage Items in hand (Expert sees them), as far as their support goes.
+  const all = [...m.cookies(o).flatMap((c) => hitsOf(m, c.uid).filter((h) => (h.key.endsWith(':atk') ? !c.rested : !c.once.includes(h.key.split(':sk')[1])))), ...m.P(o).hand.filter((u) => hitItem(m, u)).map((u) => ({ d: hitSum(m.rl(u).play!.steps), e: energyOf(m.rl(u).play!.costs), key: '' }))].sort((x, y) => y.d / Math.max(1, y.e) - x.d / Math.max(1, x.e))
+  for (const h of all) if (h.e <= left) { left -= h.e; reach += h.d }
+  return reach >= Math.max(...big.map((u) => m.def(u).hp ?? 1)) ? new Set(small) : null
 }
 const koSeen = new WeakMap<Match, { at: number; v: SureKo[] }>()
 /** Jeff, 2026-12-21 (replay ZBkTqjgCr turn 8): the knockout that cannot fail this turn, adding up free skills, damage skills, Items, On Plays, attacks and a
@@ -487,10 +510,12 @@ function findSureKo(m: Match): SureKo[] {
         if (on || next.length) moves.push({ i, uid: u, kind: 'play', e: playE(m, p, u) + (on ? on.e : 0), disc: on ? on.disc : 0, d: 0, sure: on ? on.d : 0, next })
       }
     })
-    const go = (left: KoMove[], hp: number, need: number, e: number, disc: number, tr: typeof traps, pay: number, first: number, n: number, played: boolean, cost: number) => {
+    // flipKo: a FLIP Cookie from hand (or one that came down this turn) that this step uses, unless the knockout ends the game. A line without one is always taken first.
+    const small = (mv: KoMove) => !!DSW.flipKo && m.breakLv(o) + lv < 10 && m.def(mv.uid).type === 'FLIP' && (mv.kind === 'play' || (m.cookies(p).length > 1 && m.cookies(p).some((y) => y.uid === mv.uid && y.at === m.s.turn)))
+    const go = (left: KoMove[], hp: number, need: number, e: number, disc: number, tr: typeof traps, pay: number, first: number, n: number, played: boolean, cost: number, flip: boolean) => {
       if (need <= 0) {
-        if (!best || cost < best.cost - 1e-6) best = { target: c.uid, first: new Set([first]), cost, lv, steps: n, left: e }
-        else if (Math.abs(cost - best.cost) < 1e-6) best.first.add(first)
+        if (!best || (best.flip && !flip) || (best.flip === flip && cost < best.cost - 1e-6)) best = { target: c.uid, first: new Set([first]), cost, lv, steps: n, left: e, flip }
+        else if (best.flip === flip && Math.abs(cost - best.cost) < 1e-6) best.first.add(first)
         return
       }
       if (n >= 5) return
@@ -500,10 +525,10 @@ function findSureKo(m: Match): SureKo[] {
         let d = mv.sure, ts = tr, b = pay
         if (mv.kind === 'attack') { const t = tr.find((y) => y.e <= pay); d += Math.max(0, mv.d - (t?.n ?? 0)); if (t && mv.d > 0) { ts = tr.filter((y) => y !== t); b -= t.e } }
         const rest = left.filter((y) => y !== mv && !(mv.kind === 'attack' && y.kind === 'attack' && y.uid === mv.uid)).concat(mv.next ?? [])
-        go(rest, hp - d, need - d, e - mv.e, disc - mv.disc - (mv.kind === 'play' || (mv.kind === 'hit' && m.def(mv.uid).type === 'Item') ? 1 : 0), ts, b, first < 0 ? mv.i : first, n + 1, played || mv.kind === 'play', cost + mv.e + mv.disc * 0.5 + 0.1)
+        go(rest, hp - d, need - d, e - mv.e, disc - mv.disc - (mv.kind === 'play' || (mv.kind === 'hit' && m.def(mv.uid).type === 'Item') ? 1 : 0), ts, b, first < 0 ? mv.i : first, n + 1, played || mv.kind === 'play', cost + mv.e + mv.disc * 0.5 + 0.1, flip || small(mv))
       }
     }
-    go(moves, c.hp.length, c.hp.length + heals, up, hand, traps, m.active(o).length, -1, 0, false, 0)
+    go(moves, c.hp.length, c.hp.length + heals, up, hand, traps, m.active(o).length, -1, 0, false, 0, false)
     if (best && !(m.breakLv(o) + lv < 10 && (selfFaints(m, c.uid) || (lv === 1 && best.left < milkTrade(m, p))))) all.push(best)
   }
   return all
@@ -705,7 +730,7 @@ export const DECK_SKILLS: DeckSkill[] = [
     pts: (m, x, p) => {
       if (kind(m) !== 'main' || !myTurn(m, p)) return 0
       // One plain attack that does it alone is left to the usual knockout rules.
-      const lines = [sureKo(m), sureKo(m, true)].filter((k): k is SureKo => !!k && !(k.steps === 1 && [...k.first].every((i) => m.req!.opts[i].t === 'attack')))
+      const lines = [sureKo(m), sureKo(m, true)].filter((k): k is SureKo => !!k && !k.flip && !(k.steps === 1 && [...k.first].every((i) => m.req!.opts[i].t === 'attack')))
       if (!lines.length) return 0
       if (lines.some((k) => k.first.has(m.req!.opts.indexOf(x)))) return 0.08
       if (x.t === 'end') return -0.08
@@ -713,6 +738,10 @@ export const DECK_SKILLS: DeckSkill[] = [
       const e = x.t === 'attack' && x.a != null ? energyOf(m.atkCosts(p, x.uid, x.a)) : x.t === 'item' || x.t === 'stage' || x.t === 'play' ? playE(m, p, x.uid) : x.t === 'skill' && x.a != null ? energyOf(m.rl(x.uid).skills[x.a]?.costs ?? []) : 0
       return x.t === 'attack' || m.active(p).length - e < Math.floor(Math.min(...lines.map((k) => k.cost))) ? -0.08 : 0
     } },
+  { id: 'flipKo', deck: '*', why: 'Jeff\'s yes, 2026-12-30 (replays QPknagXp8 and etgbtsvrn turn 9: Agar Agar Cookie, 1 HP, came down next to another Cookie to finish Fire Spirit Cookie, and he won the exchange). A knockout that needs a FLIP Cookie from hand came out even over 261 such spots in the saved games, so the usual plus for a knockout is taken back on that Cookie. It is weighed case by case, and one that ends the game keeps its plus.',
+    pts: (m, x, p) => (DSW.flipKo && kind(m) === 'main' && myTurn(m, p) && x.t === 'play' && x.uid != null && m.cookies(p).length > 0 && m.def(x.uid).type === 'FLIP' && [sureKo(m), sureKo(m, true)].some((k) => k?.flip) ? -0.08 : 0) },
+  { id: 'lastSmall', deck: '*', why: 'Jeff, 2026-12-30: "case to case" (replay QPknagXp8 turn 10: at break LV.8 Timekeeper Cookie, LV.2, came down over Yeot Cookie, LV.1, with four support cards still active on his side, and its faint was the last one). When the big body\'s faint would end the game this turn and a smaller Cookie\'s would not, with another Cookie in hand to follow it, the smaller one leans ahead. Weighed, not a rule.',
+    pts: (m, x) => (lastSmall(m)?.has(x.uid ?? -1) ? 0.05 : 0) },
   { id: 'selfFaint', deck: '*', why: 'Jeff, 2026-12-30 (replay roYSJ8745 turn 6: Blooming Dancheong Jewel finished Knight Cookie): "it killed Knight Cookie even if Knight Cookie was going to die by its own effect anyway". Next to a second Cookie, Knight Cookie faints by itself at the end of the turn, so damage goes on the other Cookie. Weighed, not a hard rule: a knockout that wins the game counts as before.',
     pts: (m, x, p) => {
       if (!myTurn(m, p) || !['main', 'target'].includes(kind(m)) || (kind(m) === 'main' ? x.t !== 'attack' : (m.after as HitStep | null)?.k !== 'dmg')) return 0

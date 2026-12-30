@@ -29,7 +29,7 @@ Status of each rule in the code is in NOTES.md. Jeff's words are kept close to h
 - A Cookie fainted and I still have one out: almost never replace it right away. Wait for my turn and see what the better play is. Exceptions: Yellow decks, or a Cookie whose On Play can change the outcome.
 - My last Cookie fainted: depends on the opponent's energy. If they have none left, do my set-up combo. If they have a lot, play safe: a low level with high HP (a LV.2 with 5 HP), or a LV.1 as bait if it can be tucked later and will not be dead weight.
 - FLIP cards as Cookies: only when it will be tucked the same turn, or to end the game.
-- (2026-12-07) My last Cookie fainted at LV.8 or LV.9: put down the big body, not a LV.1 as bait.
+- (2026-12-07) My last Cookie fainted at LV.8 or LV.9: put down the big body, not a LV.1 as bait. (2026-12-30: "case to case". When the big body could be knocked out this same turn and that ends the game, a LV.1 in front of it is weighed.)
 - (2026-12-07, review page, game 178) Strawberry Crepe Cookie comes down next to Truffle Cookie on turn 3. "Crepe for draw, and we still have a Trap just in case they try to kill Truffle, who is just a LV.1 so it will not hurt as much anyway."
 - (2026-12-07, review page, game 178) Truffle Cookie at 1 HP uses its skill before the other Cookie attacks. "Truffle was at 1 HP and will die next turn for sure, so I tucked it in first."
 - (2026-12-07, review page, game 178) Apple Faerie Cookie from the Extra Deck with 1 support card left: no. "What will Apple Faerie do when played? Nothing, just sit there."
