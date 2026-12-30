@@ -185,3 +185,21 @@ body::before { content: ''; position: fixed; z-index: 0; right: -8vw; top: -30vh
 .doc .subtabs a:hover { color: var(--ink); }
 .doc .subtabs a.on { background: var(--ink); color: var(--g-panel); }
 :root[data-game='haikyu'] .doc .subtabs, :root[data-game='haikyu'] .doc .subtabs a { border-radius: 2px; }
+
+/* HORO-BEAT story page (Jeff 2026-12-30): a fan of three cards, the cast, and the manga-to-card row */
+.doc .story-hero { display: flex; justify-content: center; margin: 18px 0 8px; padding: 26px 12px 30px; border-radius: var(--g-r-sm); background: radial-gradient(circle at 50% 45%, #7d1712, #1d0807 75%); overflow: hidden; }
+.doc .story-hero img { width: 31%; max-width: 220px; margin: 0 -8px; border-radius: 4.5% / 3.2%; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5); }
+.doc .story-hero img:nth-child(1) { rotate: -6deg; translate: 0 10px; }
+.doc .story-hero img:nth-child(2) { position: relative; z-index: 1; scale: 1.06; }
+.doc .story-hero img:nth-child(3) { rotate: 6deg; translate: 0 10px; }
+.doc .story-cast { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 8px 0 18px; }
+.doc .story-cast article { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 16px; align-items: start; padding: 14px; border-radius: var(--g-r-sm); background: var(--g-panel-2); }
+.doc .story-cast img { margin: 0; border-radius: 4.5% / 3.2%; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); }
+.doc .story-cast h3 { margin: 0 0 6px; }
+.doc .story-cast p { margin: 0; font-size: 15px; line-height: 1.55; }
+.doc .story-link { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 8px 0 18px; }
+.doc .story-link figure { margin: 0; }
+.doc .story-link img { margin: 0 0 8px; border-radius: 4.5% / 3.2%; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); }
+.doc .story-link figcaption { color: var(--ink-2); font-size: 13.5px; line-height: 1.4; }
+.doc .story-link b { display: block; color: var(--ink); font-size: 15px; font-weight: 600; }
+@media (max-width: 760px) { .doc .story-cast { grid-template-columns: 1fr; } .doc .story-link { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

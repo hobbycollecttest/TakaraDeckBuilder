@@ -19,7 +19,7 @@ const game: Game = {
   title: 'HORO-BEAT',
   fullName: 'HORO-BEAT',
   path: '/horobeat',
-  links: [{ label: 'Play', href: '/play' }, { label: 'Learn to play', href: '/how-to-play' }, { label: 'Leaderboard', href: '/horobeat/leaderboard' }, { label: 'Rules', href: '/rules' }],
+  links: [{ label: 'Play', href: '/play' }, { label: 'Learn to play', href: '/how-to-play' }, { label: 'Story', href: '/horobeat/story' }, { label: 'Leaderboard', href: '/horobeat/leaderboard' }, { label: 'Rules', href: '/rules' }],
   cards: CARDS,
   deckSize: 50,
   maxCopies: 4,

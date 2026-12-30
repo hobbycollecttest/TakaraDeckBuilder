@@ -6,6 +6,8 @@ SITE = 'https://tcgsimu.vercel.app'
 PAGES = {
     'how-to-play': dict(title='How to Play HORO-BEAT', nav='How to play',
                         desc='Learn HORO-BEAT in twelve steps: deck, battlefield, setup, rounds, Ena, battles, damage, Triggers, Waza and Overbeat.'),
+    'horobeat/story': dict(title='The HORO-BEAT Story', nav='Story', src='horobeat-story',
+                desc='Who are Jin, Leo, Hinata and Sho? The HORO-BEAT manga story in plain English: the world, the characters, the first two chapters and the cards they became.'),
     'rules': dict(title='HORO-BEAT Comprehensive Rules in English', nav='Rules',
                   desc='The full HORO-BEAT Comprehensive Rules translated into English: card types, zones, setup, turn flow, battles, effects and keywords.'),
     'faq': dict(title='HORO-BEAT FAQ: Official Rulings in English', nav='FAQ',
@@ -31,7 +33,7 @@ PAGES = {
 GAMES = {
     'horobeat': dict(name='HORO-BEAT', home='/horobeat', theme='#c8201a',
                      font='Cinzel:wght@600;700;800',
-                     menu=[('Deck builder', '/horobeat'), ('Public decks', '/horobeat?show=decks'), ('Matchups', '/horobeat?show=matchups'), ('Play', '/play'), ('Learn to play', '/how-to-play'), ('Leaderboard', '/horobeat/leaderboard'), ('Rules', '/rules')],
+                     menu=[('Deck builder', '/horobeat'), ('Public decks', '/horobeat?show=decks'), ('Matchups', '/horobeat?show=matchups'), ('Play', '/play'), ('Learn to play', '/how-to-play'), ('Story', '/horobeat/story'), ('Leaderboard', '/horobeat/leaderboard'), ('Rules', '/rules')],
                      rules=[('Comprehensive rules', '/rules'), ('FAQ', '/faq')]),
     'haikyu': dict(name='HAIKYU!!', home='/haikyu', theme='#ffffff',
                    font='Barlow+Condensed:ital,wght@0,700;1,700;1,800',

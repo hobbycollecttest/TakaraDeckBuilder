@@ -96,7 +96,7 @@ export function GamesBar({ current }: { current: string }) {
 export const MENUS: Record<string, { label: string; href: string }[]> = {
   horobeat: [
     { label: 'Deck builder', href: '/horobeat' }, { label: 'Public decks', href: '/horobeat?show=decks' }, { label: 'Matchups', href: '/horobeat?show=matchups' },
-    { label: 'Play', href: '/play' }, { label: 'Learn to play', href: '/how-to-play' }, { label: 'Leaderboard', href: '/horobeat/leaderboard' }, { label: 'Rules', href: '/rules' },
+    { label: 'Play', href: '/play' }, { label: 'Learn to play', href: '/how-to-play' }, { label: 'Story', href: '/horobeat/story' }, { label: 'Leaderboard', href: '/horobeat/leaderboard' }, { label: 'Rules', href: '/rules' },
   ],
   cookierun: [
     { label: 'Deck builder', href: '/cookierun' }, { label: 'Public decks', href: '/cookierun?show=decks' }, { label: 'Matchups', href: '/cookierun?show=matchups' }, { label: 'Play', href: '/cookierun/play' },
