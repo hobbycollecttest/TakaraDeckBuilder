@@ -539,5 +539,19 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(pesto.every((x) => x === 'Use'), `replay M2iAC7Sdp, turn 6, Jeff's side: Basil Pesto Cookie pays its On Play so it faints too (${pesto.join(', ')})`)
   check(out.filter((x) => x === 'None').length >= 2, `replay M2iAC7Sdp, turn 12, Jeff's side: nothing is brought in with Shadow Milk Cookie already out (${out.join(', ')})`)
 }
+{
+  // Jeff's yes, 2026-12-30 (his Red Shadow Milk mirror roYSJ8745, turn 6): Shadow Milk Cookie hits his Shadow Milk Cookie and takes 1 HP, not a 1 HP LV.1 with the support that needs.
+  // And his own find: Blooming Dancheong Jewel does not go on Knight Cookie, which faints by itself at the end of the turn next to a second Cookie.
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  OLD.askPaid = false
+  const r = (JSON.parse(readFileSync(new URL('./records/replays-2026-12-30.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]).find((x) => x.id === 'roYSJ8745')!
+  const three = (n: number) => [1, 2, 3].map((sd) => { forgetPlans(); const m = Match.replay({ ...r.match.setup }, r.match.answers.slice(0, n)); return m.req!.opts[cpuChoice(m, 'expert', rng(sd))].label })
+  const trade = three(41), jewelOn = three(47)
+  OLD.askPaid = true
+  W.seeAll = wasSee
+  check(trade.filter((x) => /^Shadow Milk Cookie attacks Shadow Milk/.test(x)).length >= 2, `replay roYSJ8745, turn 6: Shadow Milk Cookie attacks his Shadow Milk Cookie (${trade.join(', ')})`)
+  check(jewelOn.filter((x) => /Shadow Milk/.test(x)).length >= 2, `replay roYSJ8745, turn 6: the Jewel does not go on Knight Cookie, which faints by itself (${jewelOn.join(', ')})`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
