@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, extraDraws: 1, malaBack: 1, dancheongTurn: 1, twinKey: 1, koRethink: 1, lastLifeHp: 1, awakenTimekeeper: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, extraDraws: 1, malaBack: 1, dancheongTurn: 1, twinKey: 1, koRethink: 1, lastLifeHp: 1, awakenTimekeeper: 1, houndRefill: 1, reviveIdle: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -212,10 +212,11 @@ export function finishFlips(m: Match, p: Side): number[] {
 /** Jeff, 2026-12-22 (all 182 replays: Expert filled a fainted Cookie's place on the other player's turn 163 of 457 times with one Cookie still out, people 29 of 332):
  * the empty-spot rule is firm. On the opponent's turn, with a Cookie of mine still out, a Cookie whose On Play does nothing then stays in hand. It is only
  * weighed (fillOnMyTurn) once either break area is at LV.6 or more, where filling was clearly right in the replays, and for Purple Arena (3 of 12 with the
- * firm rule, 5 of 12 without). */
+ * firm rule, 5 of 12 without). houndRefill (Jeff's yes, 2026-12-30, replay JGhdjdrJo turns 12 and 14: Choco Cake Hound filled the place on his turn, where its
+ * faint effect does not work): for the Hound Deck it is firm late in the game too. */
 export const emptyFirm = (m: Match, x: Opt, p: Side): boolean => !!DSW.emptyFirm && kind(m) === 'replace' && !myTurn(m, p) && m.cookies(p).length >= 1
   && x.t === 'pick' && x.uid != null && isCookie(m.def(x.uid)) && !usefulOnPlay(m, x.uid, p)
-  && (DSW.emptyFirm > 1 || (m.breakLv(p) < 6 && m.breakLv((1 - p) as Side) < 6)) && ecoDeck(m, p) !== 'Purple Arena'
+  && (DSW.emptyFirm > 1 || (!!DSW.houndRefill && ecoDeck(m, p) === 'BS13 Hound Deck') || (m.breakLv(p) < 6 && m.breakLv((1 - p) as Side) < 6)) && ecoDeck(m, p) !== 'Purple Arena'
 /** Late in the game (either break area at LV.6 or more) Expert weighs filling that spot in its sample games instead of leaving it out because the habits hold the
  * Cookie back (Jeff's yes, 2026-12-22: "firm early, the bot decides late"; in the replays the late refills it never looked at were right 5 times). */
 export const lateFill = (m: Match, p: Side): boolean => !!DSW.lateFill && kind(m) === 'replace' && !myTurn(m, p) && m.cookies(p).length >= 1 && (m.breakLv(p) >= 6 || m.breakLv((1 - p) as Side) >= 6)
@@ -311,6 +312,16 @@ function idleSteps(m: Match, u: number, steps: readonly unknown[]): boolean {
  * card of every opposing Cookie with 5 or more HP, when no Cookie of theirs had 5 HP. Never used then (vetoed, ai.ts). */
 export function flourIdle(m: Match, x: Opt): boolean {
   return !!DSW.flourIdle && kind(m) === 'main' && x.t === 'skill' && no(m, x.uid) === 'BS11-053' && !m.cookies((1 - m.own(x.uid!)) as Side).some((c) => c.hp.length >= 5)
+}
+/** reviveIdle (Jeff's yes, 2026-12-30, replay JGhdjdrJo turns 5 and 13: support paid for Cake Monster Army Cookie's skill with no 1 HP Cookie in the trash, then with no free place):
+ * a skill that costs only support, and whose whole effect hangs on playing a Cookie from my trash, is not used with no such Cookie there or no free place. */
+export function reviveIdle(m: Match, x: Opt): boolean {
+  if (!DSW.reviveIdle || kind(m) !== 'main' || x.t !== 'skill' || x.uid == null || x.a == null) return false
+  const ab = m.rl(x.uid).skills[x.a], p = m.own(x.uid) as Side
+  const first = ab?.steps[0] as { k: string; from?: string; f?: Parameters<Match['fits']>[1] } | undefined
+  if (!first || first.k !== 'revive' || first.from !== 'trash' || ab.costs.some((c) => c.k !== 'energy')) return false
+  if (!ab.steps.slice(1).every((st) => st.k === 'if' && (st.c as { k: string }).k === 'did')) return false
+  return m.cookies(p).length >= 2 || !m.P(p).trash.some((u) => m.fits(u, first.f ?? {}))
 }
 const freeHit = (m: Match, u: number, a: number) => { const ab = m.rl(u).skills[a]; return !!ab && !(ab.costs ?? []).length && /"k":"dmg"/.test(JSON.stringify(ab.steps)) && !idleSteps(m, u, ab.steps) }
 
@@ -853,7 +864,7 @@ export const DECK_SKILLS: DeckSkill[] = [
   { id: 'houndBodies', deck: 'BS13 Hound Deck', why: 'The Cookie that comes down is a Cake Hound (its faint effect is the plan), not a second Red Velvet Cookie. With none out Red Velvet Cookie comes down (Jeff\'s yes 2026-12-30, replay jfAjWch7Q: his one Red Velvet Cookie won the game).',
     pts: (m, x, p) => ((kind(m) === 'main' && x.t === 'play') || kind(m) === 'replace' ? (DSW.velvetTurn && !mine(m, p, 'Red Velvet Cookie') && (kind(m) !== 'replace' || !myTurn(m, p)) && (nm(m, x.uid) === 'Red Velvet Cookie' || !myTurn(m, p))
       ? (nm(m, x.uid) === 'Red Velvet Cookie' ? 0.04 : 0)
-      : /Cake Hound/.test(nm(m, x.uid)) ? 0.04 : nm(m, x.uid) === 'Red Velvet Cookie' ? -0.03 : 0) : 0) },
+      : /Cake Hound/.test(nm(m, x.uid)) ? (DSW.houndRefill && kind(m) === 'replace' && !myTurn(m, p) && m.cookies(p).length ? 0 : 0.04) : nm(m, x.uid) === 'Red Velvet Cookie' ? -0.03 : 0) : 0) },
   { id: 'houndNotVelvet', deck: 'BS13 Hound Deck', why: 'My own Cookie made to faint is a Cake Hound, never Red Velvet Cookie (Jeff left the target empty 3 times rather than pick it).',
     pts: (m, x, p) => (kind(m) === 'target' && myTurn(m, p) && x.uid != null && m.find(x.uid)?.p === p && nm(m, x.uid) === 'Red Velvet Cookie' ? -0.05 : 0) },
   { id: 'houndSpiceIdle', deck: 'BS13 Hound Deck', why: 'Burning Spice Cookie\'s "make a Cookie faint" only when a Cake Hound is the one to faint (Expert said yes twice where no was better).',

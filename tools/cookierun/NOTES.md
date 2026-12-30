@@ -1549,3 +1549,12 @@ BS13 Hollyberry mirror, Jeff won on turn 18. Each change has a switch in DSW.
 Lab (Expert 24 sims, same deals, one seat new against live): Hollyberry, seeds 3001-3040, 36 against 37 of 80; Standard Red, Hound, Purple, Yam Time, Arena Green and Cheese mirrors 43 against 43 of 83. Together 79 against 80 of 163. Even.
 With the qg7iUQg3Y changes (PR 181) in both, seeds 3201 on: Hollyberry 14 against 11 of 22, Standard Red 10 against 10 of 22.
 bot-test, in 6 parts, with PR 181 in: 118 of 120, with two new checks (turn 9: 2 of 3 tries); c3cpijfkF turns 11 and 13 fail, as on main. Studied and left alone: the heal FLIP skipped on turn 14 (Hard: no difference).
+
+## 2026-12-30: Hound Deck, one Cookie on his turn, and no empty Cake Monster Army skill (replay JGhdjdrJo; Jeff: "too keen on playing 2 cookies all the time at the opponents turn", "code")
+
+Hound Deck mirror, Jeff won on turn 16. In the 9 recorded Hound games the human player ended 45 of 45 turns with one Cookie, the bot 26 of 65 with two; with two it lost at least one on the next turn 20 of 26 times, with one 13 of 39. Each change has a switch in DSW.
+- houndRefill: with a Cookie still out the Hound Deck never fills the empty place on the other player's turn, late in the game too (emptyFirm was only firm below break LV.6), and houndBodies no longer gives a Cake Hound a plus there. A Cookie whose On Play does something then is still allowed. Turn 14: empty 91 against 41 of 200 practice finishes (dealt again), 0 to 0 with the real cards; turn 12 about even (129 to 122).
+- reviveIdle (vetoed): a skill that costs only support and whose whole effect hangs on playing a Cookie from the trash is not used with no such Cookie there or no free place. In the 19 decks that is Cake Monster Army Cookie. Turn 5, attacking for 2 instead: 159 against 108 of 200 (174 to 116 with the real cards). Turn 13: no gain seen. The bot did both 5 of 5 times before, now 0 of 3.
+- Tried and left out: doubting every Hound turn that ends with two Cookies one of which can be knocked out next turn: 57 against live's 71 of 149. The same only on turns without a knockout: 68 against 71. The second Cookie on its own turn was right on turn 15, and on turn 9 with the real cards (150 to 30; 151 to 158 dealt again).
+Lab (Expert 24 sims, same deals, one seat new against live, Hound Deck in that seat): 70 against 71 of 149 before PR 181, 43 against 42 of 105 on top of it. Even.
+bot-test, split over 4 cores, with 2 new checks: only c3cpijfkF turns 11 and 13 fail, as with both switches off.
