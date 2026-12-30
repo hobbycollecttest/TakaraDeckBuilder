@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -80,6 +80,27 @@ const upSource = (m: Match, y: Opt, p: Side) => monasteryUse(m, y, p) || ((y.t =
 /** Shadow Milk Cookie BS9-010 waits in the Extra Deck, none is out yet, and a second LV.1 faint on this turn of the other player would let it come out next turn. */
 const milkWaits = (m: Match, p: Side) => !myTurn(m, p) && m.P(p).extra.some((u) => no(m, u) === 'BS9-010') && !m.cookies(p).some((c) => no(m, c.uid) === 'BS9-010') && m.breakLv(p) <= 6
 const paysOwnHp = (m: Match, u: number) => /\[On Play\] <Place 1 card from the top of this Cookie's HP into the trash\.>/.test(m.def(u).text ?? '')
+const JEWEL_CARD = 'Blooming Dancheong Jewel'
+/** Jeff, 2026-12-30: "usually jewel is better before attacking anyway, case to case basis still". The option that uses Blooming Dancheong Jewel now, when one of their Cookies has
+ * the 3 HP it needs and the support pays for it and for an attack that is open; on its target question, the lowest HP Cookie it can hit. Null when there is nothing to lean to. */
+export function jewelStep(m: Match): number | null {
+  const r = m.req
+  if (!r || !DSW.jewelFirst || !myTurn(m, r.p as Side)) return null
+  const p = r.p as Side, theirs = m.cookies((1 - p) as Side)
+  if (r.kind === 'target' && r.text.startsWith(JEWEL_CARD)) {
+    const hp = (u?: number) => theirs.find((c) => c.uid === u)?.hp.length ?? 99
+    const i = r.opts.reduce((b, y, j) => (hp(y.uid) < hp(r.opts[b].uid) ? j : b), 0)
+    return hp(r.opts[i].uid) < 99 ? i : null
+  }
+  if (r.kind !== 'main' || !theirs.some((c) => c.hp.length >= 3)) return null
+  const j = r.opts.findIndex((y) => y.t === 'item' && nm(m, y.uid) === JEWEL_CARD), e = m.active(p).length
+  const cost = (y: Opt) => m.atkCosts(p, y.uid!, y.a ?? 0).reduce((n, k) => n + (k.k === 'energy' ? k.c.length : 0), 0)
+  return j >= 0 && r.opts.some((y) => y.t === 'attack' && cost(y) < e) ? j : null
+}
+/** The same, looked for from the start of the turn (the support card is still to come). */
+export const mayJewel = (m: Match): boolean => { const p = m.req?.p as Side; return !!DSW.jewelFirst && !!m.req && myTurn(m, p) && m.P(p).hand.some((u) => nm(m, u) === JEWEL_CARD) && m.cookies((1 - p) as Side).some((c) => c.hp.length >= 3) }
+/** An attack that knocks its target out by itself needs no Jewel first. */
+const attackKills = (m: Match, x: Opt) => { const c = m.cookies((1 - m.req!.p) as Side).find((k) => k.uid === x.target); return !!c && m.damage(x.uid!, x.a ?? 0, c.uid) >= c.hp.length }
 /** The Halite Monastery's own skill (rest it: turn 1 HP card face-up), while one of my Cookies still has a face-down HP card. */
 const monasteryUse = (m: Match, x: Opt, p: Side) => x.t === 'skill' && x.uid != null && m.P(p).stage?.uid === x.uid && !m.P(p).stage!.rested && nm(m, x.uid) === 'The Halite Monastery' && m.cookies(p).some((c) => c.hp.some((h) => !h.up))
 
@@ -213,12 +234,14 @@ export function selfFaints(m: Match, u: number): boolean {
   const steps = (m.rl(u).onOppTurnEnd ?? []) as unknown as { k: string; c?: { k: string; who?: string; n?: number }; steps?: HitStep[] }[]
   return steps.some((s) => s.k === 'if' && s.c?.k === 'cookies' && s.c.who === 'you' && m.cookies(f.p).length === s.c.n && (s.steps ?? []).some((d) => d.k === 'dmg' && d.t === 'this' && (d.n ?? 0) >= f.c.hp.length))
 }
+/** Shadow Milk Cookie (BS9-010) attacks their Shadow Milk Cookie. */
+export const milkHit = (m: Match, x: Opt): boolean => !!DSW.milkTrade && x.t === 'attack' && no(m, x.uid) === 'BS9-010' && no(m, x.target) === 'BS9-010'
 /** Jeff's yes, 2026-12-30 (replay roYSJ8745 turn 6): the support Shadow Milk Cookie (BS9-010) needs to hit their Shadow Milk Cookie, and to take 1 HP from it when
  * there is support for that too; 0 when it cannot attack it. A LV.1 knockout that leaves less than this is no longer pushed by sureKo: the bot weighs the two. */
 export function milkTrade(m: Match, p: Side): number {
   const r = m.req
   if (!DSW.milkTrade || r?.kind !== 'main') return 0
-  const x = r.opts.find((y) => y.t === 'attack' && y.uid != null && y.a != null && y.target != null && no(m, y.uid) === 'BS9-010' && no(m, y.target) === 'BS9-010')
+  const x = r.opts.find((y) => y.a != null && milkHit(m, y))
   if (!x) return 0
   const hit = energyOf(m.atkCosts(p, x.uid!, x.a!)), up = m.active(p).length
   return up < hit ? 0 : Math.min(up, hit + 1)
@@ -508,6 +531,12 @@ export const DECK_SKILLS: DeckSkill[] = [
       if (x.uid == null) return 0
       const e = x.t === 'attack' && x.a != null ? energyOf(m.atkCosts(p, x.uid, x.a)) : x.t === 'item' || x.t === 'stage' || x.t === 'play' ? playE(m, p, x.uid) : x.t === 'skill' && x.a != null ? energyOf(m.rl(x.uid).skills[x.a]?.costs ?? []) : 0
       return x.t === 'attack' || m.active(p).length - e < Math.floor(Math.min(...lines.map((k) => k.cost))) ? -0.08 : 0
+    } },
+  { id: 'milkTrade', deck: '*', why: 'Jeff\'s yes, 2026-12-30 (replay roYSJ8745 turn 6): with a LV.1 knockout open too, Shadow Milk Cookie hitting their Shadow Milk Cookie (and taking 1 HP when the support is there) gets a plus: 213 against 118 of 300 practice finishes. Not late (their break area at LV.7 or more), where the knockout did better (turn 16).',
+    pts: (m, x, p) => {
+      const o = (1 - p) as Side
+      if (kind(m) !== 'main' || !myTurn(m, p) || !milkHit(m, x) || m.breakLv(o) >= 7) return 0
+      return m.req!.opts.some((y) => y.t === 'attack' && y.uid != null && y.target != null && m.def(y.target).lv === 1 && attackKills(m, y)) ? 0.16 : 0
     } },
   { id: 'selfFaint', deck: '*', why: 'Jeff, 2026-12-30 (replay roYSJ8745 turn 6: Blooming Dancheong Jewel finished Knight Cookie): "it killed Knight Cookie even if Knight Cookie was going to die by its own effect anyway". Next to a second Cookie, Knight Cookie faints by itself at the end of the turn, so damage goes on the other Cookie. Weighed, not a hard rule: a knockout that wins the game counts as before.',
     pts: (m, x, p) => {
@@ -916,8 +945,10 @@ export const DECK_SKILLS: DeckSkill[] = [
     pts: (m, x, p) => {
       if (kind(m) !== 'main' || !myTurn(m, p)) return 0
       if (x.t === 'extra' && no(m, x.uid) === 'BS9-010') return 0.05
-      return x.t === 'item' && nm(m, x.uid) === 'Blooming Dancheong Jewel' && attackLeft(m) ? -0.05 : 0
+      return !DSW.jewelFirst && x.t === 'item' && nm(m, x.uid) === JEWEL_CARD && attackLeft(m) ? -0.05 : 0
     } },
+  { id: 'jewelFirst', deck: '*', why: 'Jeff, 2026-12-30: "usually jewel is better before attacking anyway, case to case basis still". Blooming Dancheong Jewel needs a Cookie with 3 HP or more, so an attack that does not knock out by itself is weighed down a little while the Jewel could go first. Replaces the Jewel half of rsmJewelLater (2026-12-22).',
+    pts: (m, x, p) => (x.t === 'attack' && kind(m) === 'main' && jewelStep(m) != null && !attackKills(m, x) && !(milkHit(m, x) && m.active(p).length - 1 < milkTrade(m, p)) ? -0.03 : 0) },
   { id: 'parfaitCombo', deck: 'BS13 Red Shadow Milk', why: 'Jeff\'s yes 2026-12-30 (his replay M2iAC7Sdp turn 6; the bot missed it on turn 11, 138 of 700 practice finishes against 75): when Parfait Cookie faints on the other player\'s turn, the LV.1 it brings in faints too (a 1 HP Cookie, or Basil Pesto or Mala Sauce Cookie with its On Play), so Shadow Milk Cookie comes out next turn. Weighed only with no Shadow Milk Cookie out: with one out it did worse (turn 12, 185 against 237 of 300).',
     pts: (m, x, p) => {
       if (!DSW.parfaitCombo || x.uid == null || !milkWaits(m, p)) return 0

@@ -1477,6 +1477,15 @@ Lab (Expert 24 sims, plan 24, same deals, one seat new against live): Red Shadow
 Practice finishes that deal the hidden cards again overrate choices that depend on a card Expert can see.
 bot-test: the 4 new checks pass (3 of 3 tries each). Two others failed in the full run: c3cpijfkF turn 13, which comes and goes on main too, and rhL7ar9eY turn 8, 1 of 3 tries; alone it was right 35 of 36 times, live 36 of 36, and the code it runs did not change.
 
+## 2026-12-30: Blooming Dancheong Jewel usually before attacking
+
+Jeff, on the Jewel change left out above: "but usually jewel is better before attacking anyway case to case basis still". Added as a leaning (switch jewelFirst); it replaces the Jewel half of rsmJewelLater (2026-12-22), which said the opposite.
+- jewelFirst (skill, all decks): with the Jewel in hand, a Cookie of theirs at 3 HP or more and support for the Jewel and an attack, an attack that does not knock out by itself loses 0.03.
+- Two plan styles, jewelFirst and jewelFirstOne (ends with one Cookie out), so a turn that uses the Jewel first is always weighed. They are not doubted for a knockout still open at the end (fairStyles): the Trap in the other player's hand stopped it in any order, and that used to throw every Jewel-first plan out.
+Recorded games, turns where the Jewel could go first and both or only the Jewel was used: people Jewel first 30, attack then Jewel 3; Expert 9 and 18. Today's Expert at 48 such recorded turns: Jewel first 16 without the leaning, 21 with it. M2iAC7Sdp turn 8: 0 of 5 before, 5 of 5 now.
+Lab (Expert 24 sims, plan 24, same deals, one seat new against live, mirrors of the 4 decks with the Jewel, seeds from 1001): 46 against 43 of 107 (only-new 9, only-live 6). Red Shadow Milk 9/11 of 26, Standard Red 11/10 of 26, Hound 15/12 of 27, Hollyberry 11/10 of 28. Even.
+bot-test: 106 of 108, with the new turn 8 check. Two fail, as on older code: c3cpijfkF turn 13, and rhL7ar9eY turn 8, where the second of its three seeds is close to a coin flip on 1484851 (before both of today's changes), on main and here alike.
+
 ## 2026-12-30: Shadow Milk trade and Knight Cookie (Jeff: "go ahead", with a find of his own)
 
 Replay roYSJ8745, Red Shadow Milk mirror, Jeff won on turn 17. Both changes have a switch in DSW.
@@ -1485,3 +1494,6 @@ Replay roYSJ8745, Red Shadow Milk mirror, Jeff won on turn 17. Both changes have
 - Tried and left out: never fainting their second LV.1 of a turn (30 spots, about even); Mala Longxia Cookie as the turn 5 refill (124 against 83 of 300 dealt again, 114 against 112 with the real cards).
 Lab (Expert 24 sims, same deals, one seat new against live), Red Shadow Milk mirror and one other deck, seeds from 9101: new 79, live 76 of 121 pairs; 3 differ, all for new. Rare turns, so close to even.
 bot-test: the 2 new checks pass (3 of 3 tries each). c3cpijfkF turn 13 and rhL7ar9eY turn 8 failed 1 of 3 tries, as in the last full run; the two new switches change no score at any choice of those two games.
+With the Jewel-first change (this branch is built on it): at first the two together went back to the turn 6 mistake (Jewel, then Shadow Milk Cookie on the 1 HP LV.1: 218 against 296 of 400 with the real cards). So milkTrade is also a skill now (0.16, their break area under LV.7, a LV.1 knockout open), jewelFirst does not weigh that attack down when the support cannot pay both, and weakerKill does not call it the smaller choice. From that position 12 of 12 now; from the start of the turn 7 of 12, 3 of 12 with Jewel-first alone, 11 of 12 on live.
+Lab, both changes, Red Shadow Milk mirror, seeds from 9501: 54 against live 56 of 109 (only-new 9, only-live 11), 53 against Jewel-first alone 55 of 109: even.
+bot-test with both: 108 of 110, the same two fail.
