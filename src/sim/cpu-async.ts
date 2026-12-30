@@ -1,5 +1,5 @@
 // Ask the computer for its choice without freezing the page. Expert thinks in a background worker, because it may plan a whole
-// turn for up to 7.5 seconds; the other levels answer at once on the page as before. If the worker cannot run, the page thinks itself.
+// turn, 10 seconds at most (onClock in each game's search.ts); the other levels answer at once on the page as before. If the worker cannot run, the page thinks itself.
 // Each game has its own worker with only its own brain in it (cpu-worker-hb/hq/cr/mhr.ts; Jeff, 2026-12-13: "each game requires its own brain").
 import type { Level } from './shared'
 import type { Ask } from './cpu-serve'

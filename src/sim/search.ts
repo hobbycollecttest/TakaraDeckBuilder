@@ -97,7 +97,7 @@ export const EFFORT: Partial<Record<Level, Effort>> = {
   // judge 1 (2026-12-11): the sample games stop one round after the choice and the position judge reads the board (see judge() in ai.ts).
   // turns 2 (CookieRun, 2026-12-11): the sample games stop two turns after the choice and the CookieRun position judge reads the board (judge() in cr/ai.ts).
   hard: { sims: 300, ms: 400, maxSteps: 600, judge: 1, turns: 2 },
-  expert: { sims: 600, ms: 900, maxSteps: 600, judge: 1, turns: 2 },
+  expert: { sims: 1500, ms: 2000, maxSteps: 600, judge: 1, turns: 2 },
 }
 
 /** Whole-turn planning on the site (2026-12-12, Jeff: Expert may take up to 5 seconds a turn to plan it), for the games that switch it on (`turnPlan` in their ai.ts).
@@ -108,6 +108,29 @@ export function planEffort(e: Effort, given: boolean, on: boolean, site: Partial
   return on ? { ...e, ...TURN_PLAN, ...site } : null
 }
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
+
+/** The most Expert may think in one turn, all its thinking counted (Jeff, 2026-12-30: "all expert bots can think longer maximum is 10 seconds", every game).
+ * The site keeps a little below it, so the sample game being played when time runs out still ends in time. The lab passes its own effort and has no clock. */
+export const TURN_MAX = 10000
+const SPARE = 250
+const clocks = new Map<string, { spent: number; at: number; sig: string }>()
+let turnEnd = Infinity
+/** Think about one choice within what is left of this player's time for the turn. `id` names the match, the turn and the player. */
+export function onClock<T>(id: string, history: number[], think: () => T): T {
+  let c = clocks.get(id)
+  // Another match, or this one taken back (Undo): a new clock.
+  if (c && (history.length < c.at || history.slice(0, c.at).join(',') !== c.sig)) c = undefined
+  const t0 = now(), spent = c?.spent ?? 0
+  turnEnd = t0 + Math.max(0, TURN_MAX - SPARE - spent)
+  try { return think() } finally {
+    turnEnd = Infinity
+    clocks.delete(id)
+    clocks.set(id, { spent: spent + now() - t0, at: history.length, sig: history.join(',') })
+    if (clocks.size > 64) clocks.delete(clocks.keys().next().value as string)
+  }
+}
+/** What is left of the turn's time now (ms); Infinity with no clock. */
+export const clockLeft = () => Math.max(0, turnEnd - now())
 
 /** Shuffle the cards in the given places among themselves. Each place is a getter and setter for one card. */
 export function shuffleSlots(slots: { get: () => number; set: (u: number) => void }[], rnd: () => number) {
@@ -140,7 +163,7 @@ export function dealLeaning(hand: Slot[], rest: Slot[], lean: (uid: number) => n
 
 export function searchChoice<M>(game: SearchGame<M>, count: number, favourite: number, effort: Effort, rnd: () => number): number {
   if (count <= 1) return 0
-  const deadline = now() + effort.ms
+  const deadline = Math.min(now() + effort.ms, turnEnd)
   const base = Math.floor(rnd() * 2 ** 31)
   const total = new Array<number>(count).fill(0)
   const runs = new Array<number>(count).fill(0)
@@ -270,7 +293,7 @@ export function searchChoice<M>(game: SearchGame<M>, count: number, favourite: n
       }
     }
   }
-  if (!runs.some((n) => n > 0)) return favourite
+  if (!runs.some((n) => n > 0)) return alive.includes(favourite) ? favourite : alive[0]
   const score = (c: number) => (runs[c] ? total[c] / runs[c] : -1) + (c === favourite ? 0.02 : 0)
   return alive.reduce((a, b) => (score(b) > score(a) ? b : a))
 }
@@ -321,7 +344,7 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
   const luck = rng(seed + 1)
   const thought = new Map<string, number[]>()
   // Writing the plans may use at most half of the turn's time; after that the rules' order fills in.
-  const writeBy = now() + writeMs
+  const writeBy = Math.min(now() + writeMs, turnEnd)
   let tries = 0
   while (queue.length && out.length < max && tries++ < max * 4) {
     const c = queue.shift()!

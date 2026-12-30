@@ -3,7 +3,7 @@
 // cannot see, play sample games with the Normal habits for each choice, and pick the choice that wins most (src/sim/mhr/search.ts).
 // Nothing here is shared with another game's bot.
 import { MHR, SLOTS, type Opt, type Side, type Slot } from './engine'
-import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planStats, type Effort, type Level, type SearchGame } from './search'
+import { EFFORT, LEVELS, onClock, clockLeft, rng, searchChoice, shuffleSlots, planStats, type Effort, type Level, type SearchGame } from './search'
 export { EFFORT, LEVELS, planStats, rng, type Level }
 
 const other = (p: Side) => (1 - p) as Side
@@ -235,8 +235,16 @@ export function searchGame(real: MHR, turns = 0): SearchGame<MHR> {
 /** Choices the habits settle alone: sample games add nothing worth the time there. */
 const BY_HABIT = new Set(['mulligan', 'order', 'cost', 'arrange', 'torder', 'look'])
 
+/** The longest one choice may take: a fifth of what is left of the turn's time but at least 0.9 s, as before 2026-12-30, so the choices late in a turn are
+ * not starved (a plain fifth lost to the old Expert, 31 of 80 games). Never more than half of what is left. */
+const choiceMs = (ms: number) => { const left = clockLeft(); return Math.min(ms, Math.max(Math.min(ms, 900), left * 0.2), left * 0.5) }
 /** The computer player's answer to the question waiting in the match. */
 export function cpuChoice(m: MHR, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
+  // Expert on the site: everything it thinks in one turn is on one clock of 10 seconds (search.ts).
+  if (level !== 'expert' || effort || m.req!.opts.length <= 1) return thinkChoice(m, level, rnd, effort)
+  return onClock(`mhr|${m.setup.seed}|${m.s.turnNo}|${m.req!.p}`, m.answers, () => thinkChoice(m, level, rnd))
+}
+function thinkChoice(m: MHR, level: Level, rnd: () => number, effort?: Effort): number {
   const q = m.req!
   if (q.opts.length <= 1) return 0
   // Rock paper scissors (Jeff, 2026-12-15): a fair random throw, never a search.
@@ -250,5 +258,5 @@ export function cpuChoice(m: MHR, level: Level, rnd: () => number = Math.random,
   const g = searchGame(m, e.turns ?? 0)
   // Hard: the habits' own choice stands unless the sample games show another one clearly ahead. Expert weighs every choice freely.
   if (level !== 'expert' && W.trustRules) { const was = g.doubt; g.doubt = (c) => c !== fav || !!was?.(c) }
-  return searchChoice(g, q.opts.length, fav, e, rnd)
+  return searchChoice(g, q.opts.length, fav, { ...e, ms: choiceMs(e.ms) }, rnd)
 }

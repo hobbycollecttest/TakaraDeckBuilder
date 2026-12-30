@@ -104,6 +104,31 @@ export function planEffort(e: Effort, given: boolean, on: boolean, site: Partial
 }
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
 
+/** The most Expert may think in one turn, all its thinking counted (Jeff, 2026-12-30: "all expert bots can think longer maximum is 10 seconds", every game).
+ * The site keeps a little below it, so the sample game being played when time runs out still ends in time. The lab passes its own effort and has no clock. */
+export const TURN_MAX = 10000
+const SPARE = 250
+const clocks = new Map<string, { spent: number; at: number; sig: string }>()
+let turnEnd = Infinity
+/** Think about one choice within what is left of this player's time for the turn. `id` names the match, the turn and the player. */
+export function onClock<T>(id: string, history: number[], think: () => T): T {
+  let c = clocks.get(id)
+  // Another match, or this one taken back (Undo): a new clock.
+  if (c && (history.length < c.at || history.slice(0, c.at).join(',') !== c.sig)) c = undefined
+  const t0 = now(), spent = c?.spent ?? 0
+  turnEnd = t0 + Math.max(0, TURN_MAX - SPARE - spent)
+  try { return think() } finally {
+    turnEnd = Infinity
+    clocks.delete(id)
+    clocks.set(id, { spent: spent + now() - t0, at: history.length, sig: history.join(',') })
+    if (clocks.size > 64) clocks.delete(clocks.keys().next().value as string)
+  }
+}
+/** Start every clock again, so a test can ask about the same position many times (tools/cookierun/bot-test.ts). */
+export const forgetClocks = () => clocks.clear()
+/** What is left of the turn's time now (ms); Infinity with no clock. */
+export const clockLeft = () => Math.max(0, turnEnd - now())
+
 /** Shuffle the cards in the given places among themselves. Each place is a getter and setter for one card. */
 export function shuffleSlots(slots: { get: () => number; set: (u: number) => void }[], rnd: () => number) {
   const cards = slots.map((s) => s.get())
@@ -135,7 +160,7 @@ export function dealLeaning(hand: Slot[], rest: Slot[], lean: (uid: number) => n
 
 export function searchChoice<M>(game: SearchGame<M>, count: number, favourite: number, effort: Effort, rnd: () => number): number {
   if (count <= 1) return 0
-  const deadline = now() + effort.ms
+  const deadline = Math.min(now() + effort.ms, turnEnd)
   const base = Math.floor(rnd() * 2 ** 31)
   const total = new Array<number>(count).fill(0)
   const runs = new Array<number>(count).fill(0)
@@ -265,7 +290,7 @@ export function searchChoice<M>(game: SearchGame<M>, count: number, favourite: n
       }
     }
   }
-  if (!runs.some((n) => n > 0)) return favourite
+  if (!runs.some((n) => n > 0)) return alive.includes(favourite) ? favourite : alive[0]
   const score = (c: number) => (runs[c] ? total[c] / runs[c] : -1) + (c === favourite ? 0.02 : 0)
   return alive.reduce((a, b) => (score(b) > score(a) ? b : a))
 }
@@ -340,7 +365,7 @@ type Plan = { keys: string[]; ptr: number; spent: number; sims: number; replans:
 const sigOf = (h: number[], n: number) => h.slice(0, n).join(',')
 const plans = new Map<string, Plan>()
 /** Forget every stored turn plan, so a test can try the same position again as a fresh match (tools/cookierun/bot-test.ts). */
-export function forgetPlans(): void { plans.clear() }
+export function forgetPlans(): void { plans.clear(); forgetClocks() }
 /** Remember a few turns only. */
 function remember(k: string, p: Plan) { plans.set(k, p); if (plans.size > 64) plans.delete(plans.keys().next().value as string) }
 
@@ -356,7 +381,7 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
   const luck = rng(seed + 1)
   const thought = new Map<string, number[]>()
   // Writing the plans may use at most half of the turn's time; after that the rules' order fills in.
-  const writeBy = now() + writeMs
+  const writeBy = Math.min(now() + writeMs, turnEnd)
   let tries = 0
   const paths = new Map<string[], number[]>()
   const write = (c: Cand) => {

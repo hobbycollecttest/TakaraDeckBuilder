@@ -1,7 +1,7 @@
 // The computer player for Haikyu. It plays by the same rules as a person and only uses
 // what a person in its seat could see: its own hand and the cards that are face up.
 import { HQ, type Opt, type Side } from './engine.js'
-import { EFFORT, LEVELS, dealLeaning, searchChoice, shuffleSlots, planEffort, turnChoice, type Effort, type Level, type SearchGame, type TurnGame } from './search.js'
+import { EFFORT, LEVELS, onClock, clockLeft, dealLeaning, searchChoice, shuffleSlots, planEffort, turnChoice, turnLeft, type Effort, type Level, type SearchGame, type TurnGame } from './search.js'
 
 export { LEVELS, type Level }
 
@@ -195,7 +195,14 @@ export function turnGame(real: HQ, flat: boolean, lost = false): TurnGame<HQ> {
     seen: (g) => g.s.ps[me].hand.map((u) => g.s.cards[u]),
   }
 }
+/** After the turn is planned, one choice may use at most this share of what is left of the turn's time, so the later choices still get some. */
+const LEFT_SHARE = 0.35
 export function cpuChoice(g: HQ, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
+  // Expert on the site: everything it thinks in one turn is on one clock of 10 seconds (search.ts).
+  if (level !== 'expert' || effort || g.req!.opts.length <= 1) return thinkChoice(g, level, rnd, effort)
+  return onClock(`hq|${g.setup.seed}|${g.s.setNo}.${g.s.turnNo}|${g.req!.p}`, g.answers, () => thinkChoice(g, level, rnd))
+}
+function thinkChoice(g: HQ, level: Level, rnd: () => number, effort?: Effort): number {
   const count = g.req!.opts.length
   if (count <= 1) return 0
   // Rock paper scissors (Jeff, 2026-12-15): a fair random throw, never a search.
@@ -210,7 +217,10 @@ export function cpuChoice(g: HQ, level: Level, rnd: () => number = Math.random, 
   // Whole-turn planning (Expert, Jeff 2026-12-11): its whole turn is weighed as one plan (search.ts turnChoice).
   const pe = level === 'expert' ? planEffort(e, !!effort, WEIGHTS.turnPlan > 0) : null
   if (pe) {
-    const t = turnChoice(g, turnGame(g, !e.lean, !!pe.planLost), pe, rnd)
+    const tg = turnGame(g, !e.lean, !!pe.planLost), mine = turnLeft(g, tg, pe)
+    // The plan may use what the clock has left, on top of what it has used itself.
+    const lim = clockLeft() + (mine == null ? 0 : (pe.turnMs ?? 5000) - mine)
+    const t = turnChoice(g, tg, { ...pe, turnMs: Math.min(pe.turnMs ?? 5000, lim) }, rnd)
     if (t != null) return t
   }
   if ((g.req!.kind === 'start' || g.req!.kind === 'enter') && e.plan) {
@@ -229,7 +239,7 @@ export function cpuChoice(g: HQ, level: Level, rnd: () => number = Math.random, 
   const sg = searchGame(g, !e.lean)
   // Jeff (2026-12-07): "Hard thinks plus the rules." The rules' own choice stands unless the sample games show another one clearly ahead of it.
   if (WEIGHTS.trustRules && !reads) { const was = sg.doubt; sg.doubt = (c) => c !== fav || !!was?.(c) }
-  return searchChoice(sg, count, fav, e, rnd)
+  return searchChoice(sg, count, fav, { ...e, ms: Math.min(e.ms, clockLeft() * LEFT_SHARE) }, rnd)
 }
 
 /** Everything the player to move cannot see is reshuffled: the other hand, both decks and the Score cards. */

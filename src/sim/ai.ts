@@ -2,7 +2,7 @@
 // person in its seat could see: its own hand and the cards that are face up.
 import { DEFS, Match, type Opt, type Side } from './engine'
 import { JUDGE_NET } from './judge-net'
-import { EFFORT, LEVELS, dealLeaning, rng, searchChoice, shuffleSlots, planEffort, turnChoice, type Effort, type Level, type SearchGame, type TurnGame } from './search'
+import { EFFORT, LEVELS, onClock, clockLeft, dealLeaning, rng, searchChoice, shuffleSlots, planEffort, turnChoice, type Effort, type Level, type SearchGame, type TurnGame } from './search'
 
 export { EFFORT, LEVELS, type Level }
 
@@ -670,7 +670,10 @@ type Turn = { charge?: number | null; steps: Step[] }
 /** For the lab: turns searched, turns weighed in all, turns chosen that are not the rules' own, plans broken by a surprise. */
 export const turnSearchStats = { turns: 0, weighed: 0, changed: 0, broke: 0 }
 /** On the site (WEIGHTS.turnSearch): sample games for one turn's search and the longest it may take. */
-export const TURN_SEARCH = { sims: 6000, ms: 7500 }
+// 15,000 sample games since 2026-12-30 (Jeff: "all expert bots can think longer maximum is 10 seconds"): it may use up to three quarters of what the round's clock has left.
+export const TURN_SEARCH = { sims: 15000, share: 0.75 }
+/** After the turn is planned, one choice may use at most this share of what is left of the turn's time, so the later choices still get some. */
+const LEFT_SHARE = 0.35
 const searchedTurns = new Map<string, Turn & { at: number; sig: string; given: Map<number, { i: number; sig: string }>; mains: number; broken?: boolean }>()
 function turnSign(m: Match, me: Side) {
   const P = m.P(me)
@@ -1032,9 +1035,14 @@ export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.rando
   const e = effort ?? EFFORT[level]!
   // Expert keeps the habits it was measured with: the ones learned from Jeff's choices made Normal and Hard stronger, but not Expert (2026-12-13).
   if (level !== 'expert') return expertChoice(m, level, rnd, e, count, !!effort)
+  if (effort) return expertTurn(m, rnd, e, count, true)
+  // Expert on the site: everything it thinks in one round (playstyle, Summon Phase, battles) is on one clock of 10 seconds (search.ts).
+  return onClock(`hb|${m.setup.seed}|${m.s.round}|${m.req!.p}`, m.answers, () => expertTurn(m, rnd, e, count, false))
+}
+function expertTurn(m: Match, rnd: () => number, e: Effort, count: number, given: boolean): number {
   expertThinking = true
-  peek = effort ? !!effort.peek : WEIGHTS.peek > 0
-  try { return expertChoice(m, level, rnd, e, count, !!effort) } finally { expertThinking = false; peek = false }
+  peek = given ? !!e.peek : WEIGHTS.peek > 0
+  try { return expertChoice(m, 'expert', rnd, e, count, given) } finally { expertThinking = false; peek = false }
 }
 /** True while Expert thinks: the habits learned from Jeff (chargeNet, mainNet) are left out of its sample games. */
 let expertThinking = false
@@ -1042,11 +1050,10 @@ let expertThinking = false
 let peek = false
 function expertChoice(m: Match, level: Level, rnd: () => number, e: Effort, count: number, given: boolean): number {
   // Playstyles (Jeff, 2026-12-15): at its first choice of a round Expert reads both decks and the board and picks how to play the round.
-  let spent = 0
-  if (level === 'expert' && (given ? !!e.gameStyleSims : WEIGHTS.gameStyle > 0)) spent = pickGameStyle(m, given ? e : { ...e, gameStyleSims: GAME_STYLE.sims, gameStyleMs: GAME_STYLE.ms, gameStyleMatch: GAME_STYLE.match }, rnd)
+  if (level === 'expert' && (given ? !!e.gameStyleSims : WEIGHTS.gameStyle > 0)) pickGameStyle(m, given ? e : { ...e, gameStyleSims: GAME_STYLE.sims, gameStyleMs: GAME_STYLE.ms, gameStyleMatch: GAME_STYLE.match }, rnd)
   // Turn search (Jeff, 2026-12-13): every different way to play the Summon Phase is weighed whole, and the best is played.
   if (level === 'expert' && (given ? !!e.turnSearch : WEIGHTS.turnSearch > 0)) {
-    const t = searchTurn(m, given ? e : { ...e, turnSearch: TURN_SEARCH.sims, turnSearchMs: Math.max(3000, TURN_SEARCH.ms - spent) }, rnd)
+    const t = searchTurn(m, given ? e : { ...e, turnSearch: TURN_SEARCH.sims, turnSearchMs: clockLeft() * TURN_SEARCH.share }, rnd)
     if (t != null) return t
   }
   if (level === 'expert' && given && e.battleSearch && m.req!.kind === 'battle') {
@@ -1077,7 +1084,7 @@ function expertChoice(m: Match, level: Level, rnd: () => number, e: Effort, coun
   if (e.chargeHabit === 2 && m.req!.kind === 'charge') return fav
   const reads = level === 'expert' && WEIGHTS.xRead > 0 && (WEIGHTS.xRead >= 2 || (m.req!.kind === 'charge' && !e.chargeHabit) || m.req!.kind === 'pick')
   if (WEIGHTS.trustRules && !reads) { const was = sg.doubt; sg.doubt = (c) => c !== fav || !!was?.(c) }
-  return searchChoice(sg, count, fav, e, rnd)
+  return searchChoice(sg, count, fav, { ...e, ms: Math.min(e.ms, clockLeft() * LEFT_SHARE) }, rnd)
 }
 
 /**

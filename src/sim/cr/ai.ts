@@ -9,7 +9,7 @@ import { SKILL_W } from './skill-weights.js'
 import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, ownHit, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, reviveIdle, DSW, finishFlips, extraDraws, malaBack, mayDancheong, dancheongStep } from './deck-skills.js'
 import { JUDGE_NET } from './judge-net.js'
 const defNet = (): typeof JUDGE_NET => JUDGE_NET
-import { EFFORT, LEVELS, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
+import { EFFORT, LEVELS, onClock, clockLeft, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
 export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
@@ -1838,6 +1838,8 @@ function searchGameHide(real: Match, me: Side, shown: Set<number>) {
 /** The score of a Cookie that Jeff's hold rule keeps in hand (holdMid): below zero like any rejected move, and marked so the whole-turn planner leaves it out (holdPlan). */
 const HOLD = -1.25
 export const CR_PLAN = { turnMs: 10000, planThink: 150 }
+/** After the turn is planned, one choice may use at most this share of what is left of the turn's time, so the later choices still get some. */
+const LEFT_SHARE = 0.35
 /** Two copies of one card in the battle area read the same in a plan, so the plan's hit always landed on the first (Jeff's replay NfvBkoR55 turn 9: Fire Spirit Cookie's
  * skill went to the Hollyberry Cookie on 4 HP, not the copy on 1 HP). The second and later copies carry their place among that player's copies; the first is unmarked. */
 const twinMark = (m: Match, uid?: number) => {
@@ -2303,7 +2305,8 @@ function lethalChoice(m: Match, rnd: () => number, ms: number): number | null {
   const sig = [m.P(me).hand.length, m.active(me).length, m.cookies(me).map((c) => c.uid + ':' + c.hp.length + (c.rested ? 'r' : '')).join(','),
     m.cookies(o).map((c) => c.uid + ':' + c.hp.length).join(','), m.breakLv(o)].join('|')
   if (line && (line.sig === sig || line.spent >= ms)) return null
-  const left = ms - (line?.spent ?? 0)
+  // Within the turn's 10 seconds too (onClock, search.ts).
+  const left = Math.min(ms - (line?.spent ?? 0), clockLeft() * LEFT_SHARE)
   lethalStats.looked++
   const tries = (line?.tries ?? 0) + 1
   const spent0 = line?.spent ?? 0
@@ -2351,7 +2354,7 @@ function lethalChoice(m: Match, rnd: () => number, ms: number): number | null {
     return fav
   }
   let found: string[] | null = null
-  for (let k = 0; k < 400 && Date.now() - t0 < Math.max(150, left) && !found; k++) {
+  for (let k = 0; k < 400 && Date.now() - t0 < Math.max(Math.min(150, clockLeft()), left) && !found; k++) {
     const seed = 1000 + k * 7919
     lethalStats.tries++
     const r = rng(seed + 3)
@@ -2535,6 +2538,11 @@ function unveto(m: Match, i: number): number {
   return alt ? alt.i : i
 }
 function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort): number {
+  // Expert on the site: everything it thinks in one turn (the winning line, the plan, each choice after it) is on one clock of 10 seconds.
+  if (level !== 'expert' || effort || m.req!.opts.length <= 1) return thinkChoice(m, level, rnd, effort)
+  return onClock(`cr|${m.setup.seed}|${m.s.turn}|${m.req!.p}`, m.answers, () => thinkChoice(m, level, rnd))
+}
+function thinkChoice(m: Match, level: Level, rnd: () => number, effort?: Effort): number {
   const n = m.req!.opts.length
   if (n <= 1) return 0
   // Deck rules for the opening (deck-skills.ts deckRule: BS13 Cheese starts with a Golden Cheese Cookie, Jeff 2026-12-19).
@@ -2544,6 +2552,7 @@ function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort
   const fav = habit(m, level === 'hard' || level === 'expert' ? 'normal' : level, rnd)
   const e = effort ?? EFFORT[level]
   if (!e) return fav
+  const share = (x: Effort) => ({ ...x, ms: Math.min(x.ms, clockLeft() * LEFT_SHARE) })
   // lethal: a line that ends the game this turn comes first (lethalChoice). Up to 1 s of looking at Hard, 2 s at Expert, only when a faint could end the game.
   const lt = lethalChoice(m, rnd, level === 'expert' ? 2000 : 1000)
   if (lt != null) { onLethal = true; return lt }
@@ -2553,13 +2562,16 @@ function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort
   const pe = level === 'expert' ? planEffort(e, !!effort, W.turnPlan > 0, CR_PLAN) : null
   if (pe && !pe.planGuide) {
     const tg = turnGame(m, W.xRead > 0, e.turns ?? 0, (e.judgeNet as typeof JUDGE_NET | undefined) ?? defNet())
-    const t = turnChoice(m, tg, pe, rnd)
+    // The plan may use what the clock has left, on top of what it has used itself.
+    const mine = turnLeft(m, tg, pe)
+    const lim = clockLeft() + (mine == null ? 0 : (pe.turnMs ?? 5000) - mine)
+    const t = turnChoice(m, tg, { ...pe, turnMs: Math.min(pe.turnMs ?? 5000, lim) }, rnd)
     if (t != null) return t
     // Off the plan with the turn's planning time used up: one choice at a time, within what is left of the turn (at least 0.1 s a choice).
     const left = turnLeft(m, tg, pe)
     if (left != null) {
       const t0 = Date.now()
-      try { return choose(m, level, rnd, { ...e, ms: Math.min(e.ms, Math.max(100, left)) }, fav, null) } finally { turnSpend(m, tg, Date.now() - t0) }
+      try { return choose(m, level, rnd, share({ ...e, ms: Math.min(e.ms, Math.max(100, left)) }), fav, null) } finally { turnSpend(m, tg, Date.now() - t0) }
     }
   }
   // The plan as a guide (2026-12-13): thinking stays one choice at a time, but the sample games play the rest of the turn by the best whole-turn plan.
@@ -2575,7 +2587,7 @@ function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort
       return pick
     }
   }
-  return choose(m, level, rnd, e, fav, null)
+  return choose(m, level, rnd, share(e), fav, null)
 }
 /** One choice, thought about in sample games (Hard and Expert). With a whole-turn plan (`keys`), the plan's next step is the favourite. */
 /** Jeff, 2026-12-16: on my turn, an Extra Deck Cookie that needs one of their Cookies to faint this turn is still waiting, and my Cookies out can knock out such a Cookie

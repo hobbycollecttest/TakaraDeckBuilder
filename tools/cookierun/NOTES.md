@@ -1558,3 +1558,20 @@ Hound Deck mirror, Jeff won on turn 16. In the 9 recorded Hound games the human 
 - Tried and left out: doubting every Hound turn that ends with two Cookies one of which can be knocked out next turn: 57 against live's 71 of 149. The same only on turns without a knockout: 68 against 71. The second Cookie on its own turn was right on turn 15, and on turn 9 with the real cards (150 to 30; 151 to 158 dealt again).
 Lab (Expert 24 sims, same deals, one seat new against live, Hound Deck in that seat): 70 against 71 of 149 before PR 181, 43 against 42 of 105 on top of it. Even.
 bot-test, split over 4 cores, with 2 new checks: only c3cpijfkF turns 11 and 13 fail, as with both switches off.
+
+## 2026-12-30: Expert's clock, 10 seconds a turn at most, every game (Jeff: "all expert bots can think longer maximum is 10 seconds"; asked which games: "all")
+
+Each game has its own copy of the clock (`onClock` in its search.ts): everything Expert thinks in one turn on the site counts, for its own turn and for its choices on the other player's turn each. No sample game starts after 9.75 s. The lab passes its own effort and has no clock.
+Before (slowest turn in the test games below): CookieRun already had 10 s for its plan since 2026-12-18, but the look for a winning line (up to 2 s) came on top, 12.6 s; HORO-BEAT 8.1 s a round; Haikyu 7.2 s; Marvel 16.5 s (0.9 s for every choice, no limit for the turn).
+- CookieRun: same sample games, the winning-line look and every choice after the plan are now inside the 10 s.
+- HORO-BEAT: turn search 6,000 to 15,000 sample games and up to 75% of the clock; one choice 600 to 1,500 sample games, up to 2 s.
+- Haikyu: plan search 4,000 to 10,000 sample games and 5 to 10 s; one choice as HORO-BEAT.
+- Marvel: one choice 500 to 1,200 sample games, up to 1.8 s early in the turn and 0.9 s after that. One choice never uses more than half of what is left.
+Site timing, new against the version live before (0c41b2f), 4 games at once on 4 cores (games won, thinking time against live, slowest turn new and live):
+- CookieRun 10 of 16, 9.9 s, live 12.6 s and past 10 s in 8 turns.
+- HORO-BEAT 41 of 80, 1.8 times the thinking, 9.7 s, live 8.1 s.
+- Haikyu 34 of 60, 2.0 times, 9.6 s, live 7.2 s.
+- Marvel 40 of 80, 1.2 times, 9.9 s, live 16.5 s.
+So more time is not a clear gain anywhere; Haikyu leans better. Tried and dropped for Marvel: each choice a fifth of what is left (31 of 80, later choices starved).
+Checks: bot-test 119 of 122; c3cpijfkF turns 11 and 13 and, now and then, rhL7ar9eY turn 8 fail, on live too (turn 8: 1 of 2 runs on both, 0 of 30 single tries on both). bot-lab check.ts passes; separate.ts fails on live too (rps.ts and sandbox.ts are shared).
+In tests, the same position asked again shares its clock: call `forgetClocks` (or `forgetPlans`) first, as bot-test.ts now does.

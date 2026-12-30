@@ -4,13 +4,15 @@ import { readFileSync } from 'node:fs'
 import { Match, OLD, isCookie, type Setup } from '../../src/sim/cr/engine.js'
 // The records here were played before 2026-12-20, when paid skills (Sikhye Cookie) still asked Pay or Skip: replay them the old way.
 OLD.askPaid = true
-import { cpuChoice, habit, vetoed } from '../../src/sim/cr/ai.js'
-import { rng, forgetPlans } from '../../src/sim/cr/search.js'
+import { cpuChoice as thinkSite, habit, vetoed } from '../../src/sim/cr/ai.js'
+import { rng, forgetPlans, forgetClocks } from '../../src/sim/cr/search.js'
 import { W } from '../../src/sim/cr/ai.js'
 // These positions check the rules and vetoes Jeff gave for a player who cannot see the other side's hidden cards. Since 2026-12-18 Expert sees every card
 // (seeAll), and in some of them it rightly plays otherwise (game 1012 turn 7: all three of Fire Spirit Cookie's face-down HP cards are heal FLIPs, so the
 // knockout cannot work). So they run with seeAll off; the check at the end runs with it on.
 W.seeAll = 0
+// The same position is asked many times here: each try gets the turn's full 10 seconds, not what the tries before it left.
+const cpuChoice: typeof thinkSite = (...a) => { forgetClocks(); return thinkSite(...a) }
 for (const kv of process.argv.find((a) => a.startsWith('--w='))?.slice(4).split(',') ?? []) { const [k, v] = kv.split(':'); W[k] = Number(v) }
 const rows = JSON.parse(readFileSync(new URL('./records/2026-12-06.json', import.meta.url), 'utf8')) as { id: number; match: { setup: Setup; answers: number[] } }[]
 let failed = 0
