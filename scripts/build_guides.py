@@ -7,10 +7,10 @@ PAGES = {
     'how-to-play': dict(title='How to Play HORO-BEAT', nav='How to play',
                         desc='Learn HORO-BEAT in twelve steps: deck, battlefield, setup, rounds, Ena, battles, damage, Triggers, Waza and Overbeat.'),
     'horobeat/story': dict(title='The HORO-BEAT Story', nav='Story', src='horobeat-story',
-                desc='Who are Jin, Leo, Hinata and Sho? The HORO-BEAT manga story in plain English: the world, the characters, the first two chapters and the cards they became.'),
-    'horobeat/manga/chapter-1': dict(title='HORO-BEAT Manga, Chapter 1 in English', nav='Story', manga='1', name='The contract',
+                desc='Who are Jin, Leo, Hinata and Sho? The HORO-BEAT manga story in plain English: the world, the characters, both mangas to read in English, and the cards they became.'),
+    'horobeat/manga/chapter-1': dict(title='HORO-BEAT Strange Tale, Chapter 1 in English', nav='Story', manga='1', name='The contract',
                 desc='Read chapter 1 of HORO-BEAT: Kaii Soukon Kitan in English. Jin makes a contract with Leo to save Hinata.'),
-    'horobeat/manga/chapter-2': dict(title='HORO-BEAT Manga, Chapter 2 in English', nav='Story', manga='2', name='The second fight',
+    'horobeat/manga/chapter-2': dict(title='HORO-BEAT Strange Tale, Chapter 2 in English', nav='Story', manga='2', name='The second fight',
                 desc='Read chapter 2 of HORO-BEAT: Kaii Soukon Kitan in English. Leo explains the Horo-Beat, and a new rival shows up.'),
     'rules': dict(title='HORO-BEAT Comprehensive Rules in English', nav='Rules',
                   desc='The full HORO-BEAT Comprehensive Rules translated into English: card types, zones, setup, turn flow, battles, effects and keywords.'),
@@ -33,6 +33,19 @@ PAGES = {
     'cookierun/faq': dict(title='CookieRun: Braverse FAQ: Official Rulings', nav='FAQ', src='cookierun-faq',
                        desc='All official CookieRun: Braverse FAQ rulings from Devsisters, grouped by topic: keywords, general rules, then card rulings set by set.'),
 }
+# The main HORO-BEAT series, chapter by chapter: our own short name for it, and what happens
+MAIN = [
+    ('Jin and Leo', 'Jin sees yokai everywhere, and a school trip goes very wrong.'),
+    ('The yokai restaurant', 'Hinata wins a fancy dinner, and the chef has other plans.'),
+    ('The hungry guests', 'Three powerful yokai arrive for dinner, and Hinata is on the menu.'),
+    ('The firebird', 'A stranger walks in and calls everyone weak.'),
+    ('The six-sided hall', 'Jin finds a hall full of Horo Talismans, and Iroha wants all of them.'),
+    ('Uzaki and the mouse', 'A classmate who feels left out finds a talisman of his own.'),
+    ('The mirror yokai', 'Jin studies hard to be the strongest Horobeat user, then meets a yokai that reflects every attack.'),
+]
+for n, (name, what) in enumerate(MAIN, 1):
+    PAGES[f'horobeat/manga/main/chapter-{n}'] = dict(title=f'HORO-BEAT Manga, Chapter {n} in English', nav='Story', manga=f'main-{n}', name=name,
+                desc=f'Read chapter {n} of the main HORO-BEAT manga in English. {what}')
 # Each game's header, section menu and display font. The look itself comes from /tokens.css, switched by <html data-game>.
 GAMES = {
     'horobeat': dict(name='HORO-BEAT', home='/horobeat', theme='#c8201a',
@@ -54,23 +67,25 @@ slug = lambda s: re.sub(r'[^a-z0-9]+', '-', strip(s).lower()).strip('-')[:60]
 
 def manga(page):
     """The reader: two-page spreads read right to left on a wide screen, one page at a time down a phone."""
-    ch = page['manga']; spreads = json.load(open('content/horobeat-manga.json'))[ch]
+    ch = page['manga']; main = ch.startswith('main-'); c = int(ch.split('-')[-1])
+    base = 'horobeat/manga/main' if main else 'horobeat/manga'; series = 'HORO-BEAT' if main else 'HORO-BEAT: Kaii Soukon Kitan'
+    art = 'Akira Tsuruta' if main else 'Natsuo Sai'; spreads = json.load(open('content/horobeat-manga.json'))[ch]
     total = sum(len(r) for r in spreads); n = 0; rows = ''
     for k, row in enumerate(spreads):
         imgs = ''
         for name, w in row:
             n += 1
-            imgs += f'<img src="/manga/horobeat/{ch}/{name}.webp" alt="Chapter {ch}, page {n} of {total}" width="{w}" height="1400"{"" if k < 2 else ' loading="lazy"'} />'
+            imgs += f'<img src="/manga/horobeat/{ch}/{name}.webp" alt="Chapter {c}, page {n} of {total}" width="{w}" height="1400"{"" if k < 2 else ' loading="lazy"'} />'
         rows += f'<div class="spread{" wide" if len(row) == 1 and row[0][1] > 1400 else ""}" data-last="{n}">{imgs}</div>\n'
-    c = int(ch); has = lambda x: f'horobeat/manga/chapter-{x}' in PAGES
-    link = lambda x, label: f'<a class="btn{" ghost" if x < c else ""}" href="/horobeat/manga/chapter-{x}">{label}</a>' if has(x) else ''
+    has = lambda x: f'{base}/chapter-{x}' in PAGES
+    link = lambda x, label: f'<a class="btn{" ghost" if x < c else ""}" href="/{base}/chapter-{x}">{label}</a>' if has(x) else ''
     end = (link(c + 1, 'Next chapter') or '<a class="btn" href="/play">Play HORO-BEAT</a>') + link(c - 1, 'Previous chapter') + '<a class="btn ghost" href="/horobeat/story">Back to Story</a>'
-    return f'''<div class="reader-bar"><a href="/horobeat/story">Story</a><b>Chapter {ch}: {page["name"]}</b><span class="count" data-noi18n><i>1</i> / {total}</span><span class="step"><button type="button" data-step="1" aria-label="Next pages">&#8592;</button><button type="button" data-step="-1" aria-label="Previous pages">&#8594;</button></span></div>
+    return f'''<div class="reader-bar"><a href="/horobeat/story">Story</a><b>Chapter {c}: {page["name"]}</b><span class="count" data-noi18n><i>1</i> / {total}</span><span class="step"><button type="button" data-step="1" aria-label="Next pages">&#8592;</button><button type="button" data-step="-1" aria-label="Previous pages">&#8594;</button></span></div>
 <p class="hint">Read right to left, like the Japanese book. On a computer you can also use the left and right arrow keys.</p>
 <div class="reader">
 {rows}</div>
 <p class="cta">{end}</p>
-<p class="credit">HORO-BEAT: Kaii Soukon Kitan. Original work by Shigenobu Matsumoto, scenario by Tsutomu Sato, art by Natsuo Sai, character design drafts by Akira Amano. © Shogakukan / TOMY. Shown with permission. Please don\'t repost these pages.</p>
+<p class="credit">{series}. Original work by Shigenobu Matsumoto, scenario by Tsutomu Sato, art by {art}, character design drafts by Akira Amano. © Shogakukan / TOMY. Shown with permission. Please don\'t repost these pages.</p>
 <script>(function () {{
   var all = function (q) {{ return [].slice.call(document.querySelectorAll(q)) }}, spreads = all('.spread'), pages = all('.spread img'), phone = matchMedia('(max-width: 760px)')
   var s = spreads, out = document.querySelector('.count i'), at = 0
