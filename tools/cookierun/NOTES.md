@@ -1616,3 +1616,12 @@ Jeff on turn 3: "It played Xitang for no reason, since it should have used Xitan
 Replay turns 3, 5 and 9: 4 of 4 right each (live: 1 of 6, 0 of 5, 0 of 5).
 Kept version against live: full games, seed 3, 81 against 80 of 160 (7 to 6); board test, seed 2, 1264 turns, 67 differ, better 28, worse 24, z -0.1. Even: it fixes these plays, it does not make Expert measurably stronger overall.
 bot-test: 127 of 129. c3cpijfkF turn 11 fails as on main; NfvBkoR55 turn 9 missed 2 of 3 there, and over 8 tries on its own 6 right against live's 7, so it wobbles on both.
+
+## 2026-12-31: a planned skill that no longer does anything, and knocking out the smaller Cookie (replay xBXmRJRwN; Jeff: "do all")
+
+Standard Red mirror, Jeff won on turn 13. Switches in DSW, both for all decks.
+- planIdle (turn 6): the plan had General Jujube Cookie's knockout, Spoiler Raid stopped it, and its skill still discarded a card for nothing (live: 3 of 9 tries). A planned skill that does nothing any more is dropped and the rest of the turn planned again. Now 0 of 8.
+- smallKo (turn 8): both attacks went on Fire Spirit Cookie and his 1 HP Snapdragon Cookie stayed out (+1 for his Jujube, which then knocked out Timekeeper Cookie). The sureKo skill took 0.08 from every attack outside its line, also one that knocks out another Cookie by itself. That minus is gone; no plus is added. Practice finishes: Snapdragon first 102, the bot's turn 17 of 200; Hard 15 and 1 of 32. Now it is knocked out 4 of 4 (live 1 of 6).
+- Not a rule to hit Snapdragon Cookie first: over the other saved spots better about as often as worse.
+Against live: board test, seed 31, 1552 turns, 36 differ, better 17, worse 10, z 1.6 (35 of the 36 come from smallKo); 160 full games 81 against 80 (4 to 3). No clear difference overall.
+bot-test (run in parts): c3cpijfkF turn 11 fails as on main; NfvBkoR55 turn 9 missed 2 of 3 once, over 20 more tries 18 right against live's 17.
