@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, extraDraws: 1, malaBack: 1, dancheongTurn: 1, twinKey: 1, koRethink: 1, lastLifeHp: 1, awakenTimekeeper: 1, houndRefill: 1, reviveIdle: 1, flipKo: 1, lateItem: 1, lastSmall: 1, trapExtra: 1, mendPlan: 1, jujubeTurn: 1, holdTurn: 1, skillKo: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, extraDraws: 1, malaBack: 1, dancheongTurn: 1, twinKey: 1, koRethink: 1, lastLifeHp: 1, awakenTimekeeper: 1, houndRefill: 1, reviveIdle: 1, flipKo: 1, lateItem: 1, lastSmall: 1, trapExtra: 1, mendPlan: 1, jujubeTurn: 1, holdTurn: 1, skillKo: 1, houndBack: 0.02 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -1215,6 +1215,11 @@ export const DECK_SKILLS: DeckSkill[] = [
   { id: 'agGreenTea', deck: 'Arena Green', why: 'Green Tea Mousse Cookie comes down (Expert passed on it where it was best).',
     pts: (m, x) => (kind(m) === 'main' && x.t === 'play' && nm(m, x.uid) === 'Green Tea Mousse Cookie' ? 0.02 : 0) },
   // ---- Deck by deck study (2026-12-22): Hound Deck, Cheese, Purple, Bamboo, Yam Time ----
+  { id: 'houndBack', deck: 'BS13 Hound Deck', why: 'Jeff 2026-12-31 (replay c3cpijfkF turn 11): a Cake Hound is still the better Cookie to bring back in this deck; another one, even for a knockout this turn, scores lower ("score it lower"), weighed and not banned.',
+    pts: (m, x, p) => {
+      const hound = (u?: number) => u != null && isCookie(m.def(u)) && m.rl(u).onFaint.some((q) => q.yourTurn)
+      return kind(m) === 'take' && myTurn(m, p) && /play up to 1 Cookie/.test(m.req!.text) && x.uid != null && !hound(x.uid) && m.req!.opts.some((y) => hound(y.uid)) ? -DSW.houndBack : 0
+    } },
   { id: 'houndMilkOut', deck: 'BS13 Hound Deck', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): Red Shadow Milk Cookie comes out of the Extra Deck when it can (missed in replays jPG2E4ZhB turn 11 and nXAxvXgF7 turn 13, the clearest misses of this deck).',
     pts: (m, x) => (kind(m) === 'main' && x.t === 'extra' && no(m, x.uid) === 'BS9-010' ? 0.12 : 0) },
   { id: 'houndCycle', deck: 'BS13 Hound Deck', why: 'Jeff\'s yes 2026-12-22 (deck by deck study of 165 games): people play about 4 Cake Hounds and Shamans a game, Expert fewer than 1. The free spot goes to one of them on my own turn, most of all when something out or in hand can make it faint this turn, so its effect works; Pomegranate Cake Shaman counts too.',
