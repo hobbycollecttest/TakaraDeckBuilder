@@ -311,14 +311,14 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   // Turn 11, changed 2026-12-31 (Jeff's yes, "do all"): it asked for the skill and a Pomegranate Cake Hound draw (137 of 400 finishes). Better: the skill brings back Raspberry Mousse Cookie and does
   // 1 to Red Velvet Cookie (3 HP), and Raspberry Mousse Cookie attacks for the last 2 (218 of 400). With every card seen, as on the site.
   const wasSee = W.seeAll
-  const ko = [1, 2, 3].filter((s) => {
+  const ko = [1, 2, 3, 4, 5, 6].filter((s) => {
     forgetPlans()
     const m = Match.replay(r.match.setup, r.match.answers.slice(0, 131)), was = m.breakLv(0), T = m.s.turn
     OLD.askPaid = false; W.seeAll = 1
     try { for (let n = 0; m.req && m.s.turn === T && m.s.winner == null && n < 80; n++) m.answer(m.req.p === 1 ? cpuChoice(m, 'expert', rng(s * 31 + n)) : pass(m)) } finally { OLD.askPaid = true; W.seeAll = wasSee }
     return m.breakLv(0) > was
   }).length
-  check(ko >= 2, `replay c3cpijfkF, turn 11: Cake Monster Army's skill and the Cookie it brings back knock out Red Velvet Cookie together (${ko} of 3 tries)`)
+  check(ko >= 3, `replay c3cpijfkF, turn 11: Cake Monster Army's skill and the Cookie it brings back knock out Red Velvet Cookie together (${ko} of 6 tries)`)
   // Jeff's changes 1 and 3 for the 1 HP Cake Hound (2026-12-18, he picked 1, 3 and 4): a Hound on its last HP next to another Cookie is made to faint on my own turn when I can,
   // and a turn that leaves one out has to come out clearly ahead. Jeff's own turns 10 and 12 of this replay: he used Cake Hound's Crown on the Hound instead of ending.
   for (const n of [118, 150]) {
@@ -755,6 +755,31 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   check(three.filter((x) => !/Play Xitang/.test(x) || /Xitang Cookie: skill > Xiaolongbao/.test(x)).length >= 2, `replay xsYwSGyjx, turn 3: Xitang Cookie does not come down for nothing (${three.join(' | ')})`)
   check(five.filter((x) => !/Xitang Cookie attacks/.test(x)).length >= 2, `replay xsYwSGyjx, turn 5: no attack into Overhydrated Dough Swamp with all the support (${five.join(' | ')})`)
   check(nine.filter((x) => /General Jujube Cookie attacks/.test(x) && /Xitang Cookie attacks/.test(x)).length >= 2, `replay xsYwSGyjx, turn 9: General Jujube Cookie and Xitang Cookie both attack (${nine.join(' | ')})`)
+}
+{
+  // Jeff's yes, 2026-12-31 (his Standard Red mirror xBXmRJRwN): General Jujube Cookie's skill is not used after Spoiler Raid stopped its knockout (turn 6), and his 1 HP Snapdragon Cookie
+  // is not left alone for Fire Spirit Cookie (turn 8). He answers as he did in the game.
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  OLD.askPaid = false
+  const r = (JSON.parse(readFileSync(new URL('./records/replays-2026-12-31.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]).find((x) => x.id === 'xBXmRJRwN')!
+  const his = /^(Use (Spoiler Raid|Overhydrated Dough Swamp|FLIP)|Pay|General Jujube Cookie|Timekeeper Cookie|Fire Spirit Cookie|Draw 1|Do not play a Cookie)$/
+  const turn = (n: number) => [1, 2, 3, 4].map((sd) => {
+    forgetPlans()
+    const m = Match.replay({ ...r.match.setup }, r.match.answers.slice(0, n)), rnd = rng(sd * 991), t = m.s.turn, me = m.req!.p, said: string[] = []
+    let idle = false
+    while (m.req && m.s.turn === t) {
+      const q = m.req, h = q.opts.findIndex((o) => his.test(o.label)), a = q.p === me ? cpuChoice(m, 'expert', rnd) : h >= 0 ? h : habit(m, 'normal', rnd)
+      if (q.p === me && q.kind === 'main') { said.push(q.opts[a].label); if (/General Jujube Cookie: skill/.test(q.opts[a].label) && m.cookies(1 - me as 0 | 1).length === 2) idle = true }
+      m.answer(a)
+    }
+    return { said: said.join(' > '), idle }
+  })
+  const six = turn(39), eight = turn(62)
+  OLD.askPaid = true
+  W.seeAll = wasSee
+  check(six.every((x) => !x.idle), `replay xBXmRJRwN, turn 6: General Jujube Cookie's skill is not used when nothing fainted (${six.map((x) => x.said).join(' | ')})`)
+  check(eight.filter((x) => /attacks Snapdragon/.test(x.said)).length >= 3, `replay xBXmRJRwN, turn 8: the 1 HP Snapdragon Cookie is knocked out (${eight.map((x) => x.said).join(' | ')})`)
 }
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)

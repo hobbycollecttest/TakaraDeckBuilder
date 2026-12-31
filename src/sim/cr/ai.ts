@@ -2014,6 +2014,11 @@ function koPassed(m: Match, i: number): boolean {
   const foes = m.cookies(other(r.p as Side)), falls = (u?: number) => foes.some((c) => c.uid === u && c.hp.length <= (st.n ?? 0))
   return !falls(r.opts[i].uid) && r.opts.some((y) => falls(y.uid))
 }
+/** planIdle (Jeff's yes, 2026-12-31, replay xBXmRJRwN turn 6): the plan had General Jujube Cookie's knockout, Spoiler Raid stopped it, and the skill still discarded a card for nothing.
+ * A planned skill that does nothing any more is not used; the rest of the turn is planned again. */
+function idleNow(m: Match, i: number): boolean {
+  return !!DSW.planIdle && m.req!.kind === 'main' && m.req!.opts[i].t === 'skill' && wasted(m, m.req!.opts[i])
+}
 export function turnGame(real: Match, free: boolean, turns: number, net = defNet()): TurnGame<Match> {
   const me = real.req!.p
   return {
@@ -2050,7 +2055,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
     }),
     key: planKey,
     foes: (m) => (DSW.boardRethink ? m.cookies(other(me)).map((c) => c.uid) : undefined),
-    stale: (m, i) => koPassed(m, i),
+    stale: (m, i) => koPassed(m, i) || idleNow(m, i),
     styles: planStyles(real),
     passes: W.passKill ? (m, i, open) => passKill(m, i, open) : undefined,
     killOpen: W.passKill ? (m) => !!m.req && m.req.kind === 'main' && (killAt(m) || (W.passEnd >= 1 && handKill(m)) || (W.pairKill >= 1 && pairKill(m))) : undefined,
