@@ -268,8 +268,10 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
     ['eHN8JdUvB', 106, /Do not play/, 'turn 9: no 1 HP Cake Wolf put out to be knocked out'],
     ['eHN8JdUvB', 134, /Cake Hound/, 'turn 11: the damage makes its own Cake Hound faint on its turn'],
   ] as const) {
-    const m = at(id, i), got = [1, 2].map((s) => m.req!.opts[cpuChoice(m, 'expert', rng(s), lab)].label)
-    check(got.every((l) => want.test(l)), `replay ${id}, ${what} (it chose: ${got.join(', ')})`)
+    // Turn 7's damage is a close call: 34 of 40 tries on the version live on 2026-12-31, 35 of 40 on the one after it. So it is asked 10 times.
+    const tries = i === 54 ? 10 : 2
+    const m = at(id, i), got = Array.from({ length: tries }, (_, s) => m.req!.opts[cpuChoice(m, 'expert', rng(s + 1), lab)].label)
+    check(got.filter((l) => want.test(l)).length >= (tries === 2 ? 2 : 7), `replay ${id}, ${what} (it chose: ${got.join(', ')})`)
   }
   // Replay eHN8JdUvB, turn 13 (break 7): no Avatar of Ruin Cookie that takes the break to 10 when knocked out.
   const av = [1, 2].map((s) => turn('eHN8JdUvB', 154, s).picks.some((l) => /Avatar of Ruin/.test(l)))
@@ -780,6 +782,27 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   W.seeAll = wasSee
   check(six.every((x) => !x.idle), `replay xBXmRJRwN, turn 6: General Jujube Cookie's skill is not used when nothing fainted (${six.map((x) => x.said).join(' | ')})`)
   check(eight.filter((x) => /attacks Snapdragon/.test(x.said)).length >= 3, `replay xBXmRJRwN, turn 8: the 1 HP Snapdragon Cookie is knocked out (${eight.map((x) => x.said).join(' | ')})`)
+}
+{
+  // Jeff's yes, 2026-12-31 (his Standard Red mirror aQkPeAYWD): a FLIP card goes to support and Overhydrated Dough Swamp stays in hand (turns 3, 5, 7 and 9), no discard for a heal on a Cookie
+  // that faints in the same hit (turns 6 and 10), the effect damage of an attack counts when a Trap is weighed (turn 12), and turn 9 leaves support for a Trap.
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  OLD.askPaid = false
+  const r = (JSON.parse(readFileSync(new URL('./records/replays-2026-12-31.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]).find((x) => x.id === 'aQkPeAYWD')!
+  const to = (n: number) => Match.replay({ ...r.match.setup }, r.match.answers.slice(0, n))
+  const asks = (n: number, tries: number) => Array.from({ length: tries }, (_, z) => { forgetPlans(); const m = to(n); return m.req!.opts[cpuChoice(m, 'expert', rng(50 + z * 991))].label })
+  const flip = /^(Peppercorn|Agar Agar|Candy Apple|Yeot) Cookie/
+  for (const [n, want, what] of [[27, /^(?!Overhydrated)/, 'turn 3: Overhydrated Dough Swamp stays in hand'], [43, flip, 'turn 5: a FLIP card goes to support'], [66, flip, 'turn 7: a FLIP card goes to support'],
+    [61, /^Skip$/, 'turn 6: no discard for a heal that does not save Xitang Cookie'], [121, /^Skip$/, 'turn 10: no discard for a heal that does not save Timekeeper Cookie'],
+    [152, /^Use (Overhydrated Dough Swamp|Spoiler Raid)$/, "turn 12: a Trap that saves Blooming Dancheong Cookie from the attack and its effect damage"]] as const) {
+    const got = asks(n, 3)
+    check(got.every((l) => want.test(l)), `replay aQkPeAYWD, ${what} (${got.join(', ')})`)
+  }
+  const left = [1, 2, 3].map((sd) => { forgetPlans(); const m = to(95), rnd = rng(sd * 991), t = m.s.turn, me = m.req!.p; let up = 0; while (m.req && m.s.turn === t) { const q = m.req; m.answer(q.p === me ? cpuChoice(m, 'expert', rnd) : habit(m, 'normal', rnd)); if (m.s.turn === t) up = m.active(me).length } return up })
+  check(left.filter((n) => n >= 1).length >= 2, `replay aQkPeAYWD, turn 9: support is left for a Trap (${left.join(', ')} left)`)
+  OLD.askPaid = true
+  W.seeAll = wasSee
 }
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
