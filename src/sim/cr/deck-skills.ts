@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, extraDraws: 1, malaBack: 1, dancheongTurn: 1, twinKey: 1, koRethink: 1, lastLifeHp: 1, awakenTimekeeper: 1, houndRefill: 1, reviveIdle: 1, flipKo: 1, lateItem: 1, lastSmall: 1, trapExtra: 1, mendPlan: 1, jujubeTurn: 1, holdTurn: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, extraDraws: 1, malaBack: 1, dancheongTurn: 1, twinKey: 1, koRethink: 1, lastLifeHp: 1, awakenTimekeeper: 1, houndRefill: 1, reviveIdle: 1, flipKo: 1, lateItem: 1, lastSmall: 1, trapExtra: 1, mendPlan: 1, jujubeTurn: 1, holdTurn: 1, skillKo: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -384,6 +384,64 @@ export function holdStep(m: Match, ranked: number[]): number | null {
   if (hits.length) return hits[0]
   const e = r.opts.findIndex((x) => x.t === 'end')
   return e >= 0 ? e : null
+}
+
+/** A skill's damage and then an attack that together knock out a Cookie no attack knocks out alone (Jeff, 2026-12-31, "do all"; replay c3cpijfkF turn 11: Cake Monster Army's
+ * skill brings back Raspberry Mousse Cookie and does 1 to Red Velvet Cookie, 3 HP, and Raspberry Mousse Cookie attacks for 2). Every deck. A plan to weigh, never forced. */
+const hurts = (m: Match, u: number) => m.rl(u).skills.some((ab) => /"k":"dmg"/.test(JSON.stringify(ab.steps)))
+export function maySkillKo(m: Match): boolean {
+  const p = m.req?.p as Side
+  if (!DSW.skillKo || !m.req || !myTurn(m, p) || m.s.turn < 2 || !m.cookies((1 - p) as Side).length) return false
+  const g = m.P(p).stage
+  return m.cookies(p).some((c) => hurts(m, c.uid)) || (!!g && !g.rested && hurts(m, g.uid))
+}
+/** The attacks open now that knock their target out, the highest Cookie first. */
+const koAttacks = (m: Match) => (m.req?.kind !== 'main' ? [] : m.req.opts.map((y, i) => ({ y, i })).filter(({ y }) => { const c = y.t === 'attack' && y.target != null ? m.find(y.target)?.c : null; return !!c && m.damage(y.uid!, y.a ?? 0, c.uid) >= c.hp.length })
+  .map(({ y, i }) => ({ i, lv: m.def(y.target!).lv ?? 1 })).sort((a, b) => b.lv - a.lv))
+/** The highest Cookie that falls when option i is taken now: by the skill's own damage, or by an attack right after it. The other player lets it happen. */
+function koAfter(m: Match, i: number, tries: { n: number }): number {
+  const p = m.req!.p as Side, o = (1 - p) as Side, was = m.breakLv(o)
+  const go = (answers: number[]): number => {
+    if (tries.n-- <= 0) return 0
+    const w = Match.replay(m.setup, answers)
+    for (let st = 0; st < 30 && w.req && w.s.winner == null && w.s.active === p; st++) {
+      const q = w.req, none = q.opts.findIndex((y) => y.t === 'none' || y.t === 'no')
+      if (q.p === p && q.kind === 'main') break
+      if (q.p === p && (q.kind === 'take' || q.kind === 'target')) {
+        const at = [...w.answers]
+        return q.opts.reduce((b, y, j) => (y.uid == null ? b : Math.max(b, go([...at, j]))), 0)
+      }
+      w.answer(q.p === p ? 0 : Math.max(0, none))
+    }
+    return Math.max(w.breakLv(o) - was, koAttacks(w)[0]?.lv ?? 0)
+  }
+  try { return go([...m.answers, i]) } catch { return 0 }
+}
+/** The Cookie to bring back is not settled by the rule "a Cake Hound, not a FLIP card" (Jeff, 2026-12-16) when another one knocks out a higher Cookie this turn: the plan goes on. */
+export function takeForKo(m: Match, fav: number): boolean {
+  if (!DSW.skillKo || m.req?.kind !== 'take' || !myTurn(m, m.req.p as Side)) return false
+  const tries = { n: 60 }, now = koAfter(m, fav, tries)
+  return m.req.opts.some((y, j) => j !== fav && y.uid != null && koAfter(m, j, tries) > now)
+}
+/** The copies of the game in which that skill was used and its choices or the attack are still to come. */
+const koLine = new WeakSet<Match>(), koUsed = new WeakSet<Match>()
+export const skillKoUsed = (m: Match): boolean => koUsed.has(m)
+export function skillKoStep(m: Match): number | null {
+  const r = m.req, p = r?.p as Side
+  if (!r || !DSW.skillKo || !myTurn(m, p)) return null
+  const best = (list: number[], floor: number) => {
+    const tries = { n: 60 }
+    let top = floor, pick: number | null = null
+    for (const i of list) { const lv = koAfter(m, i, tries); if (lv > top) { top = lv; pick = i } }
+    return pick
+  }
+  if (r.kind === 'main') {
+    const now = koAttacks(m)[0], on = koLine.delete(m)
+    const i = best(r.opts.map((_, j) => j).filter((j) => { const y = r.opts[j]; return y.t === 'skill' && y.uid != null && y.a != null && /"k":"dmg"/.test(JSON.stringify(m.rl(y.uid).skills[y.a]?.steps ?? [])) }), now?.lv ?? 0)
+    if (i != null) { koLine.add(m); koUsed.add(m); return i }
+    return on && now ? now.i : null
+  }
+  return koLine.has(m) && !m.fight && (r.kind === 'take' || r.kind === 'target') ? best(r.opts.map((_, j) => j).filter((j) => r.opts[j].uid != null), 0) : null
 }
 
 /** A step that raises an opposing Cookie's attack cost until the end of its next turn (Eternal Sugar Cookie BS11-036). */

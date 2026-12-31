@@ -1616,3 +1616,12 @@ Jeff on turn 3: "It played Xitang for no reason, since it should have used Xitan
 Replay turns 3, 5 and 9: 4 of 4 right each (live: 1 of 6, 0 of 5, 0 of 5).
 Kept version against live: full games, seed 3, 81 against 80 of 160 (7 to 6); board test, seed 2, 1264 turns, 67 differ, better 28, worse 24, z -0.1. Even: it fixes these plays, it does not make Expert measurably stronger overall.
 bot-test: 127 of 129. c3cpijfkF turn 11 fails as on main; NfvBkoR55 turn 9 missed 2 of 3 there, and over 8 tries on its own 6 right against live's 7, so it wobbles on both.
+
+## 2026-12-31: a skill's damage plus an attack knock out a Cookie together (replay c3cpijfkF turn 11; Jeff: "lets fix that hound one it keeps getting it wrong", "do all")
+
+The turn 11 check of 2026-12-17 asked for the wrong turn. 400 Normal finishes, real hands, deck order dealt again: Cake Monster Army's skill for a Pomegranate Cake Hound draw (the check) 137, Pomegranate Cake Hound attacks and pays Cake Hound's Crown 172, the skill brings back Raspberry Mousse Cookie, does 1 to Red Velvet Cookie (3 HP) and Raspberry Mousse Cookie attacks for 2: 218. Expert played that in 0 of 12 tries. Switch skillKo in DSW, every deck:
+- skillKoStep (plan style): a damage skill now, then an attack, knock out a higher Cookie than any attack alone does. Tried out on a copy of the game, at most 60 tries a step. A plan to weigh, never forced; written only when that knockout is there (`quiet` in search.ts), because a turn by habit in its place thinned out the sample games (board test 3 better, 10 worse).
+- takeForKo: "bring back a Cake Hound, not a FLIP card" (faintTake, Jeff 2026-12-16) answered before the plan was read, so even a chosen plan went off course. It stands aside only when another Cookie completes such a knockout.
+Turn 11: 11 of 12 before the `quiet` part, 7 of 8 after. The bot-test check now asks for this knockout, with every card seen (3 of 3).
+Against live: board test, seed 12, 1524 turns, 9 differ, better 4, worse 3, z 1.2; full games, seed 12, 81 against 80 of 160 (156 the same). Rare, so no measurable strength gain.
+bot-test: 128 of 129; rhL7ar9eY turn 8 fails the same way on live (3 of 3 runs each).

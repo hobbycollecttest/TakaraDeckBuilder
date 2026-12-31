@@ -6,7 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { SKILL_W } from './skill-weights.js'
-import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, trapExtraIdle, ownHit, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, reviveIdle, DSW, finishFlips, extraDraws, malaBack, mayDancheong, dancheongStep, hitItem, lastSmall, mendSteps, mayJujube, jujubeStep, mayHold, holdStep } from './deck-skills.js'
+import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, trapExtraIdle, ownHit, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, reviveIdle, DSW, finishFlips, extraDraws, malaBack, mayDancheong, dancheongStep, hitItem, lastSmall, mendSteps, mayJujube, jujubeStep, mayHold, holdStep, maySkillKo, skillKoStep, skillKoUsed, takeForKo } from './deck-skills.js'
 import { JUDGE_NET } from './judge-net.js'
 const defNet = (): typeof JUDGE_NET => JUDGE_NET
 import { EFFORT, LEVELS, onClock, clockLeft, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
@@ -1999,8 +1999,10 @@ const HOUND = 'houndTurn'
 const DANCHEONG = 'dancheongTurn'
 /** General Jujube Cookie's double attack, and the turn that keeps support for my own Traps (jujubeStep and holdStep, deck-skills.ts): always among those weighed, never forced. */
 const JUJUBE_TURN = 'jujubeTurn', HOLD_TURN = 'holdTurn'
+/** The plan style that knocks a Cookie out with a skill's damage and an attack together (skillKoStep, deck-skills.ts), so that turn is always among those weighed. */
+const SKILL_KO = 'skillKo'
 function planStyles(real: Match): string[] | undefined {
-  const own = sighted ? [...(DSW.sureKo && sureKo(real) ? [SURE_KO, FREE_KO] : []), ...(mayHandHit(real) ? [HAND_HIT] : []), ...(mayJewel(real) ? [JEWEL, JEWEL_ONE] : []), ...(mayHound(real) ? [HOUND] : []), ...(mayDancheong(real) ? [DANCHEONG] : []), ...(mayJujube(real) ? [JUJUBE_TURN] : []), ...(mayHold(real) ? [HOLD_TURN] : [])] : []
+  const own = sighted ? [...(DSW.sureKo && sureKo(real) ? [SURE_KO, FREE_KO] : []), ...(mayHandHit(real) ? [HAND_HIT] : []), ...(mayJewel(real) ? [JEWEL, JEWEL_ONE] : []), ...(mayHound(real) ? [HOUND] : []), ...(mayDancheong(real) ? [DANCHEONG] : []), ...(mayJujube(real) ? [JUJUBE_TURN] : []), ...(mayHold(real) ? [HOLD_TURN] : []), ...(maySkillKo(real) ? [SKILL_KO] : [])] : []
   const all = [...own, ...(W.planStyles ? PLAN_STYLES : [])]
   return all.length ? all : undefined
 }
@@ -2040,6 +2042,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
         if (style === JEWEL || style === JEWEL_ONE) { const i = jewelStep(m); if (i != null) return [i, ...list.filter((j) => j !== i)]; if (style === JEWEL) return list; style = 'one' }
         if (style === HOUND) { const i = houndStep(m); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
         if (style === JUJUBE_TURN || style === HOLD_TURN) { const i = style === HOLD_TURN ? holdStep(m, list) : jujubeStep(m); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
+        if (style === SKILL_KO) { const i = skillKoStep(m); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
         if (style === DANCHEONG) { const i = dancheongStep(m); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
         const as = style, b = list.map((j) => styleBias(m, q.opts[j], as))
         return list.map((j, k) => [j, k]).sort((x, y) => b[y[1]] - b[x[1]] || x[1] - y[1]).map((x) => x[0])
@@ -2053,8 +2056,9 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
     killOpen: W.passKill ? (m) => !!m.req && m.req.kind === 'main' && (killAt(m) || (W.passEnd >= 1 && handKill(m)) || (W.pairKill >= 1 && pairKill(m))) : undefined,
     passDrop: W.passKill >= 2,
     mend: sighted && DSW.mendPlan ? (m, i, ranked) => mendSteps(m, i, ranked) : undefined,
-    keepStyle: [...(DSW.jujubeTurn ? [JUJUBE_TURN] : []), ...(DSW.holdTurn ? [HOLD_TURN] : []), ...(DSW.dancheongTurn ? [DANCHEONG] : []), ...(DSW.handHit ? [HAND_HIT] : []), ...(DSW.jewelFirst ? [JEWEL, JEWEL_ONE] : []), ...(DSW.velvetTurn ? [HOUND] : [])],
+    keepStyle: [...(DSW.jujubeTurn ? [JUJUBE_TURN] : []), ...(DSW.holdTurn ? [HOLD_TURN] : []), ...(DSW.skillKo ? [SKILL_KO] : []), ...(DSW.dancheongTurn ? [DANCHEONG] : []), ...(DSW.handHit ? [HAND_HIT] : []), ...(DSW.jewelFirst ? [JEWEL, JEWEL_ONE] : []), ...(DSW.velvetTurn ? [HOUND] : [])],
     fairStyles: DSW.jewelFirst || DSW.velvetTurn ? [...(DSW.jewelFirst ? [JEWEL, JEWEL_ONE] : []), ...(DSW.velvetTurn ? [HOUND] : [])] : undefined,
+    quiet: { styles: [SKILL_KO], used: skillKoUsed },
     passForced: W.passEnd >= 1,
     weaker: W.bigKill || W.endOpen ? (m, i) => (!!W.bigKill && weakerKill(m, i)) || (!!W.endOpen && endOpen(m, i)) || (!!W.holdWeigh && sighted && !!m.req && m.req.kind === 'main' && score(m, m.req.opts[i], i) === HOLD) : undefined,
     leaves: W.houndLeft || W.exposeTwo ? (m) => (!!W.houndLeft && houndLeft(m, me)) || (!!W.exposeTwo && exposedTwo(m, me)) : undefined,
@@ -2566,7 +2570,7 @@ function thinkChoice(m: Match, level: Level, rnd: () => number, effort?: Effort)
   // lethal: a line that ends the game this turn comes first (lethalChoice). Up to 1 s of looking at Hard, 2 s at Expert, only when a faint could end the game.
   const lt = lethalChoice(m, rnd, level === 'expert' ? 2000 : 1000)
   if (lt != null) { onLethal = true; return lt }
-  if (W.faintPick && m.req!.kind === 'take' && faintTake(m, fav)) return fav
+  if (W.faintPick && m.req!.kind === 'take' && faintTake(m, fav) && !(sighted && takeForKo(m, fav))) return fav
   if (trapEnd(m, fav) || healSave(m, fav) || lastBody(m, fav)) return fav
   // Whole-turn planning (Expert, Jeff 2026-12-11): at its own turn Expert weighs whole turns, not one choice at a time (search.ts turnChoice).
   const pe = level === 'expert' ? planEffort(e, !!effort, W.turnPlan > 0, CR_PLAN) : null
@@ -2655,7 +2659,7 @@ function faintTake(m: Match, i: number): boolean {
 }
 function choose(m: Match, level: Level, rnd: () => number, e: Effort, fav: number, keys: string[] | null): number {
   // Jeff, 2026-12-16: a Cake Hound (a [Your Turn] faint effect) is the standard Cookie to bring back from the trash, not a FLIP card. Sample games favour the FLIP's bigger attack and miss what the faint gives later.
-  if (W.faintPick && m.req!.kind === 'take' && faintTake(m, fav)) return fav
+  if (W.faintPick && m.req!.kind === 'take' && faintTake(m, fav) && !(sighted && takeForKo(m, fav))) return fav
   if (trapEnd(m, fav) || healSave(m, fav)) return fav
   if (keys && W.guideFav) { const ks = m.req!.opts.map((_, i) => planKey(m, i)); for (const k of keys) { const i = ks.indexOf(k); if (i >= 0) { fav = i; break } } }
   // The hidden opening choices are not worth sample games. Which support cards to rest is settled by habit: sample games never showed a difference worth the time.

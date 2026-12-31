@@ -339,6 +339,8 @@ export type TurnGame<M> = SearchGame<M> & {
   mendMax?: number
   /** Plans of these styles are not doubted for a knockout still open at the end (a Trap in the other player's hand stops it in any order). */
   fairStyles?: string[]
+  /** A plan of a `quiet` style is kept only when its kind of turn was really there (`used`): otherwise it is one more turn by habit that thins out the sample games of the others. */
+  quiet?: { styles: string[]; used: (m: M) => boolean }
   /** A description of option i that stays the same in any deal (what is played where, not its index or the card's slot number). */
   key: (m: M, i: number) => string
   /** The other player's Cookies out now, so a plan is made again when a new one comes in (undefined: not looked at). */
@@ -382,7 +384,7 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
   type Cand = { path: number[]; keys: string[]; devs: number; style?: string; pass?: boolean; open?: boolean; weak?: boolean }
   const queue: Cand[] = [{ path: [], keys: [], devs: 0 }, ...(game.styles ?? []).map((style) => ({ path: [], keys: [], devs: 0, style }))]
   const mends: Cand[] = [], fixed = new Set<string[]>()
-  const luck = rng(seed + 1)
+  const dice = rng(seed + 1)
   const thought = new Map<string, number[]>()
   // Writing the plans may use at most half of the turn's time; after that the rules' order fills in.
   const writeBy = Math.min(now() + writeMs, turnEnd)
@@ -390,6 +392,7 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
   const paths = new Map<string[], number[]>()
   const write = (c: Cand) => {
     let m: M
+    const quiet = !!c.style && !!game.quiet?.styles.includes(c.style), luck = quiet ? rng(seed + 2) : dice
     try {
       m = game.copy()
       game.hide(m, rng(seed))
@@ -424,6 +427,7 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
         path.push(ranked[0])
       }
     } catch { return }
+    if (quiet && !game.quiet!.used(m)) return
     const sig = keys.join('>')
     if (seen.has(sig)) return
     seen.add(sig)
