@@ -334,6 +334,9 @@ export type TurnGame<M> = SearchGame<M> & {
   passForced?: boolean
   /** Plans of this style are weighed even when they end the turn with a knockout still open (`passDrop` leaves the others out). */
   keepStyle?: string[]
+  /** Small corrections to a step of a plan being written (a free skill first, damage aimed at somebody): each gives one more plan to weigh, at most `mendMax`. */
+  mend?: (game: M, choice: number, ranked: number[]) => number[]
+  mendMax?: number
   /** Plans of these styles are not doubted for a knockout still open at the end (a Trap in the other player's hand stops it in any order). */
   fairStyles?: string[]
   /** A description of option i that stays the same in any deal (what is played where, not its index or the card's slot number). */
@@ -378,6 +381,7 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
   const seen = new Set<string>()
   type Cand = { path: number[]; keys: string[]; devs: number; style?: string; pass?: boolean; open?: boolean; weak?: boolean }
   const queue: Cand[] = [{ path: [], keys: [], devs: 0 }, ...(game.styles ?? []).map((style) => ({ path: [], keys: [], devs: 0, style }))]
+  const mends: Cand[] = [], fixed = new Set<string[]>()
   const luck = rng(seed + 1)
   const thought = new Map<string, number[]>()
   // Writing the plans may use at most half of the turn's time; after that the rules' order fills in.
@@ -412,6 +416,7 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
           ranked = r
         }
         if (c.devs < dev && !c.style) for (const b of ranked.slice(1, alt)) queue.push({ path: [...path, b], keys: [...keys, game.key(m, b)], devs: c.devs + 1, style: c.style, pass: passed || !!game.passes?.(m, b, open), open, weak: weak || !!game.weaker?.(m, b) })
+        if (game.mend && mends.length < 24) for (const b of game.mend(m, ranked[0], ranked)) mends.push({ path: [...path, b], keys: [...keys, game.key(m, b)], devs: dev, style: c.style, pass: passed || !!game.passes?.(m, b, open), open, weak: weak || !!game.weaker?.(m, b) })
         if (game.passes?.(m, ranked[0], open)) passed = true
         if (game.weaker?.(m, ranked[0])) weak = true
         keys.push(game.key(m, ranked[0]))
@@ -431,6 +436,17 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
     out.push(keys)
   }
   while (queue.length && out.length < max && tries++ < max * 4) write(queue.shift()!)
+  // The double check (Jeff, 2026-12-30, replay xsYwSGyjx turn 3): the corrected versions of the plans written, the best known plans' first.
+  // A correction of a corrected plan comes right after it (Xitang Cookie's skill first, and then not at nobody). With the list full, each takes the place of the variation written
+  // last: more plans to weigh would leave fewer sample games for each.
+  for (let k = game.mendMax ?? 4; mends.length && k > 0;) {
+    const c = mends.shift()!, rest = mends.splice(0), n0 = out.length
+    write(c); mends.push(...rest)
+    if (out.length === n0) continue
+    k--
+    if (n0 >= max) for (let i = n0 - 1; i > 0; i--) if (planFrom.get(out[i]) === 'variation' && !fixed.has(out[i])) { out.splice(i, 1); break }
+    fixed.add(out[out.length - 1])
+  }
   // Every plan gives something away (Jeff, 2026-12-18: a 1 HP Cake Hound left out, replay eHN8JdUvB turn 13): try each other choice at each step of
   // the best plan, so there is a plan that does not for the leaving ones to beat (a self-hit that makes the Hound faint on our own turn, or stopping sooner).
   if (game.leaves && out.length && out.every((k) => planLeave.has(k))) {
