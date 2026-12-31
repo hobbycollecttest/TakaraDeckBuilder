@@ -409,7 +409,7 @@ function koAfter(m: Match, i: number, tries: { n: number }): number {
   const p = m.req!.p as Side, o = (1 - p) as Side, was = m.breakLv(o)
   const go = (answers: number[]): number => {
     if (tries.n-- <= 0) return 0
-    const w = Match.replay(m.setup, answers)
+    const w = m.copy(answers)
     for (let st = 0; st < 30 && w.req && w.s.winner == null && w.s.active === p; st++) {
       const q = w.req, none = q.opts.findIndex((y) => y.t === 'none' || y.t === 'no')
       if (q.p === p && q.kind === 'main') break
@@ -729,7 +729,7 @@ export function trapHolds(m: Match): Set<number> | null {
   const wide = new Set(['target', 'optional', 'flip'])
   const holds = (answers: number[]): boolean => {
     if (tries-- <= 0) throw new Error('too long')
-    const w = Match.replay(m.setup, answers)
+    const w = m.copy(answers)
     for (let st = 0; st < 60; st++) {
       if (w.s.winner != null) return w.s.winner === p
       const q = w.req
@@ -754,7 +754,7 @@ export function healWaste(m: Match, x: Opt): boolean {
   if (!fl || !fl.costs.length || !fl.steps.length || !fl.steps.every((s) => s.k === 'select' || s.k === 'heal') || !fl.steps.some((s) => s.k === 'heal')) return false
   const own = m.cookies(p).map((c) => c.uid)
   try {
-    const w = Match.replay(m.setup, [...m.answers, r.opts.indexOf(x)])
+    const w = m.copy([...m.answers, r.opts.indexOf(x)])
     for (let st = 0; st < 30 && w.req && w.s.winner == null && w.s.turn === m.s.turn; st++) {
       const q = w.req
       if (q.p !== p || q.kind === 'main' || q.kind === 'replace') break
@@ -764,7 +764,7 @@ export function healWaste(m: Match, x: Opt): boolean {
     const gone = own.filter((u) => !w.cookies(p).some((c) => c.uid === u))
     if (!gone.length) return false
     // The same Cookie also has to be lost without paying.
-    const v = Match.replay(m.setup, [...m.answers, r.opts.findIndex((y) => y.t === 'no')])
+    const v = m.copy([...m.answers, r.opts.findIndex((y) => y.t === 'no')])
     for (let st = 0; st < 30 && v.req && v.s.winner == null && v.s.turn === m.s.turn; st++) {
       const q = v.req
       if (q.p !== p || q.kind === 'main' || q.kind === 'replace' || q.kind === 'flip') break
@@ -943,7 +943,7 @@ export const DECK_SKILLS: DeckSkill[] = [
       if (!fl || !fl.costs.some((c) => c.k === 'discard') || !fl.steps.some((st) => /"k":"heal"/.test(JSON.stringify(st)))) return 0
       const hand = m.P(p).hand.length
       if (hand < 3) return 0
-      const last = [...m.log].reverse().find((l) => / takes \d+ damage/.test(l.text))
+      const last = m.lastHit()
       const c = last ? m.cookies(p).find((k) => last.text.startsWith(m.def(k.uid).name)) : null
       const low = !!c && c.hp.length > 0 && c.hp.length <= 2
       return (hand >= 4 ? 0.06 : 0.02) + (low ? 0.04 : 0)

@@ -119,13 +119,32 @@ class Over {
 
 function mulberry32(seed: number) {
   let a = seed >>> 0
-  return () => {
+  const f = () => {
     a = (a + 0x6d2b79f5) >>> 0
     let t = a
     t = Math.imul(t ^ (t >>> 15), t | 1)
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
+  /** Where the dice are now: mulberry32(f.at()) goes on from there. */
+  f.at = () => a
+  return f
+}
+/** A match as it stood at the start of a turn, before `n` answers more were given: a copy can start from here instead of from the first card (Match.copier). */
+export type Mark = { n: number; rand: number; f: Record<string, unknown> }
+type Look = { /** The cards when they were looked up (a rule test may put another card in a place). */ ids: string[]; defs: Def[]; rls: Compiled[] }
+const looks = new WeakMap<string[], Look>()
+const lookOf = (cards: string[]): Look => { let l = looks.get(cards); if (!l) looks.set(cards, l = { ids: [...cards], defs: cards.map((c) => DEFS.get(c)!), rls: [] }); return l }
+/** Left out of a mark: what a copy makes itself. */
+const OWN = new Set(['gen', 'rand', 'req', 'setup', 'tap', 'events', 'record', 'marks', 'mark', 'copies', 'from', 'looked'])
+/** Parts that never change once made (the card list, the rules a card's effect was read into): shared by all copies. */
+const FIXED = new Set(['cards', 'steps', 'grant', 'costs'])
+function cloned<T>(v: T): T {
+  if (v === null || typeof v !== 'object') return v
+  if (Array.isArray(v)) { const n = v.length, a = new Array(n); for (let i = 0; i < n; i++) { const x = v[i]; a[i] = x !== null && typeof x === 'object' ? cloned(x) : x } return a as T }
+  const o: Record<string, unknown> = {}
+  for (const k in v) { const x = v[k] as unknown; o[k] = x !== null && typeof x === 'object' && !FIXED.has(k) ? cloned(x) : x }
+  return o as T
 }
 const other = (p: Side) => (1 - p) as Side
 const test = (v: number, [op, n]: [string, number]) => (op === '=' ? v === n : op === '>=' ? v >= n : v <= n)
@@ -162,7 +181,7 @@ function equipGrant(id: string): Grant {
 export class Match {
   /** Test switch only: treat every "if" in card text as met. */
   static forceIf = false
-  s: State
+  s!: State
   req: Req | null = null
   log: { turn: number; text: string }[] = []
   answers: number[] = []
@@ -190,8 +209,25 @@ export class Match {
   /** The choices of a "select 1 of the following" being offered right now, for the computer. */
   modes: Step[][] | null = null
 
-  constructor(public setup: Setup, rec = false) {
+  /** Keep a mark at the start of every turn (`mark` is the last one). */
+  marks = false
+  mark: Mark | null = null
+  /** The mark this copy was made from. */
+  private from: Mark | null = null
+
+  constructor(public setup: Setup, rec = false, from?: Mark, marks = false) {
     this.record = rec
+    this.marks = marks
+    if (from) {
+      this.from = from
+      this.rand = mulberry32(from.rand)
+      const { log, ...f } = from.f as { log: Match['log'] }
+      Object.assign(this, cloned(f))
+      this.log = log.slice()
+      this.gen = this.loop()
+      this.step()
+      return
+    }
     this.rand = mulberry32(setup.seed)
     const cards: string[] = []
     const mk = (ids: string[], extra: string[]): PlayerState => ({
@@ -261,6 +297,26 @@ export class Match {
     for (const a of answers) m.answer(a)
     return m
   }
+  private copies: { n: number; make: () => Match } | null = null
+  /** A copy of the match as it stands, for looking ahead. */
+  copy(answers = this.answers): Match {
+    if (this.copies?.n !== this.answers.length) this.copies = { n: this.answers.length, make: Match.copier(this.setup, this.answers, this.mark ?? this.from) }
+    const m = this.copies.make()
+    // Answers past this point: these are played on the copy.
+    for (let i = this.answers.length; i < answers.length; i++) m.answer(answers[i])
+    return m
+  }
+  /** Copies of the match as it stands, for many of them. */
+  fork(): () => Match { const base = this.copies?.n === this.answers.length ? this.copies.make : Match.copier(this.setup, this.answers, this.mark ?? this.from); return base }
+  /** The board as one text: two turns that leave the same one are the same turn. */
+  boardKey(): string { const s = this.s, up = (a: number[]) => [...a].sort((x, y) => x - y); return JSON.stringify([s.ps.map((P) => ({ ...P, hand: up(P.hand), trash: up(P.trash) })), s.mods.length, s.later.length, s.winner, s.turn, this.req?.kind]) }
+  /** Makes copies of the match at this point, each from the start of the turn being played instead of from the first card (Jeff, 2026-12-31: more practice games in the same 10 seconds). */
+  static copier(setup: Setup, answers: number[], from: Mark | null = null): () => Match {
+    const first = new Match(setup, false, from ?? undefined, true)
+    for (let i = from?.n ?? 0; i < answers.length; i++) first.answer(answers[i])
+    const mark = first.mark ?? from, rest = mark ? answers.slice(mark.n) : answers
+    return () => { const m = new Match(setup, false, mark ?? undefined); for (const a of rest) m.answer(a); return m }
+  }
   /** A finished game played again from the first card with every step kept, for watching it back (replays, Jeff 2026-12-11). */
   static watch(setup: Setup, answers: number[]) {
     const m = new Match(setup, true)
@@ -299,9 +355,12 @@ export class Match {
     return `You ${verb === 'has' ? 'have' : verb.replace(/(sh)es$/, '$1').replace(/s$/, '')}`
   }
   private poss(p: Side) { return this.nm(p) === 'You' ? 'Your' : `${this.nm(p)}'s` }
-  def(uid: number) { return DEFS.get(this.s.cards[uid])! }
+  def(uid: number) { const c = this.s.cards[uid], l = this.look(); return l.ids[uid] === c ? l.defs[uid] : DEFS.get(c)! }
   name(uid: number) { return this.def(uid).name }
-  rl(uid: number) { return rules(this.s.cards[uid]) }
+  rl(uid: number) { const l = this.look(); if (l.ids[uid] !== this.s.cards[uid]) return rules(this.s.cards[uid]); return (l.rls[uid] ??= rules(this.s.cards[uid])) }
+  /** The cards of this match looked up once, shared by all its copies. */
+  private look() { return this.looked ??= lookOf(this.s.cards) }
+  private looked: Look | null = null
   cookies(p: Side) { return this.P(p).battle.filter((c): c is Cookie => !!c) }
   /** The Cookie in the battle area with this card on top, and whose it is. */
   find(uid: number): { c: Cookie; p: Side; slot: number } | null {
@@ -440,6 +499,8 @@ export class Match {
   }
 
   // ---------- telling the story ----------
+  /** The last line of the log about damage. */
+  lastHit() { for (let i = this.log.length - 1; i >= 0; i--) if (/ takes \d+ damage/.test(this.log[i].text)) return this.log[i]; return undefined }
   say(text: string, fx?: Omit<Ev, 'text' | 'view'>) {
     this.log.push({ turn: this.s.turn, text })
     if (this.tap) this.tap(fx?.t || 'note', fx?.uid)
@@ -2195,7 +2256,17 @@ export class Match {
     // 5-2-1-6: both are turned up and get their HP. This does not count as playing them.
     for (const p of order) yield* this.playCookie(p, start[p], false)
     s.active = s.first
+    yield* this.loop()
+  }
+  /** Turn after turn, from the start of one. */
+  private *loop(): Gen {
+    const s = this.s
     for (;;) {
+      if (this.marks && 'at' in this.rand) {
+        const f: Record<string, unknown> = {}
+        for (const k of Object.keys(this)) if (!OWN.has(k)) f[k] = k === 'log' ? this.log.slice() : cloned((this as unknown as Record<string, unknown>)[k])
+        this.mark = { n: this.answers.length, rand: (this.rand as unknown as { at: () => number }).at(), f }
+      }
       s.turn++
       yield* this.turn(s.active)
       s.active = other(s.active)

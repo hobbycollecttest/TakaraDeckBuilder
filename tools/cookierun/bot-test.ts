@@ -468,7 +468,7 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   const wasSee = W.seeAll
   W.seeAll = 1
   const recs = JSON.parse(readFileSync(new URL('./records/replays-red-2026-12-22.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]
-  const pick = (id: string, n: number, seed: number) => { const r = recs.find((x) => x.id === id)!, m = Match.replay(r.match.setup, r.match.answers.slice(0, n)); return m.req!.opts[cpuChoice(m, 'expert', rng(seed))].label }
+  const pick = (id: string, n: number, seed: number) => { forgetPlans(); const r = recs.find((x) => x.id === id)!, m = Match.replay(r.match.setup, r.match.answers.slice(0, n)); return m.req!.opts[cpuChoice(m, 'expert', rng(seed))].label }
   const three = (id: string, n: number) => [1, 2, 3].map((sd) => pick(id, n, sd))
   const glitter = three('bqcmXXVCA', 59), draw = three('bqcmXXVCA', 176), trap = three('bqcmXXVCA', 122), gone = three('goM8eAKB2', 148), refill = three('goM8eAKB2', 121), first = three('goM8eAKB2', 105)
   W.seeAll = wasSee

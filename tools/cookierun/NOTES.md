@@ -1654,3 +1654,15 @@ Open: turn 5, Xitang Cookie with General Jujube Cookie instead of a second Xitan
 - The play-off against Hard finishes, 33 spots of saved games: it changed the choice in 4 (Hard +1.00, +0.46, +0.04, 0.00) and in none where Hard says the turn is worse.
 - Turn 5: General Jujube Cookie in 15 of 20 tries (live 0 of 8).
 Against live (181545e), seed 41: board test, 1544 turns, 3 differ, better 2, worse 1. 160 full games 81 against 80, 159 played the same. bot-test 139 of 139.
+
+## 2026-12-31: Expert finds its own turns, and plays the best few to the end of the match (Jeff: "ok go", then "Publish it")
+
+Jeff was disappointed that the bot learned slowly and still misplayed. Fixing one replay at a time left full games even, so the search itself was changed. Switches in W.
+- Faster copies (engine.ts Match.copier, copy, fork): a match keeps a mark at the start of each turn, and a copy starts there instead of from the first card. 11 times faster; 300 of 300 copies identical to a full replay. Expert's thinking as a whole is about twice as fast.
+- findTurns, findShare, findLines (search.ts findTurns): many whole turns played with loose picks, the best varied again, judged from the board they leave. The best 3 join the written plans. Alone it was about even on 366 boards.
+- finals, finalGames, finalShare (search.ts finals): the best 6 turns are also played to the end of the match, up to 150 times, decks shuffled; that score and the short games' score count the same. On 51 contested boards with 6 turns each, finished by stronger players, the short games agreed 0.34, the finishes 0.35, both together 0.41 (small sample).
+- The General Jujube Cookie play-off still runs, after the finals.
+Against live (df0bba4), site clock: 140 of 240 full games at 5 s a turn, 91 of 160 at 10 s; together 231 of 400 (58%, z 3.1). Played before the Jujube play-off was put back after the finals. On a busy computer the other steps used up the 10 seconds and the play-off got no time (replay aQkPeAYWD turn 5 right 1 of 6), so a turn that may end in a play-off keeps a quarter of its time for it; every other turn is as in those games. Now 12 of 16 (live before this: 15 of 20).
+Testing: the labs and board.ts think with 24 sample games a turn, the site with about 1,500. For a change to the search, play full games with the site's clock (scripts and raw results: project files, cookierun-study/own-turns-2026-12-31/).
+board-core.ts knows both kinds of engine now (before and after the built-in marks); fast and --slow gave the same rows on 64 turns.
+bot-test: the check of bqcmXXVCA turn 8 asked again without forgetting the plan of the try before; it forgets it now. eHN8JdUvB turn 13 can miss 1 of 2 with the hidden cards not seen; seeing them, as on the site, 0 of 6 wrong.

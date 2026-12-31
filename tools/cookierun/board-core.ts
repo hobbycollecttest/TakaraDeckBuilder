@@ -8,6 +8,41 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
+/** Since 2026-12-31 the engine makes its own marks at the start of a turn (Match.copier), and the bot copies from them. Only the test's own parts are added there: marks on the real
+ * match, and the cards dealt again at one point. */
+const EDITS2: [string, string][] = [
+  ['export class Match {\n', `const G: any = globalThis
+const CK: WeakMap<object, any> = (G['ck' + ENGINE_ID] ??= new WeakMap()), DEALS: WeakMap<object, any> = (G['deals' + ENGINE_ID] ??= new WeakMap())
+export class Match {
+  static id = ENGINE_ID
+  static seeded = mulberry32
+  static mark(answers: number[]) { return CK.get(answers) }
+  static lend(from: number[], to: number[]) { const c = CK.get(from); if (c && c.n <= to.length) CK.set(to, c) }
+  static deal(setup: object, ck: any, k: number, fn: (m: Match) => void) { DEALS.set(setup, { ck, k, fn }) }
+`],
+  ['rec = false, from?: Mark, marks = false) {', 'rec = false, from?: Mark, marks = from === undefined) {'],
+  ['    const m = new Match(setup)\n    for (const a of answers) m.answer(a)\n    return m\n  }\n', `    const c = CK.get(answers), d = DEALS.get(setup)
+    if (c && c.setup === setup && c.n <= answers.length) { const m = new Match(setup, false, c, false); for (let i = c.n; i < answers.length; i++) m.answer(answers[i]); return m }
+    if (d && answers.length >= d.k) { const m = new Match(setup, false, d.ck, false); for (let i = d.ck.n; i < d.k; i++) m.answer(answers[i]); d.fn(m); for (let i = d.k; i < answers.length; i++) m.answer(answers[i]); return m }
+    const m = new Match(setup, false, undefined, false)
+    for (const a of answers) m.answer(a)
+    return m
+  }
+`],
+  ['    const first = new Match(setup, false, from ?? undefined, true)\n', `    const d = DEALS.get(setup)
+    if (d && answers.length >= d.k && !(from && from.n > d.k)) {
+      const m = new Match(setup, false, d.ck, false)
+      for (let i = d.ck.n; i < d.k; i++) m.answer(answers[i])
+      d.fn(m); m.marks = true
+      for (let i = d.k; i < answers.length; i++) m.answer(answers[i])
+      if (!m.mark) return () => Match.replay(setup, answers)
+      from = m.mark
+    }
+    const first = new Match(setup, false, from ?? undefined, true)
+`],
+  ['.at(), f }\n', '.at(), f }\n        CK.set(this.answers, { ...this.mark, setup })\n'.replace('setup }', 'setup: this.setup }')],
+]
+/** For versions from before that. */
 const EDITS: [string, string][] = [
   ['  let a = seed >>> 0\n  return () => {', '  let a = seed >>> 0\n  const f: any = () => {'],
   ['    return ((t ^ (t >>> 14)) >>> 0) / 4294967296\n  }\n}', '    return ((t ^ (t >>> 14)) >>> 0) / 4294967296\n  }\n  f.at = () => a\n  return f as () => number\n}'],
@@ -74,7 +109,7 @@ export async function buildCore(root: string, slow: boolean) {
       b.onLoad({ filter: /src\/sim\/cr\/engine\.ts$/ }, () => {
         let src = readFileSync(join(cr, 'engine.ts'), 'utf8')
         const id = JSON.stringify(hash(src))
-        for (const [from, to] of EDITS) {
+        for (const [from, to] of src.includes('static copier(') ? EDITS2 : EDITS) {
           if (src.split(from).length !== 2) throw new Error(`engine.ts has changed where the board test speeds it up. Bring EDITS in board-core.ts up to date, or run with --slow. Not found once: ${from.slice(0, 60)}`)
           src = src.replace(from, () => to.replaceAll('ENGINE_ID', id))
         }
