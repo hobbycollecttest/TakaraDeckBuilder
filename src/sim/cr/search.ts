@@ -341,6 +341,9 @@ export type TurnGame<M> = SearchGame<M> & {
   fairStyles?: string[]
   /** A plan of a `quiet` style is kept only when its kind of turn was really there (`used`): otherwise it is one more turn by habit that thins out the sample games of the others. */
   quiet?: { styles: string[]; used: (m: M) => boolean }
+  /** A plan of one of these styles that was not picked is played off against the plan that was: `games` more pairs of sample games, both to the end of the match, and it is taken only when
+   * it comes out clearly ahead (`share`: the part of the turn's time kept for this). `only`: such a plan is weighed by the play-off alone, so the others are chosen as if it were not there. `deal` shuffles the decks of each pair, so one draw does not decide it. The few sample games each plan gets when all are weighed can miss a turn that is much better (Jeff, 2026-12-31, replay aQkPeAYWD turn 5). */
+  duel?: { styles: string[]; games: number; share: number; only?: boolean; deal?: (m: M, rnd: () => number) => void }
   /** A description of option i that stays the same in any deal (what is played where, not its index or the card's slot number). */
   key: (m: M, i: number) => string
   /** The other player's Cookies out now, so a plan is made again when a new one comes in (undefined: not looked at). */
@@ -378,7 +381,8 @@ function remember(k: string, p: Plan) { plans.set(k, p); if (plans.size > 64) pl
 function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs = (e.turnMs ?? 5000) * 0.45): string[][] {
   const T = game.turn(game.copy())
   const seed = Math.floor(rnd() * 2 ** 31)
-  const max = e.planMax ?? 16, alt = e.planAlt ?? 3, dev = e.planDev ?? 2
+  const apart = (style?: string) => !!style && !!game.duel?.only && game.duel.styles.includes(style)
+  const max = (e.planMax ?? 16) + ((game.styles ?? []).some(apart) ? 1 : 0), alt = e.planAlt ?? 3, dev = e.planDev ?? 2
   const out: string[][] = []
   const seen = new Set<string>()
   type Cand = { path: number[]; keys: string[]; devs: number; style?: string; pass?: boolean; open?: boolean; weak?: boolean }
@@ -392,7 +396,7 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
   const paths = new Map<string[], number[]>()
   const write = (c: Cand) => {
     let m: M
-    const quiet = !!c.style && !!game.quiet?.styles.includes(c.style), luck = quiet ? rng(seed + 2) : dice
+    const quiet = !!c.style && !!game.quiet?.styles.includes(c.style), luck = quiet || apart(c.style) ? rng(seed + 2) : dice
     try {
       m = game.copy()
       game.hide(m, rng(seed))
@@ -419,7 +423,7 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
           ranked = r
         }
         if (c.devs < dev && !c.style) for (const b of ranked.slice(1, alt)) queue.push({ path: [...path, b], keys: [...keys, game.key(m, b)], devs: c.devs + 1, style: c.style, pass: passed || !!game.passes?.(m, b, open), open, weak: weak || !!game.weaker?.(m, b) })
-        if (game.mend && mends.length < 24) for (const b of game.mend(m, ranked[0], ranked)) mends.push({ path: [...path, b], keys: [...keys, game.key(m, b)], devs: dev, style: c.style, pass: passed || !!game.passes?.(m, b, open), open, weak: weak || !!game.weaker?.(m, b) })
+        if (game.mend && mends.length < 24 && !apart(c.style)) for (const b of game.mend(m, ranked[0], ranked)) mends.push({ path: [...path, b], keys: [...keys, game.key(m, b)], devs: dev, style: c.style, pass: passed || !!game.passes?.(m, b, open), open, weak: weak || !!game.weaker?.(m, b) })
         if (game.passes?.(m, ranked[0], open)) passed = true
         if (game.weaker?.(m, ranked[0])) weak = true
         keys.push(game.key(m, ranked[0]))
@@ -533,6 +537,29 @@ function followPlan<M>(game: TurnGame<M>, m: M, T: string | null, keys: string[]
   }
 }
 
+/** Plan `a` against plan `b` in the same sample games, each to the end of the match: true when `a` is clearly ahead. */
+function playOff<M>(game: TurnGame<M>, T: string | null, a: string[], b: string[], games: number, by: number, maxSteps: number, rnd: () => number): boolean {
+  const base = Math.floor(rnd() * 2 ** 31)
+  let n = 0, sum = 0, sq = 0
+  for (let k = 0; k < games && now() < by; k++) {
+    try {
+      const [x, y] = [a, b].map((keys) => {
+        const m = game.copy()
+        game.hide(m, rng(base + k * 7919))
+        game.duel?.deal?.(m, rng(base + k * 31337 + 7))
+        const luck = rng(base + k * 104729 + 1)
+        followPlan(game, m, T, keys, luck)
+        for (let st = 0; game.open(m) && st < maxSteps; st++) game.answer(m, game.habit(m, luck))
+        return game.result(m)
+      })
+      n++; sum += x - y; sq += (x - y) ** 2
+    } catch { /* a game that could not be played out is skipped */ }
+  }
+  if (n < 30) return false
+  const avg = sum / n, se = Math.sqrt(Math.max(1e-9, sq / n - avg * avg) / n)
+  return avg > 1.65 * se
+}
+
 /**
  * The planning player's choice now, by whole-turn planning, or null to think one choice at a time instead
  * (not this player's turn, planning off, or the time for this turn used up).
@@ -574,9 +601,12 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
     // A plan written on purpose from one kind of turn stays in even when a Trap stopped its knockout: it has to come out clearly ahead, like any plan that passes.
     if (game.keepStyle) for (const k of planned) if (!list.includes(k) && game.keepStyle.includes(planFrom.get(k) ?? '')) list.push(k)
   }
+  const rivals = game.duel ? list.filter((k) => game.duel!.styles.includes(planFrom.get(k) ?? '')) : []
+  if (game.duel?.only && list.length > rivals.length) list = list.filter((k) => !rivals.includes(k))
   if (!list.length) return null
   planStats.written += list.length
   let pick = 0
+  const share = rivals.length ? game.duel!.share : 0
   if (list.length > 1) {
     const fresh = new WeakSet<object>()
     const sg: SearchGame<M> = {
@@ -592,7 +622,11 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
       const bonus = list.map((k) => { const pp = planPath.get(k); if (!pp) return 0; try { return game.skills!(real, pp) } catch { return 0 } })
       if (bonus.some((b) => b !== 0)) sg.prior = (i) => (i < bonus.length ? bonus[i] : 0)
     }
-    pick = searchChoice(sg, list.length, 0, { ...e, sims, ms: Math.max(50, left * (p ? 0.8 : 0.85) - (now() - t0)) }, rnd)
+    pick = searchChoice(sg, list.length, 0, { ...e, sims, ms: Math.max(50, left * ((p ? 0.8 : 0.85) - share) - (now() - t0)) }, rnd)
+  }
+  if (rivals.length && list[pick] !== rivals[0] && playOff(game, T, rivals[0], list[pick], game.duel!.games, Math.min(now() + left * share, turnEnd), e.maxSteps, rnd)) {
+    if (!list.includes(rivals[0])) list = [...list, rivals[0]]
+    pick = list.indexOf(rivals[0])
   }
   const keys = list[pick]
   if (pick) planStats.changed++

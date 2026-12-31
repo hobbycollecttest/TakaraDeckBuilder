@@ -1647,3 +1647,10 @@ Standard Red mirror, Jeff won on turn 12. Switches in DSW.
 Against live (4e99dc7), seed 21: board test, 1556 turns, 256 differ, better 99, worse 88, z 1.8; without redSupport 172 differ, 70 to 54, z 2.5. 160 full games 77 against 80 (21 to 24). No clear difference overall.
 bot-test: the check eHN8JdUvB turn 7 failed 1 of 2 tries; over 40 tries it is right 35 times, live 34, so it is now asked 10 times and wants 7.
 Open: turn 5, Xitang Cookie with General Jujube Cookie instead of a second Xitang Cookie (Jeff): 305 against 203 of 400, Hard 45 against 22 of 54, and in none of Expert's plans.
+
+## 2026-12-31: Xitang Cookie with General Jujube Cookie, and the play-off (replay aQkPeAYWD turn 5; Jeff: "code the number 2", "always a case to case basis")
+- jujubeTrap: the jujubeTurn plan is also written with 3 support, when the 2 support its skill readies pay for a Trap in hand. With 3 support it is weighed by the play-off alone (`only`), so the other plans are chosen as if it were not there.
+- jujubeDuel (search.ts playOff): a jujubeTurn plan that was not picked plays 120 pairs of sample games to the end of the match against the plan that was, and is taken only when it is ahead by 1.65 standard errors (at least 30 pairs, at most a quarter of the turn's time; about 1 s). The decks are shuffled for each pair: with the real deck order alone Normal finishes hardly tell the two turns apart (+0.06), Hard finishes do (190 against 151 of 190).
+- The play-off against Hard finishes, 33 spots of saved games: it changed the choice in 4 (Hard +1.00, +0.46, +0.04, 0.00) and in none where Hard says the turn is worse.
+- Turn 5: General Jujube Cookie in 15 of 20 tries (live 0 of 8).
+Against live (181545e), seed 41: board test, 1544 turns, 3 differ, better 2, worse 1. 160 full games 81 against 80, 159 played the same. bot-test 139 of 139.
