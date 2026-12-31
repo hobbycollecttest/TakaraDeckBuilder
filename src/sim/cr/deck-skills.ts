@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, extraDraws: 1, malaBack: 1, dancheongTurn: 1, twinKey: 1, koRethink: 1, lastLifeHp: 1, awakenTimekeeper: 1, houndRefill: 1, reviveIdle: 1, flipKo: 1, lateItem: 1, lastSmall: 1, trapExtra: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, extraDraws: 1, malaBack: 1, dancheongTurn: 1, twinKey: 1, koRethink: 1, lastLifeHp: 1, awakenTimekeeper: 1, houndRefill: 1, reviveIdle: 1, flipKo: 1, lateItem: 1, lastSmall: 1, trapExtra: 1, mendPlan: 1, jujubeTurn: 1, holdTurn: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -324,6 +324,67 @@ export function reviveIdle(m: Match, x: Opt): boolean {
   return m.cookies(p).length >= 2 || !m.P(p).trash.some((u) => m.fits(u, first.f ?? {}))
 }
 const freeHit = (m: Match, u: number, a: number) => { const ab = m.rl(u).skills[a]; return !!ab && !(ab.costs ?? []).length && /"k":"dmg"/.test(JSON.stringify(ab.steps)) && !idleSteps(m, u, ab.steps) }
+
+/** The double check of a whole-turn plan (Jeff, 2026-12-30, replay xsYwSGyjx turn 3: "It played Xitang for no reason, since it should have used Xitang skill first before fire
+ * spirit skill. the bot still has a habbit of making silly plays like this"). Other choices worth a plan of their own at a step where the plan chose option i: a free damage skill
+ * before anything else, their Cookie instead of nobody, no second Cookie. Weighed like any plan, never forced. `ranked` is the rules' order. */
+export function mendSteps(m: Match, i: number, ranked: number[]): number[] {
+  const r = m.req
+  if (!DSW.mendPlan || !r) return []
+  const p = r.p as Side, x = r.opts[i]
+  if (!myTurn(m, p)) return []
+  const isFree = (y: Opt) => y.t === 'skill' && y.uid != null && y.a != null && m.find(y.uid)?.p === p && freeHit(m, y.uid, y.a)
+  // A second Cookie coming down: the same turn without it, unless the rules' next choices already are that.
+  if (r.kind === 'main' && x.t === 'play' && m.cookies(p).length) { const j = ranked.findIndex((k) => r.opts[k].t !== 'play'); return j >= 3 ? [ranked[j]] : [] }
+  if (r.kind === 'main') return isFree(x) || !['skill', 'attack', 'item', 'end'].includes(x.t) ? [] : ranked.filter((j) => isFree(r.opts[j])).slice(0, 1)
+  if (r.kind === 'target' && !m.fight && (m.after as HitStep | null)?.k === 'dmg' && x.t === 'none') return ranked.filter((j) => { const u = r.opts[j].uid; return u != null && m.find(u)?.p === 1 - p }).slice(0, 1)
+  return []
+}
+const JUJUBE = 'BS13-016'
+/** General Jujube Cookie's double attack (Jeff, 2026-12-30, replay xsYwSGyjx turn 9: "jujube is a good play even i didnt see that", "case to case basis that the bot should think
+ * about"): with support for one big attack only, its knockout and skill ready 2 support, so my other Cookie attacks too. A plan to weigh; over the saved games it is often not the best. */
+export function mayJujube(m: Match): boolean {
+  const p = m.req?.p as Side
+  if (!DSW.jujubeTurn || !m.req || !myTurn(m, p) || m.s.turn < 2) return false
+  const own = m.cookies(p), out = own.some((c) => no(m, c.uid) === JUJUBE && !c.rested), up = m.active(p).length + (m.req.kind === 'support' ? 1 : 0)
+  return (out ? own.length === 2 : own.length === 1 && m.P(p).hand.some((u) => no(m, u) === JUJUBE)) && up >= 4 && up <= 5 && m.P(p).hand.length >= 3 && m.cookies((1 - p) as Side).some((c) => c.hp.length <= 4)
+}
+export function jujubeStep(m: Match): number | null {
+  const r = m.req, p = r?.p as Side
+  if (!r || !DSW.jujubeTurn || !myTurn(m, p)) return null
+  const at = (f: (x: Opt) => boolean) => { const i = r.opts.findIndex(f); return i >= 0 ? i : null }
+  if (r.kind === 'optional' && m.fight?.p === p && no(m, m.fight.att) === JUJUBE) { const c = m.find(m.fight.target)?.c; return c && c.hp.length ? at((x) => x.t === (c.hp.length <= 1 ? 'yes' : 'no')) : null }
+  if (r.kind !== 'main') return null
+  const j = m.cookies(p).find((c) => no(m, c.uid) === JUJUBE)
+  if (!j) return at((x) => x.t === 'play' && no(m, x.uid) === JUJUBE)
+  const skill = at((x) => x.t === 'skill' && x.uid === j.uid && x.a != null && !idleSteps(m, j.uid, m.rl(j.uid).skills[x.a].steps))
+  if (skill != null) return skill
+  const hit = (own: (u: number) => boolean) => {
+    const xs = r.opts.map((_, i) => i).filter((i) => r.opts[i].t === 'attack' && own(r.opts[i].uid!) && r.opts[i].target != null)
+    const left = (i: number) => { const x = r.opts[i]; return Math.max(0, m.find(x.target!)!.c.hp.length - m.damage(x.uid!, x.a!, x.target!)) }
+    const hp = (i: number) => m.find(r.opts[i].target!)!.c.hp.length
+    return xs.length ? xs.sort((a, b) => left(a) - left(b) || hp(a) - hp(b))[0] : null
+  }
+  return hit((u) => u === j.uid) ?? hit((u) => u !== j.uid)
+}
+/** The turn that uses the damage skills and keeps support for a Trap instead of attacking (Jeff, 2026-12-30, replay xsYwSGyjx turn 5: "its still case to case basis but I see why it
+ * would be better or worse"): the attack went into Overhydrated Dough Swamp and left no support for my own Traps. A plan to weigh. */
+export function mayHold(m: Match): boolean {
+  const p = m.req?.p as Side
+  return !!DSW.holdTurn && !!m.req && myTurn(m, p) && m.s.turn > 1 && trapCost(m, p) > 0 && m.cookies(p).some((c) => m.rl(c.uid).skills.some((ab) => /"k":"dmg"/.test(JSON.stringify(ab.steps)) && !idleSteps(m, c.uid, ab.steps)))
+}
+export function holdStep(m: Match, ranked: number[]): number | null {
+  const r = m.req, p = r?.p as Side
+  if (!r || !DSW.holdTurn || !myTurn(m, p)) return null
+  if (r.kind === 'target' && !m.fight && (m.after as HitStep | null)?.k === 'dmg') return ranked.find((j) => { const u = r.opts[j].uid; return u != null && m.find(u)?.p === 1 - p }) ?? null
+  if (r.kind !== 'main') return null
+  const need = trapCost(m, p), up = m.active(p).length
+  const cost = (j: number) => energyOf(m.rl(r.opts[j].uid!).skills[r.opts[j].a!].costs)
+  const hits = ranked.filter((j) => { const x = r.opts[j]; if (x.t !== 'skill' || x.uid == null || x.a == null || m.find(x.uid)?.p !== p) return false; const ab = m.rl(x.uid).skills[x.a]; return !!ab && /"k":"dmg"/.test(JSON.stringify(ab.steps)) && !idleSteps(m, x.uid, ab.steps) && up - cost(j) >= need }).sort((a, b) => cost(a) - cost(b))
+  if (hits.length) return hits[0]
+  const e = r.opts.findIndex((x) => x.t === 'end')
+  return e >= 0 ? e : null
+}
 
 /** A step that raises an opposing Cookie's attack cost until the end of its next turn (Eternal Sugar Cookie BS11-036). */
 const taxStep = (st: unknown) => { const j = JSON.stringify(st ?? null); return /"k":"cost"/.test(j) && /"dur":"oppTurn"/.test(j) }

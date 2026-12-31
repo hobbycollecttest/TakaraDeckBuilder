@@ -6,7 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { SKILL_W } from './skill-weights.js'
-import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, trapExtraIdle, ownHit, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, reviveIdle, DSW, finishFlips, extraDraws, malaBack, mayDancheong, dancheongStep, hitItem, lastSmall } from './deck-skills.js'
+import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, trapExtraIdle, ownHit, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, reviveIdle, DSW, finishFlips, extraDraws, malaBack, mayDancheong, dancheongStep, hitItem, lastSmall, mendSteps, mayJujube, jujubeStep, mayHold, holdStep } from './deck-skills.js'
 import { JUDGE_NET } from './judge-net.js'
 const defNet = (): typeof JUDGE_NET => JUDGE_NET
 import { EFFORT, LEVELS, onClock, clockLeft, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
@@ -1997,8 +1997,10 @@ const JEWEL = 'jewelFirst', JEWEL_ONE = 'jewelFirstOne'
 const HOUND = 'houndTurn'
 /** The plan style that knocks out the Cookie an Extra Deck Cookie waits for and brings that one out (dancheongStep, deck-skills.ts), so that turn is always among those weighed. */
 const DANCHEONG = 'dancheongTurn'
+/** General Jujube Cookie's double attack, and the turn that keeps support for my own Traps (jujubeStep and holdStep, deck-skills.ts): always among those weighed, never forced. */
+const JUJUBE_TURN = 'jujubeTurn', HOLD_TURN = 'holdTurn'
 function planStyles(real: Match): string[] | undefined {
-  const own = sighted ? [...(DSW.sureKo && sureKo(real) ? [SURE_KO, FREE_KO] : []), ...(mayHandHit(real) ? [HAND_HIT] : []), ...(mayJewel(real) ? [JEWEL, JEWEL_ONE] : []), ...(mayHound(real) ? [HOUND] : []), ...(mayDancheong(real) ? [DANCHEONG] : [])] : []
+  const own = sighted ? [...(DSW.sureKo && sureKo(real) ? [SURE_KO, FREE_KO] : []), ...(mayHandHit(real) ? [HAND_HIT] : []), ...(mayJewel(real) ? [JEWEL, JEWEL_ONE] : []), ...(mayHound(real) ? [HOUND] : []), ...(mayDancheong(real) ? [DANCHEONG] : []), ...(mayJujube(real) ? [JUJUBE_TURN] : []), ...(mayHold(real) ? [HOLD_TURN] : [])] : []
   const all = [...own, ...(W.planStyles ? PLAN_STYLES : [])]
   return all.length ? all : undefined
 }
@@ -2037,6 +2039,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
         if (style === HAND_HIT) { const hs = handHitSteps(m, v); return [...hs, ...list.filter((j) => !hs.includes(j))] }
         if (style === JEWEL || style === JEWEL_ONE) { const i = jewelStep(m); if (i != null) return [i, ...list.filter((j) => j !== i)]; if (style === JEWEL) return list; style = 'one' }
         if (style === HOUND) { const i = houndStep(m); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
+        if (style === JUJUBE_TURN || style === HOLD_TURN) { const i = style === HOLD_TURN ? holdStep(m, list) : jujubeStep(m); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
         if (style === DANCHEONG) { const i = dancheongStep(m); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
         const as = style, b = list.map((j) => styleBias(m, q.opts[j], as))
         return list.map((j, k) => [j, k]).sort((x, y) => b[y[1]] - b[x[1]] || x[1] - y[1]).map((x) => x[0])
@@ -2049,7 +2052,8 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
     passes: W.passKill ? (m, i, open) => passKill(m, i, open) : undefined,
     killOpen: W.passKill ? (m) => !!m.req && m.req.kind === 'main' && (killAt(m) || (W.passEnd >= 1 && handKill(m)) || (W.pairKill >= 1 && pairKill(m))) : undefined,
     passDrop: W.passKill >= 2,
-    keepStyle: [...(DSW.dancheongTurn ? [DANCHEONG] : []), ...(DSW.handHit ? [HAND_HIT] : []), ...(DSW.jewelFirst ? [JEWEL, JEWEL_ONE] : []), ...(DSW.velvetTurn ? [HOUND] : [])],
+    mend: sighted && DSW.mendPlan ? (m, i, ranked) => mendSteps(m, i, ranked) : undefined,
+    keepStyle: [...(DSW.jujubeTurn ? [JUJUBE_TURN] : []), ...(DSW.holdTurn ? [HOLD_TURN] : []), ...(DSW.dancheongTurn ? [DANCHEONG] : []), ...(DSW.handHit ? [HAND_HIT] : []), ...(DSW.jewelFirst ? [JEWEL, JEWEL_ONE] : []), ...(DSW.velvetTurn ? [HOUND] : [])],
     fairStyles: DSW.jewelFirst || DSW.velvetTurn ? [...(DSW.jewelFirst ? [JEWEL, JEWEL_ONE] : []), ...(DSW.velvetTurn ? [HOUND] : [])] : undefined,
     passForced: W.passEnd >= 1,
     weaker: W.bigKill || W.endOpen ? (m, i) => (!!W.bigKill && weakerKill(m, i)) || (!!W.endOpen && endOpen(m, i)) || (!!W.holdWeigh && sighted && !!m.req && m.req.kind === 'main' && score(m, m.req.opts[i], i) === HOLD) : undefined,

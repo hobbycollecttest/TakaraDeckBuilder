@@ -1592,3 +1592,27 @@ Jeff: "one silly play i noticed is using the additional skill of spoiler raid on
 - Exception, left to be weighed as before: Shadow Milk Cookie (BS9-010) waits in the Extra Deck for a second LV.1 faint and one of the bot's LV.1 Cookies can lose the HP.
 - Tried and left out: also refusing to pay 1 HP for the last 1 damage unless it saves a Cookie. Lab, Hound Deck, Red Shadow Milk and Standard Red, seeds 860-883: 63 against live's 76 of 143 (only-new 9, only-live 22), worst in Red Shadow Milk, which wants its own LV.1 Cookies to faint.
 Lab of what was kept (Expert 24 sims, plan 24, same deals, one seat new against live), the same three decks, seeds 884-899: 60 against 57 of 96 (only-new 3, only-live 0). Without the exception, seeds 868-883: 48 against 52 of 94 (only-new 5, only-live 9).
+
+## 2026-12-31: the board test, how a fix is tested from now on, and the faster way to run it (Jeff: "Boards plus some full games", then "it takes too long to test out new bot fixes ... without sacrificing accuracy", "Steps 1 to 3 only")
+
+`tools/cookierun/board.ts` (how to run it is at its top). From the same saved spot, with the same cards, the old and the new Expert each play one turn, on both sides of the table. Where they differ, the old Expert plays on for both sides and the board is scored after the reply and after the next turn. The scorer is `judge-net-grader.ts` (the 100-input judge of 2026-12-18), not the judge Expert plays by.
+Why boards: over 31 misplays Jeff agreed to fix, the right move left the better board 18 times at the end of the bot's own turn, 23 after the reply and 23 after its next turn with this scorer; with the judge Expert plays by 12, 17 and 20. The scorer picks the winner of a saved game 67% of the time, 59% up to turn 4, and boards do not show slow plans such as running out of deck.
+The order for a fix:
+1. One board test with the whole fix and each piece on its own (`--new=` once for each), 400 spots, a new seed. The old Expert's part is played once for all of them.
+2. One batch of full games, 160, of the version to publish. It only raises an alarm when the new bot is clearly worse. Do not run more because the count leans one way.
+A run that is stopped goes on where it was with the same command, and gives no verdict before the planned number is done.
+Faster by: checkpoints at the start of each turn instead of replaying the match from the first card (`board-core.ts`, in the test's own copy of the engine, not on the site); the old Expert's games and boards played once and kept; no thinking for the other player while the new version still plays the same as the old.
+`--slow` leaves out the checkpoints and the skipping: 76 turns and 24 full games came out exactly the same both ways, also against a version with another engine.
+Time on 4 cores: 3 versions on 1,516 turns each 6.9 minutes (before, about 8 minutes for one version on 1,572); 160 full games 5.3 minutes.
+Check of the test: Normal and Hard playing Expert's turn are both caught (z -4.6 and -4.2 over 520 turns, 3.5 minutes for the two).
+
+## 2026-12-30: the double check, General Jujube Cookie's double attack, support kept for a Trap (replay xsYwSGyjx; Jeff: "code", "case to case basis that the bot should think about")
+
+Jeff on turn 3: "It played Xitang for no reason, since it should have used Xitang skill first before fire spirit skill. the bot still has a habbit of making silly plays like this". Turns 3, 5 and 9 share one cause: the better turn was in none of the whole-turn plans. All three changes only add plans to weigh. Switches in DSW.
+- mendPlan (all decks): each plan written also gives corrected versions: a free damage skill before the other step, their Cookie instead of nobody, no second Cookie when the rules' next choices do not have that already. At most 4; with the list full, each takes the place of the variation written last.
+- jujubeTurn: with 4 or 5 support, General Jujube Cookie BS13-016 comes down, attacks, its skill readies 2 support and the other Cookie attacks too. Over 15 such spots in saved games better in 2, worse in about 5: never a plus.
+- holdTurn (all decks): the damage skills that leave support for a Trap in hand, then end of turn.
+- Tried and left out: a plan more for an attack's extra damage paid or not, and corrections on top of a full list. With both: 84 against 92 of 183 full games (won only by new 12, only by old 20).
+Replay turns 3, 5 and 9: 4 of 4 right each (live: 1 of 6, 0 of 5, 0 of 5).
+Kept version against live: full games, seed 3, 81 against 80 of 160 (7 to 6); board test, seed 2, 1264 turns, 67 differ, better 28, worse 24, z -0.1. Even: it fixes these plays, it does not make Expert measurably stronger overall.
+bot-test: 127 of 129. c3cpijfkF turn 11 fails as on main; NfvBkoR55 turn 9 missed 2 of 3 there, and over 8 tries on its own 6 right against live's 7, so it wobbles on both.

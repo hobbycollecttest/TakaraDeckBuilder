@@ -723,5 +723,29 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   W.seeAll = wasSee
   check(said.flat().every((x) => x === 'Skip'), `replay fpetcMoQ6, turn 6: Spoiler Raid's extra is not paid against an attack already at 0 (${said.map((x) => x.join(', ')).join(' | ')})`)
 }
+{
+  // Jeff's yes, 2026-12-30 (his Standard Red mirror xsYwSGyjx): Xitang Cookie's free skill is used before Fire Spirit Cookie's takes away its target (turn 3), the attack into Overhydrated Dough
+  // Swamp is weighed against the skills and support kept for a Trap (turn 5), and General Jujube Cookie's double attack is among the turns weighed (turn 9).
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  OLD.askPaid = false
+  const r = (JSON.parse(readFileSync(new URL('./records/replays-2026-12-30.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]).find((x) => x.id === 'xsYwSGyjx')!
+  const turn = (n: number) => [1, 2, 3].map((sd) => {
+    forgetPlans()
+    const m = Match.replay({ ...r.match.setup }, r.match.answers.slice(0, n)), rnd = rng(sd * 991), t = m.s.turn, me = m.req!.p, said: string[] = []
+    while (m.req && m.s.turn === t) {
+      const q = m.req, a = q.p === me ? cpuChoice(m, 'expert', rnd) : habit(m, 'normal', rnd)
+      if (q.p === me && (q.kind === 'main' || q.kind === 'target')) said.push(q.opts[a].label)
+      m.answer(a)
+    }
+    return said.join(' > ')
+  })
+  const three = turn(20), five = turn(32), nine = turn(70)
+  OLD.askPaid = true
+  W.seeAll = wasSee
+  check(three.filter((x) => !/Play Xitang/.test(x) || /Xitang Cookie: skill > Xiaolongbao/.test(x)).length >= 2, `replay xsYwSGyjx, turn 3: Xitang Cookie does not come down for nothing (${three.join(' | ')})`)
+  check(five.filter((x) => !/Xitang Cookie attacks/.test(x)).length >= 2, `replay xsYwSGyjx, turn 5: no attack into Overhydrated Dough Swamp with all the support (${five.join(' | ')})`)
+  check(nine.filter((x) => /General Jujube Cookie attacks/.test(x) && /Xitang Cookie attacks/.test(x)).length >= 2, `replay xsYwSGyjx, turn 9: General Jujube Cookie and Xitang Cookie both attack (${nine.join(' | ')})`)
+}
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
 process.exit(failed ? 1 : 0)
