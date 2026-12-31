@@ -349,7 +349,7 @@ export type TurnGame<M> = SearchGame<M> & {
   /** The last comparing (finals): the best `keep` turns, whoever wrote them, for `share` of the turn's time. */
   finals?: { keep: number; games: number; share: number }
   /** Expert finds its own turns (Jeff, 2026-12-31: "try many different whole turns, then compare the best few over more practice games"). See findTurns. */
-  find?: { /** The part of the turn's time kept for comparing the turns found with the plan picked, both played to the end of the match (playOff); 0: they are weighed with the other plans instead. */ duel: number; games: number; se: number; share: number; lines: number; keep: number; fork: (m: M) => () => M; board: (m: M) => string }
+  find?: { share: number; lines: number; keep: number; fork: (m: M) => () => M; board: (m: M) => string }
   /** A description of option i that stays the same in any deal (what is played where, not its index or the card's slot number). */
   key: (m: M, i: number) => string
   /** The other player's Cookies out now, so a plan is made again when a new one comes in (undefined: not looked at). */
@@ -647,8 +647,8 @@ function followPlan<M>(game: TurnGame<M>, m: M, T: string | null, keys: string[]
 
 /**
  * The last comparing (Jeff, 2026-12-31: "compare the best few over more practice games"). The short practice games stop after two turns and are read by the judge; here the best few turns
- * are also played to the end of the match, with the decks shuffled, and the two scores count the same. Checked against stronger players finishing the match from 300 boards: the
- * favourite of both scores together wins about 5 in 100 more often than the favourite of the short games alone.
+ * are also played to the end of the match, with the decks shuffled, and the two scores count the same. Checked against stronger players finishing the match from 306 boards: both scores
+ * together agree with who wins more often than either alone (0.41 against 0.34 and 0.35).
  * `own`: each turn's average so far with its skill points, `prior`: the skill points in it.
  */
 function finals<M>(game: TurnGame<M>, T: string | null, cand: { keys: string[]; own: number; runs: number; prior: number; doubt: boolean }[], by: number, games: number, e: Effort, rnd: () => number): number {
@@ -692,7 +692,7 @@ function finals<M>(game: TurnGame<M>, T: string | null, cand: { keys: string[]; 
 }
 
 /** Plan `a` against plan `b` in the same sample games, each to the end of the match: true when `a` is clearly ahead. */
-function playOff<M>(game: TurnGame<M>, T: string | null, a: string[], b: string[], games: number, by: number, maxSteps: number, rnd: () => number, need = 1.65): boolean {
+function playOff<M>(game: TurnGame<M>, T: string | null, a: string[], b: string[], games: number, by: number, maxSteps: number, rnd: () => number): boolean {
   const base = Math.floor(rnd() * 2 ** 31)
   let n = 0, sum = 0, sq = 0
   for (let k = 0; k < games && now() < by; k++) {
@@ -708,13 +708,11 @@ function playOff<M>(game: TurnGame<M>, T: string | null, a: string[], b: string[
         return game.result(m)
       })
       n++; sum += x - y; sq += (x - y) ** 2
-      // Clearly not better: the time goes to the next one.
-      if (need !== 1.65 && n >= 30 && n % 10 === 0 && sum / n < 0) return false
     } catch { /* a game that could not be played out is skipped */ }
   }
   if (n < 30) return false
   const avg = sum / n, se = Math.sqrt(Math.max(1e-9, sq / n - avg * avg) / n)
-  return avg > need * se
+  return avg > 1.65 * se
 }
 
 /**
@@ -748,8 +746,7 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   // The whole turn, writing the plans, weighing them and any thinking after, keeps within the turn's time: writing may take up to 45% of what is left, weighing up to 85% in all.
   const left = p ? budget - spent : budget
   let list = writePlans(game, e, rnd, left * 0.45)
-  const found = game.find && list.length ? findTurns(game, list.map((k) => planPath.get(k)).filter((x): x is number[] => !!x), e, left * game.find.share, rnd) : []
-  if (game.find && (!game.find.duel || game.finals)) list = [...list, ...found]
+  if (game.find && list.length) list = [...list, ...findTurns(game, list.map((k) => planPath.get(k)).filter((x): x is number[] => !!x), e, left * game.find.share, rnd)]
   const planned = list
   if (game.passDrop && list.some((k) => !planPass.has(k))) {
     const keep = list.filter((k) => !planPass.has(k))
@@ -765,9 +762,8 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   if (!list.length) return null
   planStats.written += list.length
   let pick = 0
-  const late = found.length && game.find!.duel ? game.find!.duel : 0
-  const fin = game.finals && list.length + rivals.length > 1 ? game.finals : null
-  const share = fin ? fin.share : (rivals.length ? game.duel!.share : 0) + late
+  const fin = game.finals && list.length > 1 ? game.finals : null
+  const share = (fin?.share ?? 0) + (rivals.length ? game.duel!.share : 0)
   const stats = { total: [] as number[], runs: [] as number[] }
   let prior: (i: number) => number = () => 0, doubted: ((i: number) => boolean) | undefined
   if (list.length > 1) {
@@ -790,21 +786,15 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   }
   if (fin) {
     const mean = (i: number) => (stats.runs[i] ? stats.total[i] / stats.runs[i] : -1)
-    // The best by the short games, the one they picked, and the turns that have to be among the last (`duel`).
+    // The best by the short games, the one they picked.
     const order = list.map((_, i) => i).filter((i) => i === pick || stats.runs[i] > 0).sort((a, b) => Number(b === pick) - Number(a === pick) || mean(b) - mean(a)).slice(0, fin.keep)
     const cand = order.map((i) => ({ keys: list[i], own: stats.runs[i] ? mean(i) : 0.5, runs: stats.runs[i] ?? 0, prior: prior(i), doubt: !!doubted?.(i) }))
-    for (const k of rivals) if (!cand.some((x) => x.keys === k)) { let p = 0; try { p = game.skills?.(real, planPath.get(k)!) ?? 0 } catch { /* none */ } cand.push({ keys: k, own: 0.5, runs: 0, prior: p, doubt: false }) }
-    const w = cand.length > 1 ? finals(game, T, cand, Math.min(now() + left * share, turnEnd), fin.games, e, rnd) : -1
+    const w = cand.length > 1 ? finals(game, T, cand, Math.min(now() + left * fin.share, turnEnd), fin.games, e, rnd) : -1
     if (w >= 0) { if (!list.includes(cand[w].keys)) list = [...list, cand[w].keys]; if (list[pick] !== cand[w].keys) findStats.turned++; pick = list.indexOf(cand[w].keys) }
   }
-  if (!fin && rivals.length && list[pick] !== rivals[0] && playOff(game, T, rivals[0], list[pick], game.duel!.games, Math.min(now() + left * (share - late), turnEnd), e.maxSteps, rnd)) {
+  if (rivals.length && list[pick] !== rivals[0] && playOff(game, T, rivals[0], list[pick], game.duel!.games, Math.min(now() + left * game.duel!.share, turnEnd), e.maxSteps, rnd)) {
     if (!list.includes(rivals[0])) list = [...list, rivals[0]]
     pick = list.indexOf(rivals[0])
-  }
-  // The turns it found itself, each against the best so far.
-  if (late && !fin) {
-    const till = Math.min(now() + left * late, turnEnd)
-    found.forEach((k, i) => { if (now() < till && playOff(game, T, k, list[pick], game.find!.games, now() + (till - now()) / (found.length - i), e.maxSteps, rnd, game.find!.se)) { list = [...list, k]; pick = list.length - 1 } })
   }
   const keys = list[pick]
   if (pick) planStats.changed++

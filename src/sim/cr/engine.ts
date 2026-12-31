@@ -132,9 +132,9 @@ function mulberry32(seed: number) {
 }
 /** A match as it stood at the start of a turn, before `n` answers more were given: a copy can start from here instead of from the first card (Match.copier). */
 export type Mark = { n: number; rand: number; f: Record<string, unknown> }
-type Look = { defs: Def[]; rls: Compiled[] }
+type Look = { /** The cards when they were looked up (a rule test may put another card in a place). */ ids: string[]; defs: Def[]; rls: Compiled[] }
 const looks = new WeakMap<string[], Look>()
-const lookOf = (cards: string[]): Look => { let l = looks.get(cards); if (!l) looks.set(cards, l = { defs: cards.map((c) => DEFS.get(c)!), rls: [] }); return l }
+const lookOf = (cards: string[]): Look => { let l = looks.get(cards); if (!l) looks.set(cards, l = { ids: [...cards], defs: cards.map((c) => DEFS.get(c)!), rls: [] }); return l }
 /** Left out of a mark: what a copy makes itself. */
 const OWN = new Set(['gen', 'rand', 'req', 'setup', 'tap', 'events', 'record', 'marks', 'mark', 'copies', 'from', 'looked'])
 /** Parts that never change once made (the card list, the rules a card's effect was read into): shared by all copies. */
@@ -355,9 +355,9 @@ export class Match {
     return `You ${verb === 'has' ? 'have' : verb.replace(/(sh)es$/, '$1').replace(/s$/, '')}`
   }
   private poss(p: Side) { return this.nm(p) === 'You' ? 'Your' : `${this.nm(p)}'s` }
-  def(uid: number) { return this.look().defs[uid] ?? DEFS.get(this.s.cards[uid])! }
+  def(uid: number) { const c = this.s.cards[uid], l = this.look(); return l.ids[uid] === c ? l.defs[uid] : DEFS.get(c)! }
   name(uid: number) { return this.def(uid).name }
-  rl(uid: number) { const l = this.look(); return (l.rls[uid] ??= rules(this.s.cards[uid])) }
+  rl(uid: number) { const l = this.look(); if (l.ids[uid] !== this.s.cards[uid]) return rules(this.s.cards[uid]); return (l.rls[uid] ??= rules(this.s.cards[uid])) }
   /** The cards of this match looked up once, shared by all its copies. */
   private look() { return this.looked ??= lookOf(this.s.cards) }
   private looked: Look | null = null
