@@ -1625,3 +1625,14 @@ Standard Red mirror, Jeff won on turn 13. Switches in DSW, both for all decks.
 - Not a rule to hit Snapdragon Cookie first: over the other saved spots better about as often as worse.
 Against live: board test, seed 31, 1552 turns, 36 differ, better 17, worse 10, z 1.6 (35 of the 36 come from smallKo); 160 full games 81 against 80 (4 to 3). No clear difference overall.
 bot-test (run in parts): c3cpijfkF turn 11 fails as on main; NfvBkoR55 turn 9 missed 2 of 3 once, over 20 more tries 18 right against live's 17.
+
+## 2026-12-31: a skill's damage plus an attack knock out a Cookie together (replay c3cpijfkF turn 11; Jeff: "lets fix that hound one it keeps getting it wrong", "do all")
+
+The turn 11 check of 2026-12-17 asked for the wrong turn. 400 Normal finishes, real hands, deck order dealt again: Cake Monster Army's skill for a Pomegranate Cake Hound draw (the check) 137, Pomegranate Cake Hound attacks and pays Cake Hound's Crown 172, the skill brings back Raspberry Mousse Cookie, does 1 to Red Velvet Cookie (3 HP) and Raspberry Mousse Cookie attacks for 2: 218. Expert played that in 0 of 12 tries. Switch skillKo in DSW, every deck:
+- skillKoStep (plan style): a damage skill now, then an attack, knock out a higher Cookie than any attack alone does. Tried out on a copy of the game, at most 60 tries a step. A plan to weigh, never forced; written only when that knockout is there (`quiet` in search.ts), because a turn by habit in its place thinned out the sample games (board test 3 better, 10 worse).
+- takeForKo: "bring back a Cake Hound, not a FLIP card" (faintTake, Jeff 2026-12-16) answered before the plan was read, so even a chosen plan went off course. It stands aside only when another Cookie completes such a knockout.
+Turn 11: 11 of 12 before the `quiet` part, 7 of 8 after. The bot-test check now asks for this knockout, with every card seen (3 of 3).
+Against live: board test, seed 12, 1524 turns, 9 differ, better 4, worse 3, z 1.2; full games, seed 12, 81 against 80 of 160 (156 the same). Rare, so no measurable strength gain.
+bot-test: 128 of 129; rhL7ar9eY turn 8 fails the same way on live (3 of 3 runs each).
+- houndBack (Jeff, same day: "Cakehound on a ckaehound dekc is still better yes", "score it lower"): in the Hound Deck a Cookie brought back that is not a Cake Hound scores 0.02 lower when a Cake Hound could be. Weighed, not banned. Turn 11's knockout over 12 tries: 9 at 0.02, 6 at 0.04; over 8 tries 7 at 0, 2 at 0.08, 0 at 0.15. Hard finishes with the real hands: the knockout 193, the bot's Cake Hound turn 129 of 368.
+With PR 188 in, against live (5c912e1): board test, seed 13, 1548 turns, 7 differ, better 2, worse 1, z 1.4; full games, seed 13, 78 against 80 of 160 (157 the same, only-old 2). The turn 11 check now asks for 3 of 6 tries (5 of 6). bot-test: 131 of 131.

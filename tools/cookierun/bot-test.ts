@@ -308,8 +308,17 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   const at = Match.replay(r.match.setup, r.match.answers.slice(0, 177))
   const cam = at.req!.opts.findIndex((o) => o.label === 'Play Cake Monster Army')
   check(cam >= 0 && vetoed(at, cam), 'replay c3cpijfkF, turn 13: no Cake Monster Army (LV.2) next to Cake Wolf (LV.1) at break 7, which makes exactly 10')
-  const sk = [1, 2].filter((s) => play(131, s).picks.includes('Cake Monster Army: skill')).length
-  check(sk === 2, `replay c3cpijfkF, turn 11: spare energy goes to Cake Monster Army's skill and a Pomegranate Cake Hound draw (${sk} of 2)`)
+  // Turn 11, changed 2026-12-31 (Jeff's yes, "do all"): it asked for the skill and a Pomegranate Cake Hound draw (137 of 400 finishes). Better: the skill brings back Raspberry Mousse Cookie and does
+  // 1 to Red Velvet Cookie (3 HP), and Raspberry Mousse Cookie attacks for the last 2 (218 of 400). With every card seen, as on the site.
+  const wasSee = W.seeAll
+  const ko = [1, 2, 3, 4, 5, 6].filter((s) => {
+    forgetPlans()
+    const m = Match.replay(r.match.setup, r.match.answers.slice(0, 131)), was = m.breakLv(0), T = m.s.turn
+    OLD.askPaid = false; W.seeAll = 1
+    try { for (let n = 0; m.req && m.s.turn === T && m.s.winner == null && n < 80; n++) m.answer(m.req.p === 1 ? cpuChoice(m, 'expert', rng(s * 31 + n)) : pass(m)) } finally { OLD.askPaid = true; W.seeAll = wasSee }
+    return m.breakLv(0) > was
+  }).length
+  check(ko >= 3, `replay c3cpijfkF, turn 11: Cake Monster Army's skill and the Cookie it brings back knock out Red Velvet Cookie together (${ko} of 6 tries)`)
   // Jeff's changes 1 and 3 for the 1 HP Cake Hound (2026-12-18, he picked 1, 3 and 4): a Hound on its last HP next to another Cookie is made to faint on my own turn when I can,
   // and a turn that leaves one out has to come out clearly ahead. Jeff's own turns 10 and 12 of this replay: he used Cake Hound's Crown on the Hound instead of ending.
   for (const n of [118, 150]) {
