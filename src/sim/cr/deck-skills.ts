@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, extraDraws: 1, malaBack: 1, dancheongTurn: 1, twinKey: 1, koRethink: 1, planIdle: 1, smallKo: 1, lastLifeHp: 1, awakenTimekeeper: 1, houndRefill: 1, reviveIdle: 1, flipKo: 1, lateItem: 1, lastSmall: 1, trapExtra: 1, mendPlan: 1, jujubeTurn: 1, holdTurn: 1, skillKo: 1, houndBack: 0.02, redSupport: 1, healWaste: 1, fullHit: 1, cheapKo: 1 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, extraDraws: 1, malaBack: 1, dancheongTurn: 1, twinKey: 1, koRethink: 1, planIdle: 1, smallKo: 1, lastLifeHp: 1, awakenTimekeeper: 1, houndRefill: 1, reviveIdle: 1, flipKo: 1, lateItem: 1, lastSmall: 1, trapExtra: 1, mendPlan: 1, jujubeTurn: 1, holdTurn: 1, skillKo: 1, houndBack: 0.02, redSupport: 1, healWaste: 1, fullHit: 1, cheapKo: 1, jujubeTrap: 1, jujubeDuel: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -344,13 +344,17 @@ export function mendSteps(m: Match, i: number, ranked: number[]): number[] {
 }
 const JUJUBE = 'BS13-016'
 /** General Jujube Cookie's double attack (Jeff, 2026-12-30, replay xsYwSGyjx turn 9: "jujube is a good play even i didnt see that", "case to case basis that the bot should think
- * about"): with support for one big attack only, its knockout and skill ready 2 support, so my other Cookie attacks too. A plan to weigh; over the saved games it is often not the best. */
+ * about"): with support for one big attack only, its knockout and skill ready 2 support, so my other Cookie attacks too. A plan to weigh; over the saved games it is often not the best.
+ * jujubeTrap (Jeff, 2026-12-31, replay aQkPeAYWD turn 5: "jujube could have killed a cookie and activate its skill to activate 2 support and pass the turn now the bot would have had
+ * enough for trap, this is always a case to case basis"): also with 3 support, when the 2 readied ones pay for a Trap in hand. jujubeDuel: this turn is played off against the one picked. */
 export function mayJujube(m: Match): boolean {
   const p = m.req?.p as Side
   if (!DSW.jujubeTurn || !m.req || !myTurn(m, p) || m.s.turn < 2) return false
   const own = m.cookies(p), out = own.some((c) => no(m, c.uid) === JUJUBE && !c.rested), up = m.active(p).length + (m.req.kind === 'support' ? 1 : 0)
-  return (out ? own.length === 2 : own.length === 1 && m.P(p).hand.some((u) => no(m, u) === JUJUBE)) && up >= 4 && up <= 5 && m.P(p).hand.length >= 3 && m.cookies((1 - p) as Side).some((c) => c.hp.length <= 4)
+  return (out ? own.length === 2 : own.length === 1 && m.P(p).hand.some((u) => no(m, u) === JUJUBE)) && (up >= 4 || (!!DSW.jujubeTrap && up === 3 && trapCost(m, p) > 0 && trapCost(m, p) <= 2)) && up <= 5 && m.P(p).hand.length >= 3 && m.cookies((1 - p) as Side).some((c) => c.hp.length <= 4)
 }
+/** The jujubeTrap case (3 support): over 26 saved spots it was clearly better in 3 and clearly worse in 10, so only the play-off can choose it. */
+export const jujubeLean = (m: Match): boolean => m.active(m.req!.p as Side).length + (m.req!.kind === 'support' ? 1 : 0) <= 3
 export function jujubeStep(m: Match): number | null {
   const r = m.req, p = r?.p as Side
   if (!r || !DSW.jujubeTurn || !myTurn(m, p)) return null

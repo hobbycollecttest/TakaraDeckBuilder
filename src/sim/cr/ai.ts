@@ -6,7 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { SKILL_W } from './skill-weights.js'
-import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, trapExtraIdle, ownHit, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, reviveIdle, DSW, finishFlips, extraDraws, malaBack, mayDancheong, dancheongStep, hitItem, lastSmall, mendSteps, mayJujube, jujubeStep, mayHold, holdStep, maySkillKo, skillKoStep, skillKoUsed, takeForKo, hitFalls, trapHolds, healWaste, supportOff, cheapKoStep } from './deck-skills.js'
+import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, trapExtraIdle, ownHit, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, reviveIdle, DSW, finishFlips, extraDraws, malaBack, mayDancheong, dancheongStep, hitItem, lastSmall, mendSteps, mayJujube, jujubeLean, jujubeStep, mayHold, holdStep, maySkillKo, skillKoStep, skillKoUsed, takeForKo, hitFalls, trapHolds, healWaste, supportOff, cheapKoStep } from './deck-skills.js'
 import { JUDGE_NET } from './judge-net.js'
 const defNet = (): typeof JUDGE_NET => JUDGE_NET
 import { EFFORT, LEVELS, onClock, clockLeft, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
@@ -2022,6 +2022,11 @@ function koPassed(m: Match, i: number): boolean {
 function idleNow(m: Match, i: number): boolean {
   return !!DSW.planIdle && m.req!.kind === 'main' && m.req!.opts[i].t === 'skill' && wasted(m, m.req!.opts[i])
 }
+/** Both decks in another order for a sample game of the play-off (search.ts playOff); hands and HP cards stay. The other player goes by habit there (no oppLook, which replays the real order). */
+function shuffleDecks(m: Match, rnd: () => number) {
+  thought.set(m, Infinity)
+  for (const q of [0, 1] as Side[]) { const d = m.P(q).deck; for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [d[i], d[j]] = [d[j], d[i]] } }
+}
 export function turnGame(real: Match, free: boolean, turns: number, net = defNet()): TurnGame<Match> {
   const me = real.req!.p
   return {
@@ -2070,6 +2075,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
     keepStyle: [...(DSW.jujubeTurn ? [JUJUBE_TURN] : []), ...(DSW.holdTurn ? [HOLD_TURN] : []), ...(DSW.skillKo ? [SKILL_KO] : []), ...(DSW.dancheongTurn ? [DANCHEONG] : []), ...(DSW.handHit ? [HAND_HIT] : []), ...(DSW.jewelFirst ? [JEWEL, JEWEL_ONE] : []), ...(DSW.velvetTurn ? [HOUND] : [])],
     fairStyles: DSW.jewelFirst || DSW.velvetTurn ? [...(DSW.jewelFirst ? [JEWEL, JEWEL_ONE] : []), ...(DSW.velvetTurn ? [HOUND] : [])] : undefined,
     quiet: { styles: [SKILL_KO, CHEAP_KO], used: skillKoUsed },
+    duel: DSW.jujubeDuel ? { styles: [JUJUBE_TURN], games: 120, share: 0.25, only: jujubeLean(real), deal: shuffleDecks } : undefined,
     passForced: W.passEnd >= 1,
     weaker: W.bigKill || W.endOpen ? (m, i) => (!!W.bigKill && weakerKill(m, i)) || (!!W.endOpen && endOpen(m, i)) || (!!W.holdWeigh && sighted && !!m.req && m.req.kind === 'main' && score(m, m.req.opts[i], i) === HOLD) : undefined,
     leaves: W.houndLeft || W.exposeTwo ? (m) => (!!W.houndLeft && houndLeft(m, me)) || (!!W.exposeTwo && exposedTwo(m, me)) : undefined,

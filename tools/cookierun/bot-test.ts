@@ -799,6 +799,9 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
     const got = asks(n, 3)
     check(got.every((l) => want.test(l)), `replay aQkPeAYWD, ${what} (${got.join(', ')})`)
   }
+  // Jeff's turn 5: General Jujube Cookie knocks out Xitang Cookie and its skill readies 2 support for a Trap, instead of a second Xitang Cookie. "Always a case to case basis": the play-off picks it most tries, not every try.
+  const second = [1, 2, 3, 4, 5, 6].map((sd) => { forgetPlans(); const m = to(43), rnd = rng(sd * 991), t = m.s.turn, me = m.req!.p; while (m.req && m.s.turn === t) { const q = m.req, i = q.p === me ? cpuChoice(m, 'expert', rnd) : habit(m, 'normal', rnd); if (q.p === me && q.opts[i].t === 'play') return q.opts[i].label; m.answer(i) } return '' })
+  check(second.filter((l) => /General Jujube/.test(l)).length >= 2, `replay aQkPeAYWD, turn 5: General Jujube Cookie comes in for the knockout (${second.filter((l) => /General Jujube/.test(l)).length} of 6 tries)`)
   const left = [1, 2, 3].map((sd) => { forgetPlans(); const m = to(95), rnd = rng(sd * 991), t = m.s.turn, me = m.req!.p; let up = 0; while (m.req && m.s.turn === t) { const q = m.req; m.answer(q.p === me ? cpuChoice(m, 'expert', rnd) : habit(m, 'normal', rnd)); if (m.s.turn === t) up = m.active(me).length } return up })
   check(left.filter((n) => n >= 1).length >= 2, `replay aQkPeAYWD, turn 9: support is left for a Trap (${left.join(', ')} left)`)
   OLD.askPaid = true
