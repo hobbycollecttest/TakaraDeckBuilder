@@ -500,7 +500,8 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
  * `taken`: the plans already written, by their answers, so the same turn is not returned twice.
  */
 export function findTurns<M>(game: TurnGame<M>, taken: number[][], e: Effort, ms: number, rnd: () => number): string[][] {
-  const f = game.find!, T = game.turn(game.copy()), until = Math.min(now() + ms, turnEnd)
+  // The lab thinks with few sample games: fewer turns are tried there too.
+  const f = game.find!, few = Math.min(1, (e.turnSims ?? 4000) / 1000), T = game.turn(game.copy()), until = Math.min(now() + ms, turnEnd)
   type Line = { path: number[]; at: number[]; fork: () => M; n: number; sum: number; known: boolean }
   const all = new Map<string, Line>()
   const pickOne = (list: number[]) => { let k = 0; while (k < list.length - 1 && rnd() < 0.5) k++; return list[k] }
@@ -544,7 +545,7 @@ export function findTurns<M>(game: TurnGame<M>, taken: number[][], e: Effort, ms
   }
   const mean = (l: Line) => l.sum / Math.max(1, l.n), best = (n: number) => [...all.values()].sort((a, b) => mean(b) - mean(a)).slice(0, n)
   for (const p of taken) play(p, 0, true)
-  const size = Math.max(4, f.lines)
+  const size = Math.max(20, f.lines * few)
   for (let round = 0; round < 3 && now() < until; round++) {
     // New turns: loose ones first, then the best so far with another ending.
     const from = round ? best(6) : []
@@ -745,8 +746,10 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   const sims = p && !e.planEvery ? Math.max(8, Math.floor(p.sims / 2)) : e.turnSims
   // The whole turn, writing the plans, weighing them and any thinking after, keeps within the turn's time: writing may take up to 45% of what is left, weighing up to 85% in all.
   const left = p ? budget - spent : budget
-  let list = writePlans(game, e, rnd, left * 0.45)
-  if (game.find && list.length) list = [...list, ...findTurns(game, list.map((k) => planPath.get(k)).filter((x): x is number[] => !!x), e, left * game.find.share, rnd)]
+  // A turn that may end in a play-off (`duel`) keeps time for it: the other steps get less. Without this the play-off could be left with none (replay aQkPeAYWD turn 5).
+  const due = !!game.duel && !!game.finals && !!game.styles?.some((x) => game.duel!.styles.includes(x))
+  let list = writePlans(game, e, rnd, left * (due ? 0.3 : 0.45))
+  if (game.find && list.length) list = [...list, ...findTurns(game, list.map((k) => planPath.get(k)).filter((x): x is number[] => !!x), e, left * (due ? 0.1 : game.find.share), rnd)]
   const planned = list
   if (game.passDrop && list.some((k) => !planPass.has(k))) {
     const keep = list.filter((k) => !planPass.has(k))
@@ -763,7 +766,7 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   planStats.written += list.length
   let pick = 0
   const fin = game.finals && list.length > 1 ? game.finals : null
-  const share = (fin?.share ?? 0) + (rivals.length ? game.duel!.share : 0)
+  const finShare = fin ? (due ? 0.15 : fin.share) : 0, share = finShare + (rivals.length ? game.duel!.share : 0)
   const stats = { total: [] as number[], runs: [] as number[] }
   let prior: (i: number) => number = () => 0, doubted: ((i: number) => boolean) | undefined
   if (list.length > 1) {
@@ -782,14 +785,14 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
       if (bonus.some((b) => b !== 0)) sg.prior = (i) => (i < bonus.length ? bonus[i] : 0)
     }
     prior = sg.prior ?? prior; doubted = sg.doubt
-    pick = searchChoice(sg, list.length, 0, { ...e, stats, sims, ms: Math.max(50, left * ((p ? 0.8 : 0.85) - share) - (now() - t0)) }, rnd)
+    pick = searchChoice(sg, list.length, 0, { ...e, stats, sims, ms: Math.max(50, left * ((p ? 0.8 : due ? 0.9 : 0.85) - share) - (now() - t0)) }, rnd)
   }
   if (fin) {
     const mean = (i: number) => (stats.runs[i] ? stats.total[i] / stats.runs[i] : -1)
     // The best by the short games, the one they picked.
     const order = list.map((_, i) => i).filter((i) => i === pick || stats.runs[i] > 0).sort((a, b) => Number(b === pick) - Number(a === pick) || mean(b) - mean(a)).slice(0, fin.keep)
     const cand = order.map((i) => ({ keys: list[i], own: stats.runs[i] ? mean(i) : 0.5, runs: stats.runs[i] ?? 0, prior: prior(i), doubt: !!doubted?.(i) }))
-    const w = cand.length > 1 ? finals(game, T, cand, Math.min(now() + left * fin.share, turnEnd), fin.games, e, rnd) : -1
+    const w = cand.length > 1 ? finals(game, T, cand, Math.min(now() + left * finShare, turnEnd), Math.max(20, Math.round(fin.games * Math.min(1, (e.turnSims ?? 4000) / 1000))), e, rnd) : -1
     if (w >= 0) { if (!list.includes(cand[w].keys)) list = [...list, cand[w].keys]; if (list[pick] !== cand[w].keys) findStats.turned++; pick = list.indexOf(cand[w].keys) }
   }
   if (rivals.length && list[pick] !== rivals[0] && playOff(game, T, rivals[0], list[pick], game.duel!.games, Math.min(now() + left * game.duel!.share, turnEnd), e.maxSteps, rnd)) {

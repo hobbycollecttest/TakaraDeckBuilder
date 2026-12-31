@@ -300,14 +300,14 @@ export class Match {
   private copies: { n: number; make: () => Match } | null = null
   /** A copy of the match as it stands, for looking ahead. */
   copy(answers = this.answers): Match {
-    if (this.copies?.n !== this.answers.length) this.copies = { n: this.answers.length, make: Match.copier(this.setup, this.answers, this.from) }
+    if (this.copies?.n !== this.answers.length) this.copies = { n: this.answers.length, make: Match.copier(this.setup, this.answers, this.mark ?? this.from) }
     const m = this.copies.make()
     // Answers past this point: these are played on the copy.
     for (let i = this.answers.length; i < answers.length; i++) m.answer(answers[i])
     return m
   }
   /** Copies of the match as it stands, for many of them. */
-  fork(): () => Match { const base = this.copies?.n === this.answers.length ? this.copies.make : Match.copier(this.setup, this.answers, this.from); return base }
+  fork(): () => Match { const base = this.copies?.n === this.answers.length ? this.copies.make : Match.copier(this.setup, this.answers, this.mark ?? this.from); return base }
   /** The board as one text: two turns that leave the same one are the same turn. */
   boardKey(): string { const s = this.s, up = (a: number[]) => [...a].sort((x, y) => x - y); return JSON.stringify([s.ps.map((P) => ({ ...P, hand: up(P.hand), trash: up(P.trash) })), s.mods.length, s.later.length, s.winner, s.turn, this.req?.kind]) }
   /** Makes copies of the match at this point, each from the start of the turn being played instead of from the first card (Jeff, 2026-12-31: more practice games in the same 10 seconds). */

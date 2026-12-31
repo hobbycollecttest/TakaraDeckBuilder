@@ -60,6 +60,8 @@ async function worker(part: number, jobs: number) {
   // Without the faster replay the bot's look ahead has to deal the same cards again itself.
   if (SLOW) for (const { E: { Match } } of trees) {
     const orig = Match.replay.bind(Match)
+    const copier = Match.copier?.bind(Match)
+    if (copier) Match.copier = (st: Any, a: number[], from: Any) => (st.__deal ? () => Match.replay(st, a) : copier(st, a, from))
     Match.replay = (st: Any, a: number[]) => { const x = st.__deal; if (!x || a.length < x.k) return orig(st, a); const m = orig(st, a.slice(0, x.k)); x.deal(m); for (const y of a.slice(x.k)) m.answer(y); return m }
   }
   const forget = () => trees.forEach((t) => t.S.forgetPlans())
