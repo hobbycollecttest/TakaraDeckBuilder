@@ -6,7 +6,7 @@ import { Match, isCookie, type Opt, type Side } from './engine.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { SKILL_W } from './skill-weights.js'
-import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, trapExtraIdle, ownHit, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, reviveIdle, DSW, finishFlips, extraDraws, malaBack, mayDancheong, dancheongStep, hitItem, lastSmall, mendSteps, mayJujube, jujubeStep, mayHold, holdStep, maySkillKo, skillKoStep, skillKoUsed, takeForKo } from './deck-skills.js'
+import { sureKo, sureKoStep, spareHit, deckSkillPts, deckRule, swapGain, sweepSoon, emptyFirm, grimoireWaste, lateFill, drawLoses, trapNobody, goneTarget, trapExtraIdle, ownHit, handHitSteps, mayHandHit, jewelStep, mayJewel, houndStep, mayHound, flourIdle, reviveIdle, DSW, finishFlips, extraDraws, malaBack, mayDancheong, dancheongStep, hitItem, lastSmall, mendSteps, mayJujube, jujubeStep, mayHold, holdStep, maySkillKo, skillKoStep, skillKoUsed, takeForKo, hitFalls, trapHolds, healWaste, supportOff, cheapKoStep } from './deck-skills.js'
 import { JUDGE_NET } from './judge-net.js'
 const defNet = (): typeof JUDGE_NET => JUDGE_NET
 import { EFFORT, LEVELS, onClock, clockLeft, rng, searchChoice, shuffleSlots, planEffort, turnChoice, turnGuide, guideTook, turnLeft, turnSpend, type TurnGame, type Effort, type Level, type SearchGame } from './search.js'
@@ -1507,8 +1507,9 @@ function score(m: Match, x: Opt, i: number): number {
       const t = m.find(f.target)
       if (!t) return say(x.t === 'none' ? 1 : 0, 'The attacked Cookie is gone: no Trap needed.')
       const att = m.find(f.att)!
-      const dmg = Math.max(...m.rl(f.att).attacks.map((_, a) => (att ? m.damage(f.att, a, f.target) : 0)))
-      const dies = dmg >= t.c.hp.length
+      const dmg = hitNow(m)
+      // fullHit (Jeff, 2026-12-31): the effect damage of the Then counts for the faint too; a Trap only takes the attack damage off.
+      const dies = hitFalls(m, f.target, dmg)
       if (x.t === 'none') return say(10, 'Not using a Trap is the baseline: a Trap must save the Cookie or enough HP to be used.')
       if (x.t === 'react') { const ab = m.rl(x.uid!).onAttacked[x.a!]; const v = worth(m, p, ab.steps, energy(ab.costs), x.uid!) - price(ab.costs, m, p, x.uid!); return dies ? 22 + v : v > 3 ? 11 : 0 }
       if (x.t === 'block') {
@@ -1518,12 +1519,12 @@ function score(m: Match, x: Opt, i: number): number {
         // Cookie for Dark Cacao Cookie: 8 positions, 16 to 100 points of win chance each). Normal mirrors: 50.5% of 32,000 games on the test decks,
         // 50.0% of 16,000 on the decks of Jeff's recorded games; Hard 52.5% of 200.
         if (W.blockSmart) {
-          const lose = (u: number, hp: number, d: number) => { const lv = m.def(u).lv ?? 1; return d >= hp ? (m.breakLv(p) + lv >= 10 ? 1000 : W.blockFaint + lv * W.lvKill) : d * (2 + lv * W.blockHp) }
+          const lose = (u: number, d: number) => { const lv = m.def(u).lv ?? 1; return hitFalls(m, u, d) ? (m.breakLv(p) + lv >= 10 ? 1000 : W.blockFaint + lv * W.lvKill) : d * (2 + lv * W.blockHp) }
           const dT = m.damage(f.att, f.a ?? 0, f.target), dB = m.damage(f.att, f.a ?? 0, x.uid!)
-          const gain = lose(f.target, t.c.hp.length, dT) - lose(x.uid!, b.c.hp.length, dB)
+          const gain = lose(f.target, dT) - lose(x.uid!, dB)
           return say(10 + gain - W.blockSmart, 'A Blocker is weighed by what each Cookie would lose: the attacked Cookie or the Blocker.')
         }
-        return dies && b.c.hp.length > dmg ? 30 + m.def(f.target).lv * 5 : 0
+        return dies && !hitFalls(m, x.uid!, dmg) ? 30 + m.def(f.target).lv * 5 : 0
       }
       // signpost (Jeff, 2026-12-19: "it redirects hits, so mostly you save your best Cookie and redirect damage to a lesser Cookie, or a 3 damage attack onto a Cookie
       // with just 1 HP so the attack is wasted"): Broken Signpost is weighed like a Blocker, by what the attacked Cookie would lose against the cheapest other Cookie
@@ -1540,7 +1541,7 @@ function score(m: Match, x: Opt, i: number): number {
       // Jeff, review of game 178: "Piercing Arrow will -2 at 5 support; it would be a waste to -2 a 1 damage attack, I would rather save it for a potential bigger attack."
       // A Trap is not spent on a 1 damage hit the Cookie lives through, nor when it would take off more than the hit deals (in his recorded wins: 13 times of 14 on a 1 damage hit he does nothing).
       // Jeff, 2026-12-16 (replay, turn 15): when this faint would end the game, the Trap is used anyway ("you might get a heal flip"): a saved Trap is worth nothing then.
-      if (trapEnd(m, i)) return say(200, 'Jeff: this faint would end the game, so the Trap is used anyway: the last HP card may be a heal FLIP.')
+      if (trapEnd(m, i)) return say(DSW.fullHit && !hitFalls(m, f.target, dmg - off) ? 210 : 200, 'Jeff: this faint would end the game, so the Trap is used anyway: the last HP card may be a heal FLIP.')
       if (W.trapWaste && !dies && (dmg <= 1 || cut(m, p, m.rl(x.uid!).play?.steps ?? []) > dmg)) return say(2, 'Jeff, review of game 178: a Trap is not spent on a 1 damage hit the Cookie lives through, nor when it would take off more than the hit deals; it is saved for a bigger attack.')
       // trapIdle (2026-12-10): a Trap that takes nothing off this hit right now (its condition is not met: Winding Key Shield needs my break area at LV.5)
       // does not save the Cookie either: it is weighed like any Trap that does not save, by what else it does. (Played 3 times on a Cookie it could not save, -26 each.)
@@ -1548,7 +1549,7 @@ function score(m: Match, x: Opt, i: number): number {
       // Only a Trap whose work is taking damage off (an attack damage minus somewhere in its text) and whose condition is not met: Traps that save the Cookie
       // another way (moving it, redirecting the attack) are not this rule's business (counting them in cost Arena Blue 45 and 39 of 100 mirror games).
       if (W.trapIdle && !(W.exOut && playout) && dies && off <= 0 && /"k":"atk"[^{}]*"n":-\d/.test(JSON.stringify(tsteps)) && !/"redirect"|"toSupport"|"bounce"|"toDeck|[Rr]eveal|"shown/.test(JSON.stringify(m.rl(x.uid!).play ?? {}))) return say(4 + Math.max(0, worth(m, p, tsteps, 0, x.uid!)) * 0.3, 'A Trap that takes nothing off this hit right now does not save the Cookie: it is weighed by what else it does.')
-      if (dies) return say(off > 0 && dmg - off >= t.c.hp.length ? 3 : W.trapDies + m.def(f.target).lv * 5, 'A Trap that takes damage off: worth it when it saves the Cookie, or for the HP cards it keeps. The energy is free in the opponent\'s turn.')
+      if (dies) return say(off > 0 && hitFalls(m, f.target, dmg - off) ? 3 : W.trapDies + m.def(f.target).lv * 5, 'A Trap that takes damage off: worth it when it saves the Cookie, or for the HP cards it keeps. The energy is free in the opponent\'s turn.')
       return say(4 + off * W.trapSave, 'A Trap that does not save the Cookie is worth the HP cards it keeps.')
     }
     case 'flip': {
@@ -1789,7 +1790,7 @@ function hitLoss(m: Match, p: Side, u: number): number {
   const f = m.fight!, c = m.find(u)
   if (!c) return 0
   const lv = m.def(u).lv ?? 1, d = m.damage(f.att, f.a ?? 0, u)
-  return d >= c.c.hp.length ? (m.breakLv(p) + lv >= 10 ? 1000 : W.blockFaint + lv * W.lvKill) : d * (2 + lv * W.blockHp)
+  return hitFalls(m, u, d) ? (m.breakLv(p) + lv >= 10 ? 1000 : W.blockFaint + lv * W.lvKill) : d * (2 + lv * W.blockHp)
 }
 /** True when this Trap's whole work is redirecting the attack (Broken Signpost). */
 const isRedirect = (m: Match, u: number) => { const st = m.rl(u).play?.steps ?? []; return st.length > 0 && st.every((x) => x.k === 'redirect') }
@@ -2001,8 +2002,10 @@ const DANCHEONG = 'dancheongTurn'
 const JUJUBE_TURN = 'jujubeTurn', HOLD_TURN = 'holdTurn'
 /** The plan style that knocks a Cookie out with a skill's damage and an attack together (skillKoStep, deck-skills.ts), so that turn is always among those weighed. */
 const SKILL_KO = 'skillKo'
+/** The plan style that takes a knockout with the cheaper attack when that leaves support for a Trap (cheapKo, deck-skills.ts). */
+const CHEAP_KO = 'cheapKo'
 function planStyles(real: Match): string[] | undefined {
-  const own = sighted ? [...(DSW.sureKo && sureKo(real) ? [SURE_KO, FREE_KO] : []), ...(mayHandHit(real) ? [HAND_HIT] : []), ...(mayJewel(real) ? [JEWEL, JEWEL_ONE] : []), ...(mayHound(real) ? [HOUND] : []), ...(mayDancheong(real) ? [DANCHEONG] : []), ...(mayJujube(real) ? [JUJUBE_TURN] : []), ...(mayHold(real) ? [HOLD_TURN] : []), ...(maySkillKo(real) ? [SKILL_KO] : [])] : []
+  const own = sighted ? [...(DSW.sureKo && sureKo(real) ? [SURE_KO, FREE_KO] : []), ...(mayHandHit(real) ? [HAND_HIT] : []), ...(mayJewel(real) ? [JEWEL, JEWEL_ONE] : []), ...(mayHound(real) ? [HOUND] : []), ...(mayDancheong(real) ? [DANCHEONG] : []), ...(mayJujube(real) ? [JUJUBE_TURN] : []), ...(mayHold(real) ? [HOLD_TURN] : []), ...(maySkillKo(real) ? [SKILL_KO] : []), ...(DSW.cheapKo && real.s.turn > 1 && real.P(real.req!.p).hand.some((u) => real.def(u).type === 'Trap') ? [CHEAP_KO] : [])] : []
   const all = [...own, ...(W.planStyles ? PLAN_STYLES : [])]
   return all.length ? all : undefined
 }
@@ -2039,7 +2042,9 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
         if (W.deckSkills && W.skillRank && sighted) for (let j = 0; j < v.length; j++) { const d = deckSkillPts(m, j, W.skillSpill); if (d) v[j] += W.skillRank * d * W.deckSkills }
         // Jeff, 2026-12-16 (Expert played Timekeeper Cookie next to Hollyberry Cookie on turn 2): a Cookie his hold rule keeps in hand is not part of any whole-turn plan.
         const order = v.map((_, j) => j).filter((j) => j !== fav && !wasted(m, q.opts[j]) && !(W.holdPlan && !(W.holdWeigh && sighted) && v[j] === HOLD) && !(W.planHold && v[j] < 0 && planHeld(m, q.opts[j])) && !extraWait(m, q.opts[j]) && !(W.lowStand && q.opts[j].t === 'play' && q.opts[j].uid != null && lowStand(m, q.p, q.opts[j].uid!, j))).sort((a, b) => v[b] - v[a])
-        const list = [fav, ...order]
+        // redSupport (Jeff, 2026-12-31): in Red the plans start from a FLIP card in the support area, and not from Overhydrated Dough Swamp.
+        const off = sighted ? supportOff(m) : null
+        const list = off ? [fav, ...order].sort((a, b) => Number(off.has(a)) - Number(off.has(b))) : [fav, ...order]
         if (!style) return list
         // Jeff, 2026-12-21 (replay ZBkTqjgCr turn 8): one whole-turn plan is always written from the knockout that cannot fail, so it is among those weighed.
         if (style === SURE_KO || style === FREE_KO) { const i = sureKoStep(m, style === FREE_KO); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
@@ -2048,6 +2053,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
         if (style === HOUND) { const i = houndStep(m); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
         if (style === JUJUBE_TURN || style === HOLD_TURN) { const i = style === HOLD_TURN ? holdStep(m, list) : jujubeStep(m); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
         if (style === SKILL_KO) { const i = skillKoStep(m); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
+        if (style === CHEAP_KO) { const i = q.kind === 'main' ? cheapKoStep(m, list[0]) : null; return i == null ? list : [i, ...list.filter((j) => j !== i)] }
         if (style === DANCHEONG) { const i = dancheongStep(m); return i == null ? list : [i, ...list.filter((j) => j !== i)] }
         const as = style, b = list.map((j) => styleBias(m, q.opts[j], as))
         return list.map((j, k) => [j, k]).sort((x, y) => b[y[1]] - b[x[1]] || x[1] - y[1]).map((x) => x[0])
@@ -2063,7 +2069,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
     mend: sighted && DSW.mendPlan ? (m, i, ranked) => mendSteps(m, i, ranked) : undefined,
     keepStyle: [...(DSW.jujubeTurn ? [JUJUBE_TURN] : []), ...(DSW.holdTurn ? [HOLD_TURN] : []), ...(DSW.skillKo ? [SKILL_KO] : []), ...(DSW.dancheongTurn ? [DANCHEONG] : []), ...(DSW.handHit ? [HAND_HIT] : []), ...(DSW.jewelFirst ? [JEWEL, JEWEL_ONE] : []), ...(DSW.velvetTurn ? [HOUND] : [])],
     fairStyles: DSW.jewelFirst || DSW.velvetTurn ? [...(DSW.jewelFirst ? [JEWEL, JEWEL_ONE] : []), ...(DSW.velvetTurn ? [HOUND] : [])] : undefined,
-    quiet: { styles: [SKILL_KO], used: skillKoUsed },
+    quiet: { styles: [SKILL_KO, CHEAP_KO], used: skillKoUsed },
     passForced: W.passEnd >= 1,
     weaker: W.bigKill || W.endOpen ? (m, i) => (!!W.bigKill && weakerKill(m, i)) || (!!W.endOpen && endOpen(m, i)) || (!!W.holdWeigh && sighted && !!m.req && m.req.kind === 'main' && score(m, m.req.opts[i], i) === HOLD) : undefined,
     leaves: W.houndLeft || W.exposeTwo ? (m) => (!!W.houndLeft && houndLeft(m, me)) || (!!W.exposeTwo && exposedTwo(m, me)) : undefined,
@@ -2415,6 +2421,8 @@ export function vetoed(m: Match, i: number): boolean {
   // trapNobody and goneTarget (Jeff's yes, 2026-12-22, deck-skills.ts): a paid Trap goes on the attacker; nothing is paid for more damage on a Cookie already gone.
   // trapExtraIdle (Jeff's yes, 2026-12-30): Spoiler Raid's extra is not paid for nothing.
   if (trapNobody(m, x) || goneTarget(m, x) || trapExtraIdle(m, x) || ownHit(m, x) || flourIdle(m, x) || reviveIdle(m, x)) return true
+  // healWaste (Jeff, 2026-12-31): no discard for a heal on a Cookie that faints in this same hit anyway.
+  if (sighted && healWaste(m, x)) return true
   if (emptyFirm(m, x, p) || (sighted && grimoireWaste(m, x, p))) return true
   if (W.idlePay && r.kind === 'optional' && x.t === 'yes' && m.offer && m.offer.costs.some((c: any) => c.k === 'ownCookie' && c.to === 'faint') && idleChip(m, p, m.offer.costs, m.offer.steps) && !m.cookies(p).some((c) => m.rl(c.uid).onFaint.some((q) => q.yourTurn))) return true
   if (W.endBody && r.kind === 'main' && m.s.active === p && (x.t === 'play' || x.t === 'extra') && x.uid != null && isCookie(m.def(x.uid))) {
@@ -2576,6 +2584,11 @@ function thinkChoice(m: Match, level: Level, rnd: () => number, effort?: Effort)
   const lt = lethalChoice(m, rnd, level === 'expert' ? 2000 : 1000)
   if (lt != null) { onLethal = true; return lt }
   if (W.faintPick && m.req!.kind === 'take' && faintTake(m, fav) && !(sighted && takeForKo(m, fav))) return fav
+  // fullHit (Jeff, 2026-12-31): this faint would end the game, and only some answers stop it: one of those, the rules' best.
+  if (sighted && m.req!.kind === 'trap' && m.fight && m.breakLv(m.req!.p) + (m.def(m.fight.target).lv ?? 1) >= 10) {
+    const ok = trapHolds(m), none = m.req!.opts.findIndex((o) => o.t === 'none')
+    if (ok?.size && !ok.has(none)) return ok.has(fav) ? fav : [...ok].sort((a, b) => score(m, m.req!.opts[b], b) - score(m, m.req!.opts[a], a))[0]
+  }
   if (trapEnd(m, fav) || healSave(m, fav) || lastBody(m, fav)) return fav
   // Whole-turn planning (Expert, Jeff 2026-12-11): at its own turn Expert weighs whole turns, not one choice at a time (search.ts turnChoice).
   const pe = level === 'expert' ? planEffort(e, !!effort, W.turnPlan > 0, CR_PLAN) : null
@@ -2637,14 +2650,19 @@ function lastBody(m: Match, i: number): boolean {
   return m.P(r.p).hand.filter((u) => isCookie(m.def(u))).length <= 2 && r.opts.some((y) => y.uid != null && isCookie(m.def(y.uid)))
 }
 const fireSpirit = (m: Match, u: number) => m.def(u).name === 'Fire Spirit Cookie'
+/** The damage of the attack going on: of the attack chosen, not the Cookie's biggest one. */
+function hitNow(m: Match): number {
+  const f = m.fight!
+  if (!m.find(f.att)) return 0
+  return DSW.fullHit && f.a != null ? m.damage(f.att, f.a, f.target) : Math.max(...m.rl(f.att).attacks.map((_, a) => m.damage(f.att, a, f.target)))
+}
 /** Jeff, 2026-12-16: a Trap that takes damage off is used when the attacked Cookie would faint and that faint ends the game for me (a heal FLIP may still come up). */
 function trapEnd(m: Match, i: number): boolean {
   const r = m.req!, x = r.opts[i], p = r.p as 0 | 1, f = m.fight
   if (!W.trapEnd || r.kind !== 'trap' || x?.t !== 'trap' || !f) return false
   const t = m.find(f.target), att = m.find(f.att)
   if (!t || !att || t.p !== p) return false
-  const dmg = Math.max(...m.rl(f.att).attacks.map((_, a) => m.damage(f.att, a, f.target)))
-  if (dmg < t.c.hp.length || m.breakLv(p) + m.def(f.target).lv < 10) return false
+  if (!hitFalls(m, f.target, hitNow(m)) || m.breakLv(p) + m.def(f.target).lv < 10) return false
   return cut(m, p, m.rl(x.uid!).play?.steps ?? []) > 0
 }
 /** Jeff, 2026-12-16: a heal FLIP whose Cookie is at 0 HP after this hit (it would faint) keeps it alive, so the opponent has to spend more to finish it. */

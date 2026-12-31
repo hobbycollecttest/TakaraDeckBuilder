@@ -55,7 +55,7 @@ export function ecoDeck(m: Match, p: Side): string | null {
 
 /** One skill: the deck it was learned on ('*' for every deck), what Jeff does, and the win-chance points it adds to an option (negative: Jeff avoids it). */
 /** Switches for the lab (tools/cookierun/ab.ts can't reach these through W): 0 turns a rule or skill off. */
-export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, extraDraws: 1, malaBack: 1, dancheongTurn: 1, twinKey: 1, koRethink: 1, planIdle: 1, smallKo: 1, lastLifeHp: 1, awakenTimekeeper: 1, houndRefill: 1, reviveIdle: 1, flipKo: 1, lateItem: 1, lastSmall: 1, trapExtra: 1, mendPlan: 1, jujubeTurn: 1, holdTurn: 1, skillKo: 1, houndBack: 0.02 }
+export const DSW: Record<string, number> = { yamStart: 1, yamStageUse: 1, yamStageBeforeKaymak: 1, bambooStart: 1, bambooSwapUse: 1, bambooSwapFirst: 1, safeChip: 1, sureKo: 1, hitSomebody: 1, breakMath: 1, keepPaidTrap: 1, trapIdle: 1, attackThenHit: 1, snapHand: 1, emptyFirm: 1, grimoire: 1, purpleStart: 1, lateFill: 1, lateDraw: 1, trapSomebody: 1, goneTarget: 1, handHit: 1, timekeeperLast: 1, glitterSecond: 1, raSecondOut: 1, tuckTarget: 1, tuckOwn: 1, lateSmall: 1, jujubeKeepCookie: 1, flourIdle: 1, mtSugarFirst: 1, boardRethink: 1, parfaitCombo: 1, milkTrade: 1, selfFaint: 1, jewelFirst: 1, ownFaint: 1, velvetTurn: 1, stageFirst: 1, ownHit: 1, tkCase: 1, flipFinish: 1, trapTwo: 1, extraDraws: 1, malaBack: 1, dancheongTurn: 1, twinKey: 1, koRethink: 1, planIdle: 1, smallKo: 1, lastLifeHp: 1, awakenTimekeeper: 1, houndRefill: 1, reviveIdle: 1, flipKo: 1, lateItem: 1, lastSmall: 1, trapExtra: 1, mendPlan: 1, jujubeTurn: 1, holdTurn: 1, skillKo: 1, houndBack: 0.02, redSupport: 1, healWaste: 1, fullHit: 1, cheapKo: 1 }
 
 export type DeckSkill = { id: string; deck: string; why: string; pts: (m: Match, x: Opt, p: Side) => number }
 
@@ -194,7 +194,7 @@ function trapTwo(m: Match, x: Opt, p: Side): boolean {
   }
   const hp = t.c.hp.length, steps = (m.rl(x.uid).play?.steps ?? []) as unknown as S[]
   const cut = steps.some((s) => s.k === 'redirect') ? (m.cookies(p).length > 1 ? now : 0) : Math.min(now, sum(steps, p, -1))
-  return cut > 0 && now + more >= hp && now + more - cut < hp
+  return cut > 0 && (now + more >= hp || hitFalls(m, f.target, now + more)) && !hitFalls(m, f.target, now + more - cut)
 }
 
 /** flipFinish (Jeff, 2026-12-30, replay XfKChiRso turn 15: Shadow Milk Cookie BS9-030 left Cream Ferret Cookie on 1 HP with Pistachio Cookie in hand; asked if he would throw
@@ -336,6 +336,8 @@ export function mendSteps(m: Match, i: number, ranked: number[]): number[] {
   const isFree = (y: Opt) => y.t === 'skill' && y.uid != null && y.a != null && m.find(y.uid)?.p === p && freeHit(m, y.uid, y.a)
   // A second Cookie coming down: the same turn without it, unless the rules' next choices already are that.
   if (r.kind === 'main' && x.t === 'play' && m.cookies(p).length) { const j = ranked.findIndex((k) => r.opts[k].t !== 'play'); return j >= 3 ? [ranked[j]] : [] }
+  const cheap = cheapKo(m, i)
+  if (cheap != null) return [...(isFree(x) ? [] : ranked.filter((j) => isFree(r.opts[j])).slice(0, 1)), cheap]
   if (r.kind === 'main') return isFree(x) || !['skill', 'attack', 'item', 'end'].includes(x.t) ? [] : ranked.filter((j) => isFree(r.opts[j])).slice(0, 1)
   if (r.kind === 'target' && !m.fight && (m.after as HitStep | null)?.k === 'dmg' && x.t === 'none') return ranked.filter((j) => { const u = r.opts[j].uid; return u != null && m.find(u)?.p === 1 - p }).slice(0, 1)
   return []
@@ -425,6 +427,8 @@ export function takeForKo(m: Match, fav: number): boolean {
 }
 /** The copies of the game in which that skill was used and its choices or the attack are still to come. */
 const koLine = new WeakSet<Match>(), koUsed = new WeakSet<Match>()
+/** The rules' turn with the cheaper knockout in it (plan style). */
+export function cheapKoStep(m: Match, i: number): number | null { const j = cheapKo(m, i); if (j != null) koUsed.add(m); return j }
 export const skillKoUsed = (m: Match): boolean => koUsed.has(m)
 export function skillKoStep(m: Match): number | null {
   const r = m.req, p = r?.p as Side
@@ -680,6 +684,117 @@ export function goneTarget(m: Match, x: Opt): boolean {
   if (!DSW.goneTarget || kind(m) !== 'optional' || x.t !== 'yes' || !m.offer || !m.fight) return false
   const { costs, steps } = m.offer as unknown as { costs: { k: string }[]; steps: HitStep[] }
   return costs.length > 0 && costs.every((c) => c.k !== 'ownCookie') && steps.length > 0 && steps.every((s) => s.k === 'dmg' && s.t === 'battle') && !m.find(m.fight.target)?.c.hp.length
+}
+/** fullHit (Jeff, 2026-12-31, replay aQkPeAYWD turn 12: "should be fixed a general logic"; "there is damage it can trap as attack damage and damage it cannot trap as effect damage
+ * read properly still"): Fire Spirit Cookie attacks for 1 (attack damage, a Trap lowers it) and pays 1 HP for 2 more (effect damage, a Trap does not), and only the 1 was counted.
+ * What the attack's Then does to Cookie `target` after an attack for `hit`, for every card: damage to the attacked Cookie, to one Cookie of the attacker's choice or to all of them,
+ * HP cards trashed and "make that Cookie faint", when the condition is met and the attacker can pay. Does the Cookie faint, both kinds of damage together? */
+type ThenStep = HitStep & { c?: Parameters<Match['holds']>[0]; per?: Parameters<Match['fits']>[1]; every?: number; byCount?: boolean; byBrkDiff?: boolean }
+export function hitFalls(m: Match, target: number, hit: number): boolean {
+  const f = m.fight, t = m.find(target)?.c
+  if (!t) return false
+  let left = t.hp.length - hit
+  if (left <= 0) return true
+  if (!DSW.fullHit || !f || f.a == null || !m.find(f.att)) return false
+  if (m.rl(target).statics.some((st) => st.k === 'muteAtk' && st.lv === m.lvOf(f.att))) return false
+  const x = { p: f.p, self: f.att, sel: [], battle: f.target }
+  // aimed: the Then may be pointed at this Cookie ("select up to 1 of your opponent's Cookies" with this one fitting, by its HP after the hit).
+  const run = (steps: ThenStep[]) => {
+    let aimed = false
+    for (const s of steps) {
+      if (s.k === 'select') aimed = s.sel?.who === 'opp' && m.fits(target, s.sel.f ?? {}, left)
+      else if (s.k === 'if') { if (s.c && m.holds(s.c, x)) run((s.steps ?? []) as ThenStep[]) }
+      else if (s.k === 'opt') { if (m.canPay((s.costs ?? []) as unknown as Parameters<Match['canPay']>[0], x)) run((s.steps ?? []) as ThenStep[]) }
+      else if (s.t === 'allOpp' || (s.t === 'battle' && target === f.target) || (s.t === 'that' && aimed)) {
+        if (s.k === 'faint') left = 0
+        else if (s.k === 'dmg' || s.k === 'hpTrash') left -= s.byCount || s.byBrkDiff ? 0 : s.per ? (s.n ?? 0) * Math.floor(m.P(f.p).brk.filter((u) => m.fits(u, s.per!)).length / (s.every ?? 1)) : s.n ?? 0
+      }
+    }
+  }
+  try { run((m.rl(f.att).attacks[f.a]?.then ?? []) as unknown as ThenStep[]) } catch { return false }
+  return left <= 0
+}
+/** The answers to the attack going on after which my attacked Cookie is still there, played out by the engine itself on the real cards (Expert sees them), so every card does what its text
+ * says: attack damage a Trap lowers, effect damage it does not, heals, FLIP cards. The attacker makes the worst choices for me. Null: too much to look through. */
+export function trapHolds(m: Match): Set<number> | null {
+  const r = m.req, f = m.fight
+  if (!DSW.fullHit || r?.kind !== 'trap' || !f) return null
+  const p = r.p as Side, brk = m.breakLv(p)
+  let tries = 60
+  // Each choice that matters is looked at, for both players; how a cost is paid is not.
+  const wide = new Set(['target', 'optional', 'flip'])
+  const holds = (answers: number[]): boolean => {
+    if (tries-- <= 0) throw new Error('too long')
+    const w = Match.replay(m.setup, answers)
+    for (let st = 0; st < 60; st++) {
+      if (w.s.winner != null) return w.s.winner === p
+      const q = w.req
+      if (!q || !w.fight || q.kind === 'main' || q.kind === 'replace') break
+      if (wide.has(q.kind) && q.opts.length > 1) {
+        const at = [...w.answers], next = q.opts.map((_, j) => j)
+        return q.p === p ? next.some((j) => holds([...at, j])) : next.every((j) => holds([...at, j]))
+      }
+      w.answer(0)
+    }
+    return w.s.winner == null && w.breakLv(p) === brk
+  }
+  try { return new Set(r.opts.map((_, i) => i).filter((i) => holds([...m.answers, i]))) } catch { return null }
+}
+/** healWaste (Jeff, 2026-12-31, replay aQkPeAYWD turns 6 and 10: "the expert bot can see every hidden card it should have known if the top deck is another heal or not"): a FLIP that
+ * only heals, for a cost, on a Cookie that faints in this same hit anyway. Played out on the real cards until the other player has a choice to make: only a Cookie gone by then
+ * is a waste (when they still have to pay to finish it, the heal did its work), and not when a card drawn into its HP brings another FLIP. Expert only. */
+export function healWaste(m: Match, x: Opt): boolean {
+  const r = m.req
+  if (!DSW.healWaste || !r || r.kind !== 'flip' || x.t !== 'yes' || x.uid == null) return false
+  const fl = m.rl(x.uid).flip, p = r.p as Side
+  if (!fl || !fl.costs.length || !fl.steps.length || !fl.steps.every((s) => s.k === 'select' || s.k === 'heal') || !fl.steps.some((s) => s.k === 'heal')) return false
+  const own = m.cookies(p).map((c) => c.uid)
+  try {
+    const w = Match.replay(m.setup, [...m.answers, r.opts.indexOf(x)])
+    for (let st = 0; st < 30 && w.req && w.s.winner == null && w.s.turn === m.s.turn; st++) {
+      const q = w.req
+      if (q.p !== p || q.kind === 'main' || q.kind === 'replace') break
+      if (q.kind === 'flip') return false
+      w.answer(0)
+    }
+    const gone = own.filter((u) => !w.cookies(p).some((c) => c.uid === u))
+    if (!gone.length) return false
+    // The same Cookie also has to be lost without paying.
+    const v = Match.replay(m.setup, [...m.answers, r.opts.findIndex((y) => y.t === 'no')])
+    for (let st = 0; st < 30 && v.req && v.s.winner == null && v.s.turn === m.s.turn; st++) {
+      const q = v.req
+      if (q.p !== p || q.kind === 'main' || q.kind === 'replace' || q.kind === 'flip') break
+      v.answer(0)
+    }
+    return own.filter((u) => !v.cookies(p).some((c) => c.uid === u)).length === gone.length
+  } catch { return false }
+}
+/** redSupport (Jeff, 2026-12-31, replay aQkPeAYWD turns 3, 5, 7 and 9: the only General Jujube Cookie, Spoiler Raid and Eternal Vow went to support with Peppercorn Cookie in hand; "It also put
+ * doughswamp early thats still the best trap for red"): with a Red FLIP card in hand that is the support card, and Overhydrated Dough Swamp stays in hand. The player in his saved Standard Red
+ * games: a FLIP 87 of 100, Dough Swamp 0 of 73. Returns the options that go against it, or null when the hand gives no such choice (the last bodies are in hand). */
+const SWAMP = 'ST1-020'
+export function supportOff(m: Match): Set<number> | null {
+  const r = m.req
+  if (!DSW.redSupport || !r || r.kind !== 'support' || !myTurn(m, r.p as Side)) return null
+  const os = r.opts.map((y, i) => ({ y, i })).filter(({ y }) => y.uid != null)
+  const flip = (u: number) => m.def(u).type === 'FLIP' && m.def(u).color === 'Red'
+  const bodies = os.filter(({ y }) => isCookie(m.def(y.uid!))).length
+  // Only for a Red deck's own cards: a card of another colour may be the energy that is missing.
+  if (!os.length || os.some(({ y }) => m.def(y.uid!).color !== 'Red')) return null
+  const flips = bodies > 2 && os.some(({ y }) => flip(y.uid!))
+  const off = os.filter(({ y }) => (flips ? !flip(y.uid!) : no(m, y.uid!) === SWAMP))
+  return off.length && off.length < os.length ? new Set(off.map(({ i }) => i)) : null
+}
+/** cheapKo (Jeff, 2026-12-31, replay aQkPeAYWD turn 9: "attacking bloomign would have been better cheaper and stronger while having enough for a trap"): the attack that knocks the same Cookie
+ * out for less support, when that leaves enough for a Trap in hand and the planned one does not. A plan to weigh (a plan style of its own, written only when it comes up, and a correction in mendSteps), never forced. */
+export function cheapKo(m: Match, i: number): number | null {
+  const r = m.req!, p = r.p as Side, x = r.opts[i]
+  if (!DSW.cheapKo || r.kind !== 'main' || x.t !== 'attack' || x.uid == null || x.target == null) return null
+  const hp = m.find(x.target)?.c.hp.length ?? 0, need = trapCost(m, p), up = m.active(p).length
+  const cost = (y: Opt) => energyOf(m.atkCosts(p, y.uid!, y.a ?? 0)), falls = (y: Opt) => m.damage(y.uid!, y.a ?? 0, x.target!) >= hp
+  if (!need || !falls(x) || up - cost(x) >= need) return null
+  const best = r.opts.map((y, j) => ({ y, j })).filter(({ y }) => y.t === 'attack' && y.target === x.target && y.uid != null && falls(y) && up - cost(y) >= need).sort((a, b) => cost(a.y) - cost(b.y))[0]
+  return best ? best.j : null
 }
 /** Jeff, 2026-12-30: "one silly play i noticed is using the additional skill of spoiler raid on fire spirit who just deals 1 since the additional 2 damage is not affected by traps".
  * A Trap's extra cost that only takes more attack damage off (Spoiler Raid, Tower of Frozen Waves) is not paid when the attacker's attack is already at 0. Left to the sample games:
@@ -984,6 +1099,10 @@ export const DECK_SKILLS: DeckSkill[] = [
       if (!flipThere) return 0
       return m.def(x.uid).type === 'Trap' ? -0.04 : m.def(x.uid).type === 'FLIP' ? 0.02 : 0
     } },
+  { id: 'redSupport', deck: '*', why: 'Jeff, 2026-12-31 (replay aQkPeAYWD: the only General Jujube Cookie, then two Traps went to support with Peppercorn Cookie in hand, and Overhydrated Dough Swamp on turn 3): "still the best trap for red". In Red a FLIP card is the support card, and Dough Swamp stays in hand; another card only when it is clearly better.',
+    pts: (m, x) => { const off = supportOff(m); return off?.has(m.req!.opts.indexOf(x)) ? -0.04 : 0 } },
+  { id: 'cheapKo', deck: '*', why: 'Jeff, 2026-12-31 (replay aQkPeAYWD turn 9: Timekeeper Cookie knocked out Snapdragon Cookie for 3 support, and nothing was left for a Trap): "attacking bloomign would have been better cheaper and stronger while having enough for a trap". The dearer attack on a Cookie that a cheaper one also knocks out, when only the cheaper one leaves support for a Trap.',
+    pts: (m, x) => (kind(m) === 'main' && x.t === 'attack' && cheapKo(m, m.req!.opts.indexOf(x)) != null ? -0.12 : 0) },
   { id: 'snapdragonLast', deck: '*', why: 'Jeff, 2026-12-19 (replay UVHxduRbC, turn 8): Snapdragon Cookie (BS3-006) gives my LV.2+ Red Cookies +1 just by being out, so the bigger Cookie attacks first, and Snapdragon\'s own 1 damage attack comes last or not at all. 2026-12-21 (replay ZBkTqjgCr turns 8, 10 and 12): also when the bigger Cookie is still in hand and can come down and attack this turn.',
     pts: (m, x, p) => (kind(m) === 'main' && x.t === 'attack' && no(m, x.uid) === 'BS3-006' && m.req!.opts.some((y) => y.t === 'attack' && y.uid != null && y.uid !== x.uid && (m.def(y.uid).lv ?? 1) >= 2) ? -0.05 : snapWaits(m, x, p) ? -0.05 : 0) },
   // ---- BS13 Cheese ----
