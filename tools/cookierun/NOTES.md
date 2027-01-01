@@ -1675,3 +1675,19 @@ All 261 saved games were scanned against the live bot (8bc5294) on the site's cl
 - Checked and not the cause of the rest: more thinking time, a fresh start after a Trap, smaller skill points, another split of the 10 seconds. The other 16 share no cause.
 Against live (8bc5294), site clock: 92 of 160 full games at 10 s (57.5%, pairs won both 21, lost both 9). Leans better, not proven on its own. Scripts and raw results: project files, cookierun-study/misplay-scan-2026-12-31/.
 bot-test: game 1180 turn 5 (Fire Spirit Cookie knocked out, hidden cards not seen) is right 26 of 30 tries, live 30 of 30, so it is asked 10 times and wants 7. Seeing them, as on the site, both versions knock out Snapdragon Cookie 30 of 30.
+
+## 2027-01-01: Expert solves winning turns on the real cards, and a new board judge (Jeff: "go do them ... i want the bot to be very smart")
+
+- solve.ts `solveWin`: can the player to move win this turn whatever the other player answers, on the real cards. It proves 168 of the 209 game-ending turns of the 261 saved games, half of them in under 10 ms. Used three ways (switches in W): sureWin (its own winning turn, before anything else), sureLoss (whole turns after which the other player has a sure win are left out, with a longer look at the best few), sureDodge (its answers on the other player's turn).
+- On 91 turns of lost games where not every turn lost for sure, Expert now walks into a sure loss 43 times, live 59.
+- expertNet: the board judge learned from games of the smart practice player (two rounds, 94,000 games in the second). On 1,548 turns of saved games it tells who won better than the live one.
+- engine.ts: `Match.snap()` copies in the middle of a turn, `exec` is split into parts (one huge generator kept V8 compiling again). 42,275 saved answers and 60 practice games are the same as before.
+- The check of its answers (dodge) counts on the 10 second clock.
+- Rules: 19 rules switched off in two groups (strategy, wasted cards) on 1,544 turns: no clear difference either way, so they all stay.
+- Tried and left out: the solver inside the practice games, practice on more cores, and checking the other player's other answers in Expert's own turn (which Cookie they bring in) for a sure loss.
+- The 10 seconds: the checks for sure losses had taken the time of the last comparing (finals), which got no practice games at all on 11 of 24 hard turns. Writing plans now takes 28% (16 plans still fit), finding turns 17%, the checks 16%, finals 25%, and the first plan leaves a little time to plan again. Before, every plan got 1 to 3 short games, now 5 or more.
+- aQkPeAYWD turn 9 (support left for a Trap) failed 15 of 24 tries before that, now right 16 of 16.
+- Against live (3fdf576), site clock, 10 s: 232 of 400 full games (58.0%, se 2.5, pairs won both 57, lost both 25). The longest turn 9.9 s.
+- The 24 confirmed misplays: 0.422 from there, live 0.352 (se of the gain 0.047), the best turn known 0.625.
+- bot-test: 138 of 139; r2ucqWhWJ turn 19 is right 9 of 12 tries, live 7 of 12, so it is asked 8 times and wants 4.
+Scripts and raw results: project files, cookierun-study/expert-plan-2027-01-01/.

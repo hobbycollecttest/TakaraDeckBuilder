@@ -109,7 +109,9 @@ export async function buildCore(root: string, slow: boolean) {
       b.onLoad({ filter: /src\/sim\/cr\/engine\.ts$/ }, () => {
         let src = readFileSync(join(cr, 'engine.ts'), 'utf8')
         const id = JSON.stringify(hash(src))
-        for (const [from, to] of src.includes('static copier(') ? EDITS2 : EDITS) {
+        // Since 2027-01-01 the mark is made in a function of its own (Match.still).
+        const set = !src.includes('static copier(') ? EDITS : !src.includes('this.mark = this.still()') ? EDITS2 : [...EDITS2.slice(0, -1), ['this.mark = this.still()\n', 'this.mark = this.still()\n        CK.set(this.answers, { ...this.mark, setup: this.setup })\n'] as [string, string]]
+        for (const [from, to] of set) {
           if (src.split(from).length !== 2) throw new Error(`engine.ts has changed where the board test speeds it up. Bring EDITS in board-core.ts up to date, or run with --slow. Not found once: ${from.slice(0, 60)}`)
           src = src.replace(from, () => to.replaceAll('ENGINE_ID', id))
         }

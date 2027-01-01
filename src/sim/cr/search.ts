@@ -110,13 +110,13 @@ export const TURN_MAX = 10000
 const SPARE = 250
 const clocks = new Map<string, { spent: number; at: number; sig: string }>()
 let turnEnd = Infinity
-/** Think about one choice within what is left of this player's time for the turn. `id` names the match, the turn and the player. */
-export function onClock<T>(id: string, history: number[], think: () => T): T {
+/** Think about one choice within what is left of this player's time for the turn. `id` names the match, the turn and the player. `hold`: time kept back for a later step (ms). */
+export function onClock<T>(id: string, history: number[], think: () => T, hold = 0): T {
   let c = clocks.get(id)
   // Another match, or this one taken back (Undo): a new clock.
   if (c && (history.length < c.at || history.slice(0, c.at).join(',') !== c.sig)) c = undefined
   const t0 = now(), spent = c?.spent ?? 0
-  turnEnd = t0 + Math.max(0, TURN_MAX - SPARE - spent)
+  turnEnd = t0 + Math.max(0, TURN_MAX - SPARE - hold - spent)
   try { return think() } finally {
     turnEnd = Infinity
     clocks.delete(id)
@@ -350,6 +350,13 @@ export type TurnGame<M> = SearchGame<M> & {
   finals?: { keep: number; games: number; share: number }
   /** Expert finds its own turns (Jeff, 2026-12-31: "try many different whole turns, then compare the best few over more practice games"). See findTurns. */
   find?: { share: number; lines: number; keep: number; fork: (m: M) => () => M; board: (m: M) => string }
+  /** Jeff, 2027-01-01 (use the hidden cards): the board my turn leaves (`m`, the other player to move) is a sure win for them next turn, whatever I answer (solve.ts).
+   * Such a turn is left out whenever another turn is there that is not; `ms` is the most one board may take, `share` the part of the turn's time for all of them. */
+  /** In a practice game played to the end of the match, at the start of a turn: the result for the planning player when the player to move has a sure win, or null (Jeff, 2027-01-01: the habits that play these games never found the
+   * winning turn in 51 of 139 lost games). */
+  sharp?: (m: M) => number | null
+  keepMarks?: (m: M) => void
+  lost?: { at: (m: M, ms: number) => boolean; ms: number; share: number; /** A longer look at the best few before they are compared for the last time. */ deep: number; deepShare: number; /** The part of the turn's time for writing plans, smaller than without these checks: the last comparing needs its practice games. */ write: number }
   /** A description of option i that stays the same in any deal (what is played where, not its index or the card's slot number). */
   key: (m: M, i: number) => string
   /** The other player's Cookies out now, so a plan is made again when a new one comes in (undefined: not looked at). */
@@ -364,7 +371,7 @@ export type TurnGame<M> = SearchGame<M> & {
   history: number[]
 }
 /** Counts for the lab: turns planned, plans written, steps followed, plans made again after a surprise, choices left to one-at-a-time thinking, plans chosen that are not the rules' own turn. */
-export const planStats = { thought: 0, turns: 0, written: 0, followed: 0, replans: 0, fallback: 0, changed: 0, picked: {} as Record<string, number> }
+export const planStats = { thought: 0, turns: 0, written: 0, followed: 0, replans: 0, fallback: 0, changed: 0, checked: 0, deep: 0, dodged: 0, doomed: 0, picked: {} as Record<string, number> }
 /** The kind of turn each written plan came from (its style, or 'rules'), by plan. */
 const planFrom = new WeakMap<string[], string>()
 /** Plans that end the turn with a knockout still open. */
@@ -499,7 +506,7 @@ function writePlans<M>(game: TurnGame<M>, e: Effort, rnd: () => number, writeMs 
  * the weak ones drop out round by round and the practice games go to the rest. Returns the best few; they still have to win against the other plans in new practice games.
  * `taken`: the plans already written, by their answers, so the same turn is not returned twice.
  */
-export function findTurns<M>(game: TurnGame<M>, taken: number[][], e: Effort, ms: number, rnd: () => number): string[][] {
+export function findTurns<M>(game: TurnGame<M>, taken: number[][], e: Effort, ms: number, rnd: () => number, lost?: (path: number[]) => boolean): string[][] {
   // The lab thinks with few sample games: fewer turns are tried there too.
   const f = game.find!, few = Math.min(1, (e.turnSims ?? 4000) / 1000), T = game.turn(game.copy()), until = Math.min(now() + ms, turnEnd)
   type Line = { path: number[]; at: number[]; fork: () => M; n: number; sum: number; known: boolean }
@@ -565,8 +572,19 @@ export function findTurns<M>(game: TurnGame<M>, taken: number[][], e: Effort, ms
   const last = best(100).filter((l) => l.n >= 6).slice(0, 10)
   for (const l of last) while (l.n < 40 && now() < until) sample(l)
   const out: string[][] = []
-  for (const l of last.sort((a, b) => mean(b) - mean(a))) {
-    if (l.known) continue
+  const order = last.sort((a, b) => mean(b) - mean(a))
+  // Turns that lose for sure next turn are passed over. When every turn so far does, the others that were tried are looked through for one that does not.
+  const dead = new Set<Line>()
+  if (lost) {
+    for (const l of order) if (lost(l.path)) dead.add(l)
+    if (order.every((l) => dead.has(l)) && taken.every((p) => lost(p))) for (const l of best(all.size)) {
+      if (order.includes(l)) continue
+      if (order.length - dead.size >= f.keep) break
+      if (!lost(l.path)) order.push(l)
+    }
+  }
+  for (const l of order) {
+    if (l.known || dead.has(l)) continue
     if (out.length >= f.keep) break
     // Written down like any other plan, with what is doubtful about it.
     try {
@@ -660,10 +678,15 @@ function finals<M>(game: TurnGame<M>, T: string | null, cand: { keys: string[]; 
   const play = (keys: string[], k: number, toEnd: boolean) => {
     const m = game.copy()
     game.hide(m, rng(base + k * 7919))
+    if (toEnd) game.keepMarks?.(m)
     if (toEnd) deal?.(m, rng(base + k * 31337 + 7))
     const luck = rng(base + k * 104729 + 1)
     followPlan(game, m, T, keys, luck)
-    for (let st = 0; game.open(m) && st < e.maxSteps && (toEnd || !game.stop?.(m)); st++) game.answer(m, game.habit(m, luck))
+    for (let st = 0; game.open(m) && st < e.maxSteps && (toEnd || !game.stop?.(m)); st++) {
+      const v = toEnd ? game.sharp?.(m) : null
+      if (v != null) return v
+      game.answer(m, game.habit(m, luck))
+    }
     return game.result(m)
   }
   /** How far `a` is ahead of `b`, in standard errors. */
@@ -748,8 +771,30 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
   const left = p ? budget - spent : budget
   // A turn that may end in a play-off (`duel`) keeps time for it: the other steps get less. Without this the play-off could be left with none (replay aQkPeAYWD turn 5).
   const due = !!game.duel && !!game.finals && !!game.styles?.some((x) => game.duel!.styles.includes(x))
-  let list = writePlans(game, e, rnd, left * (due ? 0.3 : 0.45))
-  if (game.find && list.length) list = [...list, ...findTurns(game, list.map((k) => planPath.get(k)).filter((x): x is number[] => !!x), e, left * (due ? 0.1 : game.find.share), rnd)]
+  let list = writePlans(game, e, rnd, left * (due ? 0.3 : game.lost?.write ?? 0.45))
+  // Boards already worked out, by what they look like: several turns leave the same one. A turn with a play-off has little time to spare for it (replay aQkPeAYWD turn 9).
+  const sure = new Map<string, { v: boolean; ms: number }>()
+  let sureMs = game.lost ? left * (due ? 0.03 : game.lost.share) : 0, each = game.lost?.ms ?? 0
+  const lost = game.lost && game.find ? (path: number[]): boolean => {
+    const t1 = now()
+    try {
+      const m = game.copy()
+      for (const a of path) game.answer(m, a)
+      if (!game.open(m) || game.turn(m) === T) return false
+      const id = game.find!.board(m)
+      const old = sure.get(id)
+      if (old && (old.v || old.ms >= each)) return old.v
+      if (sureMs <= 0) return false
+      const v = game.lost!.at(m, Math.min(each, sureMs, clockLeft()))
+      sure.set(id, { v, ms: each }); planStats.checked++
+      return v
+    } catch { return false } finally { sureMs -= now() - t1 }
+  } : undefined
+  if (game.find && list.length) list = [...list, ...findTurns(game, list.map((k) => planPath.get(k)).filter((x): x is number[] => !!x), e, left * (due ? 0.1 : game.find.share), rnd, lost)]
+  if (lost) {
+    const safe = list.filter((k) => { const q = planPath.get(k); return !q || !lost(q) })
+    if (safe.length < list.length) { if (safe.length) { list = safe; planStats.dodged++ } else planStats.doomed++ }
+  }
   const planned = list
   if (game.passDrop && list.some((k) => !planPass.has(k))) {
     const keep = list.filter((k) => !planPass.has(k))
@@ -785,14 +830,23 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
       if (bonus.some((b) => b !== 0)) sg.prior = (i) => (i < bonus.length ? bonus[i] : 0)
     }
     prior = sg.prior ?? prior; doubted = sg.doubt
-    pick = searchChoice(sg, list.length, 0, { ...e, stats, sims, ms: Math.max(50, left * ((p ? 0.8 : due ? 0.9 : 0.85) - share) - (now() - t0)) }, rnd)
+    pick = searchChoice(sg, list.length, 0, { ...e, stats, sims, ms: Math.max(lost && !due ? left * 0.07 : 50, left * ((p ? 0.8 : due ? 0.9 : 0.85) - share - (lost && !due ? 0.17 : 0)) - (now() - t0)) }, rnd)
   }
   if (fin) {
     const mean = (i: number) => (stats.runs[i] ? stats.total[i] / stats.runs[i] : -1)
     // The best by the short games, the one they picked.
-    const order = list.map((_, i) => i).filter((i) => i === pick || stats.runs[i] > 0).sort((a, b) => Number(b === pick) - Number(a === pick) || mean(b) - mean(a)).slice(0, fin.keep)
+    let order = list.map((_, i) => i).filter((i) => i === pick || stats.runs[i] > 0).sort((a, b) => Number(b === pick) - Number(a === pick) || mean(b) - mean(a))
+    if (lost && !due) {
+      sureMs = left * game.lost!.deepShare; each = game.lost!.deep
+      const safe: number[] = []
+      let out = 0
+      for (const i of order) { if (safe.length >= fin.keep) break; const q = planPath.get(list[i]); if (q && lost(q)) out++; else safe.push(i) }
+      if (out && safe.length) { order = safe; pick = safe[0]; planStats.deep++ }
+    }
+    order = order.slice(0, fin.keep)
     const cand = order.map((i) => ({ keys: list[i], own: stats.runs[i] ? mean(i) : 0.5, runs: stats.runs[i] ?? 0, prior: prior(i), doubt: !!doubted?.(i) }))
-    const w = cand.length > 1 ? finals(game, T, cand, Math.min(now() + left * finShare, turnEnd), Math.max(20, Math.round(fin.games * Math.min(1, (e.turnSims ?? 4000) / 1000))), e, rnd) : -1
+    // The first plan of a turn leaves some time to plan again after a surprise: a turn played to its end without it used the support kept for a Trap (replay aQkPeAYWD turn 9).
+    const w = cand.length > 1 ? finals(game, T, cand, Math.min(now() + left * finShare, turnEnd, t0 + left * (p || !lost ? 1 : 0.94)), Math.max(20, Math.round(fin.games * Math.min(1, (e.turnSims ?? 4000) / 1000))), e, rnd) : -1
     if (w >= 0) { if (!list.includes(cand[w].keys)) list = [...list, cand[w].keys]; if (list[pick] !== cand[w].keys) findStats.turned++; pick = list.indexOf(cand[w].keys) }
   }
   if (rivals.length && list[pick] !== rivals[0] && playOff(game, T, rivals[0], list[pick], game.duel!.games, Math.min(now() + left * game.duel!.share, turnEnd), e.maxSteps, rnd)) {
