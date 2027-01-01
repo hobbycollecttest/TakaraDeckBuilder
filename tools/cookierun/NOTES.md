@@ -1666,3 +1666,12 @@ Against live (df0bba4), site clock: 140 of 240 full games at 5 s a turn, 91 of 1
 Testing: the labs and board.ts think with 24 sample games a turn, the site with about 1,500. For a change to the search, play full games with the site's clock (scripts and raw results: project files, cookierun-study/own-turns-2026-12-31/).
 board-core.ts knows both kinds of engine now (before and after the built-in marks); fast and --slow gave the same rows on 64 turns.
 bot-test: the check of bqcmXXVCA turn 8 asked again without forgetting the plan of the try before; it forgets it now. eHN8JdUvB turn 13 can miss 1 of 2 with the hidden cards not seen; seeing them, as on the site, 0 of 6 wrong.
+
+## 2026-12-31: The support card is weighed with the whole turn when Expert is low on Cookies (scan of all saved games; Jeff: "Yes, code it")
+
+All 261 saved games were scanned against the live bot (8bc5294) on the site's clock: 1,783 turns, 245 suspects, 24 confirmed misplays. The other turn was finished by thinking players, with the other player's best answers. Finishes by Normal's habits mislead (they said +0.27 where thinking players said 0).
+- lastBody off (all decks): with 2 or fewer Cookies in hand it answered with a Trap, Item or Stage before the turn was planned. It fired on 131 of 1,219 turns and was behind 8 of the 24 misplays (replays UoLefheZB, m7r4AmGQj, rhL7ar9eY, LYPNCWWwq, sANdXZigM, VpahmFDne, pvNRMbk5B, 3appB4edB). Those 8: 0.375 to 0.557 (se of the gain 0.088). The other 123: +0.013 (se 0.015).
+- LYPNCWWwq turn 7: Peppercorn Cookie to support in 18 of 20 tries, Overhydrated Dough Swamp in 0. m7r4AmGQj turn 8: Peppercorn Cookie 15 of 20, Spoiler Raid 0. Game 1189 turn 11, the game the rule was made for: both Cookies stay in hand in 12 of 12 tries at the site's setting without the rule.
+- Checked and not the cause of the rest: more thinking time, a fresh start after a Trap, smaller skill points, another split of the 10 seconds. The other 16 share no cause.
+Against live (8bc5294), site clock: 92 of 160 full games at 10 s (57.5%, pairs won both 21, lost both 9). Leans better, not proven on its own. Scripts and raw results: project files, cookierun-study/misplay-scan-2026-12-31/.
+bot-test: game 1180 turn 5 (Fire Spirit Cookie knocked out, hidden cards not seen) is right 26 of 30 tries, live 30 of 30, so it is asked 10 times and wants 7. Seeing them, as on the site, both versions knock out Snapdragon Cookie 30 of 30.

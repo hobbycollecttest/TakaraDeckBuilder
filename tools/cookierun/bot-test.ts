@@ -289,8 +289,10 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
     return m.s.faintLog.filter((f) => f.p === 0 && f.turn === T).map((f) => m.def(f.uid).name)
   }
   for (const [id, from, t, big] of [[1012, 41, 7, 'Fire Spirit Cookie'], [310, 96, 12, 'Timekeeper Cookie'], [1180, 33, 5, 'Fire Spirit Cookie']] as const) {
-    const k = [1, 2].map((s) => turn(id, from, s)).filter((x) => x.includes(big)).length
-    check(k === 2, `game ${id}, turn ${t}: Expert knocks out ${big}, the bigger Cookie (${k} of 2 tries)`)
+    // Game 1180 since lastBody is off: right 26 of 30 tries with the hidden cards not seen (30 of 30 before), so it is asked 10 times. Seeing them, as on the site, both versions play the same.
+    const [tries, want] = id === 1180 ? [10, 7] : [2, 2]
+    const k = Array.from({ length: tries }, (_, i) => turn(id, from, i + 1)).filter((x) => x.includes(big)).length
+    check(k >= want, `game ${id}, turn ${t}: Expert knocks out ${big}, the bigger Cookie (${k} of ${tries} tries)`)
   }
   // Game 390, turn 10: Madeleine Cookie on 1 HP after Muscle Cookie's hit; Red Panna Cotta Cookie finishes it instead of ending the turn.
   const k = [1, 2, 3].map((s) => turn(390, 67, s)).filter((x) => x.length > 0).length
@@ -805,6 +807,19 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   const left = [1, 2, 3].map((sd) => { forgetPlans(); const m = to(95), rnd = rng(sd * 991), t = m.s.turn, me = m.req!.p; let up = 0; while (m.req && m.s.turn === t) { const q = m.req; m.answer(q.p === me ? cpuChoice(m, 'expert', rnd) : habit(m, 'normal', rnd)); if (m.s.turn === t) up = m.active(me).length } return up })
   check(left.filter((n) => n >= 1).length >= 2, `replay aQkPeAYWD, turn 9: support is left for a Trap (${left.join(', ')} left)`)
   OLD.askPaid = true
+  W.seeAll = wasSee
+}
+{
+  // Jeff's yes, 2026-12-31 (scan of all saved games): the support card is weighed with the whole turn when Expert is low on Cookies (lastBody off). The Trap stays in hand and a
+  // Cookie goes to support: Peppercorn Cookie, a FLIP card, most tries.
+  const wasSee = W.seeAll
+  W.seeAll = 1
+  const rows31 = JSON.parse(readFileSync(new URL('./records/replays-2026-12-31.json', import.meta.url), 'utf8')) as { id: string; match: { setup: Setup; answers: number[] } }[]
+  for (const [id, n, trap, what] of [['LYPNCWWwq', 52, 'Overhydrated Dough Swamp', 'turn 7'], ['m7r4AmGQj', 63, 'Spoiler Raid', 'turn 8']] as const) {
+    const r = rows31.find((x) => x.id === id)!
+    const got = Array.from({ length: 5 }, (_, z) => { forgetPlans(); const m = Match.replay({ ...r.match.setup }, r.match.answers.slice(0, n)); return m.req!.opts[cpuChoice(m, 'expert', rng(50 + z * 991))].label })
+    check(got.every((l) => !l.startsWith(trap)) && got.filter((l) => l.startsWith('Peppercorn')).length >= 2, `replay ${id}, ${what}: ${trap} stays in hand, a FLIP card goes to support most tries (${got.join(', ')})`)
+  }
   W.seeAll = wasSee
 }
 console.log(failed ? `${failed} FAILED` : 'All bot positions passed.')
