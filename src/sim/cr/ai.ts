@@ -3,6 +3,7 @@
 // they imagine the cards they cannot see, play sample games with the Normal habits for each choice,
 // and pick the choice that wins most (src/sim/cr/search.ts, CookieRun's own).
 import { Match, isCookie, type Opt, type Side } from './engine.js'
+import { solveWin, solvedFirst, optId, solveStats } from './solve.js'
 import type { Cost, Filt, Step } from './text.js'
 import { readDeck, type DeckPlan } from './plan.js'
 import { SKILL_W } from './skill-weights.js'
@@ -16,7 +17,7 @@ export { EFFORT, LEVELS, type Level }
 
 const other = (p: Side) => (1 - p) as Side
 /** The weights of the habits below, found by playing many games on Jeff's eight decks (tools/cookierun/lab.ts). */
-export const W: Record<string, number> = { expertNet: 1, lethalMs: 2000, finals: 6, finalGames: 150, finalShare: 0.3, findTurns: 3, findShare: 0.25, findLines: 150, emptyBoard: 1, deckRules: 1, deckSkills: 1, skillSpill: 0.25, skillRank: 400, multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 1, oppTop: 2, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 1, holdDmg: 0, idleSkill: 1, holdFaint: 1, boostFirst: 300, holdPlan: 1, faintPick: 4, planHold: 1, holdTwo: 0, trapEnd: 1, healSave: 1, fireStart: 1, extraWait: 1, lowStand: 1, lowWin: 1, lastBody: 0, planStyles: 1, ownPay: 2, splashLast: 1, passKill: 2, overkill: 2, passEnd: 1, bigKill: 1, chipSpare: 6, bigVeto: 1, passVeto: 1, payFaint: 1, endTen: 1, houndSkill: 1, houndLeft: 1, houndFirst: 1, seeAll: 1, seeNoise: 4, oppLines: 1, exposeTwo: 0, endOpen: 0, tuckRisk: 0, holdWeigh: 0, skills: 0.15, reviveTen: 1, pairKill: 1, idlePay: 1, recoverPool: 1, hitAim: 1, repHold: 1, endBody: 1, houndFaint: 1, drawFaint: 1, signpost: 15, emptyRecover: 1, yTen: 1, yTenHold: 1, yTenFlip: 1, hSac: 1, hRep: 1, hStart: 1, cRise: 1, fSwap: 2, fAgain: 1, fMode: 1, rSwarm: 1, eHeal: 1, eTax: 1, yUp: 1, hAnc: 1, mtBack: 1, mtPay: 1, hpNone: 1, taxEnd: 1, endOpenPos: 0 }
+export const W: Record<string, number> = { sureWin: 1, sureWinMs: 1500, sureLoss: 1, sureLossMs: 120, sureDeepMs: 400, sureDodge: 1, expertNet: 0, lethalMs: 2000, finals: 6, finalGames: 150, finalShare: 0.3, findTurns: 3, findShare: 0.25, findLines: 150, emptyBoard: 1, deckRules: 1, deckSkills: 1, skillSpill: 0.25, skillRank: 400, multiStyle: 1, opener: 0, mullOpen: 0, finHold: 0, finGo: 70, tgtThreat: 2, atkThreat: 3, oppThink: 1, oppTop: 2, thrOut: 0, turnPlan: 1, guideFav: 1, riskPlay: 160, riskReplace: 120, focus: 1, lvKill: 20, dmg: 8, atkCost: 0.5, trapSave: 6, trapDies: 25, flipCost: 1, fx: 1, supMax: 8, supFrom: 3, startLv: 3, playBase: 60, restLeave: 1, takeLv: 2, tgtLv: 2, tgtHp: 1.5, endHold: 0, refresh: 6, stageKeep: 3, bringFirst: 1, trapKeep: 4, tuckLate: 1, bounce: 9, engine: 0, soloReplace: 25, enginePlay: 1, takeHit: 8, loopHold: 30, rules: 1, bigLate: 1, flipStrict: 1, loopHand: 1, loopWork: 1, takeSmall: 12, bounceBack: 0.2, loopTrap: 3, startBig: 40, solo: 1, noPass: 1, soloFx: 6, cardFx: 2, tuckHeal: 3, tuckSwap: 6, tuckLoop: 4, tuckSmart: 1, doubtBad: 1, swapSup: 4, flipBody: 25, flipKeep: 0, brk: 60, deckOut: 150, then: 0.5, flipIdle: 1, supOne: 6, takeWork: 1, takeKill: 30, trashBack: 14, legStage: 1, saveFirst: 1, expose: 15, lastBig: 1, chipSkip: 1, flipBig: 3, obey: 1, trustRules: 1, hkSupport: 1, hkDiscard: 1, hkDraw: 1, hkTake: 0, hkTarget: 1, hkTrap: 1, hkOptional: 1, hkFlip: 1, trapHold: 1, drawFirst: 1, bigHand: 6, mullFlip: 3, lateTrap: 0.5, skillPlay: 1, flipNeed: 1, safeFirst: 1, legFix: 1, ruleTop: 2, trapAtt: 1, weakHit: 1, trapWaste: 1, supRace: 1, dupSup: 0.5, extraWork: 1, refreshLow: 1, repKill: 1, takeTrap: 1, tuckKill: 1, supLate: 3, supLevel: 0, yFill: 1, yPick: 1, ySwap: 1, yRefresh: 1, planLines: 1, bTank: 0, bTuck: 1, bReveal: 1, bPlace: 1, bTrapMid: 1, bChain: 1, bBig: 13, gOpen: 0, gBuild: 1, gLate: 1, gFaerie: 0, gTarget: 1, gBreak: 0, gStart: 5, rTwo: 0, rAgain: 1, rBomb: 1, kDEC: 0, kSpecial: 0, pMoon: 1, pBonbon: 1, uTrade: 0, yKouign: 0, xOpen: 0, yExtra: 0, yBig: 0, rBacon: 0, rRuin: 0, kStage: 0, kMush: 0, kAwaken: 0, yMull: 3, yStart: 1, rStart: 1, redSolo: 1, pairFirst: 1, ySolo: 1, gEndLv: 0, xRead: 1, xTop: 4, xTrust: 0, gChip: 3, exSwap: 1, exOut: 1, idleBig: 2, ifSel: 1, saveSelf: 8, trapIdle: 1, bigBack: 3, soloLv: 6, supDeck: 4, costFirst: 1, hitTgt: 0, drawCap: 7, supPay: 12, blockSmart: 15, blockFaint: 20, blockHp: 8, flipPlan: 1, brkTen: 30, tuckHurt: 1, lastStand: 1, lethal: 1, holdMid: 1, holdTurn: 1, holdDmg: 0, idleSkill: 1, holdFaint: 1, boostFirst: 300, holdPlan: 1, faintPick: 4, planHold: 1, holdTwo: 0, trapEnd: 1, healSave: 1, fireStart: 1, extraWait: 1, lowStand: 1, lowWin: 1, lastBody: 0, planStyles: 1, ownPay: 2, splashLast: 1, passKill: 2, overkill: 2, passEnd: 1, bigKill: 1, chipSpare: 6, bigVeto: 1, passVeto: 1, payFaint: 1, endTen: 1, houndSkill: 1, houndLeft: 1, houndFirst: 1, seeAll: 1, seeNoise: 4, oppLines: 1, exposeTwo: 0, endOpen: 0, tuckRisk: 0, holdWeigh: 0, skills: 0.15, reviveTen: 1, pairKill: 1, idlePay: 1, recoverPool: 1, hitAim: 1, repHold: 1, endBody: 1, houndFaint: 1, drawFaint: 1, signpost: 15, emptyRecover: 1, yTen: 1, yTenHold: 1, yTenFlip: 1, hSac: 1, hRep: 1, hStart: 1, cRise: 1, fSwap: 2, fAgain: 1, fMode: 1, rSwarm: 1, eHeal: 1, eTax: 1, yUp: 1, hAnc: 1, mtBack: 1, mtPay: 1, hpNone: 1, taxEnd: 1, endOpenPos: 0 }
 const costOf = (m: Match, uid: number, a: number) => m.rl(uid).attacks[a].costs.reduce((n, c) => n + (c.k === 'energy' ? c.c.length : 1), 0)
 
 /** How much a card in hand is worth keeping (higher: keep). Used to pick what to discard or put in the support area. */
@@ -319,7 +320,7 @@ export function oppKinds(m: Match, p: Side): OppKind[] {
   return k
 }
 export const OPP_LINES: Record<OppKind, Record<string, number>> = { wipe: {}, rush: {}, wall: {}, slow: {} }
-function withLines<T>(m: Match, f: () => T): T {
+export function withLines<T>(m: Match, f: () => T): T {
   if (!W.planLines || !m.req) return f()
   const pl = deckPlan(m, m.req.p)
   // Every style the deck fits brings its lines; where two disagree, the main style's line wins. The opponent's kind comes first, so my own plan wins over it.
@@ -1979,7 +1980,7 @@ export function searchGame(real: Match, free = false, turns = 0, net = defNet())
 }
 
 /** A habit that is loose now and then (`eps`): another move than its first choice, the better ones more often. */
-function loose(m: Match, eps: number, rnd: () => number): number {
+export function loose(m: Match, eps: number, rnd: () => number): number {
   const opts = m.req!.opts, n = opts.length
   if (n <= 1) return 0
   const v = opts.map((x, i) => score(m, x, i) + rnd() * 0.01), order = v.map((_, i) => i).sort((a, b) => v[b] - v[a])
@@ -2121,6 +2122,7 @@ export function turnGame(real: Match, free: boolean, turns: number, net = defNet
     deal: shuffleDecks,
     finals: W.finals && sighted ? { keep: W.finals, games: W.finalGames, share: W.finalShare } : undefined,
     find: W.findTurns && sighted ? { share: W.findShare, lines: W.findLines, keep: W.findTurns, fork: (m) => m.fork(), board: (m) => m.boardKey() } : undefined,
+    lost: W.sureLoss && sighted ? { at: (m, ms) => !!m.req && m.s.active !== me && solveWin(m.fork(), ms * fallRisk(m, me)).v === 1, ms: W.sureLossMs, share: 0.12, deep: W.sureDeepMs, deepShare: 0.15 } : undefined,
     passForced: W.passEnd >= 1,
     weaker: W.bigKill || W.endOpen ? (m, i) => (!!W.bigKill && weakerKill(m, i)) || (!!W.endOpen && endOpen(m, i)) || (!!W.holdWeigh && sighted && !!m.req && m.req.kind === 'main' && score(m, m.req.opts[i], i) === HOLD) : undefined,
     leaves: W.houndLeft || W.exposeTwo ? (m) => (!!W.houndLeft && houndLeft(m, me)) || (!!W.exposeTwo && exposedTwo(m, me)) : undefined,
@@ -2456,7 +2458,7 @@ let sighted = false
 export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
   const was = sighted
   sighted = !!W.seeAll && level === 'expert'
-  try { return withLines(m, () => { onLethal = false; const i = cpuChoiceRaw(m, level, rnd, effort); if (m.req!.opts[i] && trapExtraIdle(m, m.req!.opts[i])) return Math.max(0, m.req!.opts.findIndex((o) => o.t === 'no')); return level === 'hard' || level === 'expert' ? unveto(m, i) : i }) }
+  try { return withLines(m, () => { onLethal = false; const i = cpuChoiceRaw(m, level, rnd, effort); if (m.req!.opts[i] && trapExtraIdle(m, m.req!.opts[i])) return Math.max(0, m.req!.opts.findIndex((o) => o.t === 'no')); return level === 'hard' || level === 'expert' ? dodge(m, unveto(m, i)) : i }) }
   finally { sighted = was }
 }
 /** Batch 2 of the recorded-game review: two moves that the whole-turn plan can still pick after a surprise (a Trap, a FLIP), weighed out by the rules and taken back here.
@@ -2607,6 +2609,50 @@ function houndOut(m: Match, p: Side, y: Opt, h: number[]): boolean {
   const js = JSON.stringify(ab.steps ?? [])
   return !findRevive(ab.steps ?? []) && /"k":"dmg"/.test(js) && /"who":"(you|any)"/.test(js)
 }
+/** Player `p` may lose next turn: the Cookies out, or one more from hand, can take the break area to 10, or there is hardly a Cookie left in hand. 207 of the 208 sure wins found in 261 saved games. */
+const mayFall = (m: Match, p: Side) => fallRisk(m, p) > 0
+/** How much of the time a look at it is worth: the Cookies out are enough (196 of 235 sure wins), one more would do, or it takes something rare. */
+function fallRisk(m: Match, p: Side): number {
+  const lv = (u: number) => m.def(u).lv ?? 1, hand = m.P(p).hand.filter((u) => isCookie(m.def(u))).map(lv), B = m.breakLv(p) + m.cookies(p).reduce((a, c) => a + lv(c.uid), 0)
+  return B >= 10 || !hand.length ? 1 : B + Math.min(...hand) >= 10 ? 0.7 : hand.length <= 1 || B + Math.max(...hand) >= 10 ? 0.25 : 0
+}
+/** sureWin (Jeff, 2027-01-01: "it already has an advantage of seeing hidden cards"): a turn that wins whatever the other player answers, worked out on the real cards (solve.ts). Once found, every
+ * later choice of the turn is worked out again from where the game stands, so their Trap or FLIP is answered too. */
+const sureMemo = new WeakMap<object, { turn: number; spent: number; won: boolean; sig: string }>()
+function sureWin(m: Match): number | null {
+  const q = m.req!, me = q.p
+  if (!W.sureWin || m.s.active !== me || !mayFall(m, other(me))) return null
+  let c = sureMemo.get(m.setup)
+  if (!c || c.turn !== m.s.turn || m.answers.length < +c.sig.split('|')[0]) { c = { turn: m.s.turn, spent: 0, won: false, sig: '0|' }; sureMemo.set(m.setup, c) }
+  if (!c.won && q.kind !== 'main' && q.kind !== 'support') return null
+  const sig = m.boardKey()
+  if (!c.won && (c.spent >= W.sureWinMs || c.sig.endsWith(sig))) return null
+  c.sig = `${m.answers.length}|${sig}`
+  if (c.won && solvedFirst(q.kind)) return 0
+  const s = solveWin(m.fork(), Math.min(c.won ? 4000 : W.sureWinMs - c.spent, clockLeft() * 0.8), 9)
+  c.spent += s.ms
+  c.won = s.v === 1
+  if (!c.won) return null
+  const i = q.opts.findIndex((_, j) => `${q.kind}|${optId(m, j)}` === s.line[0])
+  return i >= 0 ? i : null
+}
+/** sureDodge: on the other player's turn, an answer of mine (a Trap, a FLIP, the next Cookie) after which they win for sure is swapped for the rules' best one that does not lose. */
+function dodge(m: Match, i: number): number {
+  const q = m.req!, p = q.p
+  if (!sighted || !W.sureDodge || m.s.turn < 2 || m.s.active === p || q.opts.length < 2 || !mayFall(m, p)) return i
+  const until = performance.now() + Math.min(1500, clockLeft())
+  const loses = (j: number) => { const c = m.copy(); c.answer(j); if (!c.req) return c.s.winner !== p; return c.s.active !== p && solveWin(c.fork(), Math.min(250, Math.max(0, until - performance.now()))).v === 1 }
+  if (!loses(i)) return i
+  const seen = new Set([optId(m, i)])
+  for (const j of q.opts.map((_, k) => k).sort((a, b) => score(m, q.opts[b], b) - score(m, q.opts[a], a))) {
+    const id = optId(m, j)
+    if (seen.has(id)) continue
+    seen.add(id)
+    if (performance.now() > until) break
+    if (!loses(j)) { solveStats.dodged++; return j }
+  }
+  return i
+}
 /** Set when the last pick came from a line that ends the game this turn: no veto overrides a winning line (game 1180 turn 13, Hollyberry Cookie at break 8 won). */
 let onLethal = false
 function unveto(m: Match, i: number): number {
@@ -2631,6 +2677,8 @@ function thinkChoice(m: Match, level: Level, rnd: () => number, effort?: Effort)
   const e = effort ?? EFFORT[level]
   if (!e) return fav
   const share = (x: Effort) => ({ ...x, ms: Math.min(x.ms, clockLeft() * LEFT_SHARE) })
+  const sw = level === 'expert' && sighted ? sureWin(m) : null
+  if (sw != null) { onLethal = true; return sw }
   // lethal: a line that ends the game this turn comes first (lethalChoice). Up to 1 s of looking at Hard, 2 s at Expert, only when a faint could end the game.
   const lt = lethalChoice(m, rnd, level === 'expert' ? W.lethalMs : 1000)
   if (lt != null) { onLethal = true; return lt }

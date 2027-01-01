@@ -131,7 +131,7 @@ function mulberry32(seed: number) {
   return f
 }
 /** A match as it stood at the start of a turn, before `n` answers more were given: a copy can start from here instead of from the first card (Match.copier). */
-export type Mark = { n: number; rand: number; f: Record<string, unknown> }
+export type Mark = { n: number; rand: number; f: Record<string, unknown>; /** Taken in the middle of this player's Main Phase, at the question what to do next (Match.snap). */ mid?: Side }
 type Look = { /** The cards when they were looked up (a rule test may put another card in a place). */ ids: string[]; defs: Def[]; rls: Compiled[] }
 const looks = new WeakMap<string[], Look>()
 const lookOf = (cards: string[]): Look => { let l = looks.get(cards); if (!l) looks.set(cards, l = { ids: [...cards], defs: cards.map((c) => DEFS.get(c)!), rls: [] }); return l }
@@ -146,6 +146,13 @@ function cloned<T>(v: T): T {
   for (const k in v) { const x = v[k] as unknown; o[k] = x !== null && typeof x === 'object' && !FIXED.has(k) ? cloned(x) : x }
   return o as T
 }
+/** `cloned` for the table, which is copied most: lists of card numbers are copied as they are. */
+const sidesOf = (P: PlayerState): PlayerState => ({
+  ...P, deck: P.deck.slice(), extra: P.extra.slice(), hand: P.hand.slice(), trash: P.trash.slice(), brk: P.brk.slice(),
+  support: P.support.map((v) => ({ ...v })), stage: P.stage && cloned(P.stage), battle: P.battle.map((k) => k && { ...(cloned({ ...k, hp: [] }) as Cookie), hp: k.hp.map((h) => ({ uid: h.uid, up: h.up })) }),
+})
+const tableOf = (s: State): State => ({ ...s, ps: [sidesOf(s.ps[0]), sidesOf(s.ps[1])], mods: cloned(s.mods), later: cloned(s.later), faintLog: s.faintLog.slice(), seen: cloned(s.seen), usedOnce: s.usedOnce?.slice() })
+const partOf = (k: string, v: unknown): unknown => (k === 's' ? tableOf(v as State) : k === 'log' ? (v as unknown[]).slice() : v !== null && typeof v === 'object' ? cloned(v) : v)
 const other = (p: Side) => (1 - p) as Side
 const test = (v: number, [op, n]: [string, number]) => (op === '=' ? v === n : op === '>=' ? v >= n : v <= n)
 
@@ -178,6 +185,8 @@ function equipGrant(id: string): Grant {
   walk(rules(id))
   return found ?? {}
 }
+/** Which part of Match.exec carries out a step. In parts, because one function for all of them was so long that V8 kept preparing it again whenever it was entered fresh: the winning-turn solver runs 3 times faster (2027-01-01). */
+const PART: Partial<Record<Step['k'], 'exec1' | 'exec2' | 'exec3' | 'exec4' | 'exec5' | 'exec6' | 'exec7' | 'exec8' | 'exec9' | 'exec10' | 'exec11' | 'exec12' | 'exec13' | 'exec14' | 'exec15' | 'exec16' | 'exec17' | 'exec18' | 'exec19'>> = { select: 'exec1', if: 'exec1', opt: 'exec1', dmg: 'exec1', heal: 'exec2', atk: 'exec2', def: 'exec2', draw: 'exec2', discard: 'exec2', mill: 'exec2', trashStage: 'exec2', bounce: 'exec3', faint: 'exec3', trash: 'exec3', active: 'exec3', rest: 'exec3', hpTrash: 'exec3', oppDiscard: 'exec3', defFx: 'exec3', capAtk: 'exec3', noHeal: 'exec3', atTurnEnd: 'exec3', oppHandToBottom: 'exec4', oppSupportSelfTrash: 'exec4', handToDeckAll: 'exec4', peekHand: 'exec4', recycleBoth: 'exec4', hpSteal: 'exec4', handSteal: 'exec5', shownFlip: 'exec5', shownToBreak: 'exec5', hpMove: 'exec5', handToBreak: 'exec6', ownTrashToBreak: 'exec6', hpUp: 'exec6', flipSwap: 'exec6', oppDraw: 'exec6', selectEach: 'exec7', peekHp: 'exec7', noAttack: 'exec7', cookieOrStage: 'exec7', hpToSupport: 'exec7', noOnPlay: 'exec7', stageToBottom: 'exec7', massMove: 'exec7', afterBattle: 'exec7', atkUntilMyNext: 'exec7', attackPrice: 'exec7', costAnyTurn: 'exec7', deckSplit: 'exec8', playShown: 'exec8', branch: 'exec8', revealBranch: 'exec8', discardAny: 'exec8', brkPick: 'exec8', bottomSort: 'exec9', stageToTrash: 'exec9', selfTrashToBreak: 'exec9', payEither: 'exec9', sumPick: 'exec9', onPlaySwap: 'exec9', unequip: 'exec10', selectLvAbove: 'exec10', win: 'exec10', noop: 'exec10', setLv: 'exec10', skillPrice: 'exec10', extraAtkFx: 'exec10', extraUse: 'exec10', extraPlay: 'exec11', scry: 'exec11', hpArrange: 'exec11', supportKeep: 'exec11', supportToHp: 'exec11', restSupport: 'exec11', oppTrashToBreak: 'exec11', ward: 'exec12', revealBottom: 'exec12', oppSupport: 'exec12', recycle: 'exec12', cost: 'exec13', oppRestSupport: 'exec13', activeSupport: 'exec13', oppSupportFreeze: 'exec13', handToHp: 'exec13', hpToDeck: 'exec13', splitDmg: 'exec13', noFlip: 'exec14', eitherMill: 'exec14', oppBrkToTrash: 'exec14', deckToSupport: 'exec14', recover: 'exec14', revive: 'exec15', handToSupport: 'exec15', millBoth: 'exec15', oppMill: 'exec15', choose: 'exec15', equip: 'exec16', floor: 'exec16', handToDeckTop: 'exec16', trashToSupport: 'exec16', banTurn: 'exec16', ban: 'exec16', reveal: 'exec16', reorderTop: 'exec16', dig: 'exec17', digRest: 'exec17', drawTo: 'exec17', toDeckBottom: 'exec17', bothSupportTrash: 'exec17', toSupport: 'exec17', selfToSupport: 'exec18', hpToHand: 'exec18', brkToTrash: 'exec18', freeze: 'exec18', topOrBottom: 'exec18', redirect: 'exec19', toBreak: 'exec19', toDeckTop: 'exec19', supportOut: 'exec19', oppRandomDiscard: 'exec19', flipToHand: 'exec19' }
 export class Match {
   /** Test switch only: treat every "if" in card text as met. */
   static forceIf = false
@@ -221,10 +230,8 @@ export class Match {
     if (from) {
       this.from = from
       this.rand = mulberry32(from.rand)
-      const { log, ...f } = from.f as { log: Match['log'] }
-      Object.assign(this, cloned(f))
-      this.log = log.slice()
-      this.gen = this.loop()
+      for (const k in from.f) (this as unknown as Record<string, unknown>)[k] = partOf(k, from.f[k])
+      this.gen = from.mid == null ? this.loop() : this.resume(from.mid)
       this.step()
       return
     }
@@ -308,6 +315,19 @@ export class Match {
   }
   /** Copies of the match as it stands, for many of them. */
   fork(): () => Match { const base = this.copies?.n === this.answers.length ? this.copies.make : Match.copier(this.setup, this.answers, this.mark ?? this.from); return base }
+  /** Everything about the match at this moment, apart from the question waiting. */
+  private still(): Mark {
+    const f: Record<string, unknown> = {}
+    for (const k of Object.keys(this)) if (!OWN.has(k)) f[k] = partOf(k, (this as unknown as Record<string, unknown>)[k])
+    return { n: this.answers.length, rand: (this.rand as unknown as { at: () => number }).at(), f }
+  }
+  /** Copies of the match as it stands in the middle of a turn, without playing the turn again (Jeff, 2027-01-01: the winning-turn solver looks at thousands of positions). Only at the question what to do next
+   * in the Main Phase; null anywhere else. */
+  snap(): (() => Match) | null {
+    if (this.req?.kind !== 'main' || !('at' in this.rand)) return null
+    const mark: Mark = { ...this.still(), mid: this.req.p }
+    return () => new Match(this.setup, false, mark)
+  }
   /** The board as one text: two turns that leave the same one are the same turn. */
   boardKey(): string { const s = this.s, up = (a: number[]) => [...a].sort((x, y) => x - y); return JSON.stringify([s.ps.map((P) => ({ ...P, hand: up(P.hand), trash: up(P.trash) })), s.mods.length, s.later.length, s.winner, s.turn, this.req?.kind]) }
   /** Makes copies of the match at this point, each from the start of the turn being played instead of from the first card (Jeff, 2026-12-31: more practice games in the same 10 seconds). */
@@ -1202,6 +1222,12 @@ export class Match {
       this.actor = x.p
       this.cause = x.self
       this.watch()
+      const part = PART[st.k]
+      if (part && (yield* this[part](st, x))) return
+    }
+  }
+  /** exec, part 1: true when the rest of the effect is not carried out. */
+  private *exec1(st: Step, x: Ctx): Gen<boolean> {
       switch (st.k) {
         case 'select': {
           const who = st.sel.who === 'opp' ? "your opponent's" : st.sel.who === 'any' ? "either player's" : 'your'
@@ -1255,6 +1281,12 @@ export class Match {
           }
           break
         }
+      }
+      return false
+  }
+  /** exec, part 2: true when the rest of the effect is not carried out. */
+  private *exec2(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         case 'heal': {
           const n = st.per ? st.n * Math.floor(this.P(x.p).brk.filter((u) => this.fits(u, st.per!)).length / (st.every || 1)) : st.n
           if (this.s.mods.some((m) => m.k === 'noHeal' && m.by === other(x.p))) { this.say(`${this.sv(x.p, 'cannot')} add HP this turn.`, { t: 'mod', uid: x.self }); break }
@@ -1300,6 +1332,12 @@ export class Match {
           if (O.stage) { this.say(`${this.name(O.stage.uid)} is placed in the trash.`, { t: 'stageOut', p: other(x.p), uid: O.stage.uid }); this.toTrash(O.stage.uid, other(x.p)); O.stage = null }
           break
         }
+      }
+      return false
+  }
+  /** exec, part 3: true when the rest of the effect is not carried out. */
+  private *exec3(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         case 'bounce': {
           for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { this.toPrivate(u, f.p, 'hand'); this.say(`${this.name(u)} returns to ${this.poss(f.p)} hand.`, { t: 'bounce', p: f.p, uid: u }) } }
           // "When this Cookie faints ... return this Cookie to your hand" (DJ Cookie): by then it is in the break area.
@@ -1336,6 +1374,12 @@ export class Match {
         case 'capAtk': for (const u of this.aim(st.t, x)) { this.s.mods.push({ on: u, k: 'capAtk', n: st.to, min: st.min, dur: 'oppTurn', by: x.p }); this.say(`Attack damage of ${st.min} or more to ${this.name(u)} becomes ${st.to} until the end of the opponent's turn.`, { t: 'mod', p: x.p, uid: u }) } break
         case 'noHeal': this.s.mods.push({ on: -1, k: 'noHeal', n: 0, dur: 'turn', by: x.p }); this.say(`${this.sv(other(x.p), 'cannot')} add HP to Cookies with card effects this turn.`, { t: 'effect', p: x.p }); break
         case 'atTurnEnd': this.s.later.push({ p: x.p, self: x.self, steps: st.steps }); break
+      }
+      return false
+  }
+  /** exec, part 4: true when the rest of the effect is not carried out. */
+  private *exec4(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         case 'oppHandToBottom': {
           const o = other(x.p)
           const got = yield* this.choose(o, 'discard', `${this.name(x.self)}: place ${st.n} card from your hand on the bottom of your deck.`, [...this.P(o).hand], st.n, false)
@@ -1377,6 +1421,12 @@ export class Match {
           }
           break
         }
+      }
+      return false
+  }
+  /** exec, part 5: true when the rest of the effect is not carried out. */
+  private *exec5(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         case 'handSteal': {
           const O = this.P(other(x.p))
           const me = this.find(x.self)
@@ -1426,6 +1476,12 @@ export class Match {
           if (!from.c.hp.length) this.faint(from.c.uid)
           break
         }
+      }
+      return false
+  }
+  /** exec, part 6: true when the rest of the effect is not carried out. */
+  private *exec6(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         case 'handToBreak': {
           const P = this.P(x.p)
           const got = yield* this.choose(x.p, 'discard', `${this.name(x.self)}: place ${st.n} Cookie from your hand into your break area.`, P.hand.filter((u) => this.fits(u, { type: 'Cookie', ...st.f })), st.n, false)
@@ -1467,6 +1523,12 @@ export class Match {
           yield* this.draw(other(x.p), n)
           break
         }
+      }
+      return false
+  }
+  /** exec, part 7: true when the rest of the effect is not carried out. */
+  private *exec7(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         case 'selectEach': {
           const a = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose 1 of your Cookies.`, this.cookies(x.p).map((k) => k.uid), 1, false)
           const b = yield* this.choose(x.p, 'target', `${this.name(x.self)}: choose 1 of your opponent's Cookies.`, this.cookies(other(x.p)).filter((k) => !this.unpickable(k.uid, x.p)).map((k) => k.uid), 1, false)
@@ -1508,6 +1570,12 @@ export class Match {
         // "Until the end of your opponent's next turn": played in the opponent's own turn (as a replacement Cookie), that is their turn after this one.
         case 'attackPrice': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'noAttack', n: st.n, dur: 'oppTurn', by: x.p, until: this.s.active === x.p ? undefined : this.s.turn + 2 }); break
         case 'costAnyTurn': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'costAny', n: 0, dur: 'turn', by: x.p }); break
+      }
+      return false
+  }
+  /** exec, part 8: true when the rest of the effect is not carried out. */
+  private *exec8(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         case 'deckSplit': {
           const P = this.P(x.p)
           const a = yield { p: x.p, kind: 'draw', text: `${this.name(x.self)}: reveal up to ${st.n} cards from the top of your deck.`, opts: [...Array(st.n + 1).keys()].reverse().map((k) => ({ t: 'n', label: k ? `Reveal ${k}` : 'Reveal none' })) }
@@ -1562,6 +1630,12 @@ export class Match {
           if (got.length) this.say(`${this.sv(x.p, 'returns')} ${got.map((u) => this.name(u)).join(', ')} from the break area to the hand (now LV.${this.breakLv(x.p)}).`, { t: 'recover', p: x.p })
           break
         }
+      }
+      return false
+  }
+  /** exec, part 9: true when the rest of the effect is not carried out. */
+  private *exec9(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         case 'bottomSort': {
           const P = this.P(x.p)
           if (!P.deck.length) break
@@ -1606,6 +1680,12 @@ export class Match {
           break
         }
         case 'onPlaySwap': this.s.mods.push({ on: -1, k: 'onPlaySwap', n: 0, dur: 'turn', by: x.p, steps: st.steps, text: st.text }); break
+      }
+      return false
+  }
+  /** exec, part 10: true when the rest of the effect is not carried out. */
+  private *exec10(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         case 'unequip': {
           const worn = this.cookies(other(x.p)).filter((k) => k.equip && this.def(k.equip.uid).name.startsWith('Soul Jam'))
           // Official FAQ: Heart Stained With Lies can choose Light of Resolution itself; only the Cookie is protected.
@@ -1651,6 +1731,12 @@ export class Match {
           }
           break
         }
+      }
+      return false
+  }
+  /** exec, part 11: true when the rest of the effect is not carried out. */
+  private *exec11(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         case 'extraPlay': {
           // Jeff's ruling: it can come into an empty battle area and does not use up the turn's Extra play.
           const P = this.P(x.p)
@@ -1709,6 +1795,12 @@ export class Match {
           for (const u of got) { O.trash.splice(O.trash.indexOf(u), 1); this.toBrk(u, o); this.say(`${this.name(u)} is placed in ${this.poss(o)} break area (LV.${this.breakLv(o)}).`, { t: 'faint', p: o, uid: u }); this.checkBreak(o) }
           break
         }
+      }
+      return false
+  }
+  /** exec, part 12: true when the rest of the effect is not carried out. */
+  private *exec12(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         // Official FAQ (Hollyberry BS9-017): only the Cookies in the battle area when the effect is used are covered.
         case 'ward': this.s.mods.push({ on: -1, k: st.what === 'fx' ? 'wardFx' : 'wardCap', n: st.n, min: st.min, f: st.f, dur: 'oppTurn', by: x.p, uids: st.what === 'cap' ? this.cookies(x.p).filter((k) => this.fits(k.uid, st.f)).map((k) => k.uid) : undefined }); break
         case 'revealBottom': {
@@ -1759,6 +1851,12 @@ export class Match {
           if (got.length) this.say(st.all ? `${this.sv(x.p, 'returns')} the whole trash (${got.length} cards) to the deck and shuffles it.` : `${this.sv(x.p, 'returns')} ${got.map((u) => this.name(u)).join(', ')} from the trash to the ${st.to === 'shuffle' ? 'deck' : 'bottom of the deck'}.`, { t: 'recover', p: x.p })
           break
         }
+      }
+      return false
+  }
+  /** exec, part 13: true when the rest of the effect is not carried out. */
+  private *exec13(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         case 'cost': for (const u of this.aim(st.t, x)) this.s.mods.push({ on: u, k: 'cost', n: st.n, dur: st.dur, by: x.p, color: st.color, from: x.self }); break
         case 'oppRestSupport': {
           // "Your opponent rests": the opponent chooses which cards.
@@ -1813,6 +1911,12 @@ export class Match {
           if (left.length) yield* this.hurt(left[0], st.b, ` from ${this.name(x.self)}`)
           break
         }
+      }
+      return false
+  }
+  /** exec, part 14: true when the rest of the effect is not carried out. */
+  private *exec14(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         case 'noFlip': for (const u of this.aim(st.t, x)) { this.s.mods.push({ on: u, k: 'noFlip', n: 0, dur: 'turn', by: x.p }); this.say(`The FLIP effects of ${this.name(u)}'s HP cards cannot be used this turn.`, { t: 'effect', p: x.p, uid: u }) } break
         case 'eitherMill': {
           const a = yield { p: x.p, kind: 'mode', text: `${this.name(x.self)}: whose deck?`, opts: [{ t: 'mode', label: 'Your deck' }, { t: 'mode', label: "Your opponent's deck" }] }
@@ -1849,6 +1953,12 @@ export class Match {
           if (got.length) this.say(`${this.sv(x.p, 'returns')} ${got.map((u) => this.name(u)).join(', ')} to hand.`, { t: 'recover', p: x.p })
           break
         }
+      }
+      return false
+  }
+  /** exec, part 15: true when the rest of the effect is not carried out. */
+  private *exec15(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         case 'revive': {
           const P = this.P(x.p)
           x.did = false
@@ -1900,6 +2010,12 @@ export class Match {
           yield* this.exec(st.options[a], x)
           break
         }
+      }
+      return false
+  }
+  /** exec, part 16: true when the rest of the effect is not carried out. */
+  private *exec16(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         case 'equip': {
           const P = this.P(x.p)
           const can = this.equipTargets(st.f, x)
@@ -1953,6 +2069,12 @@ export class Match {
           P.deck.push(...order.reverse())
           break
         }
+      }
+      return false
+  }
+  /** exec, part 17: true when the rest of the effect is not carried out. */
+  private *exec17(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         case 'dig': {
           const P = this.P(x.p)
           x.viewed = P.deck.splice(Math.max(0, P.deck.length - st.n))
@@ -1994,6 +2116,12 @@ export class Match {
           }
           break
         case 'toSupport': for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { this.supIn(this.P(f.p), { uid: u, rested: st.rested }); this.say(`${this.name(u)} is placed in ${this.poss(f.p)} support area${st.rested ? ' as rested' : ''}.`, { t: 'support', p: f.p, uid: u }) } } break
+      }
+      return false
+  }
+  /** exec, part 18: true when the rest of the effect is not carried out. */
+  private *exec18(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         case 'selfToSupport': {
           const P = this.P(x.p)
           const i = P.trash.lastIndexOf(x.self)
@@ -2030,6 +2158,12 @@ export class Match {
           for (const u of this.aim(st.t, x)) { const f = this.leave(u); if (f) { if (a === 0) { this.toPrivate(u, f.p, 'top'); this.note(f.p, 'decked'); this.say(`${this.name(u)} is placed on the top of ${this.poss(f.p)} deck.`, { t: 'bounce', p: f.p, uid: u }) } else this.toBottom(u, f.p) } }
           break
         }
+      }
+      return false
+  }
+  /** exec, part 19: true when the rest of the effect is not carried out. */
+  private *exec19(st: Step, x: Ctx): Gen<boolean> {
+      switch (st.k) {
         case 'redirect': {
           if (!this.fight) break
           const can = this.cookies(x.p).map((c) => c.uid).filter((u) => u !== this.fight!.target)
@@ -2061,7 +2195,7 @@ export class Match {
           break
         }
       }
-    }
+      return false
   }
   private *use(ab: Ability, x: Ctx, what: string): Gen {
     x.began = x.began || this.cookies(x.p).length > 0
@@ -2258,14 +2392,18 @@ export class Match {
     s.active = s.first
     yield* this.loop()
   }
+  /** The rest of a turn from the middle of its Main Phase, then turn after turn. */
+  private *resume(p: Side): Gen {
+    yield* this.mainPhase(p)
+    this.s.active = other(this.s.active)
+    yield* this.loop()
+  }
   /** Turn after turn, from the start of one. */
   private *loop(): Gen {
     const s = this.s
     for (;;) {
       if (this.marks && 'at' in this.rand) {
-        const f: Record<string, unknown> = {}
-        for (const k of Object.keys(this)) if (!OWN.has(k)) f[k] = k === 'log' ? this.log.slice() : cloned((this as unknown as Record<string, unknown>)[k])
-        this.mark = { n: this.answers.length, rand: (this.rand as unknown as { at: () => number }).at(), f }
+        this.mark = this.still()
       }
       s.turn++
       yield* this.turn(s.active)
@@ -2317,7 +2455,12 @@ export class Match {
     }
     }
     yield* this.settle()
-    // 6-5 Main Phase
+    yield* this.mainPhase(p)
+  }
+  /** 6-5 Main Phase and 6-6 End Phase. */
+  private *mainPhase(p: Side): Gen {
+    const s = this.s
+    const P = this.P(p)
     s.phase = 'main'
     // Official FAQ (Awakening Ancient Forest): the support area "decreased" if it is smaller after an effect has fully resolved.
     let sup = P.support.length
