@@ -347,9 +347,9 @@ export type TurnGame<M> = SearchGame<M> & {
   /** Shuffles the decks of a sample game played to the end of the match (as in `duel`). */
   deal?: (m: M, rnd: () => number) => void
   /** The last comparing (finals): the best `keep` turns, whoever wrote them, for `share` of the turn's time. */
-  finals?: { keep: number; games: number; share: number }
+  finals?: { /** Go on until the time for the first plan is up, not only for their own share. */ fill?: boolean; keep: number; games: number; share: number }
   /** Expert finds its own turns (Jeff, 2026-12-31: "try many different whole turns, then compare the best few over more practice games"). See findTurns. */
-  find?: { share: number; lines: number; keep: number; fork: (m: M) => () => M; board: (m: M) => string }
+  find?: { /** Times new turns are tried, each after a look at the best so far (3). */ rounds?: number; share: number; lines: number; keep: number; fork: (m: M) => () => M; board: (m: M) => string }
   /** Jeff, 2027-01-01 (use the hidden cards): the board my turn leaves (`m`, the other player to move) is a sure win for them next turn, whatever I answer (solve.ts).
    * Such a turn is left out whenever another turn is there that is not; `ms` is the most one board may take, `share` the part of the turn's time for all of them. */
   /** In a practice game played to the end of the match, at the start of a turn: the result for the planning player when the player to move has a sure win, or null (Jeff, 2027-01-01: the habits that play these games never found the
@@ -553,11 +553,11 @@ export function findTurns<M>(game: TurnGame<M>, taken: number[][], e: Effort, ms
   const mean = (l: Line) => l.sum / Math.max(1, l.n), best = (n: number) => [...all.values()].sort((a, b) => mean(b) - mean(a)).slice(0, n)
   for (const p of taken) play(p, 0, true)
   const size = Math.max(20, f.lines * few)
-  for (let round = 0; round < 3 && now() < until; round++) {
+  for (let round = 0; round < (f.rounds ?? 3) && now() < until; round++) {
     // New turns: loose ones first, then the best so far with another ending.
     const from = round ? best(6) : []
     const stopAt = now() + (until - now()) * 0.3
-    for (let k = 0, made = 0; k < size * 3 && made < size / (round + 1) && now() < stopAt; k++) {
+    for (let k = 0, made = 0; k < size * 3 && made < size / Math.min(3, round + 1) && now() < stopAt; k++) {
       const l = from.length ? from[k % from.length] : null
       const cut = l && l.at.length ? l.at[Math.floor(rnd() * l.at.length)] : 0
       if (play(l ? l.path.slice(0, cut) : [], l ? 0.5 : 0.15 + 0.35 * rnd())) made++
@@ -846,7 +846,7 @@ export function turnChoice<M>(real: M, game: TurnGame<M>, e: Effort, rnd: () => 
     order = order.slice(0, fin.keep)
     const cand = order.map((i) => ({ keys: list[i], own: stats.runs[i] ? mean(i) : 0.5, runs: stats.runs[i] ?? 0, prior: prior(i), doubt: !!doubted?.(i) }))
     // The first plan of a turn leaves some time to plan again after a surprise: a turn played to its end without it used the support kept for a Trap (replay aQkPeAYWD turn 9).
-    const w = cand.length > 1 ? finals(game, T, cand, Math.min(now() + left * finShare, turnEnd, t0 + left * (p || !lost ? 1 : 0.94)), Math.max(20, Math.round(fin.games * Math.min(1, (e.turnSims ?? 4000) / 1000))), e, rnd) : -1
+    const w = cand.length > 1 ? finals(game, T, cand, Math.min(fin.fill && !due ? Infinity : now() + left * finShare, turnEnd, t0 + left * (p || !lost ? 1 : 0.94)), Math.max(20, Math.round(fin.games * Math.min(1, (e.turnSims ?? 4000) / 1000))), e, rnd) : -1
     if (w >= 0) { if (!list.includes(cand[w].keys)) list = [...list, cand[w].keys]; if (list[pick] !== cand[w].keys) findStats.turned++; pick = list.indexOf(cand[w].keys) }
   }
   if (rivals.length && list[pick] !== rivals[0] && playOff(game, T, rivals[0], list[pick], game.duel!.games, Math.min(now() + left * game.duel!.share, turnEnd), e.maxSteps, rnd)) {
