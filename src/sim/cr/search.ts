@@ -352,6 +352,10 @@ export type TurnGame<M> = SearchGame<M> & {
   find?: { share: number; lines: number; keep: number; fork: (m: M) => () => M; board: (m: M) => string }
   /** Jeff, 2027-01-01 (use the hidden cards): the board my turn leaves (`m`, the other player to move) is a sure win for them next turn, whatever I answer (solve.ts).
    * Such a turn is left out whenever another turn is there that is not; `ms` is the most one board may take, `share` the part of the turn's time for all of them. */
+  /** In a practice game played to the end of the match, at the start of a turn: the result for the planning player when the player to move has a sure win, or null (Jeff, 2027-01-01: the habits that play these games never found the
+   * winning turn in 51 of 139 lost games). */
+  sharp?: (m: M) => number | null
+  keepMarks?: (m: M) => void
   lost?: { at: (m: M, ms: number) => boolean; ms: number; share: number; /** A longer look at the best few before they are compared for the last time. */ deep: number; deepShare: number }
   /** A description of option i that stays the same in any deal (what is played where, not its index or the card's slot number). */
   key: (m: M, i: number) => string
@@ -674,10 +678,15 @@ function finals<M>(game: TurnGame<M>, T: string | null, cand: { keys: string[]; 
   const play = (keys: string[], k: number, toEnd: boolean) => {
     const m = game.copy()
     game.hide(m, rng(base + k * 7919))
+    if (toEnd) game.keepMarks?.(m)
     if (toEnd) deal?.(m, rng(base + k * 31337 + 7))
     const luck = rng(base + k * 104729 + 1)
     followPlan(game, m, T, keys, luck)
-    for (let st = 0; game.open(m) && st < e.maxSteps && (toEnd || !game.stop?.(m)); st++) game.answer(m, game.habit(m, luck))
+    for (let st = 0; game.open(m) && st < e.maxSteps && (toEnd || !game.stop?.(m)); st++) {
+      const v = toEnd ? game.sharp?.(m) : null
+      if (v != null) return v
+      game.answer(m, game.habit(m, luck))
+    }
     return game.result(m)
   }
   /** How far `a` is ahead of `b`, in standard errors. */
