@@ -2464,7 +2464,7 @@ let sighted = false
 export function cpuChoice(m: Match, level: Level, rnd: () => number = Math.random, effort?: Effort): number {
   const was = sighted
   sighted = !!W.seeAll && level === 'expert'
-  try { return withLines(m, () => { onLethal = false; const i = cpuChoiceRaw(m, level, rnd, effort); if (m.req!.opts[i] && trapExtraIdle(m, m.req!.opts[i])) return Math.max(0, m.req!.opts.findIndex((o) => o.t === 'no')); return level === 'hard' || level === 'expert' ? dodge(m, unveto(m, i)) : i }) }
+  try { return withLines(m, () => { onLethal = false; const i = cpuChoiceRaw(m, level, rnd, effort); if (m.req!.opts[i] && trapExtraIdle(m, m.req!.opts[i])) return Math.max(0, m.req!.opts.findIndex((o) => o.t === 'no')); if (level !== 'hard' && level !== 'expert') return i; const j = unveto(m, i); return level === 'expert' && !effort && m.req!.opts.length > 1 ? onClock(clockId(m), m.answers, () => dodge(m, j)) : dodge(m, j) }) }
   finally { sighted = was }
 }
 /** Batch 2 of the recorded-game review: two moves that the whole-turn plan can still pick after a surprise (a Trap, a FLIP), weighed out by the rules and taken back here.
@@ -2667,10 +2667,12 @@ function unveto(m: Match, i: number): number {
   const alt = explainChoice(m).find((e) => !vetoed(m, e.i))
   return alt ? alt.i : i
 }
+/** One clock a turn for each player: everything Expert thinks in it counts, the check of its answers on the other player's turn too. */
+const clockId = (m: Match) => `cr|${m.setup.seed}|${m.s.turn}|${m.req!.p}`
 function cpuChoiceRaw(m: Match, level: Level, rnd: () => number, effort?: Effort): number {
   // Expert on the site: everything it thinks in one turn (the winning line, the plan, each choice after it) is on one clock of 10 seconds.
   if (level !== 'expert' || effort || m.req!.opts.length <= 1) return thinkChoice(m, level, rnd, effort)
-  return onClock(`cr|${m.setup.seed}|${m.s.turn}|${m.req!.p}`, m.answers, () => thinkChoice(m, level, rnd))
+  return onClock(clockId(m), m.answers, () => thinkChoice(m, level, rnd))
 }
 function thinkChoice(m: Match, level: Level, rnd: () => number, effort?: Effort): number {
   const n = m.req!.opts.length
