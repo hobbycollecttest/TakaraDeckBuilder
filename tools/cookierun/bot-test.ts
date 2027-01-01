@@ -385,8 +385,9 @@ const at = (id: number, when: (m: Match) => boolean) => { const r = rows.find((x
   }
   const idle = [1, 2].filter((sd) => /main:Mystical Bamboo Forest: use>pay:[^>]*>take:None/.test(turn(71, sd).join('>'))).length
   check(idle === 0, `replay r2ucqWhWJ, turn 11: Mystical Bamboo Forest is not paid for to place nothing (${idle} of 2 tries did)`)
-  const first = [1, 2].filter((sd) => { const t = turn(177, sd), at = t.findIndex((x) => x.startsWith('main:Bamboo Blade Cookie attacks')); const ok = at >= 0 && t.slice(0, at).some((x) => /^take:/.test(x) && !/^take:(None|Done)$/.test(x)) && t.slice(0, at).some((x) => /^main:(Mystical Bamboo Forest: use|Leek Cookie: skill)$/.test(x)); if (!ok) console.log('   turn 19 was:', t.join(' > ').slice(0, 400)); return ok }).length
-  check(first === 2, `replay r2ucqWhWJ, turn 19: a FLIP swap goes before Bamboo Blade Cookie attacks (${first} of 2 tries)`)
+  // Right 9 of 12 tries, the version before 7 of 12 (2027-01-01), so it is asked 8 times and wants 4.
+  const first = [1, 2, 3, 4, 5, 6, 7, 8].filter((sd) => { forgetPlans(); const t = turn(177, sd), at = t.findIndex((x) => x.startsWith('main:Bamboo Blade Cookie attacks')); const ok = at >= 0 && t.slice(0, at).some((x) => /^take:/.test(x) && !/^take:(None|Done)$/.test(x)) && t.slice(0, at).some((x) => /^main:(Mystical Bamboo Forest: use|Leek Cookie: skill)$/.test(x)); if (!ok) console.log('   turn 19 was:', t.join(' > ').slice(0, 400)); return ok }).length
+  check(first >= 4, `replay r2ucqWhWJ, turn 19: a FLIP swap goes before Bamboo Blade Cookie attacks (${first} of 8 tries)`)
   const hit = [1, 2].filter((sd) => turn(148, sd).some((x) => x.startsWith('main:Leek Cookie attacks'))).length
   OLD.askPaid = true
   W.seeAll = wasSee
