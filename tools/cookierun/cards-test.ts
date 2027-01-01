@@ -3,7 +3,7 @@
 import { T, check, done } from './card-board.js'
 import { readFileSync } from 'node:fs'
 import { compile } from '../../src/sim/cr/text.js'
-import { Match } from '../../src/sim/cr/engine.js'
+import { Match, type Req } from '../../src/sim/cr/engine.js'
 const ALL_CARDS = JSON.parse(readFileSync(new URL('../../src/cookierun.json', import.meta.url), 'utf8')) as { no: string; alt: number; type: string; text: string }[]
 const PEP = 'ST1-014' // Peperoncino Cookie: LV.3, 6 HP, no effect
 const R1 = 'BS1-007', Y1 = 'BS1-032', B1 = 'BS2-032' // plain LV.1 Cookies (4 HP, 4 HP, ? HP)
@@ -805,6 +805,19 @@ const ups = (t: T, no: string, p: 0 | 1 = 0) => t.ck(no, p)!.hp.filter((h) => h.
   t.req.opts.splice(0, t.req.opts.length, ...t.m.mainOpts(0))
   t.pick((o) => o.t === 'skill').till('main', (r) => (r.kind === 'discard' ? 0 : undefined))
   check(t.m.P(0).support.filter((v) => !v.rested).length === 4, 'BS13-016 General Jujube Cookie: after its attack made a Cookie faint, the skill sets 2 support cards as active')
+}
+// Jeff, 2027-01-01 (replay TkNojYReN turn 16): its extra 1 damage turned up a FLIP as the last HP card; the faint still counts as General Jujube Cookie's.
+for (const use of [true, false]) {
+  const YEOT = 'BS13-001'
+  const t = new T({ a: ['BS13-016'], b: [{ no: R1, hp: 4 }, PEP], supA: 'RRRRR', handA: [R1, R1], deckB: [YEOT] })
+  const last = t.ck(R1, 1)!.hp[0], deck = t.m.P(1).deck, at = deck.findIndex((u) => t.m.def(u).no === YEOT)
+  ;[last.uid, deck[at]] = [deck[at], last.uid]
+  let asked = false
+  const how = (r: Req) => { if (r.kind === 'flip') { asked = true; return r.opts.findIndex((o) => o.t === (use ? 'yes' : 'no')) } return r.kind === 'optional' || r.kind === 'discard' ? 0 : undefined }
+  t.attack('BS13-016', R1).till('main', how)
+  t.req.opts.splice(0, t.req.opts.length, ...t.m.mainOpts(0))
+  t.pick((o) => o.t === 'skill').till('main', how)
+  check(asked && t.m.P(1).brk.length === 1 && t.m.P(0).support.filter((v) => !v.rested).length === 4, `BS13-016 General Jujube Cookie: its extra 1 damage knocks out a Cookie whose last HP card is a FLIP (${use ? 'used' : 'not used'}), and the skill sets 2 support cards as active`)
 }
 {
   const t = new T({ a: ['BS13-003'], b: [{ no: PEP, hp: 3 }, R1], supA: 'RRR', extraA: ['BS13-018'] })

@@ -1691,3 +1691,7 @@ bot-test: game 1180 turn 5 (Fire Spirit Cookie knocked out, hidden cards not see
 - The 24 confirmed misplays: 0.422 from there, live 0.352 (se of the gain 0.047), the best turn known 0.625.
 - bot-test: 138 of 139; r2ucqWhWJ turn 19 is right 9 of 12 tries, live 7 of 12, so it is asked 8 times and wants 4.
 Scripts and raw results: project files, cookierun-study/expert-plan-2027-01-01/.
+
+## 2027-01-01: General Jujube Cookie gets the credit when a FLIP turns up (replay TkNojYReN turn 16; Jeff: "code and publish")
+
+His extra 1 damage knocked out Mala Longxia Cookie, the last HP card was Yeot Cookie and its FLIP was used. The faint was credited to the FLIP card, so his skill readied nothing. `hurt` now remembers who deals the damage before any FLIP. He is the only card that reads that credit ("attack or effect"); the 15 other knockout cards look at their own attack and were played with the FLIP used, skipped and absent: all right. 0 of his 37 skill uses in 220 older saved games had this, so only TkNojYReN plays back differently, from that skill on.

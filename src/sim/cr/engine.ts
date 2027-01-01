@@ -717,6 +717,8 @@ export class Match {
   private *hurt(uid: number, n: number, why: string): Gen {
     const f = this.find(uid)
     if (!f || n <= 0) return
+    // Who deals this damage: a FLIP used on the way carries out its own effect, and must not get the credit for the faint (Jeff, 2027-01-01, replay TkNojYReN turn 16).
+    const by = this.cause
     // Hollyberry Cookie: any damage of 3 or more becomes 2, from attacks and effects alike (official FAQ).
     if (this.s.active === f.p && this.src === other(f.p) && this.cookies(f.p).some((k) => this.rl(k.uid).statics.some((st) => st.k === 'guard'))) { this.say(`${this.name(uid)} takes no damage from the opponent.`, { t: 'mod', uid }); return }
     for (const st of this.rl(uid).statics) if (st.k === 'immune' && (st.what === 'all' || why) && (!st.yourTurn || this.s.active === f.p) && this.holds(st.c, { p: f.p, self: uid, sel: [] })) { this.say(`${this.name(uid)} takes no damage.`, { t: 'mod', uid }); return }
@@ -752,7 +754,7 @@ export class Match {
       if (fl) yield* this.useFlip(f.p, h.uid, uid, fl)
     }
     const c = this.find(uid)?.c
-    if (c && !c.hp.length) this.faint(uid)
+    if (c && !c.hp.length) { this.cause = by; this.faint(uid) }
     else if (c && this.rl(uid).onHurt) yield* this.exec(this.rl(uid).onHurt!, { p: f.p, self: uid, sel: [] })
   }
   private *useFlip(p: Side, card: number, cookie: number, fl: Ability): Gen {
