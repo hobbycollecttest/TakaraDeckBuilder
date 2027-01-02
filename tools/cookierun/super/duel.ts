@@ -6,7 +6,7 @@ import { Match, type Side } from '../../../src/sim/cr/engine.js'
 import { Net, unpack } from '../../../src/sim/cr/super/net.js'
 import { KNOBS, Thinker } from '../../../src/sim/cr/super/think.js'
 import { Player } from '../../../src/sim/cr/super/player.js'
-import { ECO, REAL_KEPT, REAL_LEARN, grow, rng } from './decks.js'
+import { ECO, REAL_KEPT, REAL_LEARN, grow, rng, TEST_AT } from './decks.js'
 
 const [part, parts, from, to] = process.argv.slice(2, 6).map(Number), [A, B, set, out] = process.argv.slice(6)
 const LIVE = process.env.LIVE || '/home/user/work/w/live.mjs'
@@ -27,13 +27,15 @@ const seat = (w: string): Seat => {
 const P = [seat(A), seat(B)]
 const done = new Set(out && existsSync(out) ? readFileSync(out, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l).s) : [])
 const L = set === 'eco' ? ECO : set === 'kept' ? REAL_KEPT : set === 'real' ? REAL_LEARN : null
+/** Decks it never practised with: a real one, or one grown around a card it never met. */
+const other = (g: number) => g % 5 < 2 ? REAL_KEPT[Math.floor(rng(g * 31 + 5)() * REAL_KEPT.length)] : grow(TEST_AT + g)
 let w = 0, n = 0
 const T0 = performance.now(), LIMIT = Number(process.env.SECS || 1e9) * 1000
 for (let s = from; s < to; s++) {
   if (s % parts !== part || done.has(s)) continue
   if (performance.now() - T0 > LIMIT) break
   const g = s >> 1, me = (s & 1) as Side
-  const q = rng(g * 977 + 13), x = L ? L[g % L.length] : grow(Math.floor(q() * 3000)), y = L ? L[(g * 3 + 1 + Math.floor(g / L.length)) % L.length] : grow(Math.floor(q() * 3000))
+  const q = rng(g * 977 + 13), x = set === 'other' ? other(g) : L ? L[g % L.length] : grow(Math.floor(q() * 3000)), y = set === 'other' ? other(g + 7001) : L ? L[(g * 3 + 1 + Math.floor(g / L.length)) % L.length] : grow(Math.floor(q() * 3000))
   const m = new (Match as any)({ seed: 53000 + g, decks: [x.ids, y.ids], extras: [x.extra, y.extra], names: ['0', '1'], manualPay: [true, true] }) as Match
   const r = [rng(s), rng(s + 1)], T = new Map<string, number>()
   while (m.req && m.answers.length < 3000) {

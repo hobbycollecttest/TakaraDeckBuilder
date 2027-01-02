@@ -7,7 +7,7 @@ import { Match, type Side } from '../../../src/sim/cr/engine.js'
 import * as AI from '../../../src/sim/cr/ai.js'
 import { Net, draw, unpack, SCALARS } from '../../../src/sim/cr/super/net.js'
 import { KNOBS, Thinker } from '../../../src/sim/cr/super/think.js'
-import { ECO, REAL_KEPT, REAL_LEARN, grow, rng, type Deck } from './decks.js'
+import { ECO, REAL_KEPT, REAL_LEARN, grow, rng, type Deck, RARE_AT } from './decks.js'
 
 const nets = new Map<string, Net>()
 const load = (f: string) => {
@@ -35,7 +35,7 @@ function play(o: any) {
   let games = 0, wins = 0, foeGames = 0, turns = 0, lost = 0
   for (let g = 0; g < o.games; g++) {
     const q = rng(o.seed * 100003 + g)
-    const deck = (): Deck => { const t = q(); return t < o.eco ? ECO[Math.floor(q() * ECO.length)] : t < o.eco + o.real && REAL_LEARN.length ? REAL_LEARN[Math.floor(q() * REAL_LEARN.length)] : own(Math.floor(q() * (o.pool || 3000))) }
+    const deck = (): Deck => { const t = q(); return t < o.eco ? ECO[Math.floor(q() * ECO.length)] : t < o.eco + o.real && REAL_LEARN.length ? REAL_LEARN[Math.floor(q() * REAL_LEARN.length)] : own(q() < 0.2 ? RARE_AT + Math.floor(q() * 600) : Math.floor(q() * (o.pool || 3000))) }
     const foe = o.foe?.length && q() < 0.25 ? load(o.foe[Math.floor(q() * o.foe.length)]) : null, seat = (q() < 0.5 ? 0 : 1) as Side
     const keep = { z: z.n, zn: zn.n, sc: sc.n, on: on.n, rn: rn.n, ri: ri.n, cn: cn.n, cr: cr.n }
     const rows: Row[] = []
@@ -106,7 +106,7 @@ function deep(o: any) {
     const rnd = rng(o.seed * 100003 + g), rows: { p: Side }[] = []
     const study = o.from?.length ? o.from[(i0 + g) % o.from.length] : null
     if (o.from?.length && g >= o.from.length) break
-    const deck = (): Deck => { const t = rnd(); return t < o.eco ? ECO[Math.floor(rnd() * ECO.length)] : t < o.eco + o.real && REAL_LEARN.length ? REAL_LEARN[Math.floor(rnd() * REAL_LEARN.length)] : own(Math.floor(rnd() * 30000)) }
+    const deck = (): Deck => { const t = rnd(); return t < o.eco ? ECO[Math.floor(rnd() * ECO.length)] : t < o.eco + o.real && REAL_LEARN.length ? REAL_LEARN[Math.floor(rnd() * REAL_LEARN.length)] : own(rnd() < 0.2 ? RARE_AT + Math.floor(rnd() * 600) : Math.floor(rnd() * 30000)) }
     const m = study ? (new (Match as any)(study.setup, false) as Match) : start(Math.floor(rnd() * 2 ** 31), deck(), deck())
     while (m.req && m.answers.length < 1600) {
       if (m.req.opts.length < 2) { m.answer(0); continue }

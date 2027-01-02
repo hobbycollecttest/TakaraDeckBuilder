@@ -57,11 +57,19 @@ const COLORS = ['Red', 'Yellow', 'Green', 'Blue', 'Purple', 'Black']
 const byColor = new Map(COLORS.map((c) => [c, POOL.filter((d) => d.type !== 'Extra' && !KEPT.has(d.id) && (d.color === c || d.color === 'Pure'))]))
 const extraOf = new Map(COLORS.map((c) => [c, POOL.filter((d) => d.type === 'Extra' && !KEPT.has(d.id) && (d.color === c || d.color === 'Pure'))]))
 
+export const RARE_AT = 1e6, TEST_AT = 2e6
+/** Cards with too few practice games so far (ids in a file, made from the card sheets). */
+const RARE: Def[] = (() => { try { const l = new Set(JSON.parse(readFileSync(process.env.CR_RARE || '/home/user/work/rare.json', 'utf8')) as string[]); return POOL.filter((d) => l.has(d.id) && !KEPT.has(d.id)) } catch { return [] } })()
+let un: Def[] | null = null
+/** The kept out cards that are in no deck it practises with. */
+export const unseen = (): Def[] => un ??= (() => { const met = new Set([...ECO, ...REAL_LEARN].flatMap((d) => [...d.ids, ...d.extra])); return POOL.filter((d) => KEPT.has(d.id) && !met.has(d.id)) })()
 /** A deck of one color (sometimes two) grown around one card: every next card is likelier when the deck already asks for it. */
 export function grow(seed: number): Deck {
   const r = rng(seed * 7919 + 11)
-  const c = COLORS[Math.floor(r() * (r() < 0.25 ? 6 : 5))], c2 = r() < 0.15 || c === 'Black' ? COLORS[Math.floor(r() * 5)] : c
-  const pool = [...new Set([...byColor.get(c)!, ...(c2 !== c ? byColor.get(c2)! : [])])]
+  // Seeds from RARE_AT on start from a card with too few practice games, from TEST_AT on from a card the bot never practised with.
+  const from = seed >= TEST_AT ? unseen() : seed >= RARE_AT ? RARE : [], lead = from.length ? from[Math.floor(r() * from.length)] : null
+  const c = lead && lead.color !== 'Pure' ? lead.color : COLORS[Math.floor(r() * (r() < 0.25 ? 6 : 5))], c2 = r() < 0.15 || c === 'Black' ? COLORS[Math.floor(r() * 5)] : c
+  const pool = [...new Set([...byColor.get(c)!, ...(c2 !== c ? byColor.get(c2)! : []), ...(lead && lead.type !== 'Extra' ? [lead] : [])])]
   const known = r() < 0.6 ? 1 : 0.15 // often near what people play, often anything
   const base = pool.map((d) => (0.15 + Math.sqrt(usage[d.no] || 0) / 12 * known) * (d.color === c ? 1 : 0.35))
   const ids: string[] = [], picked: Def[] = []
@@ -78,7 +86,7 @@ export function grow(seed: number): Deck {
     for (let j = 0; j < pool.length; j++) bonus[j] += pull(d, pool[j])
   }
   // The first card: any card, each as likely, so every card gets its decks.
-  const first = Math.floor(r() * pool.length)
+  const first = lead && pool.includes(lead) ? pool.indexOf(lead) : Math.floor(r() * pool.length)
   add(first)
   for (let guard = 0; ids.length < 60 && guard < 400; guard++) {
     const w = pool.map((d, j) => {
@@ -93,7 +101,7 @@ export function grow(seed: number): Deck {
     for (; i < w.length - 1; i++) { t -= w[i]; if (t <= 0) break }
     if (w[i]) add(i)
   }
-  const ex: string[] = []
+  const ex: string[] = lead && lead.type === 'Extra' ? [lead.id, lead.id] : []
   const xs = extraOf.get(c)!
   if (r() < 0.6) for (let g = 0; g < 30 && ex.length < 6 && xs.length; g++) { const d = xs[Math.floor(r() * xs.length)]; if (ex.filter((x) => x === d.id).length < 2 && r() < 0.2 + Math.min(0.8, picked.reduce((a, b) => a + pull(d, b), 0) / 4)) ex.push(d.id) }
   return { name: `own-${seed}`, ids, extra: ex }
