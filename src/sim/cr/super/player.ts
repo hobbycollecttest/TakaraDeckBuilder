@@ -17,7 +17,7 @@ export class Player {
     if (this.clock.key !== key) this.clock = { key, spent: 0 }
     const left = this.ms - this.clock.spent, mine = m.s.active === r.p
     // The first questions of a turn decide its plan: most of the time goes there, and what was thought is kept for the rest of the turn.
-    const share = !mine ? 0.35 : r.kind === 'main' ? 0.3 : r.kind === 'support' ? 0.35 : 0.2
+    const share = !mine ? 0.45 : r.kind === 'main' ? 0.4 : r.kind === 'support' ? 0.45 : 0.25
     const t0 = performance.now()
     // The same skill again and again in one turn: after eight times it ends (a free skill can otherwise go round for ever).
     if (r.kind === 'main' && mine) {

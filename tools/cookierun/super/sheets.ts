@@ -144,6 +144,10 @@ if (mode === 'write') {
     return s
   })
   writeFileSync(`${dir}/all.json`, JSON.stringify(sheets.map((s, i) => ({ ...s, id: CARDS[i].id, no: s.id }))))
+  // The combos: two cards in one turn that did better together than each does by itself.
+  const combos = mates.flatMap((M, a) => M.filter((x) => x.first && !mates[x.c].some((y) => y.c === a && y.first && x.c < a)).map((x) => ({ a, ...x }))).filter((x) => x.n >= 25 && CARDS[x.a].name !== CARDS[x.c].name).sort((x, y) => y.s * Math.sqrt(y.n) - x.s * Math.sqrt(x.n)).slice(0, 400)
+  writeFileSync(`${dir}/combos.json`, JSON.stringify({ round: +round || 0, list: combos.map((x) => ({ a: CARDS[x.a].name, ai: CARDS[x.a].no, b: CARDS[x.c].name, bi: CARDS[x.c].no, c: CARDS[x.a].color, n: x.n, g: +(x.s * 100).toFixed(1), ja: sheets[x.a].jobs.slice(0, 3), jb: sheets[x.c].jobs.slice(0, 3) })) }))
+  console.log('combos', combos.length, combos.slice(0, 6).map((x) => `${CARDS[x.a].name} > ${CARDS[x.c].name} +${(x.s * 100).toFixed(1)} (${x.n})`).join('; '))
   const per = 61
   for (let k = 0; k * per < sheets.length; k++) writeFileSync(`${dir}/sheet-${String(k).padStart(2, '0')}.json`, JSON.stringify({ cards: sheets.slice(k * per, k * per + per).map(({ key, r, u2, ...x }) => x) }))
   console.log('sheets', sheets.length, 'docs', Math.ceil(sheets.length / per), 'games', games, 'with enough games', sheets.filter((s) => s.r != null).length, 'changed', changed)

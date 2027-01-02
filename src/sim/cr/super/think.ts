@@ -9,8 +9,9 @@ export type Knobs = {
   /** How much worse than its parent an untried choice is taken to be. */ fresh: number
   /** Flattens (above 1) the fast player's first idea. */ flat: number
   /** Positions are kept for faster walking once this many walks went through. */ keep: number
+  /** How much of a reading comes from the board after the fast player has finished the turn (0: read at once). */ roll: number
 }
-export const KNOBS: Knobs = { wide: 1.4, fresh: 0.06, flat: 1.25, keep: 3 }
+export const KNOBS: Knobs = { wide: 1.4, fresh: 0.06, flat: 1.25, keep: 3, roll: 0 }
 
 type Node = {
   /** Who decides, and how many answers the match had. */ p: Side; len: number
@@ -96,7 +97,21 @@ export class Thinker {
     }
     const last = path[path.length - 1], kid = this.open(m, last, by)
     last.kids[took[took.length - 1]] = kid
-    this.back(path, took, kid.v0)
+    this.back(path, took, this.k.roll && kid.sure < 0 ? kid.v0 * (1 - this.k.roll) + this.ahead(m) * this.k.roll : kid.v0)
+  }
+  /** The chance player 0 wins once the turn being played has been finished by the fast player. */
+  private ahead(m: Match): number {
+    const T = m.s.turn
+    for (let g = 0; m.req && m.s.turn === T && g < 60; g++) {
+      if (m.req.opts.length < 2) { m.answer(0); continue }
+      const L = this.net.marks(m)
+      let top = 0
+      for (let i = 1; i < L.length; i++) if (L[i] > L[top]) top = i
+      m.answer(top)
+    }
+    this.settle(m)
+    if (!m.req) return m.s.winner === 0 ? 1 : 0
+    return this.net.value(m, 0)
   }
   private back(path: Node[], took: number[], v: number) {
     for (let d = path.length - 1; d >= 0; d--) {
