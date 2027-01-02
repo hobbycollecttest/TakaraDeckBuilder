@@ -10,11 +10,12 @@ torch.set_num_threads(4)
 DIR, ACTOR, MIN = sys.argv[1], sys.argv[2], float(sys.argv[3])
 GAMES = int(sys.argv[4]) if len(sys.argv) > 4 else 1200
 LR = float(os.environ.get('LR', 7e-4)); ENT = float(os.environ.get('ENT', 0.012)); ECO = float(os.environ.get('ECO', 0)); REAL = float(os.environ.get('REAL', 0.3))
-E, H1, H2, HP, ZONES, SC, ROWS, ROLES = 32, 96, 64, 64, 44, 96, 1024, 20
+DIMS = [(32, 96, 64, 64), (48, 192, 96, 96)]; ZONES, SC, ROWS, ROLES = 44, 96, 1024, 20
 card = np.fromfile(f'{DIR}/facts.bin', dtype=np.float32); K = len(json.load(open(f'{DIR}/vocab.json')))
 card = torch.from_numpy(card.reshape(-1, K)); N = card.shape[0]
-SHAPES = [('T', (K, E)), ('Tb', (E,)), ('W', (ZONES, E, H1)), ('S', (SC, H1)), ('b1', (H1,)), ('W2', (H1, H2)), ('b2', (H2,)), ('v', (H2,)), ('vb', (1,)), ('A', (H2, HP)), ('B', (ROWS, HP)),
+shapes = lambda E, H1, H2, HP: [('T', (K, E)), ('Tb', (E,)), ('W', (ZONES, E, H1)), ('S', (SC, H1)), ('b1', (H1,)), ('W2', (H1, H2)), ('b2', (H2,)), ('v', (H2,)), ('vb', (1,)), ('A', (H2, HP)), ('B', (ROWS, HP)),
           ('R', (ROLES, E, HP)), ('c', (HP,)), ('q', (HP,)), ('G', (ROLES, H2, E)), ('Gb', (ROLES, E))]
+BIG = int(os.environ.get('BIG', 0)); E, H1, H2, HP = DIMS[BIG]; SHAPES = shapes(*DIMS[BIG])
 P = {}
 g = torch.Generator().manual_seed(1)
 for k, s in SHAPES:
@@ -23,10 +24,14 @@ for k, s in SHAPES:
 P['Tb'] += .1
 def save(f):
     torch.cat([P[k].detach().reshape(-1) for k, _ in SHAPES]).numpy().astype(np.float32).tofile(f + '.tmp'); os.rename(f + '.tmp', f)
-def read(f):
-    a = torch.from_numpy(np.fromfile(f, dtype=np.float32)); i = 0
-    for k, s in SHAPES:
-        n = int(np.prod(s)); P[k] = a[i:i + n].reshape(s).clone(); i += n
+def numbers(f):
+    a = torch.from_numpy(np.fromfile(f, dtype=np.float32)); i = 0; out = {}
+    for d in DIMS:
+        if sum(int(np.prod(s)) for _, s in shapes(*d)) == len(a): break
+    for k, s in shapes(*d):
+        n = int(np.prod(s)); out[k] = a[i:i + n].reshape(s).clone(); i += n
+    return out
+def read(f): P.update(numbers(f))
 st = {'round': 0, 'games': 0, 'hist': []}
 if os.path.exists(f'{DIR}/state.json'):
     st = json.load(open(f'{DIR}/state.json')); read(f'{DIR}/net.bin')
@@ -57,9 +62,9 @@ def take(st0, n, idx):  # the entries of the chosen groups, one after another
     pos = np.concatenate([[0], np.cumsum(cc)[:-1]]); out[0] = s[0]; out[pos[1:]] = s[1:] - (s[:-1] + cc[:-1] - 1); return np.cumsum(out)
 ti = lambda a: torch.from_numpy(np.ascontiguousarray(a).astype(np.int64)); tf = lambda a: torch.from_numpy(np.ascontiguousarray(a).astype(np.float32))
 
-def forward(D, idx):
+def forward(D, idx, P=P):
     em = F.relu(card @ P['T'] + P['Tb'])                                   # N x E
-    tab = torch.einsum('ne,zeh->znh', em, P['W']).reshape(-1, H1)
+    tab = torch.einsum('ne,zeh->znh', em, P['W']).reshape(-1, P['W'].shape[2])
     e = take(D['zs'], D['zn'], idx)
     h = F.embedding_bag(ti(D['z'][e]), tab, ti(starts(D['zn'][idx])), mode='sum', per_sample_weights=tf(D['zw'][e]))
     h1 = F.relu(h + tf(D['sc'][idx]) @ P['S'] + P['b1']); h2 = F.relu(h1 @ P['W2'] + P['b2'])
@@ -69,7 +74,7 @@ def forward(D, idx):
     e = take(D['rs'], D['rn'], o)
     u = a + F.embedding_bag(ti(D['ri'][e]), P['B'], ti(starts(D['rn'][o])), mode='sum', per_sample_weights=tf(D['rw'][e]))
     e = take(D['cs'], D['cn'], o); cn = D['cn'][o]
-    rt = torch.einsum('ne,reh->rnh', em, P['R']).reshape(-1, HP); key = D['cr'][e].astype(np.int64) * N + D['cc'][e]
+    rt = torch.einsum('ne,reh->rnh', em, P['R']).reshape(-1, P['R'].shape[2]); key = D['cr'][e].astype(np.int64) * N + D['cc'][e]
     u = u + F.embedding_bag(ti(key), rt, ti(starts(cn)), mode='sum')
     gg = torch.einsum('bh,rhe->bre', h2, P['G']) + P['Gb']; owner = np.repeat(np.arange(len(o)), cn)
     s = (gg[dec[ti(owner)], ti(D['cr'][e])] * em[ti(D['cc'][e])]).sum(1)
@@ -114,4 +119,47 @@ def main():
             line = dict(round=r, games=st['games'], habit_eco=arena(cp, 'habit', 240, 1, 'eco'), habit_own=arena(cp, 'habit', 160, 1, 'own')); st['hist'].append(line); os.remove(cp); print('CHECK', json.dumps(line), flush=True)
         json.dump(st, open(f'{DIR}/state.json', 'w'));
     torch.save(opt.state_dict(), f'{DIR}/opt.pt')
-if __name__ == '__main__': main(); [a.stdin.close() for a in actors]
+def copy():
+    # A new, bigger net first learns to play like the last one (TEACH), from games the last one plays.
+    T = numbers(os.environ['TEACH']); end = time.time() + MIN * 60; r = 0; buf = []
+    while time.time() < end:
+        r += 1; outs = [f'/dev/shm/c{i}.bin' for i in range(4)]
+        res = ask([dict(do='play', w=os.environ['TEACH'], foe=[], games=GAMES // 4, seed=5000000 + r * 10 + i, out=outs[i], eco=ECO, real=REAL) for i in range(4)])
+        D = merge([load(a, f) for a, f in zip(res, outs)]); n = len(D['pick']); logs = []
+        perm = np.random.permutation(n)
+        for b in range(0, n - 2000, 4096):
+            idx = np.sort(perm[b:b + 4096])
+            with torch.no_grad(): tv, tl, _, _ = forward(D, idx, T)
+            v, lp, dec, _ = forward(D, idx); gap = (tl.exp() * (tl - lp)).sum() / len(idx)
+            lv = F.binary_cross_entropy_with_logits(v, .5 * tf(D['win'][idx]) + .5 * torch.sigmoid(tv)); opt.zero_grad(); (gap + .5 * lv).backward()
+            torch.nn.utils.clip_grad_norm_(P.values(), 1.); opt.step(); logs.append((gap.item(), lv.item()))
+        m = np.mean(logs, 0); print(f'copy {r} gap {m[0]:.4f} value {m[1]:.4f}', flush=True); save(f'{DIR}/net.bin'); json.dump(st, open(f'{DIR}/state.json', 'w'))
+def deep():
+    # Learns from games in which every choice was thought through (think.ts): the fast player learns to see at once what the thinking found.
+    end = time.time() + MIN * 60; secs = float(os.environ.get('SECS', 60)); buf = []; mem = int(os.environ.get('MEM', 12)); K = json.loads(os.environ.get('DEEPO', '{}')); last = time.time()
+    study = json.load(open(os.environ['STUDY'])) if 'STUDY' in os.environ else None; once = bool(study)
+    save(f'{DIR}/net.bin')
+    while time.time() < end:
+        t0 = time.time(); r = st['deep'] = st.get('deep', 0) + 1; cur = f'/dev/shm/net{r % 3}-d{r}.bin'; save(cur); open('/dev/shm/vocab.json', 'w').write(open(f'{DIR}/vocab.json').read())
+        outs = [f'/dev/shm/d{i}.bin' for i in range(4)]
+        o = [dict(dict(do='deep', w=cur, secs=secs, walks=120, full=500, share=.3, seed=900000 + r * 10 + i, out=outs[i], eco=ECO, real=REAL), **K) for i in range(4)]
+        if study:
+            for i in range(4): o[i]['from'] = study[i::4]
+        res = ask(o); os.remove(cur); new = [load(a, f) for a, f in zip(res, outs)]
+        D0 = {k: np.concatenate([d[k] for d in new]) for k in new[0]}; n0 = len(D0['q']); buf.append(D0); buf = buf[-mem:]
+        if study: np.savez('/home/user/work/study.npz', **D0)
+        if 'KEEP' in os.environ: np.savez(f"{os.environ['KEEP']}/deep{r:04d}.npz", **D0)
+        t1 = time.time(); D = merge(buf); n = len(D['q']); logs = []
+        if n < 6000 and not study: continue
+        steps = max(4, int(float(os.environ.get('USE', 4)) * n0 / 2048))
+        for _ in range(steps):
+            idx = np.sort(np.random.choice(n, min(n, 2048), replace=False)); v, lp, dec, os0 = forward(D, idx)
+            pi = tf(D['pi'][take(D['os'], D['on'], idx)]); lo = -(pi * lp).sum() / len(idx); target = .5 * tf(D['q'][idx]) + .5 * tf(D['win'][idx])
+            lv = F.binary_cross_entropy_with_logits(v, target); h = -(pi * torch.log(pi + 1e-9)).sum() / len(idx)
+            opt.zero_grad(); (lo + lv).backward(); torch.nn.utils.clip_grad_norm_(P.values(), 1.); opt.step(); logs.append(((lo - h).item(), lv.item()))
+        m = np.mean(logs, 0)
+        print(f"deep {r} games {sum(x['games'] for x in res)} choices {n0} changed by thinking {sum(x['moved'] for x in res) / max(1, n0):.3f} walks {sum(x['walks'] for x in res)} | gap {m[0]:.4f} value {m[1]:.4f} | play {t1 - t0:.0f}s learn {time.time() - t1:.1f}s", flush=True)
+        save(f'{DIR}/net.bin'); json.dump(st, open(f'{DIR}/state.json', 'w'))
+        if once: break
+    torch.save(opt.state_dict(), f'{DIR}/opt.pt')
+if __name__ == '__main__': (deep if os.environ.get('DEEP') else copy if os.environ.get('TEACH') else main)(); [a.stdin.close() for a in actors]

@@ -5,7 +5,9 @@ import { Match, type Cookie, type Opt, type Side } from '../engine.js'
 import type { Cond, Cost, Filt, Step } from '../text.js'
 import { CARDS, CARD_IX, facts } from './traits.js'
 
-export const E = 32, H1 = 96, H2 = 64, HP = 64
+/** Sizes of the net: the numbers a card becomes, the two layers that read the board, and the layer that marks a choice. */
+export type Dims = { E: number; H1: number; H2: number; HP: number }
+export const DIMS: Dims[] = [{ E: 32, H1: 96, H2: 64, HP: 64 }, { E: 48, H1: 192, H2: 96, HP: 96 }]
 // Where a card is. For "me" (the player who decides) first, then the same places for the other player.
 const Z = { hand: 0, next: 1, deck: 2, trash: 3, brk: 4, supOn: 5, supOff: 6, stage: 7, extra: 8, flipTop: 9, flipUnder: 10, on: 11 /* 5 by HP left */, off: 16 /* 5 */ }
 const SIDE = 21
@@ -17,7 +19,7 @@ const ROLE: Record<string, number> = { play: 0, skill: 1, attack: 2, aim: 3, ite
 export const ROLES = 20
 
 export type Weights = {
-  vocab: string[]
+  vocab: string[]; d: Dims
   /** facts to card numbers */ T: Float32Array; Tb: Float32Array
   /** card numbers to each place */ W: Float32Array
   S: Float32Array; b1: Float32Array
@@ -26,15 +28,17 @@ export type Weights = {
   A: Float32Array; B: Float32Array; R: Float32Array; c: Float32Array; q: Float32Array
   /** how the board changes what a card is worth, for each use */ G: Float32Array; Gb: Float32Array
 }
-export const SHAPES = (k: number): [keyof Weights, number[]][] => [
+export const SHAPES = (k: number, { E, H1, H2, HP }: Dims): [keyof Weights, number[]][] => [
   ['T', [k, E]], ['Tb', [E]], ['W', [ZONES, E, H1]], ['S', [SCALARS, H1]], ['b1', [H1]], ['W2', [H1, H2]], ['b2', [H2]], ['v', [H2]], ['vb', [1]],
   ['A', [H2, HP]], ['B', [ROWS, HP]], ['R', [ROLES, E, HP]], ['c', [HP]], ['q', [HP]], ['G', [ROLES, H2, E]], ['Gb', [ROLES, E]],
 ]
+const size = (k: number, d: Dims) => SHAPES(k, d).reduce((n, [, s]) => n + s.reduce((a, b) => a * b, 1), 0)
 export function unpack(vocab: string[], flat: Float32Array): Weights {
-  const w: any = { vocab }
+  const d = DIMS.find((x) => size(vocab.length, x) === flat.length)
+  if (!d) throw new Error(`no net has ${flat.length} numbers`)
+  const w: any = { vocab, d }
   let at = 0
-  for (const [k, s] of SHAPES(vocab.length)) { const n = s.reduce((a, b) => a * b, 1); w[k] = flat.subarray(at, at + n); at += n }
-  if (at !== flat.length) throw new Error(`net size ${flat.length}, wanted ${at}`)
+  for (const [k, s] of SHAPES(vocab.length, d)) { const n = s.reduce((a, b) => a * b, 1); w[k] = flat.subarray(at, at + n); at += n }
   return w
 }
 
@@ -258,16 +262,17 @@ export class Net {
   private used = new Map<number, Float32Array>()
   board = newBoard()
   choices: Choice[] = []
-  private h1 = new Float32Array(H1)
-  h2 = new Float32Array(H2)
-  private a = new Float32Array(HP)
-  private u = new Float32Array(HP)
+  private h1: Float32Array
+  h2: Float32Array
+  private a: Float32Array
+  private u: Float32Array
   private vix: Map<string, number>
   logits: number[] = []
-  constructor(public w: Weights) { this.vix = new Map(w.vocab.map((k, i) => [k, i])) }
+  constructor(public w: Weights) { const d = w.d; this.h1 = new Float32Array(d.H1); this.h2 = new Float32Array(d.H2); this.a = new Float32Array(d.HP); this.u = new Float32Array(d.HP); this.vix = new Map(w.vocab.map((k, i) => [k, i])) }
   card(i: number): Float32Array {
     let e = this.cardE[i]
     if (e) return e
+    const { E } = this.w.d
     e = new Float32Array(E)
     e.set(this.w.Tb)
     for (const [k, v] of facts(CARDS[i].id)) { const t = this.vix.get(k); if (t == null) continue; for (let j = 0; j < E; j++) e[j] += v * this.w.T[t * E + j] }
@@ -276,6 +281,7 @@ export class Net {
   private place(zc: number): Float32Array {
     let r = this.placed.get(zc)
     if (r) return r
+    const { E, H1 } = this.w.d
     r = new Float32Array(H1)
     const z = Math.floor(zc / N), e = this.card(zc % N), W = this.w.W, o = z * E * H1
     for (let i = 0; i < E; i++) { const x = e[i]; if (x) for (let j = 0; j < H1; j++) r[j] += x * W[o + i * H1 + j] }
@@ -286,6 +292,7 @@ export class Net {
     const key = role * N + c
     let r = this.used.get(key)
     if (r) return r
+    const { E, HP } = this.w.d
     r = new Float32Array(HP)
     const e = this.card(c), R = this.w.R, o = role * E * HP
     for (let i = 0; i < E; i++) { const x = e[i]; if (x) for (let j = 0; j < HP; j++) r[j] += x * R[o + i * HP + j] }
@@ -294,7 +301,7 @@ export class Net {
   }
   /** Reads the board for player p. */
   see(m: Match, p: Side) {
-    const B = readBoard(m, p, this.board), h = this.h1, { S, W2, b2 } = this.w
+    const B = readBoard(m, p, this.board), h = this.h1, { S, W2, b2, d: { H1, H2 } } = this.w
     h.set(this.w.b1)
     for (let i = 0; i < B.n; i++) { const r = this.place(B.z[i]), w = B.w[i]; for (let j = 0; j < H1; j++) h[j] += w * r[j] }
     for (let i = 0; i < SCALARS; i++) { const x = B.s[i]; if (x) { const o = i * H1; for (let j = 0; j < H1; j++) h[j] += x * S[o + j] } }
@@ -304,11 +311,11 @@ export class Net {
     relu(g)
   }
   /** The chance that the player the board was read for wins, 0 to 1. */
-  chance(): number { let v = this.w.vb[0]; for (let j = 0; j < H2; j++) v += this.h2[j] * this.w.v[j]; return 1 / (1 + Math.exp(-v)) }
+  chance(): number { const H2 = this.h2.length; let v = this.w.vb[0]; for (let j = 0; j < H2; j++) v += this.h2[j] * this.w.v[j]; return 1 / (1 + Math.exp(-v)) }
   value(m: Match, p: Side): number { if (m.s.winner != null) return m.s.winner === p ? 1 : 0; this.see(m, p); return this.chance() }
   /** A mark for each choice of the question now asked. Also leaves the board and the choices read (for learning). */
   marks(m: Match): number[] {
-    const r = m.req!, { A, B, c, q, G, Gb } = this.w, a = this.a, u = this.u, L = this.logits
+    const r = m.req!, { A, B, c, q, G, Gb, d: { E, H2, HP } } = this.w, a = this.a, u = this.u, L = this.logits
     this.see(m, r.p)
     a.set(c)
     for (let i = 0; i < H2; i++) { const x = this.h2[i]; if (x) { const o = i * HP; for (let j = 0; j < HP; j++) a[j] += x * A[o + j] } }

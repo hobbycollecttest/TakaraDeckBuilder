@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { Match, type Side } from '../../../src/sim/cr/engine.js'
 import * as AI from '../../../src/sim/cr/ai.js'
 import { Net, draw, unpack, SCALARS } from '../../../src/sim/cr/super/net.js'
+import { KNOBS, Thinker } from '../../../src/sim/cr/super/think.js'
 import { ECO, REAL_KEPT, REAL_LEARN, grow, rng, type Deck } from './decks.js'
 
 const nets = new Map<string, Net>()
@@ -77,6 +78,55 @@ function play(o: any) {
   return { games, wins, foeGames, turns, lost, parts: parts.map(([k, x]) => [k, x.n, x.a instanceof Float32Array ? 'f' : 'i']) }
 }
 
+/** Games in which every choice is thought through first (think.ts). What is written down is how often each choice was looked at: that is what the fast player should have thought of by itself.
+ * {"do":"deep","w":net,"secs":60,"walks":160,"full":640,"share":0.3,"seed":s,"out":file,"eco":0,"real":0.3,"from":[{setup,answers}]} `from`: also study the choices of these games. */
+function deep(o: any) {
+  const net = load(o.w), t = new Thinker(net, { ...KNOBS, ...(o.knobs || {}) }), F = () => new Grow(new Float32Array(1 << 16)), I = () => new Grow(new Int32Array(1 << 16))
+  const z = I(), zw = F(), zn = I(), sc = F(), on = I(), rn = I(), ri = I(), rw = F(), cn = I(), cr = I(), cc = I(), pi = F(), q = F(), val = F()
+  const stop = Date.now() + o.secs * 1000
+  let games = 0, n = 0, moved = 0, i0 = o.at || 0
+  const note = (m: Match, rows: { p: Side }[]) => {
+    const r = t.root!, L = net.marks(m), B = net.board
+    z.all(B.z, B.n); zw.all(B.w, B.n); zn.push(B.n); sc.all(B.s, SCALARS); on.push(L.length)
+    for (let i = 0; i < L.length; i++) { const C = net.choices[i]; rn.push(C.n); ri.all(C.r, C.n); rw.all(C.w, C.n); cn.push(C.k); cr.all(C.role, C.k); cc.all(C.card, C.k) }
+    const b = t.best()
+    if (r.sure >= 0) for (let i = 0; i < L.length; i++) pi.push(i === b ? 1 : 0)
+    else { let s = 0; for (const v of r.N) s += v; for (const v of r.N) pi.push(v / s) }
+    let top = 0; for (let i = 1; i < L.length; i++) if (L[i] > L[top]) top = i
+    if (top !== b) moved++
+    q.push(t.hope()); rows.push({ p: r.p }); n++
+  }
+  const shake = (rnd: () => number) => { // a little chance for every choice, so new ideas are tried too
+    const r = t.root!, k = r.P.length, e = Array.from({ length: k }, () => Math.pow(rnd(), k / 4) + 1e-9), s = e.reduce((a, b) => a + b, 0)
+    for (let i = 0; i < k; i++) r.P[i] = 0.8 * r.P[i] + 0.2 * (e[i] / s)
+  }
+  for (let g = 0; Date.now() < stop; g++) {
+    const rnd = rng(o.seed * 100003 + g), rows: { p: Side }[] = []
+    const study = o.from?.length ? o.from[(i0 + g) % o.from.length] : null
+    if (o.from?.length && g >= o.from.length) break
+    const deck = (): Deck => { const t = rnd(); return t < o.eco ? ECO[Math.floor(rnd() * ECO.length)] : t < o.eco + o.real && REAL_LEARN.length ? REAL_LEARN[Math.floor(rnd() * REAL_LEARN.length)] : own(Math.floor(rnd() * 30000)) }
+    const m = study ? (new (Match as any)(study.setup, false) as Match) : start(Math.floor(rnd() * 2 ** 31), deck(), deck())
+    while (m.req && m.answers.length < 1600) {
+      if (m.req.opts.length < 2) { m.answer(0); continue }
+      const big = !!study || rnd() < o.share
+      t.seat(m)
+      if (big && !study) shake(rnd)
+      const a = t.think(m, 1e9, big ? o.full : o.walks)
+      if (big) note(m, rows)
+      if (study) { m.answer(study.answers[m.answers.length]); continue }
+      // Early choices are varied, so the games do not all go the same way.
+      const N = [...t.root!.N]; let c = a
+      if (t.root!.sure < 0 && rnd() < (m.s.turn < 8 ? 0.5 : 0.15)) { let x = rnd() * N.reduce((p, v) => p + v, 0); for (c = 0; c < N.length - 1; c++) { x -= N[c]; if (x <= 0) break } }
+      m.answer(c)
+    }
+    games++
+    for (const r of rows) val.push(m.s.winner === r.p ? 1 : m.s.winner == null ? 0.5 : 0)
+  }
+  const parts: [string, Grow<any>][] = [['z', z], ['zw', zw], ['zn', zn], ['sc', sc], ['on', on], ['rn', rn], ['ri', ri], ['rw', rw], ['cn', cn], ['cr', cr], ['cc', cc], ['pi', pi], ['q', q], ['win', val]]
+  writeFileSync(o.out, Buffer.concat(parts.map(([, x]) => Buffer.from(x.a.buffer, 0, x.n * 4))))
+  return { games, n, moved, walks: t.walks, parts: parts.map(([k, x]) => [k, x.n, x.a instanceof Float32Array ? 'f' : 'i']) }
+}
+
 function arena(o: any) {
   const side = (w: string) => (w === 'habit' ? null : load(w)), N = [side(o.a), side(o.b)]
   let w = 0, n = 0, turns = 0
@@ -95,7 +145,7 @@ const rl = createInterface({ input: process.stdin })
 rl.on('line', (line) => {
   const o = JSON.parse(line), t = performance.now()
   let r: any
-  try { r = o.do === 'play' ? play(o) : arena(o) } catch (e) { r = { error: String((e as Error).stack) } }
+  try { r = o.do === 'play' ? play(o) : o.do === 'deep' ? deep(o) : arena(o) } catch (e) { r = { error: String((e as Error).stack) } }
   process.stdout.write(JSON.stringify({ ...r, ms: Math.round(performance.now() - t) }) + '\n')
 })
 rl.on('close', () => process.exit(0))
