@@ -113,6 +113,7 @@ def main():
         fw, fg = sum(x['wins'] for x in res), sum(x['foeGames'] for x in res)
         print(f"{r} games {st['games']} choices {n} turns {sum(x['turns'] for x in res) / max(1, sum(x['games'] for x in res)):.1f} bad {sum(x['lost'] for x in res)} old {fw}/{fg} | value {m[1]:.4f} spread {-m[2]:.3f} {m[2]:.3f} kl {m[3]:.4f} | play {t1 - t0:.1f}s learn {time.time() - t1:.1f}s", flush=True)
         save(f'{DIR}/net.bin')
+        if r % 10 == 0: torch.save(opt.state_dict(), f'{DIR}/opt.pt')
         if r % 15 == 0 or r == 3: save(f'{DIR}/old{r:05d}.bin')
         if time.time() - last > float(os.environ.get('EVERY', 240)):
             last = time.time(); net = f'{DIR}/net.bin'; cp = f'{DIR}/chk{r}.bin'; save(cp)

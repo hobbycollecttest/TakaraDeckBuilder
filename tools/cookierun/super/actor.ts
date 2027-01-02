@@ -41,7 +41,7 @@ function play(o: any) {
     const rows: Row[] = []
     try {
       const m = start(Math.floor(q() * 2 ** 31), deck(), deck())
-      while (m.req && m.answers.length < 1600) {
+      while (m.req && m.answers.length < 900) {
         const r = m.req
         if (r.opts.length < 2) { m.answer(0); continue }
         const net = foe && r.p !== seat ? foe : me
@@ -57,16 +57,18 @@ function play(o: any) {
         }
         m.answer(a)
       }
-      if (m.s.winner == null) throw new Error('long')
+      // Going round and round with a free skill is no way to play: whoever's turn it is when a game gets that long has lost it.
+      const won = m.s.winner ?? ((1 - m.s.active) as Side)
+      if (m.s.winner == null) lost++
       games++; turns += m.s.turn
-      if (foe) { foeGames++; if (m.s.winner === seat) wins++ }
+      if (foe) { foeGames++; if (won === seat) wins++ }
       // How much better than expected each choice turned out: part the next readings, part the end of the game.
       const A = new Float32Array(rows.length), last: [number, number] = [-1, -1], run: [number, number] = [0, 0]
       for (let i = rows.length - 1; i >= 0; i--) {
-        const x = rows[i], p = x.p, nv = last[p] < 0 ? (m.s.winner === p ? 1 : 0) : rows[last[p]].v
+        const x = rows[i], p = x.p, nv = last[p] < 0 ? (won === p ? 1 : 0) : rows[last[p]].v
         run[p] = nv - x.v + (last[p] < 0 ? 0 : 0.95 * run[p]); A[i] = run[p]; last[p] = i
       }
-      rows.forEach((x, i) => { pick.push(x.at); lp.push(x.lp); adv.push(A[i]); ret.push(x.v + A[i]); val.push(m.s.winner === x.p ? 1 : 0) })
+      rows.forEach((x, i) => { pick.push(x.at); lp.push(x.lp); adv.push(A[i]); ret.push(x.v + A[i]); val.push(won === x.p ? 1 : 0) })
     } catch (e) {
       lost++
       if (lost < 3 && (e as Error).message !== 'long') console.error((e as Error).stack?.slice(0, 400))
