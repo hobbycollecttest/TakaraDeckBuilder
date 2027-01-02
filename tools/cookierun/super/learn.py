@@ -87,8 +87,15 @@ def merge(ds):
     D = {k: np.concatenate([d[k] for d in ds]) for k in ds[0]}
     D['sc'] = D['sc'].reshape(-1, SC); D['zs'] = starts(D['zn']); D['os'] = starts(D['on']); D['rs'] = starts(D['rn']); D['cs'] = starts(D['cn']); return D
 
+def thought(D, idx):
+    # How far the fast player is from what long thinking found on these choices.
+    v, lp, dec, _ = forward(D, idx); pi = tf(D['pi'][take(D['os'], D['on'], idx)]); h = (pi * torch.log(pi + 1e-9)).sum() / len(idx)
+    return h - (pi * lp).sum() / len(idx), F.binary_cross_entropy_with_logits(v, .5 * tf(D['q'][idx]) + .5 * tf(D['win'][idx]))
 def main():
     end = time.time() + MIN * 60; last = time.time()
+    # AUX: choices thought through earlier (deep), a part of every step.
+    AUX = [x for x in os.environ.get('AUX', '').split(',') if x]; D2 = merge([dict(np.load(f)) for f in AUX]) if AUX else None; n2 = len(D2['q']) if AUX else 0; hold = None
+    if AUX: o2 = np.random.permutation(n2); hold, pool = np.sort(o2[:3000]), o2[3000:]; print('thought-through choices', n2, flush=True)
     save(f'{DIR}/net.bin')
     while time.time() < end:
         t0 = time.time(); r = st['round'] = st['round'] + 1; cur = f'/dev/shm/net{r % 3}-{r}.bin'; save(cur)
@@ -107,11 +114,15 @@ def main():
                 target = .5 * tf(D['ret'][idx]).clamp(0, 1) + .5 * tf(D['win'][idx]); lv = F.binary_cross_entropy_with_logits(v, target)
                 ent = -(torch.zeros(len(idx)).index_add(0, dec, lp.exp() * lp)).mean()
                 loss = lpi + .5 * lv - ENT * ent
+                if AUX:
+                    a2, b2 = thought(D2, np.sort(np.random.choice(pool, 2048, replace=False))); loss = loss + float(os.environ.get('AUXW', .15)) * (a2 + .5 * b2)
                 opt.zero_grad(); loss.backward(); torch.nn.utils.clip_grad_norm_(P.values(), 1.); opt.step()
                 logs.append((lpi.item(), lv.item(), ent.item(), (old - new).mean().item()))
         m = np.mean(logs, 0); st['games'] += sum(x['games'] for x in res)
         fw, fg = sum(x['wins'] for x in res), sum(x['foeGames'] for x in res)
         print(f"{r} games {st['games']} choices {n} turns {sum(x['turns'] for x in res) / max(1, sum(x['games'] for x in res)):.1f} bad {sum(x['lost'] for x in res)} old {fw}/{fg} | value {m[1]:.4f} spread {-m[2]:.3f} {m[2]:.3f} kl {m[3]:.4f} | play {t1 - t0:.1f}s learn {time.time() - t1:.1f}s", flush=True)
+        if AUX and r % 5 == 0:
+            with torch.no_grad(): a2, b2 = thought(D2, hold); print(f'   from long thinking: gap {a2:.4f} value {b2:.4f}', flush=True)
         save(f'{DIR}/net.bin')
         if r % 10 == 0: torch.save(opt.state_dict(), f'{DIR}/opt.pt')
         if r % 15 == 0 or r == 3: save(f'{DIR}/old{r:05d}.bin')
@@ -148,9 +159,10 @@ def deep():
             for i in range(4): o[i]['from'] = study[i::4]
         res = ask(o); os.remove(cur); new = [load(a, f) for a, f in zip(res, outs)]
         D0 = {k: np.concatenate([d[k] for d in new]) for k in new[0]}; n0 = len(D0['q']); buf.append(D0); buf = buf[-mem:]
-        if study: np.savez('/home/user/work/study.npz', **D0)
+        if study: np.savez(os.environ['OUT'], **D0)
         if 'KEEP' in os.environ: np.savez(f"{os.environ['KEEP']}/deep{r:04d}.npz", **D0)
         t1 = time.time(); D = merge(buf); n = len(D['q']); logs = []
+        if os.environ.get('ONLY'): print(f"deep {r} games {sum(x['games'] for x in res)} choices {n0} changed {sum(x['moved'] for x in res) / max(1, n0):.3f}", flush=True); json.dump(st, open(f'{DIR}/state.json', 'w')); continue
         if n < 6000 and not study: continue
         steps = max(4, int(float(os.environ.get('USE', 4)) * n0 / 2048))
         for _ in range(steps):

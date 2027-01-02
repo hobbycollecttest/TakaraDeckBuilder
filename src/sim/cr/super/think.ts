@@ -21,8 +21,10 @@ type Node = {
   make: (() => Match) | null
   main: boolean
   /** 1: player 0 wins for certain, 0: player 1 does. */ sure: number
+  /** How often each skill was used so far this turn, and the choices that are closed because of it: a free skill could go round for ever. */ turn: number; uses: Map<string, number> | null; shut: number[] | null
 }
-const end = (v: number): Node => ({ p: 0, len: -1, P: new Float32Array(0), N: new Int32Array(0), W: new Float32Array(0), kids: [], n: 0, v0: v, make: null, main: false, sure: v })
+const ROUNDS = 5
+const end = (v: number): Node => ({ p: 0, len: -1, P: new Float32Array(0), N: new Int32Array(0), W: new Float32Array(0), kids: [], n: 0, v0: v, make: null, main: false, sure: v, turn: -1, uses: null, shut: null })
 
 export class Thinker {
   root: Node | null = null
@@ -33,7 +35,7 @@ export class Thinker {
 
   /** Goes on to the next real question, past questions with one answer. */
   private settle(m: Match) { let g = 0; while (m.req && m.req.opts.length < 2 && g++ < 400) m.answer(0) }
-  private open(m: Match): Node {
+  private open(m: Match, from?: Node, by = ''): Node {
     this.settle(m)
     if (!m.req) return end(m.s.winner === 0 ? 1 : m.s.winner === 1 ? 0 : 0.5)
     const n = m.req.opts.length, p = m.req.p, L = this.net.marks(m), v = this.net.chance(), P = new Float32Array(n)
@@ -41,7 +43,10 @@ export class Thinker {
     for (let i = 0; i < n; i++) if (L[i] > top) top = L[i]
     for (let i = 0; i < n; i++) sum += P[i] = Math.exp((L[i] - top) / this.k.flat)
     for (let i = 0; i < n; i++) P[i] /= sum
-    return { p, len: m.answers.length, P, N: new Int32Array(n), W: new Float32Array(n), kids: new Array(n), n: 0, v0: p === 0 ? v : 1 - v, make: null, main: m.req.kind === 'main', sure: -1 }
+    let uses = from && from.turn === m.s.turn ? from.uses : null, shut: number[] | null = null
+    if (by && from && from.turn === m.s.turn) { uses = new Map(uses ?? []); uses.set(by, (uses.get(by) ?? 0) + 1) }
+    if (uses && m.req.kind === 'main') m.req.opts.forEach((o, i) => { if (o.t === 'skill' && (uses!.get(`${o.uid}|${o.a}`) ?? 0) >= ROUNDS) { (shut ||= []).push(i); P[i] = 0 } })
+    return { turn: m.s.turn, uses, shut, p, len: m.answers.length, P, N: new Int32Array(n), W: new Float32Array(n), kids: new Array(n), n: 0, v0: p === 0 ? v : 1 - v, make: null, main: m.req.kind === 'main', sure: -1 }
   }
   private choose(x: Node): number {
     const c = this.k.wide * Math.sqrt(x.n + 1)
@@ -50,6 +55,7 @@ export class Thinker {
     const mine = x.n ? (x.p === 0 ? sum / x.n : 1 - sum / x.n) : x.p === 0 ? x.v0 : 1 - x.v0
     let best = 0, score = -1e9
     for (let i = 0; i < x.P.length; i++) {
+      if (x.shut && x.shut.includes(i)) continue
       const kid = x.kids[i]
       let q: number
       if (kid && kid.sure >= 0) { if ((kid.sure === 1) === (x.p === 0)) return i; q = -2 } else q = x.N[i] ? (x.p === 0 ? x.W[i] / x.N[i] : 1 - x.W[i] / x.N[i]) : mine - this.k.fresh
@@ -63,6 +69,7 @@ export class Thinker {
     const win = x.p === 0 ? 1 : 0
     let all = true
     for (const k of x.kids) { if (!k || k.sure < 0) { all = false; continue } if (k.sure === win) { x.sure = win; return } }
+    if (x.shut) return
     if (all) x.sure = 1 - win
   }
   walk() {
@@ -79,12 +86,15 @@ export class Thinker {
     }
     // To the deepest position that was kept, then the steps since.
     const m = base.make!()
+    let by = ''
     for (let d = from; d < path.length; d++) {
       const y = path[d]
       if (d > from) { this.settle(m); if (!y.make && y.main && y.n >= this.k.keep) y.make = m.snap() }
+      const o = m.req!.opts[took[d]]
+      by = y.main && o.t === 'skill' ? `${o.uid}|${o.a}` : ''
       m.answer(took[d])
     }
-    const last = path[path.length - 1], kid = this.open(m)
+    const last = path[path.length - 1], kid = this.open(m, last, by)
     last.kids[took[took.length - 1]] = kid
     this.back(path, took, kid.v0)
   }
@@ -133,6 +143,7 @@ export class Thinker {
     const r = this.root!, win = r.p === 0 ? 1 : 0
     let b = -1, s = -1e9
     for (let i = 0; i < r.P.length; i++) {
+      if (r.shut?.includes(i)) continue
       const k = r.kids[i]
       if (k && k.sure === win) return i
       const v = (k && k.sure === 1 - win ? -1e6 : 0) + r.N[i] + r.P[i] * 0.5
