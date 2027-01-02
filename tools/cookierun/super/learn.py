@@ -22,7 +22,7 @@ for k, s in SHAPES:
     sd = {'T': .15, 'W': .12, 'S': .15, 'W2': .12, 'v': .02, 'A': .1, 'B': .05, 'R': .1, 'q': .02, 'G': .0, 'Gb': .0}.get(k, 0)
     P[k] = (torch.randn(s, generator=g) * sd)
 P['Tb'] += .1
-def save(f):
+def save(f, P=P):
     torch.cat([P[k].detach().reshape(-1) for k, _ in SHAPES]).numpy().astype(np.float32).tofile(f + '.tmp'); os.rename(f + '.tmp', f)
 def numbers(f):
     a = torch.from_numpy(np.fromfile(f, dtype=np.float32)); i = 0; out = {}
@@ -93,6 +93,8 @@ def thought(D, idx):
     return h - (pi * lp).sum() / len(idx), F.binary_cross_entropy_with_logits(v, .5 * tf(D['q'][idx]) + .5 * tf(D['win'][idx]))
 def main():
     end = time.time() + MIN * 60; last = time.time()
+    # A slow-moving blend of the last versions: steadier and stronger than any one of them (2027-01-02: 160 of 284 against the version before). It goes to ema.bin.
+    KEEPS = float(os.environ.get('EMA', 0)); blend = {k: v.detach().clone() for k, v in (numbers(f'{DIR}/ema.bin') if KEEPS and os.path.exists(f'{DIR}/ema.bin') else P).items()}
     # AUX: choices thought through earlier (deep), a part of every step.
     AUX = [x for x in os.environ.get('AUX', '').split(',') if x]; D2 = merge([dict(np.load(f)) for f in AUX]) if AUX else None; n2 = len(D2['q']) if AUX else 0; hold = None
     if AUX: o2 = np.random.permutation(n2); hold, pool = np.sort(o2[:3000]), o2[3000:]; print('thought-through choices', n2, flush=True)
@@ -117,6 +119,8 @@ def main():
                 if AUX:
                     a2, b2 = thought(D2, np.sort(np.random.choice(pool, 2048, replace=False))); loss = loss + float(os.environ.get('AUXW', .15)) * (a2 + .5 * b2)
                 opt.zero_grad(); loss.backward(); torch.nn.utils.clip_grad_norm_(P.values(), 1.); opt.step()
+                if KEEPS:
+                    with torch.no_grad(): [blend[k].lerp_(P[k], 1 - KEEPS) for k in P]
                 logs.append((lpi.item(), lv.item(), ent.item(), (old - new).mean().item()))
         m = np.mean(logs, 0); st['games'] += sum(x['games'] for x in res)
         fw, fg = sum(x['wins'] for x in res), sum(x['foeGames'] for x in res)
@@ -124,6 +128,7 @@ def main():
         if AUX and r % 5 == 0:
             with torch.no_grad(): a2, b2 = thought(D2, hold); print(f'   from long thinking: gap {a2:.4f} value {b2:.4f}', flush=True)
         save(f'{DIR}/net.bin')
+        if KEEPS: save(f'{DIR}/ema.bin', blend)
         if r % 10 == 0: torch.save(opt.state_dict(), f'{DIR}/opt.pt')
         if r % 15 == 0 or r == 3: save(f'{DIR}/old{r:05d}.bin')
         if time.time() - last > float(os.environ.get('EVERY', 240)):
@@ -152,7 +157,7 @@ def deep():
     study = json.load(open(os.environ['STUDY'])) if 'STUDY' in os.environ else None; once = bool(study)
     save(f'{DIR}/net.bin')
     while time.time() < end:
-        t0 = time.time(); r = st['deep'] = st.get('deep', 0) + 1; cur = f'/dev/shm/net{r % 3}-d{r}.bin'; save(cur); open('/dev/shm/vocab.json', 'w').write(open(f'{DIR}/vocab.json').read())
+        t0 = time.time(); r = st['deep'] = st.get('deep', 0) + 1; cur = f'/dev/shm/net{r % 3}-d{r}.bin'; save(cur, numbers(f'{DIR}/ema.bin') if os.environ.get('ONLY') and os.path.exists(f'{DIR}/ema.bin') else P); open('/dev/shm/vocab.json', 'w').write(open(f'{DIR}/vocab.json').read())
         outs = [f'/dev/shm/d{i}.bin' for i in range(4)]
         o = [dict(dict(do='deep', w=cur, secs=secs, walks=120, full=500, share=.3, seed=900000 + r * 10 + i, out=outs[i], eco=ECO, real=REAL), **K) for i in range(4)]
         if study:
