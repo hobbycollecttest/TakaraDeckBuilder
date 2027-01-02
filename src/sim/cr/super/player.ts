@@ -7,14 +7,16 @@ import type { Net } from './net.js'
 export class Player {
   private t: Thinker
   private loops = { key: '', n: new Map<string, number>() }
-  private clock = { key: '', spent: 0 }
+  private clock = { key: '', spent: 0, at: 0 }
   constructor(net: Net, public ms = 9700, k: Knobs = KNOBS) { this.t = new Thinker(net, k) }
   get thinker() { return this.t }
   choose(m: Match): number {
     const r = m.req!
     if (r.opts.length < 2) return 0
     const key = `${m.setup.seed}|${m.s.turn}|${r.p}`
-    if (this.clock.key !== key) this.clock = { key, spent: 0 }
+    // A new turn, or one that was taken back (Undo): a new clock.
+    if (this.clock.key !== key || m.answers.length < this.clock.at) this.clock = { key, spent: 0, at: 0 }
+    this.clock.at = m.answers.length
     const left = this.ms - this.clock.spent, mine = m.s.active === r.p
     // The first questions of a turn decide its plan: most of the time goes there, and what was thought is kept for the rest of the turn.
     const share = !mine ? 0.45 : r.kind === 'main' ? 0.4 : r.kind === 'support' ? 0.45 : 0.25

@@ -2,11 +2,11 @@
 import type { Level } from './shared'
 
 export type Ask = { id: number; setup: unknown; answers: number[]; level: Level }
-export function serve(choose: (setup: unknown, answers: number[], level: Level) => number) {
-  self.onmessage = (ev: MessageEvent<Ask>) => {
+export function serve(choose: (setup: unknown, answers: number[], level: Level) => number | Promise<number>) {
+  self.onmessage = async (ev: MessageEvent<Ask>) => {
     const { id, setup, answers, level } = ev.data
     try {
-      ;(self as unknown as Worker).postMessage({ id, choice: choose(setup, answers, level) })
+      ;(self as unknown as Worker).postMessage({ id, choice: await choose(setup, answers, level) })
     } catch (err) {
       ;(self as unknown as Worker).postMessage({ id, error: String(err) })
     }
