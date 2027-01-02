@@ -8,7 +8,7 @@ import { CARDS } from '../../../src/sim/cr/super/traits.js'
 export type Deck = { name: string; ids: string[]; extra: string[] }
 const ROOT = process.env.CR_ROOT || '/home/user/takaradeckbuilder'
 const open = (o: Record<string, number> | undefined) => Object.entries(o || {}).flatMap(([k, n]) => Array<string>(n).fill(k))
-export const ECO: Deck[] = readdirSync(`${ROOT}/tools/bot-lab/decks/cookierun`).filter((f) => f.endsWith('.json')).sort().map((f) => { const d = JSON.parse(readFileSync(`${ROOT}/tools/bot-lab/decks/cookierun/${f}`, 'utf8')); return { name: f.replace('.json', ''), ids: open(d.cards), extra: open(d.extra) } })
+export const ECO: Deck[] = readdirSync(`${ROOT}/tools/bot-lab/decks/cookierun`).filter((f) => f.endsWith('.json')).sort().map((f) => { const d = JSON.parse(readFileSync(`${ROOT}/tools/bot-lab/decks/cookierun/${f}`, 'utf8')); const all = [...open(d.cards), ...open(d.extra)], ex = (id: string) => DEFS.get(id)?.type === 'Extra'; return { name: f.replace('.json', ''), ids: all.filter((id) => !ex(id)), extra: all.filter(ex) } })
 const usage = JSON.parse(readFileSync(`${ROOT}/tools/cookierun/usage.json`, 'utf8')) as Record<string, number>
 
 export const rng = (seed: number) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
@@ -111,3 +111,23 @@ export const REAL: Deck[] = (() => { try { return JSON.parse(readFileSync(proces
 /** Two of every seven real decks are kept out of learning. */
 export const REAL_LEARN = REAL.filter((_, i) => i % 7 < 5), REAL_KEPT = REAL.filter((_, i) => i % 7 >= 5)
 export { DEFS }
+
+const defOf = (id: string): Def => DEFS.get(id)!
+for (const d of [...ECO, ...REAL]) if (d.ids.length !== 60 || d.extra.length > 6 || d.ids.some((id) => defOf(id)?.type === 'Extra')) throw new Error(`deck ${d.name}: ${d.ids.length} cards, ${d.extra.length} Extra cards, or an Extra card in the main deck`)
+/** A real or EcoEco deck with a few of its cards changed for others that fit it, so a deck is never learned by heart. */
+export function changed(seed: number): Deck {
+  const r = rng(seed * 6007 + 3), all = [...ECO, ...REAL_LEARN], b = all[Math.floor(r() * all.length)]
+  const kinds = [...new Set(b.ids)], cards = kinds.map(defOf), col = new Set(cards.map((d) => d.color))
+  const out = new Set(kinds.filter(() => r() < 0.15 + 0.3 * ((seed % 7) / 7))), ids = b.ids.filter((id) => !out.has(id))
+  const pool = POOL.filter((d) => d.type !== 'Extra' && !KEPT.has(d.id) && col.has(d.color) && !kinds.includes(d.id))
+  const fit = pool.map((d) => 0.15 + Math.sqrt(usage[d.no] || 0) / 12 + cards.reduce((a, c) => a + (out.has(c.id) ? 0 : pull(c, d)), 0) * 0.5)
+  for (const id of out) { // the same kind of card comes in, and about the same level
+    const o = defOf(id), n = b.ids.filter((x) => x === id).length
+    const w = pool.map((d, i) => ids.includes(d.id) || d.type !== o.type || Math.abs((d.lv || 0) - (o.lv || 0)) > 1 ? 0 : fit[i]), sum = w.reduce((a, c) => a + c, 0)
+    let t = r() * sum, i = 0
+    for (; i < w.length - 1; i++) { t -= w[i]; if (t <= 0) break }
+    const id2 = sum > 0 ? pool[i].id : id
+    for (let k = 0; k < n; k++) ids.push(id2)
+  }
+  return { name: `changed-${seed}`, ids, extra: [...b.extra] }
+}
